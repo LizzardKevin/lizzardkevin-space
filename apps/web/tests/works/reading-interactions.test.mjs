@@ -22,10 +22,47 @@ test("scroll bus refreshes stale loading dimensions before restoring a ready wor
 function component(file, name) {
   const source = ts.createSourceFile(file, readSourceFile(file), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const node = source.statements.find(s => ts.isFunctionDeclaration(s) && s.name?.text === name);
-  return ts.transpileModule(node.getText(source).replace("export function", "function"), {
+  return ts.transpileModule(node.getText(source).replace("export default function", "function")
+    .replace("export function", "function").replaceAll("import.meta.env.DEV", "false"), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React },
   }).outputText + `; ${name};`;
 }
+
+test("particle failure keeps one video player in the work media section", () => {
+  const exhibit={exhibitId:"video",type:"model3d",media:{videoUrl:"/media/demo.mp4",imageUrls:[]}};
+  const states=[];
+  let stateCursor=0;
+  const render=vm.runInNewContext(component("pages/works/WorkDetailPage.tsx","WorkDetailPage"), {
+    React, useParams:()=>({exhibitId:exhibit.exhibitId}), usePageLanguage:()=>"en",
+    getScrollPagesCopy:()=>({work:{},scrollHint:"Scroll"}),
+    useWorkDetail:()=>({status:"ready",exhibit,content:{title:"Video work"},works:[exhibit],index:0}),
+    useRef:()=>({current:null}), useState:initial=>{
+      const slot=stateCursor++;
+      if (!(slot in states)) states[slot]=initial;
+      return [states[slot],value=>{states[slot]=value;}];
+    },
+    useEffect(){},useLayoutEffect(){},useCallback:fn=>fn,useMemo:fn=>fn(),
+    useGalleryAutoFlow:()=>({galleryRef:null,galleryCopies:1}),useScrubSections(){},useHeroTitleShrink(){},
+    resolveWorkTitle:(_,content)=>content?.title ?? "Video work",
+    AsciiContext:React.createContext(null),ScrollPageShell:"shell",WorkParticleHost:"particles",
+    WorkEdgeNav:"edge-nav",MosaicTitle:"title",AsciiText:"text",DataStrip:"metadata",
+    Reveal:"reveal",SectionHeader:"section-header",ImageLightbox:"lightbox",
+  });
+  const find=(element,predicate)=>React.Children.toArray(element).flatMap(child=>
+    React.isValidElement(child) ? [...(predicate(child) ? [child] : []),...find(child.props.children,predicate)] : []);
+  for (const failed of [false,true]) {
+    stateCursor=0;
+    const tree=render({onNavigateToSpace(){}});
+    const videos=find(tree,node=>node.type==="video");
+    assert.equal(videos.length,1,`one native player when particleFailed=${failed}`);
+    assert.equal(videos[0].props.src,exhibit.media.videoUrl);
+    assert.equal(videos[0].props.controls,true);
+    const media=find(tree,node=>node.props.id==="work-media");
+    assert.equal(find(media,node=>node.type==="video").length,1,"the player remains in the standard media section");
+    assert.equal(find(tree,node=>node.props["data-work-particle-state"]==="failed").length,Number(failed));
+    find(tree,node=>node.type==="particles")[0].props.onError("cache unavailable");
+  }
+});
 
 test("a requested work preserves the last ready content while loading its replacement", () => {
   const previous = { status: "ready", exhibit: { exhibitId: "tree" }, content: { title: "Tree" }, works: [], index: 0 };

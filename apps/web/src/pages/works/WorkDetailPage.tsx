@@ -170,7 +170,7 @@ export default function WorkDetailPage({
   const images = exhibit.media?.imageUrls ?? [];
   const videoUrl = exhibit.media?.videoUrl;
   const hasMedia = Boolean(videoUrl) || images.length > 0;
-  // model3d 展品的展台由全页粒子点云承担；粒子失败时回退 video/poster 静态块。
+  // model3d 展品由全页粒子点云承担；失败时保留媒体区与无视频作品的静态图。
   const particleFailed = particleFailedId === exhibitId;
   const showParticles = exhibit.type === "model3d";
 
@@ -231,17 +231,7 @@ export default function WorkDetailPage({
           <p className="ark-wgallery__hint" style={{ marginBottom: "2vh" }}>
             {copy.work.modelFailed}
           </p>
-          {videoUrl ? (
-            <div className="ark-wvideo">
-              <video
-                className="ark-wvideo__player"
-                src={videoUrl}
-                controls
-                playsInline
-                preload="metadata"
-              />
-            </div>
-          ) : images.length > 0 ? (
+          {!videoUrl && images.length > 0 ? (
             <div className="ark-wvideo">
               <img className="ark-wvideo__player" src={images[0]} alt={title} />
             </div>

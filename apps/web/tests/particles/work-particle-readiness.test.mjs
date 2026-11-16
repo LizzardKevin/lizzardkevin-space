@@ -20,8 +20,8 @@ function deferred() {
 function mount() {
   const init = deferred(), caches = new Map(), events = [], canvases = [];
   const host = { dataset: {}, appendChild() {} };
-  const refs=[], effects=[], pending=[];
-  let refCursor=0, effectCursor=0;
+  const refs=[], states=[], effects=[], pending=[];
+  let refCursor=0, stateCursor=0, effectCursor=0, rerender=false;
   const effect = (fn,deps) => {
     const slot=effectCursor++, previous=effects[slot];
     if (!previous || deps.some((dep,i)=>dep!==previous.deps[i])) pending.push(()=>{
@@ -31,7 +31,14 @@ function mount() {
   const renderHost = vm.runInNewContext(`${javascript}; WorkParticleHost;`, {
     React, Error, WorkParticleSession, prefersReducedMotion:()=>false, particleDeadline:work=>work,
     useRef: initial => { const slot=refCursor++; return refs[slot] ??= {current:initial}; },
-    useState: initial => [initial, () => {}],
+    useState: initial => {
+      const slot=stateCursor++;
+      if (!(slot in states)) states[slot]=initial;
+      return [states[slot], value => {
+        const next=typeof value === "function" ? value(states[slot]) : value;
+        if (!Object.is(next,states[slot])) { states[slot]=next; rerender=true; }
+      }];
+    },
     useEffect:effect, useLayoutEffect:effect,
     ParticlePointsRenderer: class {
       init() { events.push("init"); return init.promise; }
@@ -51,9 +58,11 @@ function mount() {
       createElement:()=>{const canvas={dataset:{},style:{},setAttribute(){},remove(){canvas.removed=true;}};canvases.push(canvas);return canvas;}},
   });
   const render = id => {
-    refCursor=effectCursor=0;
-    renderHost({exhibitId:id,onReady:()=>events.push("ready:"+id),onError:message=>events.push("error:"+message)});
-    refs[0].current=host; pending.splice(0).forEach(run=>run());
+    do {
+      rerender=false; refCursor=stateCursor=effectCursor=0;
+      renderHost({exhibitId:id,onReady:()=>events.push("ready:"+id),onError:message=>events.push("error:"+message)});
+      refs[0].current=host; pending.splice(0).forEach(run=>run());
+    } while (rerender);
   };
   render("tree");
   return {init,caches,get canvas(){return canvases.at(-1) ?? host;},canvases,events,render,
@@ -88,4 +97,44 @@ test("failed and cancelled initialization cannot announce readiness", async () =
   assert.ok(failed.events.includes("error:GPU unavailable"));failed.cleanup();
   const cancelled=mount();cancelled.cleanup();cancelled.init.resolve();cancelled.caches.get("tree").resolve("tree");await flush();
   assert.ok(!cancelled.events.includes("ready:tree"));assert.ok(!cancelled.events.includes("data:tree"));
+});
+
+test("a failed replacement removes the previous work and can recover on navigation", async () => {
+  const host=mount();
+  host.init.resolve(); host.caches.get("tree").resolve("tree"); await flush(); await flush();
+  const previous=host.canvas;
+  assert.equal(previous.dataset.workParticleState,"ready");
+
+  host.render("uabb"); host.caches.get("uabb").reject(new Error("cache unavailable")); await flush();
+  assert.equal(previous.removed,true,"the failed work must not display the previous work's particles");
+  assert.equal(host.events.filter(e=>e==="dispose").length,1);
+  assert.ok(host.events.includes("error:cache unavailable"));
+  assert.ok(!host.events.includes("ready:uabb"));
+
+  host.render("printing"); host.caches.get("printing").resolve("printing"); await flush(); await flush();
+  assert.notEqual(host.canvas,previous,"navigation after failure acquires a fresh renderer/canvas");
+  assert.equal(host.canvas.dataset.workParticleState,"ready");
+  assert.equal(host.canvas.dataset.workParticleExhibit,"printing");
+  assert.equal(host.events.filter(e=>e==="init").length,2);
+
+  const recovered=host.canvas;
+  host.render("uabb"); host.caches.get("uabb").resolve("uabb"); await flush(); await flush();
+  assert.equal(host.canvas,recovered,"successful retry reuses the recovered renderer");
+  assert.equal(host.canvas.dataset.workParticleExhibit,"uabb");
+  assert.ok(host.events.includes("ready:uabb"));
+  host.cleanup(); assert.equal(host.events.filter(e=>e==="dispose").length,2);
+});
+
+test("an obsolete cache failure cannot remove the current work's canvas", async () => {
+  const host=mount();
+  host.init.resolve(); host.caches.get("tree").resolve("tree"); await flush(); await flush();
+  const canvas=host.canvas;
+  host.render("uabb"); const obsolete=host.caches.get("uabb");
+  host.render("printing"); host.caches.get("printing").resolve("printing"); await flush(); await flush();
+  obsolete.reject(new Error("late failure")); await flush();
+  assert.equal(canvas.removed,undefined);
+  assert.equal(canvas.dataset.workParticleExhibit,"printing");
+  assert.equal(canvas.dataset.workParticleState,"ready");
+  assert.ok(!host.events.includes("error:late failure"));
+  host.cleanup();
 });

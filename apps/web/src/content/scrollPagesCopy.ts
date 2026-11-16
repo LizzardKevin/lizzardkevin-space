@@ -94,7 +94,7 @@ const zh: ScrollPagesCopy = {
     prevWork: "上一件",
     nextWork: "下一件",
     modelLoading: "模型加载中",
-    modelFailed: "模型加载失败，显示静态图像",
+    modelFailed: "模型暂时无法显示，作品资料仍可浏览。",
     dragHint: "拖拽 DRAG",
     typeLabels: {
       model3d: "三维模型 3D MODEL",
@@ -145,7 +145,7 @@ const en: ScrollPagesCopy = {
     prevWork: "PREV",
     nextWork: "NEXT",
     modelLoading: "Loading model",
-    modelFailed: "Model unavailable — showing still image",
+    modelFailed: "Model unavailable. You can still browse the project.",
     dragHint: "DRAG",
     typeLabels: {
       model3d: "3D MODEL",
