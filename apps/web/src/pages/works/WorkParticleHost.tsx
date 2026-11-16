@@ -106,8 +106,8 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
           resume();
           callbacks.current.onReady?.();
         } else if (state === "failed") {
-          if (renderer.unavailable) hasFrame = false;
-          if (!hasFrame) teardown();
+          // A failed replacement must not leave another work's geometry behind.
+          teardown();
           callbacks.current.onError?.(message ?? "Particle field unavailable");
         }
       },

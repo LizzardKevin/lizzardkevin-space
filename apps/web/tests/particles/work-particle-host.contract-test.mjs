@@ -21,7 +21,7 @@ assert.equal(
 );
 assert.doesNotMatch(page, /WorkModelViewer|OrbitControls/);
 
-// 作品页按展品挂载全页粒子宿主（model3d 且未失败时）。
+// 作品页为 model3d 挂载粒子宿主，失败后保留宿主以支持后续导航重试。
 assert.match(page, /<WorkParticleHost\b/);
 
 // 两段式页面:hero + 单一 #work-media 分节(视频/图集合并在内),无 overview/story/spec。
@@ -49,8 +49,8 @@ assert.match(host, /getElementById\("work-media"\)/, "morph must anchor to #work
 assert.match(host, /\.ark-footer/, "morph anchor must degrade to the page footer when media is absent");
 assert.doesNotMatch(host, /work-overview/, "morph must no longer anchor to #work-overview");
 
-// Initial failure releases the unused renderer; subsequent cache failures retain the last live field.
-assert.match(host, /if \(!hasFrame\) teardown\(\)/);
+// Every current failure releases the renderer/canvas, including failed replacements.
+assert.match(host, /else if \(state === "failed"\)\s*\{\s*(?:\/\/[^\n]*\n\s*)?teardown\(\)/);
 assert.match(host, /return \(\) => teardown\(\)/);
 assert.doesNotMatch(page, /key=\{`particles-/);
 const session = readProjectFile("apps/web/src/pages/works/WorkParticleSession.ts");
