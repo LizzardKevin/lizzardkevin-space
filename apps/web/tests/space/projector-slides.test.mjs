@@ -1,3 +1,4 @@
+import { createProjectorSlideshow } from "../../src/scenes/projector/projectorSlideshow.ts";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
@@ -305,4 +306,95 @@ test("buildProjectorSlides supports directory entries for multiple exhibits", as
       },
     ],
   );
+});
+
+
+function projectorMachineFixture(reducedMotion = false) {
+  const slides = ["first", "second", "third"].map((id) => ({
+    imageUrl: id, exhibitId: id, title: id, subtitle: "",
+  }));
+  const requests = [];
+  const opened = [];
+  const frames = [];
+  let target = null;
+  let sounds = 0;
+  let stopped = 0;
+  const player = createProjectorSlideshow(slides, {
+    draw: (frame) => frames.push(frame),
+    setInteractive: (slide) => { target = slide?.imageUrl ?? null; },
+    present: (slide, _, changed) => opened.push({ id: slide.imageUrl, target, changed }),
+    clear: () => { target = null; },
+    playSound: () => { sounds++; },
+    stopSound: () => { stopped++; },
+  }, (url, signal) => new Promise((resolve, reject) => {
+    const texture = { disposed: false, dispose() { this.disposed = true; } };
+    requests.push({ url, signal, texture, resolve: () => resolve(texture), reject });
+  }), () => reducedMotion);
+  player.setInteractive(true);
+  return { player, requests, opened, frames, get sounds() { return sounds; }, get stopped() { return stopped; } };
+}
+
+test("projector waits for decode and commits interaction and event once under black", async () => {
+  const fx = projectorMachineFixture();
+  const { player, requests, opened, frames } = fx;
+  requests[0].resolve();
+  await Promise.resolve();
+  player.advance(0);
+  assert.deepEqual(opened, [{ id: "first", target: "first", changed: false }]);
+  assert.equal(fx.sounds, 0);
+  player.request({ direction: "next", nonce: 1 });
+  player.advance(500);
+  assert.equal(fx.sounds, 0);
+  requests[1].resolve();
+  await Promise.resolve();
+  player.advance(0);
+  assert.equal(fx.sounds, 1);
+  player.advance(165);
+  assert(frames.at(-1).height < 0.02 && frames.at(-1).opacity > 0);
+  assert.equal(opened.length, 1);
+  player.advance(15);
+  assert.deepEqual(frames.at(-1), { height: 0, opacity: 0, black: true });
+  assert.deepEqual(opened[1], { id: requests[1].url, target: requests[1].url, changed: true });
+  assert(requests[0].texture.disposed);
+  player.advance(69);
+  assert.equal(frames.at(-1).opacity, 0);
+  player.advance(101);
+  assert(frames.at(-1).height > 0 && frames.at(-1).opacity < 1);
+  player.advance(150);
+  assert.deepEqual(frames.at(-1), { height: 1, opacity: 1, black: false });
+  player.dispose();
+  assert(requests[1].texture.disposed);
+});
+
+test("projector coalesces waiting commands and leaves a failed or cancelled image uncommitted", async () => {
+  const fx = projectorMachineFixture(true);
+  const { player, requests, opened } = fx;
+  requests[0].resolve();
+  await Promise.resolve();
+  player.advance(0);
+  player.request({ direction: "next", nonce: 1 });
+  player.request({ direction: "next", nonce: 2 });
+  player.request({ direction: "previous", nonce: 3 });
+  requests[1].resolve();
+  await Promise.resolve();
+  player.advance(0);
+  assert.equal(fx.sounds, 1);
+  assert.equal(requests.length, 3);
+  assert.equal(requests[2].url, "first");
+  requests[2].reject();
+  await Promise.resolve();
+  player.advance(500);
+  assert.equal(opened.length, 2);
+  assert.equal(fx.sounds, 1);
+  player.request({ direction: "previous", nonce: 4 });
+  player.setHidden(true);
+  assert(requests[3].signal.aborted);
+  assert(fx.stopped > 0);
+  requests[3].resolve();
+  await Promise.resolve();
+  player.setHidden(false);
+  player.advance(500);
+  assert(requests[3].texture.disposed);
+  assert.equal(opened.length, 2);
+  player.dispose();
 });

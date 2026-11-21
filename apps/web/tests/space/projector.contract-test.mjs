@@ -3,6 +3,7 @@ import { readProjectFile } from "../helpers/projectPaths.mjs";
 
 const projector = readProjectFile("apps/web/src/scenes/projector/SpaceProjectorInstallation.tsx");
 const slides = readProjectFile("apps/web/src/scenes/projector/projectorSlides.ts");
+const slideshow = readProjectFile("apps/web/src/scenes/projector/projectorSlideshow.ts");
 const slideshowHook = readProjectFile("apps/web/src/scenes/projector/useProjectorSlideshow.ts");
 const directory = readProjectFile("apps/web/src/scenes/projector/projectorImageDirectory.ts");
 const desktop = readProjectFile("apps/web/src/pages/SpaceDesktopExperience.tsx");
@@ -65,7 +66,8 @@ assert(
 assert(
   !slides.includes("PROJECTOR_SLIDE_DURATION_MS") &&
     !slides.includes("PROJECTOR_REDUCED_MOTION_SLIDE_DURATION_MS") &&
-    !projector.includes("useFrame("),
+    slideshowHook.includes("useFrame(") &&
+    slideshow.includes("if (!transition) return;"),
   "projector must stay static unless the visitor requests a manual slide change",
 );
 assert(

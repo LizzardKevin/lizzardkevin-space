@@ -10,6 +10,7 @@ import { primeSpaceAudioOnGesture } from "./audioUnlock";
 import { chooseFootstepUrl, playFootstepClip, preloadFootstepClips } from "./footstepPlayer";
 import {
   playProceduralFootstep,
+  playProceduralProjectorSwitch,
   startProceduralAmbient,
   type ProceduralAmbientHandle,
 } from "./proceduralAudio";
@@ -51,6 +52,7 @@ export class AudioDirector {
   private bgm: Playing = null;
   private ambient: Playing = null;
   private proceduralAmbient: ProceduralAmbientHandle | null = null;
+  private projectorSwitch: ProceduralAmbientHandle | null = null;
   private bgmStartTimer: ReturnType<typeof setTimeout> | null = null;
   private lastFootstepUrl: string | undefined;
   private useProceduralFootsteps = false;
@@ -106,6 +108,9 @@ export class AudioDirector {
   setVolume(key: VolumeKey, value: number) {
     this.volumes[key] = clamp01(value);
     if (key === "master") Howler.volume(this.volumes.master);
+    if (key === "master" || key === "sfx") {
+      this.projectorSwitch?.setVolume(this.projectorSwitchGain());
+    }
     if ((key === "master" || key === "ambient") && this.proceduralAmbient) {
       this.proceduralAmbient.setVolume(this.proceduralAmbientVolume());
     }
@@ -130,6 +135,7 @@ export class AudioDirector {
     this.playbackPolicy = updateRoutePaused(this.playbackPolicy, paused);
 
     if (paused) {
+      this.stopProjectorSwitch();
       this.bgm?.howl.pause();
       this.ambient?.howl.pause();
       this.resumeProceduralAmbientAfterRoute = this.proceduralAmbient !== null;
@@ -200,6 +206,23 @@ export class AudioDirector {
   playJumpLand() {
     if (!this.unlocked || !canStartAsyncAudio(this.playbackPolicy) || !this.jumpLandUrl) return;
     playFootstepClip(this.jumpLandUrl, this.channelVolume("sfx") * JUMP_SFX_GAIN);
+  }
+
+  playProjectorSwitch() {
+    if (!this.unlocked || !canStartAsyncAudio(this.playbackPolicy) || document.hidden) return;
+    this.stopProjectorSwitch();
+    this.projectorSwitch = playProceduralProjectorSwitch(this.projectorSwitchGain(), () => {
+      this.projectorSwitch = null;
+    });
+  }
+
+  stopProjectorSwitch() {
+    this.projectorSwitch?.stop();
+    this.projectorSwitch = null;
+  }
+
+  private projectorSwitchGain() {
+    return this.channelVolume("sfx") * 0.055;
   }
 
   private stopProceduralAmbient() {
