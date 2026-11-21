@@ -1,17 +1,16 @@
-# SPACE projector selection
+# SPACE projector photos
 
-Put original curated projection images in each exhibit folder's `source/` directory, then run:
+Set playback order in [the projector image list](../../../src/scenes/projector/projectorImageDirectory.ts).
+Each path starts in this directory. Q steps backward and E steps forward, with
+wraparound. The list is independent of the works catalog.
 
-```bash
+For personal photos, put the originals in a local folder such as
+projector-selection/life/source/ and run the following from the repository root.
+
+~~~sh
 npm run projector:optimize
-```
+~~~
 
-The script writes small WebP files to `optimized/`. SPACE runtime image lists should reference only
-`optimized/*.webp`, never the original `source/` files.
-
-Current folder:
-
-- `arch_treehabitat/`
-
-The runtime image list is declared in `apps/web/src/scenes/projector/projectorImageDirectory.ts`.
-Each image stays linked to its `exhibitId`, so clicking the projection opens that exhibit Focus.
+Add the resulting paths such as life/optimized/evening.webp to the image list.
+Include the optimized files you want to publish. Keep private originals outside
+the deployed public tree once the optimized copies are ready.

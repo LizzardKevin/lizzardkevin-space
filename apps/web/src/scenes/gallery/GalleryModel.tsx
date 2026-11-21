@@ -120,7 +120,6 @@ export function GalleryModel({
   onExhibitDeferred,
   quality,
   profile,
-  projectorExhibits,
   projectorInteractive,
   projectorCommand,
 }: {
@@ -133,7 +132,6 @@ export function GalleryModel({
   onExhibitDeferred: (exhibitId: string) => void;
   quality: SpaceQualityConfig;
   profile: RendererProfile;
-  projectorExhibits: ExhibitManifestItem[] | null;
   projectorInteractive: boolean;
   projectorCommand: ProjectorSlideCommand | null;
 }) {
@@ -180,7 +178,6 @@ export function GalleryModel({
       />
       <SpaceProjectorInstallation
         root={gltf.scene}
-        exhibits={projectorExhibits}
         interactive={projectorInteractive}
         command={projectorCommand}
       />

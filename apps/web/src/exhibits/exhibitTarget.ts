@@ -3,11 +3,16 @@ import { generatedExhibitLabels } from "../generated/exhibitLabels.generated.ts"
 import { EXHIBIT_TARGET } from "../scenes/gallery/galleryConfig.ts";
 import type { SupportedLanguage } from "../i18n/resolveInitialLanguage";
 
-export type ExhibitTarget = {
+export type WorkExhibitTarget = {
   exhibitId: string;
-  interactionKind: "exhibit" | "projector";
+  interactionKind: "exhibit";
   object: THREE.Object3D;
   suppressHoverHighlight?: boolean;
+};
+
+export type ExhibitTarget = WorkExhibitTarget | {
+  interactionKind: "projector";
+  object: THREE.Object3D;
 };
 
 const EXHIBIT_LABELS = generatedExhibitLabels as Record<string, Record<SupportedLanguage, string>>;
@@ -47,24 +52,20 @@ function resolveExhibitTargetMaxDistance(object: THREE.Object3D): number {
   return EXHIBIT_TARGET.maxDistance;
 }
 
-function readExhibitTargetFlags(object: THREE.Object3D) {
+function suppressesHoverHighlight(object: THREE.Object3D) {
   let current: THREE.Object3D | null = object;
-  let interactionKind: ExhibitTarget["interactionKind"] = "exhibit";
-  let suppressHoverHighlight = false;
-
   while (current) {
-    if (current.userData?.interactionKind === "projector") {
-      interactionKind = "projector";
-    }
-    if (current.userData?.disableExhibitHoverHighlight === true) {
-      suppressHoverHighlight = true;
-    }
+    if (current.userData?.disableExhibitHoverHighlight === true) return true;
     current = current.parent;
   }
-
-  return { interactionKind, suppressHoverHighlight };
+  return false;
 }
 
-export function buildExhibitTarget(object: THREE.Object3D, exhibitId: string): ExhibitTarget {
-  return { exhibitId, object, ...readExhibitTargetFlags(object) };
+export function buildExhibitTarget(object: THREE.Object3D, exhibitId: string): WorkExhibitTarget {
+  return {
+    exhibitId,
+    object,
+    interactionKind: "exhibit",
+    suppressHoverHighlight: suppressesHoverHighlight(object),
+  };
 }

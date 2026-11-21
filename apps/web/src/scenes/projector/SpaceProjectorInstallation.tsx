@@ -1,6 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { ExhibitManifestItem } from "../../exhibits/manifest.ts";
 import { fitProjectorImageToScreen } from "./projectorLayout.ts";
 import { useAudioDirector } from "../../audio/useAudioDirector";
 import { buildProjectorSlides, type ProjectorSlide, type ProjectorSlideCommand } from "./projectorSlides";
@@ -36,65 +35,16 @@ function findProjectorScreen(root: THREE.Object3D): THREE.Mesh | null {
   return screen;
 }
 
-type ProjectorScreenUserDataSnapshot = {
-  exhibitId: unknown;
-  exhibitMaxDistance: unknown;
-  disableExhibitHoverHighlight: unknown;
-  interactionKind: unknown;
-};
-
-function captureProjectorScreenUserData(screen: THREE.Mesh): ProjectorScreenUserDataSnapshot {
-  return {
-    exhibitId: screen.userData.exhibitId,
-    exhibitMaxDistance: screen.userData.exhibitMaxDistance,
-    disableExhibitHoverHighlight: screen.userData.disableExhibitHoverHighlight,
-    interactionKind: screen.userData.interactionKind,
+function markProjectorScreen(screen: THREE.Mesh) {
+  const { interactionKind, exhibitMaxDistance } = screen.userData;
+  screen.userData.interactionKind = "projector";
+  screen.userData.exhibitMaxDistance = PROJECTOR_INTERACTION_DISTANCE;
+  return () => {
+    if (interactionKind === undefined) delete screen.userData.interactionKind;
+    else screen.userData.interactionKind = interactionKind;
+    if (exhibitMaxDistance === undefined) delete screen.userData.exhibitMaxDistance;
+    else screen.userData.exhibitMaxDistance = exhibitMaxDistance;
   };
-}
-
-function restoreProjectorScreenUserData(
-  screen: THREE.Mesh,
-  snapshot: ProjectorScreenUserDataSnapshot,
-) {
-  if (snapshot.exhibitId === undefined) {
-    delete screen.userData.exhibitId;
-  } else {
-    screen.userData.exhibitId = snapshot.exhibitId;
-  }
-  if (snapshot.exhibitMaxDistance === undefined) {
-    delete screen.userData.exhibitMaxDistance;
-  } else {
-    screen.userData.exhibitMaxDistance = snapshot.exhibitMaxDistance;
-  }
-  if (snapshot.disableExhibitHoverHighlight === undefined) {
-    delete screen.userData.disableExhibitHoverHighlight;
-  } else {
-    screen.userData.disableExhibitHoverHighlight = snapshot.disableExhibitHoverHighlight;
-  }
-  if (snapshot.interactionKind === undefined) {
-    delete screen.userData.interactionKind;
-  } else {
-    screen.userData.interactionKind = snapshot.interactionKind;
-  }
-}
-
-function applyProjectorScreenTarget(
-  screen: THREE.Mesh,
-  slide: ProjectorSlide | null,
-  interactive: boolean,
-) {
-  if (interactive && slide) {
-    screen.userData.exhibitId = slide.exhibitId;
-    screen.userData.exhibitMaxDistance = PROJECTOR_INTERACTION_DISTANCE;
-    screen.userData.disableExhibitHoverHighlight = true;
-    screen.userData.interactionKind = "projector";
-    return;
-  }
-
-  delete screen.userData.exhibitId;
-  delete screen.userData.exhibitMaxDistance;
-  delete screen.userData.disableExhibitHoverHighlight;
-  delete screen.userData.interactionKind;
 }
 
 function resolveProjectorLayout(screen: THREE.Mesh): ProjectorLayout {
@@ -145,25 +95,24 @@ function createProjectorScanlineTexture() {
 
 export function SpaceProjectorInstallation({
   root,
-  exhibits,
   interactive,
   command,
 }: {
   root: THREE.Object3D;
-  exhibits: ExhibitManifestItem[] | null;
   interactive: boolean;
   command: ProjectorSlideCommand | null;
 }) {
   const audio = useAudioDirector();
   const screen = useMemo(() => findProjectorScreen(root), [root]);
   const layout = useMemo(() => (screen ? resolveProjectorLayout(screen) : null), [screen]);
-  const slides = useMemo(() => buildProjectorSlides(exhibits ?? []), [exhibits]);
+  const slides = useMemo(() => buildProjectorSlides(), []);
   const projection = useRef<THREE.Group>(null);
   const image = useRef<THREE.MeshBasicMaterial>(null);
   const scanlines = useRef<THREE.MeshBasicMaterial>(null);
   const blackout = useRef<THREE.Mesh>(null);
   const fittedSize = useRef<[number, number]>([1, 1]);
   const mounted = Boolean(layout && slides.length > 0);
+  const canControl = mounted && interactive && slides.length > 1;
 
   useLayoutEffect(() => {
     const material = scanlines.current;
@@ -178,17 +127,12 @@ export function SpaceProjectorInstallation({
   }, [mounted]);
 
   useLayoutEffect(() => {
-    if (!screen) return;
-    const previousUserData = captureProjectorScreenUserData(screen);
-    return () => restoreProjectorScreenUserData(screen, previousUserData);
-  }, [screen]);
+    if (screen && canControl) return markProjectorScreen(screen);
+  }, [screen, canControl]);
 
   const view = useMemo(() => {
-    if (!screen || !layout) return null;
+    if (!layout) return null;
     return {
-      setInteractive(slide: ProjectorSlide | null) {
-        applyProjectorScreenTarget(screen, slide, Boolean(slide));
-      },
       present(slide: ProjectorSlide, texture: THREE.Texture, changed: boolean) {
         if (!image.current || !projection.current) return;
         image.current.needsUpdate = image.current.map === null;
@@ -228,10 +172,10 @@ export function SpaceProjectorInstallation({
       playSound: () => audio.playProjectorSwitch(),
       stopSound: () => audio.stopProjectorSwitch(),
     };
-  }, [audio, layout, screen]);
+  }, [audio, layout]);
 
-  useRegisterExhibitInteractionTarget(screen, mounted && interactive);
-  useProjectorSlideshow(slides, command, interactive, view);
+  useRegisterExhibitInteractionTarget(screen, canControl);
+  useProjectorSlideshow(slides, command, canControl, view);
 
   if (!layout || !mounted) return null;
   return (

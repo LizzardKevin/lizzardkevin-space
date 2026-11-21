@@ -23,7 +23,7 @@ type SpaceSceneProps = {
   exhibitTarget: ExhibitTarget | null;
   onTargetChange: (target: ExhibitTarget | null) => void;
   loadExhibits: boolean;
-  projectorExhibits: ExhibitManifestItem[] | null;
+  exhibits: ExhibitManifestItem[] | null;
   onEnvironmentReady: () => void;
   onGalleryReady: () => void;
   onExhibitReady: (exhibitId: string) => void;
@@ -46,7 +46,7 @@ function SpaceSceneContent({
   exhibitTarget,
   onTargetChange,
   loadExhibits,
-  projectorExhibits,
+  exhibits,
   onEnvironmentReady,
   onGalleryReady,
   onExhibitReady,
@@ -74,7 +74,7 @@ function SpaceSceneContent({
       {ENABLE_GALLERY_GLB ? (
         <GalleryModel
           loadExhibits={loadExhibits}
-          sceneExhibits={projectorExhibits?.filter((exhibit) => exhibit.scene) ?? null}
+          sceneExhibits={exhibits?.filter((exhibit) => exhibit.scene) ?? null}
           onEnvironmentReady={onEnvironmentReady}
           onGalleryReady={onGalleryReady}
           onExhibitReady={onExhibitReady}
@@ -82,7 +82,6 @@ function SpaceSceneContent({
           onExhibitDeferred={onExhibitDeferred}
           quality={quality}
           profile={profile}
-          projectorExhibits={projectorExhibits}
           projectorInteractive={controlsEnabled}
           projectorCommand={projectorCommand}
         />

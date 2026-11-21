@@ -43,80 +43,28 @@ function readWebpSize(filePath) {
   throw new Error(`${filePath} does not contain a readable WebP image chunk`);
 }
 
-test("buildProjectorSlides uses only the wall projection image directory", async () => {
-  const { PROJECTOR_TARGET_EXHIBIT_IDS, buildProjectorSlides } = await importSourceModule(
-    "scenes/projector/projectorSlides.ts",
-  );
+test("projection uses its ordered image list without a work manifest", async () => {
+  const { buildProjectorSlides } = await importSourceModule("scenes/projector/projectorSlides.ts");
+  const { PROJECTOR_IMAGE_FILES } = await importSourceModule("scenes/projector/projectorImageDirectory.ts");
 
-  const slides = buildProjectorSlides([
-    {
-      exhibitId: "arch_treehabitat",
-      media: {
-        imageUrls: [
-          "/exhibits/arch_treehabitat/img/FL-1.webp",
-          "/exhibits/arch_treehabitat/img/FL-10.webp",
-          "",
-          "/exhibits/arch_treehabitat/img/FL-12.webp",
-        ],
-      },
-    },
-    {
-      exhibitId: "demo_box",
-      media: { imageUrls: ["/exhibits/demo_box/img/demo.jpg"] },
-    },
+  assert.deepEqual(buildProjectorSlides().map((slide) => slide.imageUrl),
+    PROJECTOR_IMAGE_FILES.map((file) => "/exhibits/projector-selection/" + file));
+  assert.deepEqual(buildProjectorSlides(["life/optimized/evening.webp", "", "life/optimized/train.webp"]), [
+    { imageUrl: "/exhibits/projector-selection/life/optimized/evening.webp" },
+    { imageUrl: "/exhibits/projector-selection/life/optimized/train.webp" },
   ]);
-
-  assert.deepEqual(PROJECTOR_TARGET_EXHIBIT_IDS, ["arch_treehabitat"]);
-  assert.deepEqual(
-    slides.map((slide) => ({
-      exhibitId: slide.exhibitId,
-      imageUrl: slide.imageUrl,
-    })),
-    [
-      {
-        exhibitId: "arch_treehabitat",
-        imageUrl: "/exhibits/projector-selection/arch_treehabitat/optimized/FL-10.webp",
-      },
-      {
-        exhibitId: "arch_treehabitat",
-        imageUrl: "/exhibits/projector-selection/arch_treehabitat/optimized/FL-12.webp",
-      },
-      {
-        exhibitId: "arch_treehabitat",
-        imageUrl: "/exhibits/projector-selection/arch_treehabitat/optimized/FL-9.webp",
-      },
-      {
-        exhibitId: "arch_treehabitat",
-        imageUrl: "/exhibits/projector-selection/arch_treehabitat/optimized/FL-13.webp",
-      },
-      {
-        exhibitId: "arch_treehabitat",
-        imageUrl: "/exhibits/projector-selection/arch_treehabitat/optimized/FL-17.webp",
-      },
-    ],
-  );
 });
 
 test("default projector selection image files exist in public assets", async () => {
-  const { PROJECTOR_IMAGE_DIRECTORY } = await importSourceModule(
-    "scenes/projector/projectorImageDirectory.ts",
-  );
+  const { PROJECTOR_IMAGE_FILES } = await importSourceModule("scenes/projector/projectorImageDirectory.ts");
 
-  for (const entry of PROJECTOR_IMAGE_DIRECTORY) {
-    for (const fileName of entry.imageFiles) {
-      assert.match(fileName, /^optimized\/.+\.webp$/, "runtime projector images must be optimized WebP files");
-      const imagePath = publicPath("exhibits", "projector-selection", entry.exhibitId, fileName);
-      assert.equal(existsSync(imagePath), true, `${imagePath} must exist`);
-      const { width, height } = readWebpSize(imagePath);
-      assert.ok(
-        Math.max(width, height) <= 1280,
-        `${imagePath} must keep long edge at or below 1280px`,
-      );
-      assert.ok(
-        statSync(imagePath).size <= PROJECTOR_OPTIMIZED_IMAGE_MAX_BYTES,
-        `${imagePath} must stay below ${PROJECTOR_OPTIMIZED_IMAGE_MAX_BYTES} bytes`,
-      );
-    }
+  for (const fileName of PROJECTOR_IMAGE_FILES) {
+    assert.match(fileName, /\/optimized\/.+\.webp$/);
+    const imagePath = publicPath("exhibits", "projector-selection", fileName);
+    assert.equal(existsSync(imagePath), true, imagePath);
+    const { width, height } = readWebpSize(imagePath);
+    assert.ok(Math.max(width, height) <= 1280, imagePath);
+    assert.ok(statSync(imagePath).size <= PROJECTOR_OPTIMIZED_IMAGE_MAX_BYTES, imagePath);
   }
 });
 
@@ -154,176 +102,26 @@ test("projector image plane fits source aspect ratio inside the wall screen", as
   );
 });
 
-test("nextProjectorSlideIndex avoids repeating the active slide", async () => {
-  const { nextProjectorSlideIndex } = await importSourceModule(
-    "scenes/projector/projectorSlides.ts",
-  );
-
-  assert.equal(nextProjectorSlideIndex(0, 1, () => 0.9), 0);
-  assert.equal(nextProjectorSlideIndex(1, 4, () => 0), 0);
-  assert.equal(nextProjectorSlideIndex(1, 4, () => 0.34), 2);
-  assert.equal(nextProjectorSlideIndex(1, 4, () => 0.99), 3);
+test("Q and E step backward and forward in list order and wrap at both ends", async () => {
+  const { stepProjectorSlideIndex } = await importSourceModule("scenes/projector/projectorSlides.ts");
+  assert.equal(stepProjectorSlideIndex(0, 4, "next"), 1);
+  assert.equal(stepProjectorSlideIndex(1, 4, "previous"), 0);
+  assert.equal(stepProjectorSlideIndex(3, 4, "next"), 0);
+  assert.equal(stepProjectorSlideIndex(0, 4, "previous"), 3);
+  assert.equal(stepProjectorSlideIndex(0, 1, "previous"), 0);
 });
-
-test("manual projector next picks a random non-current slide and records history", async () => {
-  const { resolveProjectorNextState } = await importSourceModule(
-    "scenes/projector/projectorSlides.ts",
-  );
-
-  assert.deepEqual(resolveProjectorNextState(1, 4, [0], () => 0.34), {
-    activeIndex: 2,
-    history: [0, 1],
-  });
-  assert.deepEqual(resolveProjectorNextState(0, 1, [0], () => 0.8), {
-    activeIndex: 0,
-    history: [0],
-  });
-});
-
-test("manual projector previous returns to the viewed history", async () => {
-  const { resolveProjectorPreviousState } = await importSourceModule(
-    "scenes/projector/projectorSlides.ts",
-  );
-
-  assert.deepEqual(resolveProjectorPreviousState(3, 5, [0, 2]), {
-    activeIndex: 2,
-    history: [0],
-  });
-  assert.deepEqual(resolveProjectorPreviousState(3, 5, []), {
-    activeIndex: 3,
-    history: [],
-  });
-});
-
-test("buildProjectorSlides puts the strongest projection image first when present", async () => {
-  const { buildProjectorSlides } = await importSourceModule(
-    "scenes/projector/projectorSlides.ts",
-  );
-
-  const slides = buildProjectorSlides([
-    {
-      exhibitId: "arch_treehabitat",
-      media: {
-        imageUrls: [
-          "/exhibits/arch_treehabitat/img/FL-1.webp",
-          "/exhibits/arch_treehabitat/img/FL-10.webp",
-          "/exhibits/arch_treehabitat/img/FL-2.webp",
-        ],
-      },
-    },
-  ]);
-
-  assert.equal(
-    slides[0]?.imageUrl,
-    "/exhibits/projector-selection/arch_treehabitat/optimized/FL-10.webp",
-  );
-});
-
-test("buildProjectorSlides keeps the projection pool curated when curated images exist", async () => {
-  const { buildProjectorSlides } = await importSourceModule(
-    "scenes/projector/projectorSlides.ts",
-  );
-
-  const slides = buildProjectorSlides([
-    {
-      exhibitId: "arch_treehabitat",
-      media: {
-        imageUrls: [
-          "/exhibits/arch_treehabitat/img/FL-1.webp",
-          "/exhibits/arch_treehabitat/img/FL-9.webp",
-          "/exhibits/arch_treehabitat/img/FL-10.webp",
-          "/exhibits/arch_treehabitat/img/FL-12.webp",
-        ],
-      },
-    },
-  ]);
-
-  assert.deepEqual(
-    slides.map((slide) => slide.imageUrl),
-    [
-      "/exhibits/projector-selection/arch_treehabitat/optimized/FL-10.webp",
-      "/exhibits/projector-selection/arch_treehabitat/optimized/FL-12.webp",
-      "/exhibits/projector-selection/arch_treehabitat/optimized/FL-9.webp",
-      "/exhibits/projector-selection/arch_treehabitat/optimized/FL-13.webp",
-      "/exhibits/projector-selection/arch_treehabitat/optimized/FL-17.webp",
-    ],
-  );
-});
-
-test("buildProjectorSlides supports directory entries for multiple exhibits", async () => {
-  const { buildProjectorSlides } = await importSourceModule(
-    "scenes/projector/projectorSlides.ts",
-  );
-
-  const slides = buildProjectorSlides(
-    [
-      {
-        exhibitId: "arch_treehabitat",
-        media: { imageUrls: ["/exhibits/arch_treehabitat/img/FL-10.webp"] },
-      },
-      {
-        exhibitId: "photo_study",
-        media: {
-          imageUrls: [
-            "/exhibits/photo_study/img/contact-sheet.jpg",
-            "/exhibits/photo_study/img/outtake.jpg",
-          ],
-        },
-      },
-    ],
-    [
-      {
-        exhibitId: "arch_treehabitat",
-        title: "Tree Habitat",
-        subtitle: "selected images",
-        imageFiles: ["optimized/FL-10.webp"],
-      },
-      {
-        exhibitId: "photo_study",
-        title: "Photo Study",
-        subtitle: "selected images",
-        imageFiles: ["optimized/contact-sheet.webp"],
-      },
-    ],
-  );
-
-  assert.deepEqual(
-    slides.map((slide) => ({
-      exhibitId: slide.exhibitId,
-      imageUrl: slide.imageUrl,
-      title: slide.title,
-    })),
-    [
-      {
-        exhibitId: "arch_treehabitat",
-        imageUrl: "/exhibits/projector-selection/arch_treehabitat/optimized/FL-10.webp",
-        title: "Tree Habitat",
-      },
-      {
-        exhibitId: "photo_study",
-        imageUrl: "/exhibits/projector-selection/photo_study/optimized/contact-sheet.webp",
-        title: "Photo Study",
-      },
-    ],
-  );
-});
-
 
 function projectorMachineFixture(reducedMotion = false) {
-  const slides = ["first", "second", "third"].map((id) => ({
-    imageUrl: id, exhibitId: id, title: id, subtitle: "",
-  }));
+  const slides = ["first", "second", "third"].map((imageUrl) => ({ imageUrl }));
   const requests = [];
   const opened = [];
   const frames = [];
-  let target = null;
   let sounds = 0;
   let stopped = 0;
   const player = createProjectorSlideshow(slides, {
     draw: (frame) => frames.push(frame),
-    setInteractive: (slide) => { target = slide?.imageUrl ?? null; },
-    present: (slide, _, changed) => opened.push({ id: slide.imageUrl, target, changed }),
-    clear: () => { target = null; },
+    present: (slide, _, changed) => opened.push({ id: slide.imageUrl, changed }),
+    clear: () => {},
     playSound: () => { sounds++; },
     stopSound: () => { stopped++; },
   }, (url, signal) => new Promise((resolve, reject) => {
@@ -334,13 +132,13 @@ function projectorMachineFixture(reducedMotion = false) {
   return { player, requests, opened, frames, get sounds() { return sounds; }, get stopped() { return stopped; } };
 }
 
-test("projector waits for decode and commits interaction and event once under black", async () => {
+test("projector waits for decode and commits the new slide once under black", async () => {
   const fx = projectorMachineFixture();
   const { player, requests, opened, frames } = fx;
   requests[0].resolve();
   await Promise.resolve();
   player.advance(0);
-  assert.deepEqual(opened, [{ id: "first", target: "first", changed: false }]);
+  assert.deepEqual(opened, [{ id: "first", changed: false }]);
   assert.equal(fx.sounds, 0);
   player.request({ direction: "next", nonce: 1 });
   player.advance(500);
@@ -354,7 +152,7 @@ test("projector waits for decode and commits interaction and event once under bl
   assert.equal(opened.length, 1);
   player.advance(15);
   assert.deepEqual(frames.at(-1), { height: 0, opacity: 0, black: true });
-  assert.deepEqual(opened[1], { id: requests[1].url, target: requests[1].url, changed: true });
+  assert.deepEqual(opened[1], { id: "second", changed: true });
   assert(requests[0].texture.disposed);
   player.advance(69);
   assert.equal(frames.at(-1).opacity, 0);

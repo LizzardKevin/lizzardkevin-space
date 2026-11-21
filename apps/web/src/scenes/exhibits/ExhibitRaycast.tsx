@@ -37,7 +37,7 @@ export function ExhibitRaycast({
   const { camera, gl, scene } = useThree();
   const interactionTargets = useExhibitInteractionTargets();
   const lastActiveKey = useRef<string | null>(null);
-  const lastFocused = useRef<string | null>(null);
+  const lastTarget = useRef<ExhibitTarget | null>(null);
   const collisionMeshesRef = useRef<THREE.Mesh[]>([]);
   const onTargetChangeRef = useRef(onTargetChange);
   const onFocusExhibitRef = useRef(onFocusExhibit);
@@ -61,7 +61,7 @@ export function ExhibitRaycast({
   useEffect(() => {
     if (enabled) return;
     lastActiveKey.current = null;
-    lastFocused.current = null;
+    lastTarget.current = null;
     onTargetChangeRef.current(null);
   }, [enabled]);
 
@@ -70,7 +70,7 @@ export function ExhibitRaycast({
     if (interactionTargets.length === 0) {
       if (lastActiveKey.current !== null) {
         lastActiveKey.current = null;
-        lastFocused.current = null;
+        lastTarget.current = null;
         onTargetChangeRef.current(null);
       }
       return;
@@ -106,27 +106,29 @@ export function ExhibitRaycast({
         });
       }
     }
-    // 射线常命中展品的子 mesh；exhibitId 往往绑定在父级节点上，需要向上冒泡查找。
+    // A hit may be a child mesh. Walk up to its screen or exhibit root.
     let hitObject: THREE.Object3D | null = frontHit ?? null;
-    let exhibitId: string | null = null;
+    let target: ExhibitTarget | null = null;
     while (hitObject) {
+      if (hitObject.userData?.interactionKind === "projector") {
+        if (isExhibitWithinRange(camera, hitObject)) {
+          target = { interactionKind: "projector", object: hitObject };
+        }
+        break;
+      }
       if (hitObject.userData?.exhibitId != null) {
-        exhibitId = String(hitObject.userData.exhibitId);
-        hitObject = findSceneExhibitRoot(hitObject, exhibitId);
+        const exhibitId = String(hitObject.userData.exhibitId);
+        const root = findSceneExhibitRoot(hitObject, exhibitId);
+        if (isExhibitWithinRange(camera, root)) target = buildExhibitTarget(root, exhibitId);
         break;
       }
       hitObject = hitObject.parent;
     }
 
-    let target: ExhibitTarget | null = null;
-    if (exhibitId && hitObject && isExhibitWithinRange(camera, hitObject)) {
-      target = buildExhibitTarget(hitObject, exhibitId);
-    }
-
-    lastFocused.current = target?.exhibitId ?? null;
-
+    lastTarget.current = target;
     const activeKey = target
-      ? `${target.exhibitId}:${target.interactionKind}:${target.object.uuid}`
+      ? target.interactionKind + ":" + target.object.uuid +
+        (target.interactionKind === "exhibit" ? ":" + target.exhibitId : "")
       : null;
     if (activeKey !== lastActiveKey.current) {
       lastActiveKey.current = activeKey;
@@ -161,8 +163,9 @@ export function ExhibitRaycast({
       if (!enabled) return;
       // ESC 回 SPACE 后指针锁恢复前：吞掉左键，避免误进作品详情
       if (isPendingEscapePointerLockRecovery()) return;
-      const id = lastFocused.current;
-      if (id) onFocusExhibitRef.current(id);
+      const target = lastTarget.current;
+      if (target?.interactionKind === "projector") return;
+      if (target) onFocusExhibitRef.current(target.exhibitId);
       else onEmptyClickRef.current();
     };
 

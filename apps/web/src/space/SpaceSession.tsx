@@ -31,7 +31,7 @@ export type SpaceSessionProps = {
   exhibitTarget: ExhibitTarget | null;
   onTargetChange: (target: ExhibitTarget | null) => void;
   loadExhibits: boolean;
-  projectorExhibits: ExhibitManifestItem[] | null;
+  exhibits: ExhibitManifestItem[] | null;
   onPhysicsReady: () => void;
   onEnvironmentReady: () => void;
   onGalleryReady: () => void;

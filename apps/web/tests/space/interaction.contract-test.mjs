@@ -29,7 +29,7 @@ assert(
   files.exhibitRaycast.includes("lastActiveKey") &&
     files.exhibitRaycast.includes("target.object.uuid") &&
     files.exhibitRaycast.includes("target.interactionKind"),
-  "exhibit raycast target change detection must distinguish projector and exhibit targets that share an exhibitId",
+  "exhibit raycast target change detection must distinguish projector and exhibit targets",
 );
 const hudSource = readProjectFile("apps/web/src/space/SpaceHud.tsx");
 const desktopSource = readProjectFile("apps/web/src/pages/SpaceDesktopExperience.tsx");
@@ -110,7 +110,7 @@ assert.match(declarationValue(toastRule, "text-shadow"), /0 0/);
 assert.match(files.toast, /className=["']space-toast["']/);
 assert(
   files.desktop.includes("event.repeat"),
-  "holding Q/E should not flood projector history through OS key repeat",
+  "holding Q/E should not flood projector commands through OS key repeat",
 );
 
 assert(files.topbar.includes("isChangingLanguage"), "language toggle must guard against repeated async changes");

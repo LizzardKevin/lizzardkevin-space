@@ -377,7 +377,7 @@ export function SpaceDesktopExperience({
           exhibitTarget,
           onTargetChange: setExhibitTarget,
           loadExhibits,
-          projectorExhibits: manifest,
+          exhibits: manifest,
           pointerControlsEnabled,
           controlsEnabled,
           projectorCommand: projectorSlideCommand,

@@ -8,7 +8,7 @@ const slideshowHook = readProjectFile("apps/web/src/scenes/projector/useProjecto
 const directory = readProjectFile("apps/web/src/scenes/projector/projectorImageDirectory.ts");
 const desktop = readProjectFile("apps/web/src/pages/SpaceDesktopExperience.tsx");
 const hud = readProjectFile("apps/web/src/space/SpaceHud.tsx");
-const spaceScene = readProjectFile("apps/web/src/scenes/SpaceScene.tsx");
+const raycast = readProjectFile("apps/web/src/scenes/exhibits/ExhibitRaycast.tsx");
 const galleryModel = readProjectFile("apps/web/src/scenes/gallery/GalleryModel.tsx");
 const packageJson = readProjectFile("package.json");
 
@@ -24,11 +24,10 @@ assert(
   "wall projection must not create projector body or light-beam meshes",
 );
 assert(
-  projector.includes("screen.userData.exhibitId = slide.exhibitId") &&
+  !projector.includes("screen.userData.exhibitId") &&
     projector.includes("screen.userData.exhibitMaxDistance = PROJECTOR_INTERACTION_DISTANCE") &&
-    projector.includes("screen.userData.disableExhibitHoverHighlight = true") &&
     projector.includes('screen.userData.interactionKind = "projector"'),
-  "projector screen mesh must expose the current slide as a non-highlighted projector target",
+  "projector screen mesh must expose a projector target independent of any work",
 );
 assert(
   projector.includes("PROJECTOR_INTERACTION_DISTANCE = 25"),
@@ -55,10 +54,10 @@ assert(
   "wall projection must render WebGPU-compatible image and scanline materials",
 );
 assert(
-  slides.includes("PROJECTOR_IMAGE_DIRECTORY") &&
-    slides.includes("buildProjectorSelectionImageUrl") &&
+  slides.includes("PROJECTOR_IMAGE_FILES") &&
+    !slides.includes("ExhibitManifestItem") &&
     directory.includes("PROJECTOR_IMAGE_DIRECTORY_WORKSPACE_PATH") &&
-    directory.includes("imageFiles") &&
+    directory.includes("PROJECTOR_IMAGE_FILES") &&
     directory.includes("optimized/") &&
     !directory.includes('".jpg"'),
   "wall projection slides must come from optimized curated images",
@@ -97,8 +96,9 @@ assert(
   "projector image optimization must be available through the ffmpeg-static script",
 );
 assert(
-  spaceScene.includes("projectorExhibits"),
-  "SPACE scene must receive projector exhibit data from the desktop manifest",
+  raycast.includes('if (target?.interactionKind === "projector") return;') &&
+    !galleryModel.includes("projectorExhibits"),
+  "projector hover supports Q/E while canvas left clicks cannot open a work",
 );
 assert(
   galleryModel.includes("SpaceProjectorInstallation"),

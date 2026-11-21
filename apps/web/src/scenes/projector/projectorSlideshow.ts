@@ -1,10 +1,8 @@
 import type { Texture } from "three";
 import {
-  resolveProjectorNextState,
-  resolveProjectorPreviousState,
+  stepProjectorSlideIndex,
   type ProjectorSlide,
   type ProjectorSlideCommand,
-  type ProjectorSlideState,
 } from "./projectorSlides.ts";
 import {
   PROJECTOR_BLACK_END_MS,
@@ -15,12 +13,11 @@ import {
   type ProjectorFrame,
 } from "./projectorTransition.ts";
 
-type Change = { state: ProjectorSlideState; texture: Texture };
+type Change = { index: number; texture: Texture };
 type Transition = { elapsed: number; change: Change | null };
 export type ProjectorPresentation = {
   draw: (frame: ProjectorFrame) => void;
   present: (slide: ProjectorSlide, texture: Texture, changed: boolean) => void;
-  setInteractive: (slide: ProjectorSlide | null) => void;
   clear: () => void;
   playSound: () => void;
   stopSound: () => void;
@@ -32,7 +29,7 @@ export function createProjectorSlideshow(
   loadTexture: (url: string, signal: AbortSignal) => Promise<Texture>,
   reducedMotion: () => boolean,
 ) {
-  let state: ProjectorSlideState = { activeIndex: 0, history: [] };
+  let activeIndex = 0;
   let current: Texture | null = null;
   let load: AbortController | null = null;
   let prepared: Change | null = null;
@@ -41,17 +38,17 @@ export function createProjectorSlideshow(
   let interactive = false;
   let hidden = false;
 
-  function prepare(next: ProjectorSlideState, fallback?: () => void) {
+  function prepare(index: number, fallback?: () => void) {
     const controller = new AbortController();
     load = controller;
-    void loadTexture(slides[next.activeIndex].imageUrl, controller.signal).then(
+    void loadTexture(slides[index].imageUrl, controller.signal).then(
       (texture) => {
         if (load !== controller) {
           texture.dispose();
           return;
         }
         load = null;
-        prepared = { state: next, texture };
+        prepared = { index, texture };
       },
       () => {
         if (load !== controller) return;
@@ -64,24 +61,21 @@ export function createProjectorSlideshow(
 
   function prepareInitial(index: number) {
     if (index >= slides.length) return;
-    prepare({ activeIndex: index, history: [] }, () => prepareInitial(index + 1));
+    prepare(index, () => prepareInitial(index + 1));
   }
 
   function drain() {
     if (!pending || !current || transition || load || prepared || !interactive || hidden) return;
-    const next = pending.direction === "next"
-      ? resolveProjectorNextState(state.activeIndex, slides.length, state.history)
-      : resolveProjectorPreviousState(state.activeIndex, slides.length, state.history);
+    const next = stepProjectorSlideIndex(activeIndex, slides.length, pending.direction);
     pending = null;
-    if (next.activeIndex !== state.activeIndex) prepare(next);
+    if (next !== activeIndex) prepare(next);
   }
 
   function commit(change: Change) {
     const previous = current;
     current = change.texture;
-    state = change.state;
-    const slide = slides[state.activeIndex];
-    view.setInteractive(interactive ? slide : null);
+    activeIndex = change.index;
+    const slide = slides[activeIndex];
     view.present(slide, current, previous !== null);
     previous?.dispose();
   }
@@ -113,7 +107,6 @@ export function createProjectorSlideshow(
     setInteractive(enabled: boolean) {
       interactive = enabled;
       if (!enabled) cancelChange();
-      view.setInteractive(enabled && current ? slides[state.activeIndex] : null);
     },
     setHidden(value: boolean) {
       hidden = value;
