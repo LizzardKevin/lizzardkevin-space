@@ -117,7 +117,6 @@ export function TopBar({
   const motionBlurLabel = t("settings.motionBlur");
   const motionBlurOnLabel = t("settings.motionBlurOn");
   const motionBlurOffLabel = t("settings.motionBlurOff");
-  const performanceTargetLabel = t("settings.performanceTarget");
 
   return (
     <div className="topbar">
@@ -220,7 +219,6 @@ export function TopBar({
               </button>
             </div>
           </div>
-          <p className="topbar__settingsNote">{performanceTargetLabel}</p>
         </div>
       </div>
     </div>

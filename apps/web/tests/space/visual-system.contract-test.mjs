@@ -184,7 +184,7 @@ assert.equal(declarationValue(settings, "width"), "32px");
 assert.equal(declarationValue(settings, "height"), "32px");
 assert.equal(declarationValue(settings, "border-radius"), "0");
 assert.equal(declarationValue(settingsPlate, "--settings-width"), "210px");
-assert.equal(declarationValue(settingsPlate, "--settings-height"), "176px");
+assert.equal(declarationValue(settingsPlate, "--settings-height"), "144px");
 assert.equal(declarationValue(openPlate, "inline-size"), "var(--settings-width)");
 assert.equal(declarationValue(openPlate, "block-size"), "var(--settings-height)");
 assert.equal(declarationValue(panel, "width"), "var(--settings-width)");
