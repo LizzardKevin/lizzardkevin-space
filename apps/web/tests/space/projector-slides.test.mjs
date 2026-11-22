@@ -132,7 +132,7 @@ function projectorMachineFixture(reducedMotion = false) {
   return { player, requests, opened, frames, get sounds() { return sounds; }, get stopped() { return stopped; } };
 }
 
-test("projector waits for decode and commits the new slide once under black", async () => {
+test("projector waits for decode and commits the new slide once while the projection is off", async () => {
   const fx = projectorMachineFixture();
   const { player, requests, opened, frames } = fx;
   requests[0].resolve();
@@ -151,7 +151,7 @@ test("projector waits for decode and commits the new slide once under black", as
   assert(frames.at(-1).height < 0.02 && frames.at(-1).opacity > 0);
   assert.equal(opened.length, 1);
   player.advance(15);
-  assert.deepEqual(frames.at(-1), { height: 0, opacity: 0, black: true });
+  assert.deepEqual(frames.at(-1), { height: 0, opacity: 0 });
   assert.deepEqual(opened[1], { id: "second", changed: true });
   assert(requests[0].texture.disposed);
   player.advance(69);
@@ -159,7 +159,7 @@ test("projector waits for decode and commits the new slide once under black", as
   player.advance(101);
   assert(frames.at(-1).height > 0 && frames.at(-1).opacity < 1);
   player.advance(150);
-  assert.deepEqual(frames.at(-1), { height: 1, opacity: 1, black: false });
+  assert.deepEqual(frames.at(-1), { height: 1, opacity: 1 });
   player.dispose();
   assert(requests[1].texture.disposed);
 });

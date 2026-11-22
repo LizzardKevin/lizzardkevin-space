@@ -109,7 +109,6 @@ export function SpaceProjectorInstallation({
   const projection = useRef<THREE.Group>(null);
   const image = useRef<THREE.MeshBasicMaterial>(null);
   const scanlines = useRef<THREE.MeshBasicMaterial>(null);
-  const blackout = useRef<THREE.Mesh>(null);
   const fittedSize = useRef<[number, number]>([1, 1]);
   const mounted = Boolean(layout && slides.length > 0);
   const canControl = mounted && interactive && slides.length > 1;
@@ -157,9 +156,7 @@ export function SpaceProjectorInstallation({
         const ink = scanlines.current;
         const picture = image.current;
         const surface = projection.current;
-        const black = blackout.current;
-        if (!ink || !picture || !surface || !black) return;
-        black.visible = frame.black;
+        if (!ink || !picture || !surface) return;
         surface.visible = picture.map !== null && frame.opacity > 0;
         surface.scale.set(fittedSize.current[0], fittedSize.current[1] * frame.height, 1);
         picture.opacity = PROJECTOR_SCREEN_OPACITY * frame.opacity;
@@ -180,16 +177,6 @@ export function SpaceProjectorInstallation({
   if (!layout || !mounted) return null;
   return (
     <group position={layout.screenPosition}>
-      <mesh
-        ref={blackout}
-        name="PROJECTOR_WALL_BLACKOUT"
-        position={[0, 0, PROJECTOR_SCANLINE_FRONT_OFFSET]}
-        visible={false}
-        raycast={disableProjectorRaycast}
-      >
-        <planeGeometry args={layout.screenSize} />
-        <meshBasicMaterial color="#000000" toneMapped={false} side={THREE.DoubleSide} />
-      </mesh>
       <group ref={projection} visible={false}>
         <mesh name="PROJECTOR_WALL_IMAGE" renderOrder={8} raycast={disableProjectorRaycast}>
           <planeGeometry />

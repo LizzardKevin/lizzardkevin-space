@@ -34,6 +34,11 @@ assert(
   "projector screen hit distance must stay capped at 25 meters",
 );
 assert(
+  !projector.includes("PROJECTOR_WALL_BLACKOUT") &&
+    projector.includes("surface.visible = picture.map !== null && frame.opacity > 0"),
+  "the projector must reveal the original screen when the projection is off",
+);
+assert(
   projector.includes("depthTest") && projector.includes("depthWrite={false}"),
   "projected image must respect scene depth while avoiding transparent depth writes",
 );

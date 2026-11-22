@@ -5,7 +5,7 @@ import {
   type ProjectorSlideCommand,
 } from "./projectorSlides.ts";
 import {
-  PROJECTOR_BLACK_END_MS,
+  PROJECTOR_UNLIT_END_MS,
   PROJECTOR_COLLAPSE_MS,
   PROJECTOR_STEADY_FRAME,
   PROJECTOR_TRANSITION_MS,
@@ -139,8 +139,8 @@ export function createProjectorSlideshow(
       if (!transition) return;
       transition.elapsed += deltaMs;
       if (transition.change && transition.elapsed >= PROJECTOR_COLLAPSE_MS) {
-        // Preserve a black frame even when a slow render skips the blackout interval.
-        if (transition.elapsed >= PROJECTOR_BLACK_END_MS) transition.elapsed = PROJECTOR_COLLAPSE_MS;
+        // Keep at least one unlit frame when a slow render skips the gap.
+        if (transition.elapsed >= PROJECTOR_UNLIT_END_MS) transition.elapsed = PROJECTOR_COLLAPSE_MS;
         view.draw(projectorFrameAt(transition.elapsed));
         commit(transition.change);
         transition.change = null;
