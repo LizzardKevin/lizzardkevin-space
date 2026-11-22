@@ -40,9 +40,11 @@ function TopButton({
 export function TopBar({
   onOpenTab,
   onReturnToLobby,
+  onPlateReady,
 }: {
   onOpenTab: (tab: TopBarTab, plate: TopBarPlate) => void;
   onReturnToLobby: () => void;
+  onPlateReady?: (plate: TopBarPlate) => void;
 }) {
   const { i18n, t } = useTranslation();
   const { settings, setQualityPreset } = useSpaceVisualSettings();
@@ -53,19 +55,10 @@ export function TopBar({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const clusterRef = useRef<HTMLDivElement>(null);
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
-  const settingsPanelRef = useRef<HTMLDivElement>(null);
-
   useLayoutEffect(() => {
-    const panel = settingsPanelRef.current;
-    const trigger = settingsButtonRef.current;
-    if (!settingsOpen || !panel || !trigger) return;
-    const from = trigger.getBoundingClientRect();
-    const to = panel.getBoundingClientRect();
-    panel.style.setProperty("--settings-start-x", from.left - to.left + "px");
-    panel.style.setProperty("--settings-start-y", from.top - to.top + "px");
-    panel.style.setProperty("--settings-start-scale-x", String(from.width / to.width));
-    panel.style.setProperty("--settings-start-scale-y", String(from.height / to.height));
-  }, [settingsOpen]);
+    const plate = clusterRef.current?.getBoundingClientRect();
+    if (plate) onPlateReady?.(plate);
+  }, [onPlateReady]);
 
   function openArchive(tab: TopBarTab) {
     const plate = clusterRef.current?.getBoundingClientRect();
@@ -116,23 +109,38 @@ export function TopBar({
         <TopButton label={t("nav.devStories")} onClick={() => openArchive("devStories")} />
       </div>
 
-      <button
-        type="button"
-        ref={settingsButtonRef}
-        aria-expanded={settingsOpen}
-        aria-label={settingsLabel}
-        onClick={() => setSettingsOpen((open) => !open)}
-        className="topbar__settingsButton"
+      <div
+        className="topbar__settings"
+        data-open={settingsOpen}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !settingsOpen) return;
+          event.stopPropagation();
+          setSettingsOpen(false);
+          settingsButtonRef.current?.focus();
+        }}
       >
-        <span className="topbar__settingsIcon" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-      </button>
+        <button
+          type="button"
+          ref={settingsButtonRef}
+          aria-expanded={settingsOpen}
+          aria-label={settingsLabel}
+          onClick={() => setSettingsOpen((open) => !open)}
+          className="topbar__settingsButton"
+        >
+          <span className="topbar__settingsIcon" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        </button>
 
-      {settingsOpen ? (
-        <div ref={settingsPanelRef} className="topbar__settingsPanel" role="dialog" aria-label={settingsLabel}>
+        <div
+          className="topbar__settingsPanel"
+          role="dialog"
+          aria-label={settingsLabel}
+          aria-hidden={!settingsOpen}
+          inert={!settingsOpen}
+        >
           <div className="topbar__settingsRow">
             <span>{languageLabel}</span>
             <div className="topbar__settingsSegment" role="group" aria-label={languageLabel}>
@@ -174,9 +182,8 @@ export function TopBar({
               </button>
             </div>
           </div>
-
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

@@ -1728,10 +1728,13 @@ button {
 
 /* --- Top nav overlay tabs (LizzardKevin / DevStories) --- */
 
+:root {
+  --space-archive-surface: #1b1b1e;
+}
+
 .desktop-app {
   --topbar-ink: rgb(20 24 26 / 0.92);
   --topbar-cut: 7px;
-  --archive-transition-ink: #17282a;
 }
 
 .topbar {
@@ -1764,7 +1767,7 @@ button {
 
 /* Cut only the background, so the hit areas and focus outlines stay intact. */
 .topbar__cluster::before,
-.topbar__settingsButton::before {
+.topbar__settings::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -1811,14 +1814,36 @@ button {
   pointer-events: none;
 }
 
-.topbar__settingsButton {
+.topbar__settings {
+  --settings-width: 184px;
+  --settings-height: 86px;
   position: relative;
   isolation: isolate;
+  flex: 0 0 32px;
+  height: 32px;
+  margin-left: 10px;
+}
+
+.topbar__settings::before {
+  inset: 0 auto auto 0;
+  inline-size: 32px;
+  block-size: 32px;
+  transition: inline-size 280ms cubic-bezier(0.64, 0, 0.78, 0) 145ms,
+    block-size 280ms cubic-bezier(0.64, 0, 0.78, 0) 145ms;
+}
+
+.topbar__settings[data-open="true"]::before {
+  inline-size: var(--settings-width);
+  block-size: var(--settings-height);
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: 0s;
+}
+
+.topbar__settingsButton {
   display: grid;
   place-items: center;
   width: 32px;
   height: 32px;
-  margin-left: 10px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -1908,60 +1933,47 @@ button {
 
 .topbar__settingsPanel {
   position: absolute;
-  top: 42px;
-  left: clamp(16px, calc(50% + 44px), calc(100% - 376px));
-  z-index: 12;
+  inset: 32px auto auto 0;
   display: grid;
   box-sizing: border-box;
-  width: calc(100vw - 32px);
-  max-width: 360px;
-  gap: 10px;
-  padding: 13px;
-  isolation: isolate;
+  width: var(--settings-width);
+  gap: 4px;
+  padding: 0 8px 2px;
   color: var(--space-paper);
-  font-size: 12px;
+  font-size: 11px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 145ms ease-in, visibility 0s 145ms;
+}
+
+.topbar__settings[data-open="true"] .topbar__settingsPanel {
+  opacity: 1;
+  visibility: visible;
   pointer-events: auto;
-  transform: none;
+  transition: opacity 155ms ease-out 140ms, visibility 0s;
 }
 
-.topbar__settingsPanel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--space-hud-panel);
-  border: 1px solid var(--space-hud-panel-border);
-  border-radius: 0;
-  transform-origin: top left;
-  animation: settingsSurfaceExpand 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes settingsSurfaceExpand {
-  from {
-    transform: translate(var(--settings-start-x), var(--settings-start-y))
-      scale(var(--settings-start-scale-x), var(--settings-start-scale-y));
-  }
-  to { transform: none; }
-}
-
-@keyframes settingsControlsEnter {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.topbar__settings[data-open="true"] .topbar__settingsPanel:focus-within {
+  transition-delay: 0s;
 }
 
 .topbar__settingsRow {
   display: grid;
-  grid-template-columns: 76px 1fr;
+  grid-template-columns: 60px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
-  animation: settingsControlsEnter 155ms 140ms ease-out both;
+  gap: 6px;
 }
 
-.topbar__settingsRow:focus-within { animation: none; }
+@media (max-width: 720px) {
+  .topbar__settings::before,
+  .topbar__settingsPanel { right: 0; left: auto; }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .topbar__settingsPanel::before,
-  .topbar__settingsRow { animation: none; }
+  .topbar__settings::before,
+  .topbar__settings[data-open="true"] .topbar__settingsPanel,
+  .topbar__settingsPanel { transition: none; }
 }
 
 .topbar__settingsRow > span {
@@ -1981,12 +1993,13 @@ button {
 }
 
 .topbar__settingsSegment button {
-  min-height: 32px;
+  min-height: 22px;
   border: 0;
   background: transparent;
   color: var(--space-paper);
   cursor: pointer;
-  font-size: 12px;
+  padding: 0 2px;
+  font-size: 11px;
   line-height: 1;
 }
 
@@ -2052,7 +2065,7 @@ button {
 
 .desktop-route-loading--archive {
   color: var(--space-paper);
-  background: var(--archive-transition-ink);
+  background: var(--space-archive-surface);
 }
 
 .desktop-archive-transition {
@@ -2065,11 +2078,15 @@ button {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--archive-transition-ink);
+  background: var(--space-archive-surface);
 }
 
 .desktop-archive-transition[data-phase="expanding"]::before {
   animation: desktopArchiveCover 400ms cubic-bezier(0.3, 0.02, 0.18, 1) both;
+}
+
+.desktop-archive-transition[data-phase="receding"]::before {
+  animation: desktopArchiveCover 400ms cubic-bezier(0.3, 0.02, 0.18, 1) reverse both;
 }
 
 .desktop-archive-transition[data-phase="revealing"] {
@@ -2089,7 +2106,7 @@ button {
     );
   }
   to {
-    background: var(--archive-transition-ink);
+    background: var(--space-archive-surface);
     clip-path: polygon(0 0, 0 0, 100% 0, 100% 100%, 100% 100%, 0 100%);
   }
 }
@@ -2101,6 +2118,7 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   .desktop-archive-transition[data-phase="expanding"]::before,
+  .desktop-archive-transition[data-phase="receding"]::before,
   .desktop-archive-transition[data-phase="revealing"] { animation-duration: 1ms; }
 }
 

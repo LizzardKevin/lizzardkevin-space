@@ -6,7 +6,7 @@
    ========================================================================== */
 
 .ark-page {
-  --ark-bg: #1b1b1e;
+  --ark-bg: var(--space-archive-surface);
   --ark-bg-deep: #141416;
   --ark-panel: #232327;
   --ark-panel-2: #2a2a2f;

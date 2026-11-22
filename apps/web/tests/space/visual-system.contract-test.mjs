@@ -157,12 +157,13 @@ assert.match(player, /allowIdleCameraDrift/);
 
 const topbar = cssRule(css, ".topbar");
 const cluster = cssRule(css, ".topbar__cluster");
-const topbarSurface = cssRule(css, ".topbar__cluster::before,\n.topbar__settingsButton::before");
+const topbarSurface = cssRule(css, ".topbar__cluster::before,\n.topbar__settings::before");
 const topbarFocus = cssRule(css, ".topbar__button:focus-visible,\n.topbar__settingsButton:focus-visible");
 const button = cssRule(css, ".topbar__button");
 const settings = cssRule(css, ".topbar__settingsButton");
 const panel = cssRule(css, ".topbar__settingsPanel");
-const panelSurface = cssRule(css, ".topbar__settingsPanel::before");
+const settingsPlate = cssRule(css, ".topbar__settings");
+const openPlate = cssRule(css, '.topbar__settings[data-open="true"]::before');
 const selected = cssRule(css, '.topbar__settingsSegment button[aria-pressed="true"]');
 
 assert.equal(declarationValue(topbar, "top"), "8px");
@@ -182,25 +183,14 @@ assert.equal(declarationValue(button, "text-shadow"), "none");
 assert.equal(declarationValue(settings, "width"), "32px");
 assert.equal(declarationValue(settings, "height"), "32px");
 assert.equal(declarationValue(settings, "border-radius"), "0");
-assert.equal(declarationValue(panel, "width"), "calc(100vw - 32px)");
-assert.equal(declarationValue(panel, "max-width"), "360px");
-assert.equal(
-  declarationValue(panel, "box-sizing"),
-  "border-box",
-  "the 360px settings-panel limit must include padding and border",
-);
-assert.equal(
-  declarationValue(panel, "left"),
-  "clamp(16px, calc(50% + 44px), calc(100% - 376px))",
-  "the panel must preserve its right-side composition while clamping to a 16px viewport gutter",
-);
-assert.equal(declarationValue(panel, "transform"), "none");
-assert.equal(declarationValue(panel, "padding"), "13px");
-assert.equal(declarationValue(panel, "gap"), "10px");
-assert.equal(declarationValue(panelSurface, "background"), "var(--space-hud-panel)");
-assert.equal(declarationValue(panelSurface, "border"), "1px solid var(--space-hud-panel-border)");
-assert.equal(declarationValue(panelSurface, "border-radius"), "0");
-assert.equal(declarationValue(panel, "font-size"), "12px");
+assert.equal(declarationValue(settingsPlate, "--settings-width"), "184px");
+assert.equal(declarationValue(settingsPlate, "--settings-height"), "86px");
+assert.equal(declarationValue(openPlate, "inline-size"), "var(--settings-width)");
+assert.equal(declarationValue(openPlate, "block-size"), "var(--settings-height)");
+assert.equal(declarationValue(panel, "width"), "var(--settings-width)");
+assert.equal(declarationValue(panel, "inset"), "32px auto auto 0");
+assert.equal(declarationValue(panel, "box-sizing"), "border-box");
+assert.doesNotMatch(panel, /background:/, "settings controls should sit on the same cut-corner plate");
 assert.equal(declarationValue(selected, "background"), "var(--space-hud-selected)");
 assert.equal(declarationValue(selected, "color"), "var(--space-paper)");
 

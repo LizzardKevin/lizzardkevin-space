@@ -153,7 +153,7 @@ export function ScrollPageShell({
       leavingRef.current = true;
       const returnOptions = options?.fromEscape ? { fromEscape: true } : undefined;
       // ESC 与受信任的页面手势：立刻回 SPACE 并接管指针锁；延迟会丢失浏览器的用户激活。
-      if (options?.fromEscape || options?.immediate || prefersReducedMotion()) {
+      if (options?.fromEscape || options?.immediate || prefersReducedMotion() || switchTarget) {
         onNavigateToSpace(returnOptions);
         return;
       }
@@ -174,7 +174,7 @@ export function ScrollPageShell({
         onComplete: () => onNavigateToSpace(returnOptions),
       });
     },
-    [onNavigateToSpace],
+    [onNavigateToSpace, switchTarget],
   );
 
   useEscapeToSpace(leaveToSpace);
