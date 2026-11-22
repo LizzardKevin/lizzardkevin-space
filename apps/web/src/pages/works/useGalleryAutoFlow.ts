@@ -30,5 +30,5 @@ export function useGalleryAutoFlow({ itemCount, paused, identity }: {
       onMotionChange: () => refreshMotion(current => current + 1),
     });
   }, [mountVersion, itemCount, identity, looping, reduced]);
-  return { galleryRef, galleryCopies: looping ? Math.max(2, copies) : 1 };
+  return { galleryRef, galleryCopies: looping ? Math.max(2, copies) : 1, looping };
 }

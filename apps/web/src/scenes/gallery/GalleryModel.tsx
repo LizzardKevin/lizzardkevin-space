@@ -8,7 +8,7 @@ import type { ExhibitManifestItem } from "../../exhibits/manifest";
 import type { SpaceQualityConfig } from "../../space/spaceVisualSettings";
 import type { RendererProfile } from "../../rendering/rendererProfile";
 import { SpaceProjectorInstallation } from "../projector/SpaceProjectorInstallation";
-import type { ProjectorSlideCommand } from "../projector/projectorSlides";
+import type { ProjectorReadout, ProjectorSlideCommand } from "../projector/projectorSlides";
 import { TempBlockerNotices } from "./TempBlockerNotices";
 import { useGallerySpawn } from "./useGallerySpawn";
 import {
@@ -122,6 +122,7 @@ export function GalleryModel({
   profile,
   projectorInteractive,
   projectorCommand,
+  onProjectorReadout,
 }: {
   loadExhibits: boolean;
   sceneExhibits: ExhibitManifestItem[] | null;
@@ -134,6 +135,7 @@ export function GalleryModel({
   profile: RendererProfile;
   projectorInteractive: boolean;
   projectorCommand: ProjectorSlideCommand | null;
+  onProjectorReadout: (readout: ProjectorReadout | null) => void;
 }) {
   const gltf = useGLTF(GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH);
   const { spawn, setSpawn, setSafetyGroundY, setSafetyCenter } = useGallerySpawn();
@@ -180,6 +182,7 @@ export function GalleryModel({
         root={gltf.scene}
         interactive={projectorInteractive}
         command={projectorCommand}
+        onReadout={onProjectorReadout}
       />
       <TempBlockerNotices root={gltf.scene} />
       <ExhibitPlacement

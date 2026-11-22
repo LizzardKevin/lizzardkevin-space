@@ -6,6 +6,8 @@ import { WebGPUUnavailable } from "../rendering/WebGPUUnavailable";
 import { SpaceMovementDebugOverlay } from "../scenes/debug/SpaceMovementDebugOverlay";
 import { useTranslation } from "react-i18next";
 import type { RefObject } from "react";
+import type { ProjectorReadout } from "../scenes/projector/projectorSlides";
+import { normalizeSupportedLanguage } from "../i18n/resolveInitialLanguage";
 import { SpaceQuestHud } from "./quests/SpaceQuestHud";
 import { SpaceMinimap } from "./minimap/SpaceMinimap";
 import type { SpacePlayerPose } from "./spaceDailyResume";
@@ -17,6 +19,7 @@ type SpaceHudProps = {
   isHovering: boolean;
   crosshairPulseNonce: number;
   projectorHintVisible: boolean;
+  projectorReadout: ProjectorReadout | null;
   toastMessage: string | null;
   toastDurationMs: number;
   onToastDone: () => void;
@@ -33,13 +36,23 @@ type SpaceHudProps = {
   exhibitHint: { exhibitId: string; title: string; subtitle: string } | null;
 };
 
-function ProjectorControlsHint({ visible }: { visible: boolean }) {
-  const { t } = useTranslation();
+function ProjectorControlsHint({ visible, readout }: { visible: boolean; readout: ProjectorReadout | null }) {
+  const { t, i18n } = useTranslation();
+  const language = normalizeSupportedLanguage(i18n.resolvedLanguage);
+  const caption = readout?.caption;
   if (!visible) return null;
   return (
-    <div className="projector-controls-hint" aria-hidden>
-      <span>{t("space.projector.previous")}</span>
-      <span>{t("space.projector.next")}</span>
+    <div className="projector-readout">
+      {readout ? (
+        <p className="projector-readout__caption" aria-live="polite">
+          {caption ? [caption[language], caption.date].filter(Boolean).join(" · ") + " · " : ""}
+          <span>{readout.current}/{readout.total}</span>
+        </p>
+      ) : null}
+      <div className="projector-controls-hint" aria-hidden>
+        <span>{t("space.projector.previous")}</span>
+        <span>{t("space.projector.next")}</span>
+      </div>
     </div>
   );
 }
@@ -63,6 +76,7 @@ export function SpaceHud({
   isHovering,
   crosshairPulseNonce,
   projectorHintVisible,
+  projectorReadout,
   toastMessage,
   toastDurationMs,
   onToastDone,
@@ -95,7 +109,7 @@ export function SpaceHud({
       />
       <SpaceMovementDebugOverlay />
       <Toast message={toastMessage} durationMs={toastDurationMs} onDone={onToastDone} />
-      <ProjectorControlsHint visible={projectorHintVisible} />
+      <ProjectorControlsHint visible={projectorHintVisible} readout={projectorReadout} />
       <SpaceQuestHud visible={widgetsVisible} />
       <SpaceMinimap poseRef={poseRef} visible={widgetsVisible} />
       {pointerLocked ? (

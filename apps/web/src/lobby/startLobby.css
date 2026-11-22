@@ -216,19 +216,15 @@
 }
 
 .start-lobby-handoff__status {
-  position: absolute;
-  right: 28px;
-  bottom: 24px;
-  display: grid;
-  gap: 3px;
-  justify-items: end;
-  font-family: "Ubuntu Mono Web", "SFMono-Regular", Consolas, monospace;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-family: "Ubuntu Mono Web", "SFMono-Regular", Consolas, "Microsoft YaHei", monospace;
+  font-size: clamp(15px, 1.25vw, 18px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
   line-height: 1.5;
-  text-align: right;
-  color: rgba(47, 119, 117, 0.68);
-  animation: startLobbyStatusIn 420ms cubic-bezier(0.22, 1, 0.36, 1) 400ms both;
+  color: #314f50;
 }
 
 .start-lobby-handoff__failure {
@@ -265,15 +261,27 @@
   }
 }
 
-@keyframes startLobbyStatusIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.start-lobby-handoff__mark {
+  inline-size: 22px;
+  block-size: 1px;
+  background: #2f7775;
+}
+
+.start-lobby__works {
+  position: absolute;
+  z-index: 1;
+  right: clamp(20px, 4vw, 72px);
+  bottom: clamp(20px, 5vh, 52px);
+  padding: 10px 14px;
+  color: #17282a;
+  background: #f3f0e7;
+  font: 600 14px/1.35 "Ubuntu Mono Web", monospace;
+  text-decoration: none;
+}
+
+.start-lobby__works:focus-visible {
+  outline: 2px solid #17282a;
+  outline-offset: 3px;
 }
 
 @keyframes startLobbyExposureOut {

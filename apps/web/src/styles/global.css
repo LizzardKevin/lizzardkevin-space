@@ -617,7 +617,7 @@ button {
   left: 0;
   z-index: 4;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 36px;
+  grid-template-columns: minmax(0, 1fr) 44px;
   column-gap: 12px;
   align-items: start;
   min-height: var(--terminal-header-height);
@@ -665,9 +665,39 @@ button {
   font: inherit;
   font-size: 16px;
   line-height: 1;
-  padding: 0;
+  inline-size: 44px;
+  block-size: 44px;
   text-align: center;
 }
+
+.mobile-terminal-site[data-project-detail="true"] .mobile-terminal-header {
+  min-height: 0;
+  align-items: center;
+  padding-block: max(4px, env(safe-area-inset-top)) 4px;
+}
+
+.mobile-terminal-site[data-project-detail="true"] {
+  --terminal-detail-top: calc(49px + max(4px, env(safe-area-inset-top)));
+}
+
+.mobile-terminal-site[data-project-detail="true"] .mobile-terminal-shell {
+  inset-block-start: var(--terminal-detail-top);
+  --terminal-content-scroll-y: 0px;
+}
+
+.mobile-terminal-detailBack {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 12px 0 0;
+  background: none;
+  border: 0;
+  color: var(--terminal-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.mobile-terminal-detailBack:focus-visible { outline: 2px solid var(--terminal-accent, #2f7775); }
 
 .mobile-terminal-settingsButton:active,
 .mobile-terminal-settingsButton:focus-visible {
@@ -677,7 +707,7 @@ button {
 
 .mobile-terminal-settings {
   position: absolute;
-  top: calc(max(16px, env(safe-area-inset-top)) + 25px);
+  top: calc(max(16px, env(safe-area-inset-top)) + 44px);
   right: 16px;
   z-index: 5;
   display: grid;
@@ -1081,6 +1111,12 @@ button {
   gap: 22px;
 }
 
+.mobile-terminal-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
 .mobile-terminal-back {
   all: unset;
   justify-self: start;
@@ -1450,11 +1486,35 @@ button {
   opacity: 1;
 }
 
-.projector-controls-hint {
+.projector-readout {
   position: fixed;
   left: 50%;
-  top: calc(50% + 96px);
+  top: calc(50% + clamp(84px, 14vh, 134px));
   z-index: 21;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  max-inline-size: min(76vw, 42rem);
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.projector-readout__caption {
+  margin: 0;
+  padding: 5px 10px;
+  background: rgb(23 40 42 / 0.95);
+  color: #f3f0e7;
+  font: 600 14px/1.45 "Ubuntu Mono Web", "Microsoft YaHei", monospace;
+  overflow-wrap: anywhere;
+}
+
+.projector-readout__caption span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.projector-controls-hint {
   display: flex;
   gap: 18px;
   align-items: center;
@@ -1476,7 +1536,6 @@ button {
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
-  transform: translateX(-50%);
 }
 
 .space-toast {
@@ -1694,6 +1753,8 @@ button {
 }
 
 .topbar__button {
+  display: inline-flex;
+  align-items: center;
   min-height: 32px;
   padding: 0 10px;
   border: 0;
@@ -2137,3 +2198,64 @@ button {
     animation: none;
   }
 }
+
+.space-public-route {
+  overflow: auto;
+  background: #1b1b1e;
+  color: #ececed;
+}
+
+.space-public-route__header,
+.space-public-route__content {
+  width: min(calc(100% - 48px), 1120px);
+  margin-inline: auto;
+}
+
+.space-public-route__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  border-bottom: 1px solid #474749;
+  font: 15px/1.4 "Ubuntu Mono Web", monospace;
+}
+
+.space-public-route__header a,
+.space-public-route__actions a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+
+.space-public-route__content {
+  padding-block: clamp(40px, 9vh, 105px);
+}
+
+.space-public-route__content h1,
+.space-public-route__empty h1 {
+  font: 700 clamp(36px, 6vw, 80px)/1.08 Didot, "Bodoni MT", Georgia, serif;
+  margin: 0 0 32px;
+}
+
+.space-public-route__empty { max-width: 42rem; padding: 24px; }
+.space-public-route__empty h1 { font-size: clamp(25px, 5vw, 52px); }
+.space-public-route__actions { display: flex; gap: 16px 28px; flex-wrap: wrap; }
+.space-public-route__loading { color: #a8a9ad; }
+
+.space-works-index { list-style: none; padding: 0; }
+.space-works-index li { border-top: 1px solid #474749; }
+.space-works-index li:last-child { border-bottom: 1px solid #474749; }
+.space-works-index a {
+  display: grid;
+  grid-template-columns: clamp(64px, 10vw, 136px) 1fr auto;
+  align-items: center;
+  min-height: 98px;
+  gap: clamp(12px, 3vw, 38px);
+  padding-block: 14px;
+  color: inherit;
+  font-size: clamp(17px, 2.4vw, 29px);
+  text-decoration: none;
+}
+.space-works-index a:hover span { color: #e8d44d; }
+.space-works-index a > span:first-of-type { grid-column: 2; }
+.space-works-index img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }

@@ -17,7 +17,7 @@ import { SpaceOnboarding } from "./onboarding/SpaceOnboarding";
 import type { SpacePlayerPose } from "../space/spaceDailyResume";
 import type { SpaceQualityConfig } from "../space/spaceVisualSettings";
 import type { RendererProfile } from "../rendering/rendererProfile";
-import type { ProjectorSlideCommand } from "./projector/projectorSlides";
+import type { ProjectorReadout, ProjectorSlideCommand } from "./projector/projectorSlides";
 
 type SpaceSceneProps = {
   exhibitTarget: ExhibitTarget | null;
@@ -32,6 +32,7 @@ type SpaceSceneProps = {
   pointerControlsEnabled: boolean;
   controlsEnabled: boolean;
   projectorCommand: ProjectorSlideCommand | null;
+  onProjectorReadout: (readout: ProjectorReadout | null) => void;
   onFocusExhibit: (exhibitId: string) => void;
   onEmptyClick: () => void;
   onboardingEnabled: boolean;
@@ -55,6 +56,7 @@ function SpaceSceneContent({
   pointerControlsEnabled,
   controlsEnabled,
   projectorCommand,
+  onProjectorReadout,
   onFocusExhibit,
   onEmptyClick,
   onboardingEnabled,
@@ -84,6 +86,7 @@ function SpaceSceneContent({
           profile={profile}
           projectorInteractive={controlsEnabled}
           projectorCommand={projectorCommand}
+          onProjectorReadout={onProjectorReadout}
         />
       ) : null}
 

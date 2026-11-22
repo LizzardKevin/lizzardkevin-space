@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSpaceVisualSettings } from "../space/spaceVisualSettings";
 
@@ -90,6 +91,7 @@ export function TopBar({
       <div className="topbar__cluster">
         <TopButton label={t("nav.lizzardkevin")} onClick={() => onOpenTab("lizzardkevin")} />
         <TopButton label={t("nav.space")} onClick={onCloseTab} spaceWordOrigin />
+        <Link to="/works" className="topbar__button">{t("route.worksTitle")}</Link>
         <TopButton label={t("nav.devStories")} onClick={() => onOpenTab("devStories")} />
       </div>
 

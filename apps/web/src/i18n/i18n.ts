@@ -12,6 +12,9 @@ export const runtimeResourceAugmentation = {
     },
     space: {
       rendererUnavailableTitle: "Renderer unavailable",
+      loadingGallery: "Loading the gallery",
+      readyToEnter: "Ready to enter",
+      bootFailed: "The gallery could not load.",
       rendererUnavailableBody: "Unable to initialize a WebGPU or WebGL2 renderer.",
       retry: "Retry",
       exploration: {
@@ -37,6 +40,9 @@ export const runtimeResourceAugmentation = {
     },
     space: {
       rendererUnavailableTitle: "渲染器不可用",
+      loadingGallery: "加载场馆",
+      readyToEnter: "准备进入",
+      bootFailed: "暂时无法加载场馆。",
       rendererUnavailableBody: "无法初始化 WebGPU 或 WebGL2 渲染器。",
       retry: "重试",
       exploration: {
@@ -59,10 +65,18 @@ export const runtimeResourceAugmentation = {
 export const runtimeRouteResourceAugmentation = {
   en: {
     notFound: "404 — Page not found",
+    browseWorks: "Browse works",
+    enterSpace: "Enter SPACE",
+    worksTitle: "Selected Works",
+    worksUnavailable: "The works index is temporarily unavailable.",
     notFoundTerminal: "$ route: 404 not found",
   },
   zh: {
     notFound: "404 — 页面不存在",
+    browseWorks: "浏览作品",
+    enterSpace: "进入展厅",
+    worksTitle: "作品选集",
+    worksUnavailable: "暂时无法加载作品索引。",
     notFoundTerminal: "$ route: 404 路径不存在",
   },
 } as const;

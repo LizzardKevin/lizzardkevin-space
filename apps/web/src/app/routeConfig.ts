@@ -2,6 +2,7 @@ import { matchPath } from "react-router-dom";
 
 export const APP_ROUTE_PATHS = {
   space: "/",
+  works: "/works",
   work: "/works/:exhibitId",
   profile: "/profile",
   devStories: "/devstories",
@@ -11,6 +12,7 @@ export const APP_ROUTE_PATHS = {
 
 export type AppRoute =
   | { kind: "space" }
+  | { kind: "works" }
   | { kind: "work"; exhibitId: string }
   | { kind: "profile" }
   | { kind: "devstories" }
@@ -27,6 +29,7 @@ export function normalizeRouterBasename(baseUrl: string) {
 
 export function resolveAppRoute(pathname: string): AppRoute {
   if (pathname === "/") return { kind: "space" };
+  if (matchPath({ path: APP_ROUTE_PATHS.works, end: true }, pathname)) return { kind: "works" };
   const workMatch = matchPath({ path: APP_ROUTE_PATHS.work, end: true }, pathname);
   if (workMatch?.params.exhibitId) {
     const exhibitId = workMatch.params.exhibitId;

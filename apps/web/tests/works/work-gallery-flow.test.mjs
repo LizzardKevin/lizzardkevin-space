@@ -64,9 +64,9 @@ test("auto-flow speed stays slow, constant and inside the 24-40px/s budget", () 
   assert.ok(WORK_GALLERY_FLOW_SPEED_PX_S <= 40);
 });
 
-test("work gallery contract keeps semantic images and has no transport controls", () => {
+test("work gallery contract keeps semantic images and supports pausing automatic motion", () => {
   const page = readFileSync(new URL("../../src/pages/works/WorkDetailPage.tsx", import.meta.url), "utf8");
-  assert.match(page, /paused: selectedImage !== null/);
+  assert.match(page, /paused: galleryPaused \|\| selectedImage !== null/);
   assert.match(page, /Array\.from\(\{ length: galleryCopies \}/);
   assert.match(page, /aria-hidden=\{copyIndex > 0 \|\| undefined\}/);
   assert.match(page, /tabIndex=\{copyIndex > 0 \? -1 : 0\}/);

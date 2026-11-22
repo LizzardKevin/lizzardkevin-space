@@ -17,7 +17,7 @@ type Change = { index: number; texture: Texture };
 type Transition = { elapsed: number; change: Change | null };
 export type ProjectorPresentation = {
   draw: (frame: ProjectorFrame) => void;
-  present: (slide: ProjectorSlide, texture: Texture, changed: boolean) => void;
+  present: (slide: ProjectorSlide, texture: Texture, changed: boolean, index: number) => void;
   clear: () => void;
   playSound: () => void;
   stopSound: () => void;
@@ -76,7 +76,7 @@ export function createProjectorSlideshow(
     current = change.texture;
     activeIndex = change.index;
     const slide = slides[activeIndex];
-    view.present(slide, current, previous !== null);
+    view.present(slide, current, previous !== null, activeIndex);
     previous?.dispose();
   }
 

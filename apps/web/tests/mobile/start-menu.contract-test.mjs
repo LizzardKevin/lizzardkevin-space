@@ -59,7 +59,7 @@ assert.match(mobileApp, /const\s*\[mobileStarted,\s*setMobileStarted\]\s*=\s*use
 assert.equal((mobileApp.match(/setMobileStarted\(/g) ?? []).length, 1, "mobileStarted must only transition once from Enter");
 assert.match(
   mobileApp,
-  /if\s*\(!mobileStarted\)\s*\{[\s\S]*?if\s*\(aliasRedirectTo\)\s*return\s*<Navigate replace to=\{aliasRedirectTo\}\s*\/>;[\s\S]*?return\s*<MobileStartMenu\s+onEnter=\{handleEnter\}\s*\/>;[\s\S]*?\}/,
+  /if\s*\(!mobileStarted\)\s*\{[\s\S]*?if\s*\(aliasRedirectTo\)\s*return\s*<Navigate replace to=\{aliasRedirectTo\}\s*\/>;[\s\S]*?if \(route\.kind === "space"\) return\s*<MobileStartMenu\s+onEnter=\{handleEnter\}\s*\/>;[\s\S]*?\}/,
 );
 assert.match(mobileApp, /const\s+handleEnter\s*=\s*\(\)\s*=>\s*\{\s*setMobileStarted\(true\);?\s*\}/);
 assert.doesNotMatch(mobileApp, /EntrySplash|useEntryTransition|useAudioDirector/);

@@ -43,7 +43,7 @@ test("particle failure keeps one video player in the work media section", () => 
     },
     useEffect(){},useLayoutEffect(){},useCallback:fn=>fn,useMemo:fn=>fn(),
     useGalleryAutoFlow:()=>({galleryRef:null,galleryCopies:1}),useScrubSections(){},useHeroTitleShrink(){},
-    resolveWorkTitle:(_,content)=>content?.title ?? "Video work",
+    resolveWorkTitle:(_,content)=>content?.title ?? "Video work", workVideoPoster:()=>undefined,
     AsciiContext:React.createContext(null),ScrollPageShell:"shell",WorkParticleHost:"particles",
     WorkEdgeNav:"edge-nav",MosaicTitle:"title",AsciiText:"text",DataStrip:"metadata",
     Reveal:"reveal",SectionHeader:"section-header",ImageLightbox:"lightbox",

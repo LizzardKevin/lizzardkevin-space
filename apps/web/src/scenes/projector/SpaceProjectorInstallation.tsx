@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { fitProjectorImageToScreen } from "./projectorLayout.ts";
 import { useAudioDirector } from "../../audio/useAudioDirector";
-import { buildProjectorSlides, type ProjectorSlide, type ProjectorSlideCommand } from "./projectorSlides";
+import { buildProjectorSlides, type ProjectorReadout, type ProjectorSlide, type ProjectorSlideCommand } from "./projectorSlides";
 import { useProjectorSlideshow } from "./useProjectorSlideshow";
 import type { ProjectorFrame } from "./projectorTransition";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
@@ -97,10 +97,12 @@ export function SpaceProjectorInstallation({
   root,
   interactive,
   command,
+  onReadout,
 }: {
   root: THREE.Object3D;
   interactive: boolean;
   command: ProjectorSlideCommand | null;
+  onReadout: (readout: ProjectorReadout | null) => void;
 }) {
   const audio = useAudioDirector();
   const screen = useMemo(() => findProjectorScreen(root), [root]);
@@ -132,7 +134,7 @@ export function SpaceProjectorInstallation({
   const view = useMemo(() => {
     if (!layout) return null;
     return {
-      present(slide: ProjectorSlide, texture: THREE.Texture, changed: boolean) {
+      present(slide: ProjectorSlide, texture: THREE.Texture, changed: boolean, index: number) {
         if (!image.current || !projection.current) return;
         image.current.needsUpdate = image.current.map === null;
         image.current.map = texture;
@@ -145,6 +147,7 @@ export function SpaceProjectorInstallation({
         });
         projection.current.scale.set(...fittedSize.current, 1);
         projection.current.visible = true;
+        onReadout({ caption: slide.caption, current: index + 1, total: slides.length });
         if (changed) {
           spaceExplorationStore.dispatch(
             { type: "projector-slide-changed", slideId: slide.imageUrl },
@@ -163,13 +166,14 @@ export function SpaceProjectorInstallation({
         ink.opacity = PROJECTOR_SCANLINE_OPACITY * frame.opacity;
       },
       clear() {
+        onReadout(null);
         if (image.current) image.current.map = null;
         if (projection.current) projection.current.visible = false;
       },
       playSound: () => audio.playProjectorSwitch(),
       stopSound: () => audio.stopProjectorSwitch(),
     };
-  }, [audio, layout]);
+  }, [audio, layout, onReadout, slides.length]);
 
   useRegisterExhibitInteractionTarget(screen, canControl);
   useProjectorSlideshow(slides, command, canControl, view);

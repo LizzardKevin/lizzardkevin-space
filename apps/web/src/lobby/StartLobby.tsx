@@ -1,4 +1,6 @@
 import "../runtime/suppressThirdPartyDeprecationWarnings";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
   createRoot,
@@ -250,6 +252,25 @@ function LobbyScene({
   );
 }
 
+const LOBBY_INTRO_SEEN_KEY = "spaceLobbyIntroSeen";
+
+function shouldPlayLobbyIntro() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  try {
+    return sessionStorage.getItem(LOBBY_INTRO_SEEN_KEY) !== "1";
+  } catch {
+    return true;
+  }
+}
+
+function markLobbyIntroSeen() {
+  try {
+    sessionStorage.setItem(LOBBY_INTRO_SEEN_KEY, "1");
+  } catch {
+    // A blocked session store should leave the lobby usable.
+  }
+}
+
 export default function StartLobby({ disposing, onTrustedEnter, onDisposed }: StartLobbyProps) {
   const containerRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -264,19 +285,17 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed }: St
   const disposedRef = useRef(false);
   const initPromiseRef = useRef<Promise<void> | null>(null);
   const fadeReleaseRef = useRef<(() => void) | null>(null);
-  // reduced-motion 不播 intro:时钟直接停在聚合终态,标题静止完整。
+  const [introMounted, setIntroMounted] = useState(shouldPlayLobbyIntro);
   const shatterClockRef = useRef<LobbyShatterClock>({
-    value: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? START_LOBBY_INTRO_ASSEMBLED_CLOCK_S
-      : 0,
+    value: introMounted ? 0 : START_LOBBY_INTRO_ASSEMBLED_CLOCK_S,
   });
-  const [introMounted, setIntroMounted] = useState(
-    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
   const [introActive, setIntroActive] = useState(introMounted);
   const [typographyReady, setTypographyReady] = useState(false);
   const readyWordsRef = useRef<Set<string>>(new Set());
-  const handleIntroSettled = useCallback(() => setIntroActive(false), []);
+  const handleIntroSettled = useCallback(() => {
+    markLobbyIntroSeen();
+    setIntroActive(false);
+  }, []);
   const handleIntroExited = useCallback(() => setIntroMounted(false), []);
   const handleWordReady = useCallback((word: string) => {
     const readyWords = readyWordsRef.current;
@@ -445,10 +464,19 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed }: St
         className="start-lobby__enter"
         type="button"
         disabled={disposing}
-        onClick={onTrustedEnter}
+        onClick={() => {
+          markLobbyIntroSeen();
+          onTrustedEnter();
+        }}
       >
         Enter
       </button>
+      {!disposing ? <LobbyWorksLink /> : null}
     </main>
   );
+}
+
+function LobbyWorksLink() {
+  const { t } = useTranslation();
+  return <Link className="start-lobby__works" to="/works">{t("route.browseWorks")} <span aria-hidden="true">↗</span></Link>;
 }

@@ -1,5 +1,5 @@
-export const ASCII_EXIT_SECONDS = .26;
-export const ASCII_ENTER_SECONDS = .64;
+export const ASCII_EXIT_SECONDS = .12;
+export const ASCII_ENTER_SECONDS = .16;
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const cipher = "<>/\\[]{}#%+=_:;01";
 export function splitGraphemes(text: string): string[] {

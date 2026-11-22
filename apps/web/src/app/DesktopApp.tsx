@@ -9,7 +9,8 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Link, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAudioDirector } from "../audio/useAudioDirector";
 import {
   SPACE_POINTER_LOCK_FAILED_EVENT,
@@ -42,6 +43,7 @@ const DesktopTopBar = lazy(() =>
   import("../desktop/DesktopTopBar").then((module) => ({ default: module.DesktopTopBar })),
 );
 const ArchiveHub = lazy(() => import("../pages/archive/ArchiveHub"));
+const WorksIndexPage = lazy(() => import("../pages/works/WorksIndexPage"));
 const WorkDetailPage = lazy(() => import("../pages/works/WorkDetailPage"));
 const ParticleCalibratorPage = import.meta.env.DEV
   ? lazy(() => import("../pages/dev/ParticleCalibratorPage"))
@@ -63,6 +65,7 @@ export default function DesktopApp() {
   const location = useLocation();
   const navigate = useNavigate();
   const audio = useAudioDirector();
+  const { t } = useTranslation();
   const boot = useSpaceBootController();
   const [handoff, dispatchHandoff] = useReducer(
     reduceStartLobbyHandoff,
@@ -200,6 +203,9 @@ export default function DesktopApp() {
         routeSurface={
           <Routes>
             <Route path="/" element={null} />
+            <Route path={APP_ROUTE_PATHS.works} element={
+              <Suspense fallback={<DesktopRouteLoading />}><WorksIndexPage /></Suspense>
+            } />
             <Route
               path="/works/:exhibitId"
               element={
@@ -263,9 +269,9 @@ export default function DesktopApp() {
         </Suspense>
       ) : null}
 
-      {handoff.phase === "booting" ||
+      {route.kind === "space" && (handoff.phase === "booting" ||
       handoff.phase === "failed" ||
-      handoff.phase === "revealing" ? (
+      handoff.phase === "revealing") ? (
         <div
           className={`start-lobby-handoff__cover${handoff.phase === "revealing" ? " start-lobby-handoff__cover--revealing" : ""}`}
           role={handoff.phase === "failed" ? "alert" : "status"}
@@ -284,20 +290,16 @@ export default function DesktopApp() {
         >
           {handoff.phase === "failed" && boot.state.phase === "failed" ? (
             <div className="start-lobby-handoff__failure">
-              <p>{boot.state.error ?? "SPACE could not start."}</p>
-              <button type="button" onClick={retryBoot}>Retry</button>
+              <p>{t("space.bootFailed")}</p>
+              <button type="button" onClick={retryBoot}>{t("space.retry")}</button>
+              <Link to={APP_ROUTE_PATHS.works}>{t("route.browseWorks")}</Link>
             </div>
-          ) : handoff.phase === "booting" ? (
+          ) : (
             <div className="start-lobby-handoff__status">
-              <span>Loading SPACE</span>
-              {boot.state.items.total > 0 ? (
-                <span>
-                  {boot.state.items.loaded + boot.state.items.failed + boot.state.items.deferred}/
-                  {boot.state.items.total}
-                </span>
-              ) : null}
+              <span className="start-lobby-handoff__mark" aria-hidden="true" />
+              <span>{t(boot.state.phase === "running" ? "space.readyToEnter" : "space.loadingGallery")}</span>
             </div>
-          ) : null}
+          )}
         </div>
       ) : null}
     </div>

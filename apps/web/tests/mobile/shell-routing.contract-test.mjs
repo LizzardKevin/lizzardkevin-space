@@ -87,7 +87,7 @@ assert(files.mobileExperience.includes("--terminal-content-scroll-y"), "mobile s
 assert(files.mobileExperience.includes("--terminal-nav-scroll-y"), "mobile scroll must keep navigation transform ownership explicit during collapse");
 assert(files.mobileExperience.includes("HEADER_COLLAPSE_DISTANCE_PX = 36"), "mobile Space title must collapse over a shorter 36px scroll distance");
 assert(files.mobileExperience.includes("header.getBoundingClientRect().height"), "terminal layout must measure the actual header including safe-area padding");
-assert(files.mobileExperience.includes("nav.getBoundingClientRect().height"), "terminal layout must measure navigation after font and row reflow");
+assert(/nav\??\.getBoundingClientRect\(\)\.height/.test(files.mobileExperience), "terminal layout must measure navigation after font and row reflow");
 assert(files.mobileExperience.includes('"--terminal-shell-top", `${headerHeight + navHeight}px`'), "the sole scroll shell must start below both measured chrome sections");
 assert(files.mobileExperience.includes("const contentScrollY = Math.max(0, expandedHeaderHeight - headerHeight)"), "document movement must compensate actual header shrink without a fixed shell offset");
 assert(files.mobileExperience.includes("useLayoutEffect"), "terminal chrome geometry must be initialized before paint");

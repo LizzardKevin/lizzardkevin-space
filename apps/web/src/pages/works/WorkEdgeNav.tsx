@@ -36,6 +36,7 @@ export type WorkEdgeNavProps = Readonly<{
   next?: WorkEdgeNavTarget | null;
   /** 可选覆盖 accent 色;缺省回落到 CSS var(--ark-accent)(work 页黄) */
   accent?: string;
+  placement?: "edge" | "end";
 }>;
 
 type WorkEdgeNavPhase = "idle" | "decrypting" | "revealed" | "encrypting";
@@ -294,22 +295,28 @@ export function AsciiEdgeLink({ side, target }: { side: WorkEdgeNavSide; target:
   );
 }
 
-/**
- * 作品页边缘导航:距视口左右缘 16px、垂直居中的常驻密文箭头(无框体,字符直接浮在页面上)。
- * 常态为 ASCII 密文箭头(低频闪烁,按随机节奏短暂显词"上一件/下一件"=PREV/NEXT);
- * hover/聚焦时密文从指针侧解密成作品名。
- * 由调用方挂在 ScrollPageShell 内( fixed 定位,滚动不跟随)。
- */
-export function WorkEdgeNav({ prev = null, next = null, accent }: WorkEdgeNavProps) {
+function WorkNavigationLink({ work, side }: { work: WorkEdgeNavTarget; side: "left" | "right" }) {
+  return (
+    <Link to={workRoute(work.id)} className={"work-navigation-link work-navigation-link--" + side}>
+      <span className="work-navigation-link__direction">
+        <span aria-hidden="true">{side === "left" ? "← " : "→ "}</span>{work.hint}
+      </span>
+      <span className="work-navigation-link__name">{work.title}</span>
+    </Link>
+  );
+}
+
+/** Readable work links in the outer margins and at the end of the project. */
+export function WorkEdgeNav({ prev = null, next = null, accent, placement = "edge" }: WorkEdgeNavProps) {
   if (!prev && !next) return null;
   return (
     <nav
-      className="work-edge-nav"
-      aria-label="EXHIBITS"
+      className={"work-navigation work-navigation--" + placement}
+      aria-label={[prev?.hint, next?.hint].filter(Boolean).join(" / ")}
       style={accent ? ({ "--work-edge-nav-accent": accent } as CSSProperties) : undefined}
     >
-      {prev ? <AsciiEdgeLink side="left" target={{ ...prev, href: workRoute(prev.id) }} /> : null}
-      {next ? <AsciiEdgeLink side="right" target={{ ...next, href: workRoute(next.id) }} /> : null}
+      {prev ? <WorkNavigationLink side="left" work={prev} /> : null}
+      {next ? <WorkNavigationLink side="right" work={next} /> : null}
     </nav>
   );
 }

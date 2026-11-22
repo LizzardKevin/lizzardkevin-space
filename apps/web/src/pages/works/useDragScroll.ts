@@ -14,6 +14,7 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
 }): () => void {
   let period = 0, position = 0, written = 0, velocity = looping ? WORK_GALLERY_FLOW_SPEED_PX_S : 0;
   let pointer: number | null = null, startX = 0, lastX = 0, lastMove = 0, moved = false;
+  let mouseHover = false;
   let suppressClickUntil = 0, raf = 0, lastAt = 0, visible = true;
   track.scrollLeft = 0;
   const write = () => {
@@ -36,7 +37,7 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
     const dt = lastAt ? Math.min((now - lastAt) / 1000, .05) : 0;
     lastAt = now;
     const keyboardFocus = track.querySelector(":focus-visible") !== null;
-    const stopped = isPaused() || keyboardFocus || pointer !== null;
+    const stopped = isPaused() || mouseHover || keyboardFocus || pointer !== null;
     if (Math.abs(track.scrollLeft - written) > 1) position = track.scrollLeft;
     if (!stopped && (!looping || period > 0)) {
       const next = advanceGalleryMotion(velocity, dt, looping ? WORK_GALLERY_FLOW_SPEED_PX_S : 0);
@@ -83,6 +84,8 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
     if (Date.now() >= suppressClickUntil) return;
     suppressClickUntil = 0; event.preventDefault(); event.stopPropagation();
   };
+  const onEnter = (event: PointerEvent) => { if (event.pointerType === "mouse") mouseHover = true; };
+  const onLeave = () => { mouseHover = false; };
   const resize = new ResizeObserver(measure);
   resize.observe(track);
   if (track.firstElementChild) resize.observe(track.firstElementChild);
@@ -90,6 +93,8 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const motionChanged = () => onMotionChange();
   motion.addEventListener("change", motionChanged);
+  track.addEventListener("pointerenter", onEnter);
+  track.addEventListener("pointerleave", onLeave);
   track.addEventListener("pointerdown", onDown);
   track.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", end);
@@ -99,6 +104,8 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
   return () => {
     cancelAnimationFrame(raf); resize.disconnect(); stopObserving();
     motion.removeEventListener("change", motionChanged);
+    track.removeEventListener("pointerenter", onEnter);
+    track.removeEventListener("pointerleave", onLeave);
     track.removeEventListener("pointerdown", onDown); track.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end);
     track.removeEventListener("click", click, true);

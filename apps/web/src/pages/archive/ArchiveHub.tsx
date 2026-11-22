@@ -18,9 +18,7 @@ const ProfileParticleHost = lazy(() => import("../profile/ProfileParticleHost")
 export type ArchiveHubTab = "profile" | "devstories";
 const HIDDEN = { position: "absolute", inset: 0, visibility: "hidden", overflow: "hidden", pointerEvents: "none" } as const;
 
-/** Persistent panels, but only one occupies layout or the accessibility tree.
- * Route changes (including POP) encrypt the visible body before replacing it.
- */
+/** Route changes retain both panels, with one visible and accessible at a time. */
 export default function ArchiveHub({ tab, onNavigateToSpace }: {
   tab: ArchiveHubTab; onNavigateToSpace: SpaceReturnHandler;
 }) {
@@ -55,8 +53,15 @@ export default function ArchiveHub({ tab, onNavigateToSpace }: {
   }, [view.visible]);
 
   const anchors = useMemo(() => view.visible === "profile"
-    ? [...getLizzardKevinProfile(language).sections.map(section => ({ id: section.id, label: section.number })), { id: "profile-links", label: "LNK" }]
-    : getDevStories(language).map(story => ({ id: story.id, label: story.number })), [view.visible, language]);
+    ? [
+        ...getLizzardKevinProfile(language).sections.map(section => ({
+          id: section.id, label: section.number, title: section.title,
+        })),
+        { id: "profile-links", label: language === "zh" ? "联系" : "Contact", title: language === "zh" ? "联系" : "Contact" },
+      ]
+    : getDevStories(language).map(story => ({
+        id: story.id, label: story.number, title: story.title,
+      })), [view.visible, language]);
   const isProfile = view.visible === "profile";
   // Navigation follows the requested route, so a quick reversal cancels the pending exit.
   const switchTarget = tab === "profile"

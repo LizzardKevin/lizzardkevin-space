@@ -13,7 +13,7 @@ import {
   GALLERY_TOON,
 } from "../scenes/gallery/galleryConfig";
 import { GALLERY_KEY_LIGHT_NAME } from "../scenes/gallery/galleryShadow.ts";
-import type { ProjectorSlideCommand } from "../scenes/projector/projectorSlides";
+import type { ProjectorReadout, ProjectorSlideCommand } from "../scenes/projector/projectorSlides";
 import type { SpacePlayerPose } from "./spaceDailyResume";
 import type { SpaceQualityConfig } from "./spaceVisualSettings";
 
@@ -41,6 +41,7 @@ export type SpaceSessionProps = {
   pointerControlsEnabled: boolean;
   controlsEnabled: boolean;
   projectorCommand: ProjectorSlideCommand | null;
+  onProjectorReadout: (readout: ProjectorReadout | null) => void;
   onFocusExhibit: (exhibitId: string) => void;
   onEmptyClick: () => void;
   onboardingEnabled: boolean;

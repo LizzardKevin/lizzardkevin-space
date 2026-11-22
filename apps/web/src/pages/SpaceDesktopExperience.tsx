@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import type { ExhibitTarget } from "../exhibits/exhibitTarget";
 import { loadManifest } from "../exhibits/manifest";
 import type { ExhibitManifestItem } from "../exhibits/manifest";
-import type { ProjectorSlideCommand, ProjectorSlideDirection } from "../scenes/projector/projectorSlides";
+import type { ProjectorReadout, ProjectorSlideCommand, ProjectorSlideDirection } from "../scenes/projector/projectorSlides";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { SpaceCanvasHost } from "../space/SpaceCanvasHost";
@@ -96,6 +96,7 @@ export function SpaceDesktopExperience({
   const [crosshairPulseNonce, setCrosshairPulseNonce] = useState(0);
   const [projectorSlideCommand, setProjectorSlideCommand] =
     useState<ProjectorSlideCommand | null>(null);
+  const [projectorReadout, setProjectorReadout] = useState<ProjectorReadout | null>(null);
   const [pointerLocked, setPointerLocked] = useState(false);
   const [pointerLockUnavailable, setPointerLockUnavailable] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -381,6 +382,7 @@ export function SpaceDesktopExperience({
           pointerControlsEnabled,
           controlsEnabled,
           projectorCommand: projectorSlideCommand,
+          onProjectorReadout: setProjectorReadout,
           onFocusExhibit: handleFocusExhibit,
           onEmptyClick: handleEmptyClick,
           onboardingEnabled,
@@ -396,6 +398,7 @@ export function SpaceDesktopExperience({
               isHovering={isHovering}
               crosshairPulseNonce={crosshairPulseNonce}
               projectorHintVisible={projectorHintVisible}
+              projectorReadout={projectorReadout}
               toastMessage={toastMessage}
               toastDurationMs={toast?.key === "space.pointerLockFailed" ? 5200 : 2200}
               onToastDone={() => setToast(null)}
