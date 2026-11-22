@@ -48,7 +48,7 @@ export function TopBar({
   onPlateReady?: (plate: TopBarPlate) => void;
 }) {
   const { i18n, t } = useTranslation();
-  const { settings, setQualityPreset } = useSpaceVisualSettings();
+  const { settings, setQualityPreset, setMotionBlurEnabled } = useSpaceVisualSettings();
   const [activeLanguage, setActiveLanguage] = useState<SupportedLanguage>(() =>
     normalizeLanguage(i18n.resolvedLanguage ?? i18n.language),
   );
@@ -114,6 +114,10 @@ export function TopBar({
   const qualityLabel = t("settings.quality");
   const fullLabel = t("settings.qualityFull");
   const simplifiedLabel = t("settings.qualitySimplified");
+  const motionBlurLabel = t("settings.motionBlur");
+  const motionBlurOnLabel = t("settings.motionBlurOn");
+  const motionBlurOffLabel = t("settings.motionBlurOff");
+  const performanceTargetLabel = t("settings.performanceTarget");
 
   return (
     <div className="topbar">
@@ -196,6 +200,27 @@ export function TopBar({
               </button>
             </div>
           </div>
+
+          <div className="topbar__settingsRow">
+            <span>{motionBlurLabel}</span>
+            <div className="topbar__settingsSegment" role="group" aria-label={motionBlurLabel}>
+              <button
+                type="button"
+                aria-pressed={settings.motionBlur}
+                onClick={() => setMotionBlurEnabled(true)}
+              >
+                {motionBlurOnLabel}
+              </button>
+              <button
+                type="button"
+                aria-pressed={!settings.motionBlur}
+                onClick={() => setMotionBlurEnabled(false)}
+              >
+                {motionBlurOffLabel}
+              </button>
+            </div>
+          </div>
+          <p className="topbar__settingsNote">{performanceTargetLabel}</p>
         </div>
       </div>
     </div>

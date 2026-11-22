@@ -122,8 +122,8 @@ assert(files.topbar.includes("setQualityPreset"), "settings panel must update th
 assert(files.topbar.includes('setQualityPreset("full")'), "settings panel must expose the full profile");
 assert(files.topbar.includes('setQualityPreset("simplified")'), "settings panel must expose the simplified profile");
 assert(!files.topbar.includes("toggleAntialias"), "settings panel must not expose a separate antialias preference");
-assert(!files.topbar.includes("toggleMotionBlur"), "settings panel must not expose motion blur controls");
-assert(!files.topbar.includes("motionBlur"), "TopBar must not keep motion blur copy or state");
+assert(files.topbar.includes("settings.motionBlur"), "settings panel must label the motion blur control");
+assert(files.topbar.includes("setMotionBlurEnabled"), "settings panel must update the motion blur preference");
 assert(!files.topbar.includes('type="checkbox"'), "profile selection must use exactly two buttons, not a checkbox");
 assert(!files.topbar.includes("topbar__button--language"), "language should no longer be a standalone topbar text toggle");
 

@@ -1817,7 +1817,7 @@ button {
 
 .topbar__settings {
   --settings-width: 210px;
-  --settings-height: 112px;
+  --settings-height: 176px;
   position: relative;
   isolation: isolate;
   flex: 0 0 32px;
@@ -1961,7 +1961,7 @@ button {
 
 .topbar__settingsRow {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr);
+  grid-template-columns: 68px minmax(0, 1fr);
   align-items: center;
   gap: 6px;
 }
@@ -1979,8 +1979,14 @@ button {
 
 .topbar__settingsRow > span {
   color: var(--space-paper);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+}
+
+.topbar__settingsNote {
+  margin: 0;
+  color: var(--space-paper);
+  font-size: 10px;
+  line-height: 1.4;
+  opacity: 0.68;
 }
 
 .topbar__settingsSegment {

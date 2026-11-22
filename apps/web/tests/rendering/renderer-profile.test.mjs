@@ -293,7 +293,7 @@ test("compatible full WebGPU remains the preferred single renderer", async () =>
 
 test("visual settings default and legacy storage normalize to the full preset", async () => {
   const visual = await importSourceModule("space/spaceVisualSettings.ts");
-  assert.deepEqual(visual.DEFAULT_SPACE_VISUAL_SETTINGS, { qualityPreset: "full" });
-  assert.deepEqual(visual.normalizeSpaceVisualSettings({ antialias: false }), { qualityPreset: "full" });
-  assert.deepEqual(visual.normalizeSpaceVisualSettings({ qualityPreset: "simplified" }), { qualityPreset: "simplified" });
+  assert.deepEqual(visual.DEFAULT_SPACE_VISUAL_SETTINGS, { qualityPreset: "full", motionBlur: false });
+  assert.deepEqual(visual.normalizeSpaceVisualSettings({ antialias: false }), { qualityPreset: "full", motionBlur: false });
+  assert.deepEqual(visual.normalizeSpaceVisualSettings({ qualityPreset: "simplified" }), { qualityPreset: "simplified", motionBlur: false });
 });

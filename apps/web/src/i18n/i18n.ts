@@ -9,6 +9,10 @@ export const runtimeResourceAugmentation = {
       quality: "Effects",
       qualityFull: "Full",
       qualitySimplified: "Simplified",
+      motionBlur: "Motion blur",
+      motionBlurOn: "On",
+      motionBlurOff: "Off",
+      performanceTarget: "Full targets 30 FPS · adaptive resolution",
     },
     space: {
       rendererUnavailableTitle: "Renderer unavailable",
@@ -37,6 +41,10 @@ export const runtimeResourceAugmentation = {
       quality: "效果",
       qualityFull: "完整",
       qualitySimplified: "简化",
+      motionBlur: "动态模糊",
+      motionBlurOn: "开启",
+      motionBlurOff: "关闭",
+      performanceTarget: "完整模式 · 目标 30 帧，分辨率自适应",
     },
     space: {
       rendererUnavailableTitle: "渲染器不可用",

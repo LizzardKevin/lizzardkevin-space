@@ -16,7 +16,7 @@ for (const [sourceName, source, keys] of [
   [
     "TopBar",
     topbar,
-    ["settings.label", "settings.language", "settings.quality", "settings.qualityFull", "settings.qualitySimplified"],
+    ["settings.label", "settings.language", "settings.quality", "settings.qualityFull", "settings.qualitySimplified", "settings.motionBlur", "settings.motionBlurOn", "settings.motionBlurOff", "settings.performanceTarget"],
   ],
   [
     "SpaceDesktopExperience",

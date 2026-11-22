@@ -144,7 +144,7 @@ test("gallery visual settings default to the full renderer profile with restrain
 
   assert.equal(visual.DEFAULT_SPACE_VISUAL_SETTINGS.qualityPreset, "full");
   assert.equal("antialias" in visual.DEFAULT_SPACE_VISUAL_SETTINGS, false);
-  assert.equal("motionBlur" in visual.DEFAULT_SPACE_VISUAL_SETTINGS, false);
+  assert.equal(visual.DEFAULT_SPACE_VISUAL_SETTINGS.motionBlur, false);
   assert.equal(config.performance.targetFps, 30);
   assert.equal(config.post.bloom.enabled, true);
   assert.ok(config.post.bloom.strength > 0);

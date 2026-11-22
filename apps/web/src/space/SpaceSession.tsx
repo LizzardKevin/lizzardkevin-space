@@ -1,5 +1,6 @@
 import { Physics, useRapier } from "@react-three/rapier";
-import { Suspense, useEffect } from "react";
+import { useFrame } from "@react-three/fiber";
+import { Suspense, useEffect, useRef } from "react";
 import type { ExhibitTarget } from "../exhibits/exhibitTarget";
 import type { ExhibitManifestItem } from "../exhibits/manifest";
 import { GalleryRenderPipeline } from "../rendering/GalleryRenderPipeline";
@@ -28,6 +29,8 @@ function PhysicsBootBoundary({ onReady }: { onReady: () => void }) {
 export type SpaceSessionProps = {
   profile: RendererProfile;
   quality: SpaceQualityConfig;
+  motionBlurEnabled: boolean;
+  onAdaptiveDprChange: (dpr: number) => void;
   exhibitTarget: ExhibitTarget | null;
   onTargetChange: (target: ExhibitTarget | null) => void;
   loadExhibits: boolean;
@@ -50,14 +53,67 @@ export type SpaceSessionProps = {
   onOnboardingCompleted: () => void;
 };
 
+const FRAME_BUDGET_WINDOW_SECONDS = 1.25;
+const FRAME_BUDGET_DPR_STEP = 0.25;
+
+function TargetFrameRateController({
+  enabled,
+  targetFps,
+  maxDpr,
+  onDprChange,
+}: {
+  enabled: boolean;
+  targetFps: number;
+  maxDpr: number;
+  onDprChange: (dpr: number) => void;
+}) {
+  const sample = useRef({ elapsed: 0, frames: 0 });
+
+  useFrame((state, delta) => {
+    if (!enabled || document.hidden || delta <= 0 || delta > 0.5) {
+      sample.current.elapsed = 0;
+      sample.current.frames = 0;
+      return;
+    }
+
+    sample.current.elapsed += delta;
+    sample.current.frames += 1;
+    if (sample.current.elapsed < FRAME_BUDGET_WINDOW_SECONDS) return;
+
+    const measuredFps = sample.current.frames / sample.current.elapsed;
+    const currentDpr = state.viewport.dpr;
+    let nextDpr = currentDpr;
+
+    if (measuredFps < targetFps * 0.95 && currentDpr > 1) {
+      nextDpr = Math.max(1, currentDpr - FRAME_BUDGET_DPR_STEP);
+    } else if (measuredFps > targetFps * 1.2 && currentDpr < maxDpr) {
+      nextDpr = Math.min(maxDpr, currentDpr + FRAME_BUDGET_DPR_STEP);
+    }
+
+    if (Math.abs(nextDpr - currentDpr) >= 0.01) onDprChange(nextDpr);
+    sample.current.elapsed = 0;
+    sample.current.frames = 0;
+  });
+
+  return null;
+}
+
 export function SpaceSession({
   profile,
   quality,
+  motionBlurEnabled,
+  onAdaptiveDprChange,
   onPhysicsReady,
   ...sceneProps
 }: SpaceSessionProps) {
   return (
     <>
+      <TargetFrameRateController
+        enabled={profile.id === "full"}
+        targetFps={quality.performance.targetFps}
+        onDprChange={onAdaptiveDprChange}
+        maxDpr={Math.max(1, Math.min(profile.maxDpr, window.devicePixelRatio || 1))}
+      />
       <color attach="background" args={[GALLERY_TOON.background]} />
       <GalleryAtmosphere />
       <ambientLight intensity={ENABLE_GALLERY_TOON ? GALLERY_TOON.ambientIntensity : 0.42} />
@@ -107,7 +163,13 @@ export function SpaceSession({
           <PhysicsBootBoundary onReady={onPhysicsReady} />
           <SpaceScene {...sceneProps} quality={quality} profile={profile} />
         </Physics>
-        {profile.postProcessing ? <GalleryRenderPipeline bloom={quality.post.bloom} /> : null}
+        {profile.postProcessing || motionBlurEnabled ? (
+          <GalleryRenderPipeline
+            bloom={quality.post.bloom}
+            fullPostProcessing={profile.postProcessing}
+            motionBlurEnabled={motionBlurEnabled}
+          />
+        ) : null}
       </Suspense>
     </>
   );
