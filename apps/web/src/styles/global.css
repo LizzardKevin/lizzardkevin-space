@@ -2199,63 +2199,14 @@ button {
   }
 }
 
-.space-public-route {
-  overflow: auto;
-  background: #1b1b1e;
-  color: #ececed;
-}
-
-.space-public-route__header,
-.space-public-route__content {
-  width: min(calc(100% - 48px), 1120px);
-  margin-inline: auto;
-}
-
-.space-public-route__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  min-height: 64px;
-  border-bottom: 1px solid #474749;
-  font: 15px/1.4 "Ubuntu Mono Web", monospace;
-}
-
-.space-public-route__header a,
 .space-public-route__actions a {
   color: inherit;
   text-underline-offset: 4px;
 }
 
-.space-public-route__content {
-  padding-block: clamp(40px, 9vh, 105px);
-}
-
-.space-public-route__content h1,
+.space-public-route__empty { max-width: 42rem; padding: 24px; }
 .space-public-route__empty h1 {
-  font: 700 clamp(36px, 6vw, 80px)/1.08 Didot, "Bodoni MT", Georgia, serif;
+  font: 700 clamp(25px, 5vw, 52px)/1.08 Didot, "Bodoni MT", Georgia, serif;
   margin: 0 0 32px;
 }
-
-.space-public-route__empty { max-width: 42rem; padding: 24px; }
-.space-public-route__empty h1 { font-size: clamp(25px, 5vw, 52px); }
 .space-public-route__actions { display: flex; gap: 16px 28px; flex-wrap: wrap; }
-.space-public-route__loading { color: #a8a9ad; }
-
-.space-works-index { list-style: none; padding: 0; }
-.space-works-index li { border-top: 1px solid #474749; }
-.space-works-index li:last-child { border-bottom: 1px solid #474749; }
-.space-works-index a {
-  display: grid;
-  grid-template-columns: clamp(64px, 10vw, 136px) 1fr auto;
-  align-items: center;
-  min-height: 98px;
-  gap: clamp(12px, 3vw, 38px);
-  padding-block: 14px;
-  color: inherit;
-  font-size: clamp(17px, 2.4vw, 29px);
-  text-decoration: none;
-}
-.space-works-index a:hover span { color: #e8d44d; }
-.space-works-index a > span:first-of-type { grid-column: 2; }
-.space-works-index img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }

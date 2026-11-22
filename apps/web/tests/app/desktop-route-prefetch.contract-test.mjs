@@ -182,7 +182,6 @@ assert.deepEqual(dynamicSpecifiers(desktop), [
   "../pages/SpacePage",
   "../desktop/DesktopTopBar",
   "../pages/archive/ArchiveHub",
-  "../pages/works/WorksIndexPage",
   "../pages/works/WorkDetailPage",
   "../pages/dev/ParticleCalibratorPage",
 ]);

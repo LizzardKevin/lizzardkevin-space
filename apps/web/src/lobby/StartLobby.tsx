@@ -1,6 +1,4 @@
 import "../runtime/suppressThirdPartyDeprecationWarnings";
-import { Link } from "react-router-dom";
-import { useTranslation } from "react-i18next";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
   createRoot,
@@ -471,12 +469,6 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed }: St
       >
         Enter
       </button>
-      {!disposing ? <LobbyWorksLink /> : null}
     </main>
   );
-}
-
-function LobbyWorksLink() {
-  const { t } = useTranslation();
-  return <Link className="start-lobby__works" to="/works">{t("route.browseWorks")} <span aria-hidden="true">↗</span></Link>;
 }

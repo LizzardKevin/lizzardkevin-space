@@ -21,8 +21,7 @@ export function NotFound({ terminal = false }: { terminal?: boolean }) {
       <section className="space-public-route__empty">
         <h1>{terminal ? t("route.notFoundTerminal") : t("route.notFound")}</h1>
         <div className="space-public-route__actions">
-          <Link to={terminal ? "/" : "/works"}>{t("route.browseWorks")}</Link>
-          {!terminal ? <Link to="/">{t("route.enterSpace")}</Link> : null}
+          <Link to="/">{t(terminal ? "route.browseWorks" : "route.enterSpace")}</Link>
         </div>
       </section>
     </main>

@@ -363,10 +363,11 @@ export function ScrollPageShell({
                     <span key={line}>{line}</span>
                   ))}
                 </div>
-                <div className="ark-footer__actions">
-                  {switchTarget ? <Link to={switchTarget.href}>{switchTarget.label} <span aria-hidden="true">↗</span></Link> : null}
-                  <Link to="/works">{language === "zh" ? "浏览作品" : "Browse works"}</Link>
-                </div>
+                {switchTarget ? (
+                  <div className="ark-footer__actions">
+                    <Link to={switchTarget.href}>{switchTarget.label} <span aria-hidden="true">↗</span></Link>
+                  </div>
+                ) : null}
                 <Magnet disabled={magnetOff} wrapperClassName="ark-magnet">
                   <button
                     type="button"

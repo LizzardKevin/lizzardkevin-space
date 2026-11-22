@@ -67,16 +67,12 @@ export const runtimeRouteResourceAugmentation = {
     notFound: "404 — Page not found",
     browseWorks: "Browse works",
     enterSpace: "Enter SPACE",
-    worksTitle: "Selected Works",
-    worksUnavailable: "The works index is temporarily unavailable.",
     notFoundTerminal: "$ route: 404 not found",
   },
   zh: {
     notFound: "404 — 页面不存在",
     browseWorks: "浏览作品",
     enterSpace: "进入展厅",
-    worksTitle: "作品选集",
-    worksUnavailable: "暂时无法加载作品索引。",
     notFoundTerminal: "$ route: 404 路径不存在",
   },
 } as const;

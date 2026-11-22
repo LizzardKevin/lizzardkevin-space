@@ -2,6 +2,7 @@ import { matchPath } from "react-router-dom";
 
 export const APP_ROUTE_PATHS = {
   space: "/",
+  // Mobile reuses the terminal projects view at this address.
   works: "/works",
   work: "/works/:exhibitId",
   profile: "/profile",

@@ -267,23 +267,6 @@
   background: #2f7775;
 }
 
-.start-lobby__works {
-  position: absolute;
-  z-index: 1;
-  right: clamp(20px, 4vw, 72px);
-  bottom: clamp(20px, 5vh, 52px);
-  padding: 10px 14px;
-  color: #17282a;
-  background: #f3f0e7;
-  font: 600 14px/1.35 "Ubuntu Mono Web", monospace;
-  text-decoration: none;
-}
-
-.start-lobby__works:focus-visible {
-  outline: 2px solid #17282a;
-  outline-offset: 3px;
-}
-
 @keyframes startLobbyExposureOut {
   0% {
     opacity: 1;

@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { Link, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAudioDirector } from "../audio/useAudioDirector";
 import {
@@ -43,7 +43,6 @@ const DesktopTopBar = lazy(() =>
   import("../desktop/DesktopTopBar").then((module) => ({ default: module.DesktopTopBar })),
 );
 const ArchiveHub = lazy(() => import("../pages/archive/ArchiveHub"));
-const WorksIndexPage = lazy(() => import("../pages/works/WorksIndexPage"));
 const WorkDetailPage = lazy(() => import("../pages/works/WorkDetailPage"));
 const ParticleCalibratorPage = import.meta.env.DEV
   ? lazy(() => import("../pages/dev/ParticleCalibratorPage"))
@@ -203,9 +202,6 @@ export default function DesktopApp() {
         routeSurface={
           <Routes>
             <Route path="/" element={null} />
-            <Route path={APP_ROUTE_PATHS.works} element={
-              <Suspense fallback={<DesktopRouteLoading />}><WorksIndexPage /></Suspense>
-            } />
             <Route
               path="/works/:exhibitId"
               element={
@@ -292,7 +288,6 @@ export default function DesktopApp() {
             <div className="start-lobby-handoff__failure">
               <p>{t("space.bootFailed")}</p>
               <button type="button" onClick={retryBoot}>{t("space.retry")}</button>
-              <Link to={APP_ROUTE_PATHS.works}>{t("route.browseWorks")}</Link>
             </div>
           ) : (
             <div className="start-lobby-handoff__status">
