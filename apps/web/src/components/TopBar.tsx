@@ -29,7 +29,9 @@ function TopButton({
 }) {
   return (
     <button type="button" onClick={onClick} className="topbar__button">
-      <span data-space-word-origin={spaceWordOrigin ? "true" : undefined}>{label}</span>
+      <span className="topbar__buttonLabel" data-space-word-origin={spaceWordOrigin ? "true" : undefined}>
+        {label}
+      </span>
     </button>
   );
 }
