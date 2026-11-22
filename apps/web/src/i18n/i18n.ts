@@ -6,7 +6,7 @@ import { readInitialLanguage } from "./resolveInitialLanguage";
 export const runtimeResourceAugmentation = {
   en: {
     settings: {
-      quality: "Quality",
+      quality: "Effects",
       qualityFull: "Full",
       qualitySimplified: "Simplified",
     },
@@ -34,7 +34,7 @@ export const runtimeResourceAugmentation = {
   },
   zh: {
     settings: {
-      quality: "画质",
+      quality: "效果",
       qualityFull: "完整",
       qualitySimplified: "简化",
     },

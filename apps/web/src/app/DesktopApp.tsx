@@ -7,6 +7,7 @@ import {
   useReducer,
   useRef,
   useState,
+  type CSSProperties,
 } from "react";
 import { flushSync } from "react-dom";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
@@ -14,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { useAudioDirector } from "../audio/useAudioDirector";
 import {
   SPACE_POINTER_LOCK_FAILED_EVENT,
+  releaseSpacePointerLock,
   requestSpacePointerLock,
   reserveSpacePointerLockRequestId,
   resumeSpaceFirstPersonAfterEscape,
@@ -36,6 +38,7 @@ import {
 } from "../lobby/startLobbyHandoff";
 import { SPACE_VISUAL_CSS_PROPERTIES } from "../space/spaceVisualTokens";
 import { createSpaceReturnPointerLockAttemptCoordinator } from "../space/spaceReturnPointerLockAttempt";
+import type { TopBarPlate } from "../components/TopBar";
 
 const SpaceHost = lazy(() => import("../space/SpaceHost"));
 const SpacePage = lazy(() => import("../pages/SpacePage"));
@@ -48,10 +51,25 @@ const ParticleCalibratorPage = import.meta.env.DEV
   ? lazy(() => import("../pages/dev/ParticleCalibratorPage"))
   : null;
 
-function DesktopRouteLoading() {
+type ArchivePath = "/profile" | "/devstories";
+
+type ArchiveTransition = {
+  path: ArchivePath;
+  sourceKey: string;
+  plate: TopBarPlate;
+  phase: "expanding" | "covered" | "revealing";
+};
+
+function ArchiveCommit({ path, onReady }: { path: ArchivePath; onReady: (path: ArchivePath) => void }) {
+  // Commits with the archive content, inside its Suspense boundary.
+  useLayoutEffect(() => onReady(path), [path, onReady]);
+  return null;
+}
+
+function DesktopRouteLoading({ archive = false }: { archive?: boolean }) {
   return (
     <div
-      className="app-route-layer app-route-message desktop-route-loading"
+      className={"app-route-layer app-route-message desktop-route-loading" + (archive ? " desktop-route-loading--archive" : "")}
       role="status"
       aria-live="polite"
     >
@@ -73,6 +91,7 @@ export default function DesktopApp() {
   const [spaceStarted, setSpaceStarted] = useState(false);
   const [minWhiteElapsed, setMinWhiteElapsed] = useState(false);
   const [returningToSpace, setReturningToSpace] = useState(false);
+  const [archiveTransition, setArchiveTransition] = useState<ArchiveTransition | null>(null);
   const returnAttemptRef = useRef(createSpaceReturnPointerLockAttemptCoordinator());
   const route = resolveAppRoute(location.pathname);
   const policyRoute: SpaceRouteKind =
@@ -100,6 +119,15 @@ export default function DesktopApp() {
 
   if (route.kind === "space" && returningToSpace) {
     setReturningToSpace(false);
+  }
+
+  if (archiveTransition) {
+    const atOrigin = location.key === archiveTransition.sourceKey;
+    const atDestination = location.pathname === archiveTransition.path;
+    const interrupted = atOrigin
+      ? archiveTransition.phase === "revealing"
+      : !atDestination || archiveTransition.phase === "expanding";
+    if (interrupted) setArchiveTransition(null);
   }
 
   useSpacePointerLockGuard(
@@ -161,6 +189,27 @@ export default function DesktopApp() {
     dispatchHandoff({ type: "retry" });
   }, [boot, handoff.phase]);
 
+  const openArchive = (path: ArchivePath, plate: TopBarPlate) => {
+    if (archiveTransition) return;
+    releaseSpacePointerLock();
+    setArchiveTransition({ path, sourceKey: location.key, plate, phase: "expanding" });
+  };
+
+  const revealArchive = useCallback((path: ArchivePath) => {
+    setArchiveTransition((transition) => transition?.phase === "covered" && transition.path === path
+      ? { ...transition, phase: "revealing" }
+      : transition);
+  }, []);
+
+  const returnToLobby = () => {
+    if (archiveTransition) return;
+    void audio.setZone("lobby");
+    boot.reset();
+    setSpaceStarted(false);
+    setMinWhiteElapsed(false);
+    dispatchHandoff({ type: "return-to-lobby" });
+  };
+
   const navigateToSpace = useCallback(
     (options?: { fromEscape?: boolean }) => {
       const returnAttempt = returnAttemptRef.current.begin(reserveSpacePointerLockRequestId);
@@ -194,7 +243,7 @@ export default function DesktopApp() {
     >
       {spaceStarted && entered && route.kind === "space" ? (
         <Suspense fallback={null}>
-          <DesktopTopBar onNavigateToSpace={() => navigateToSpace()} />
+          <DesktopTopBar onOpenArchive={openArchive} onReturnToLobby={returnToLobby} />
         </Suspense>
       ) : null}
 
@@ -213,16 +262,18 @@ export default function DesktopApp() {
             <Route
               path="/profile"
               element={
-                <Suspense fallback={<DesktopRouteLoading />}>
+                <Suspense fallback={<DesktopRouteLoading archive />}>
                   <ArchiveHub tab="profile" onNavigateToSpace={navigateToSpace} />
+                  <ArchiveCommit path="/profile" onReady={revealArchive} />
                 </Suspense>
               }
             />
             <Route
               path="/devstories"
               element={
-                <Suspense fallback={<DesktopRouteLoading />}>
+                <Suspense fallback={<DesktopRouteLoading archive />}>
                   <ArchiveHub tab="devstories" onNavigateToSpace={navigateToSpace} />
+                  <ArchiveCommit path="/devstories" onReady={revealArchive} />
                 </Suspense>
               }
             />
@@ -263,6 +314,29 @@ export default function DesktopApp() {
             onDisposed={onLobbyDisposed}
           />
         </Suspense>
+      ) : null}
+
+      {archiveTransition ? (
+        <div
+          className="desktop-archive-transition"
+          data-phase={archiveTransition.phase}
+          aria-hidden="true"
+          style={{
+            "--archive-left": archiveTransition.plate.left + "px",
+            "--archive-top": archiveTransition.plate.top + "px",
+            "--archive-right": archiveTransition.plate.right + "px",
+            "--archive-bottom": archiveTransition.plate.bottom + "px",
+          } as CSSProperties}
+          onAnimationEnd={(event) => {
+            if (event.target !== event.currentTarget) return;
+            if (archiveTransition.phase === "expanding" && event.animationName === "desktopArchiveCover") {
+              setArchiveTransition({ ...archiveTransition, phase: "covered" });
+              navigate(archiveTransition.path);
+            } else if (archiveTransition.phase === "revealing" && event.animationName === "desktopArchiveReveal") {
+              setArchiveTransition(null);
+            }
+          }}
+        />
       ) : null}
 
       {route.kind === "space" && (handoff.phase === "booting" ||

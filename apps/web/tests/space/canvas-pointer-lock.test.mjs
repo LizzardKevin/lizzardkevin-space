@@ -188,12 +188,12 @@ test("Focus arms the return handoff before making exactly one pointer-lock reque
   assert.equal((navigateBody.match(/resumeSpaceFirstPersonAfterEscape\(/g) ?? []).length, 1);
 });
 
-test("Profile and DevStories are standalone pages with no overlay close machinery", () => {
+test("Profile and DevStories navigate after the top bar plate covers the gallery", () => {
   const desktop = source("app/DesktopApp.tsx");
   const topbar = source("desktop/DesktopTopBar.tsx");
 
-  // 顶栏直接路由到独立滚动页，不再经过 overlay 开关与关闭动画状态机。
-  assert.match(topbar, /navigate\(tab === ["']devStories["'] \? ["']\/devstories["'] : ["']\/profile["']\)/);
+  assert.match(topbar, /onOpenArchive\(tab === ["']devStories["'] \? ["']\/devstories["'] : ["']\/profile["'], plate\)/);
+  assert.match(desktop, /event\.animationName === "desktopArchiveCover"[\s\S]*?navigate\(archiveTransition\.path\)/);
   assert.doesNotMatch(desktop, /beginOverlayClose|closingOverlay|ClosingOverlay|presentedOverlayTab/);
   assert.match(desktop, /routeBlocked=\{routeBlocked\}/);
   assert.match(desktop, /pauseMainAudio=\{routePolicy\.pauseMainAudio\}/);

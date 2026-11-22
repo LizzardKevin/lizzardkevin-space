@@ -162,11 +162,12 @@ const topbarFocus = cssRule(css, ".topbar__button:focus-visible,\n.topbar__setti
 const button = cssRule(css, ".topbar__button");
 const settings = cssRule(css, ".topbar__settingsButton");
 const panel = cssRule(css, ".topbar__settingsPanel");
+const panelSurface = cssRule(css, ".topbar__settingsPanel::before");
 const selected = cssRule(css, '.topbar__settingsSegment button[aria-pressed="true"]');
 
 assert.equal(declarationValue(topbar, "top"), "8px");
 assert.equal(declarationValue(topbar, "height"), "36px");
-assert.equal(declarationValue(topbar, "--topbar-ink"), "rgb(20 24 26 / 0.92)");
+assert.equal(declarationValue(cssRule(css, ".desktop-app"), "--topbar-ink"), "rgb(20 24 26 / 0.92)");
 assert.equal(declarationValue(topbarSurface, "background"), "var(--topbar-ink)",
   "navigation needs stable contrast against bright skylights");
 assert.match(declarationValue(topbarSurface, "clip-path"), /^polygon\(/);
@@ -194,11 +195,11 @@ assert.equal(
   "the panel must preserve its right-side composition while clamping to a 16px viewport gutter",
 );
 assert.equal(declarationValue(panel, "transform"), "none");
-assert.equal(declarationValue(panel, "padding"), "12px");
+assert.equal(declarationValue(panel, "padding"), "13px");
 assert.equal(declarationValue(panel, "gap"), "10px");
-assert.equal(declarationValue(panel, "background"), "var(--space-hud-panel)");
-assert.equal(declarationValue(panel, "border"), "1px solid var(--space-hud-panel-border)");
-assert.equal(declarationValue(panel, "border-radius"), "0");
+assert.equal(declarationValue(panelSurface, "background"), "var(--space-hud-panel)");
+assert.equal(declarationValue(panelSurface, "border"), "1px solid var(--space-hud-panel-border)");
+assert.equal(declarationValue(panelSurface, "border-radius"), "0");
 assert.equal(declarationValue(panel, "font-size"), "12px");
 assert.equal(declarationValue(selected, "background"), "var(--space-hud-selected)");
 assert.equal(declarationValue(selected, "color"), "var(--space-paper)");

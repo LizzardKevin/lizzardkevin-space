@@ -82,6 +82,18 @@ test("idle starts only after an explicit action and completes from real mileston
   });
 });
 
+test("returning to the lobby invalidates the previous boot and supports a fresh Enter", () => {
+  const running = completeAttempt(start());
+  const idle = spaceBootReducer(running, { type: "reset" });
+  assert.equal(idle.phase, "idle");
+  assert.equal(idle.items.total, 0);
+  const reentered = start(idle);
+  assert.equal(reentered.attemptId, running.attemptId + 1);
+  const staleFailure = { type: "failed", attemptId: running.attemptId, error: "old renderer" };
+  assert.equal(spaceBootReducer(idle, staleFailure), idle);
+  assert.equal(spaceBootReducer(reentered, staleFailure), reentered);
+});
+
 test("manifest and exhibit events are truthful, deduplicated, and include failures", () => {
   const booting = start();
   const manifest = spaceBootReducer(booting, {

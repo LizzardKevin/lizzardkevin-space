@@ -65,7 +65,7 @@ for (const text of [routes, desktop, mobile, chrome, topBar, workPage, shell]) {
   assert(!text.includes("replaceState"), "application routing must not call replaceState");
   assert(!text.includes("popstate"), "application routing must not listen to popstate");
 }
-assert.match(chrome, /\b(?:Link|NavLink|useNavigate)\b/);
+assert.match(chrome, /onOpenArchive\(tab === "devStories" \? "\/devstories" : "\/profile", plate\)/);
 assert.doesNotMatch(chrome, /spaceWordSourceRect/, "topbar no longer captures space word rects");
 assert.doesNotMatch(desktop, /location\.state/, "desktop routes no longer read location state");
 assert.match(workPage, /\buseParams\b|exhibitId/);

@@ -9,6 +9,7 @@ import {
 export type SpaceBootController = Readonly<{
   state: SpaceBootState;
   start: () => void;
+  reset: () => void;
   retry: () => void;
   milestoneReady: (
     attemptId: number,
@@ -29,6 +30,7 @@ function errorMessage(error: unknown) {
 export function useSpaceBootController(): SpaceBootController {
   const [state, dispatch] = useReducer(spaceBootReducer, INITIAL_SPACE_BOOT_STATE);
   const start = useCallback(() => dispatch({ type: "start" }), []);
+  const reset = useCallback(() => dispatch({ type: "reset" }), []);
   const retry = useCallback(() => dispatch({ type: "retry" }), []);
   const milestoneReady = useCallback(
     (attemptId: number, milestone: Exclude<SpaceBootMilestone, "exhibits">) => {
@@ -58,6 +60,7 @@ export function useSpaceBootController(): SpaceBootController {
   return {
     state,
     start,
+    reset,
     retry,
     milestoneReady,
     manifestResolved,

@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSpaceVisualSettings } from "../space/spaceVisualSettings";
 
 type SupportedLanguage = "zh" | "en";
 
 export type TopBarTab = "lizzardkevin" | "devStories";
+export type TopBarPlate = Pick<DOMRectReadOnly, "left" | "top" | "right" | "bottom">;
 
 function normalizeLanguage(language: string | undefined): SupportedLanguage {
   return language?.toLowerCase().startsWith("zh") ? "zh" : "en";
@@ -38,10 +39,10 @@ function TopButton({
 
 export function TopBar({
   onOpenTab,
-  onCloseTab,
+  onReturnToLobby,
 }: {
-  onOpenTab: (tab: TopBarTab) => void;
-  onCloseTab: () => void;
+  onOpenTab: (tab: TopBarTab, plate: TopBarPlate) => void;
+  onReturnToLobby: () => void;
 }) {
   const { i18n, t } = useTranslation();
   const { settings, setQualityPreset } = useSpaceVisualSettings();
@@ -50,6 +51,26 @@ export function TopBar({
   );
   const [isChangingLanguage, setIsChangingLanguage] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const clusterRef = useRef<HTMLDivElement>(null);
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  const settingsPanelRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const panel = settingsPanelRef.current;
+    const trigger = settingsButtonRef.current;
+    if (!settingsOpen || !panel || !trigger) return;
+    const from = trigger.getBoundingClientRect();
+    const to = panel.getBoundingClientRect();
+    panel.style.setProperty("--settings-start-x", from.left - to.left + "px");
+    panel.style.setProperty("--settings-start-y", from.top - to.top + "px");
+    panel.style.setProperty("--settings-start-scale-x", String(from.width / to.width));
+    panel.style.setProperty("--settings-start-scale-y", String(from.height / to.height));
+  }, [settingsOpen]);
+
+  function openArchive(tab: TopBarTab) {
+    const plate = clusterRef.current?.getBoundingClientRect();
+    if (plate) onOpenTab(tab, plate);
+  }
 
   useEffect(() => {
     const syncLanguage = (language: string) => {
@@ -89,14 +110,15 @@ export function TopBar({
 
   return (
     <div className="topbar">
-      <div className="topbar__cluster">
-        <TopButton label={t("nav.lizzardkevin")} onClick={() => onOpenTab("lizzardkevin")} />
-        <TopButton label={t("nav.space")} onClick={onCloseTab} spaceWordOrigin />
-        <TopButton label={t("nav.devStories")} onClick={() => onOpenTab("devStories")} />
+      <div ref={clusterRef} className="topbar__cluster">
+        <TopButton label={t("nav.lizzardkevin")} onClick={() => openArchive("lizzardkevin")} />
+        <TopButton label={t("nav.space")} onClick={onReturnToLobby} spaceWordOrigin />
+        <TopButton label={t("nav.devStories")} onClick={() => openArchive("devStories")} />
       </div>
 
       <button
         type="button"
+        ref={settingsButtonRef}
         aria-expanded={settingsOpen}
         aria-label={settingsLabel}
         onClick={() => setSettingsOpen((open) => !open)}
@@ -110,7 +132,7 @@ export function TopBar({
       </button>
 
       {settingsOpen ? (
-        <div className="topbar__settingsPanel" role="dialog" aria-label={settingsLabel}>
+        <div ref={settingsPanelRef} className="topbar__settingsPanel" role="dialog" aria-label={settingsLabel}>
           <div className="topbar__settingsRow">
             <span>{languageLabel}</span>
             <div className="topbar__settingsSegment" role="group" aria-label={languageLabel}>

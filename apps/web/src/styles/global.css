@@ -1728,8 +1728,13 @@ button {
 
 /* --- Top nav overlay tabs (LizzardKevin / DevStories) --- */
 
-.topbar {
+.desktop-app {
   --topbar-ink: rgb(20 24 26 / 0.92);
+  --topbar-cut: 7px;
+  --archive-transition-ink: #17282a;
+}
+
+.topbar {
   --topbar-highlight: #a4e6df;
   --topbar-soft-glow: rgb(103 194 190 / 0.32);
   --topbar-motion: 160ms cubic-bezier(0.2, 0.75, 0.25, 1);
@@ -1765,7 +1770,10 @@ button {
   z-index: -1;
   inset: 0;
   background: var(--topbar-ink);
-  clip-path: polygon(0 7px, 7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+  clip-path: polygon(
+    0 var(--topbar-cut), var(--topbar-cut) 0, 100% 0,
+    100% calc(100% - var(--topbar-cut)), calc(100% - var(--topbar-cut)) 100%, 0 100%
+  );
   pointer-events: none;
 }
 
@@ -1908,15 +1916,37 @@ button {
   width: calc(100vw - 32px);
   max-width: 360px;
   gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--space-hud-panel-border);
-  border-radius: 0;
-  background: var(--space-hud-panel);
-  box-shadow: none;
+  padding: 13px;
+  isolation: isolate;
   color: var(--space-paper);
   font-size: 12px;
   pointer-events: auto;
   transform: none;
+}
+
+.topbar__settingsPanel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--space-hud-panel);
+  border: 1px solid var(--space-hud-panel-border);
+  border-radius: 0;
+  transform-origin: top left;
+  animation: settingsSurfaceExpand 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes settingsSurfaceExpand {
+  from {
+    transform: translate(var(--settings-start-x), var(--settings-start-y))
+      scale(var(--settings-start-scale-x), var(--settings-start-scale-y));
+  }
+  to { transform: none; }
+}
+
+@keyframes settingsControlsEnter {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .topbar__settingsRow {
@@ -1924,6 +1954,14 @@ button {
   grid-template-columns: 76px 1fr;
   align-items: center;
   gap: 10px;
+  animation: settingsControlsEnter 155ms 140ms ease-out both;
+}
+
+.topbar__settingsRow:focus-within { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar__settingsPanel::before,
+  .topbar__settingsRow { animation: none; }
 }
 
 .topbar__settingsRow > span {
@@ -2010,6 +2048,60 @@ button {
 
 .desktop-route-loading {
   color: #050505;
+}
+
+.desktop-route-loading--archive {
+  color: var(--space-paper);
+  background: var(--archive-transition-ink);
+}
+
+.desktop-archive-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+}
+
+.desktop-archive-transition::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--archive-transition-ink);
+}
+
+.desktop-archive-transition[data-phase="expanding"]::before {
+  animation: desktopArchiveCover 400ms cubic-bezier(0.3, 0.02, 0.18, 1) both;
+}
+
+.desktop-archive-transition[data-phase="revealing"] {
+  animation: desktopArchiveReveal 220ms ease-out both;
+}
+
+@keyframes desktopArchiveCover {
+  from {
+    background: var(--topbar-ink);
+    clip-path: polygon(
+      var(--archive-left) calc(var(--archive-top) + var(--topbar-cut)),
+      calc(var(--archive-left) + var(--topbar-cut)) var(--archive-top),
+      var(--archive-right) var(--archive-top),
+      var(--archive-right) calc(var(--archive-bottom) - var(--topbar-cut)),
+      calc(var(--archive-right) - var(--topbar-cut)) var(--archive-bottom),
+      var(--archive-left) var(--archive-bottom)
+    );
+  }
+  to {
+    background: var(--archive-transition-ink);
+    clip-path: polygon(0 0, 0 0, 100% 0, 100% 100%, 100% 100%, 0 100%);
+  }
+}
+
+@keyframes desktopArchiveReveal {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desktop-archive-transition[data-phase="expanding"]::before,
+  .desktop-archive-transition[data-phase="revealing"] { animation-duration: 1ms; }
 }
 
 .desktop-route-loading__indicator {
