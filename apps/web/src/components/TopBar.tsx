@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isSpacePointerLockActive, resolveSpacePointerLockTarget } from "../space/spacePointerLockTarget";
 import { useSpaceVisualSettings } from "../space/spaceVisualSettings";
 
 type SupportedLanguage = "zh" | "en";
@@ -43,7 +44,7 @@ export function TopBar({
   onPlateReady,
 }: {
   onOpenTab: (tab: TopBarTab, plate: TopBarPlate) => void;
-  onReturnToLobby: () => void;
+  onReturnToLobby: (plate: TopBarPlate) => void;
   onPlateReady?: (plate: TopBarPlate) => void;
 }) {
   const { i18n, t } = useTranslation();
@@ -60,9 +61,22 @@ export function TopBar({
     if (plate) onPlateReady?.(plate);
   }, [onPlateReady]);
 
-  function openArchive(tab: TopBarTab) {
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const closeOnFirstPerson = () => {
+      if (isSpacePointerLockActive(resolveSpacePointerLockTarget())) {
+        setSettingsOpen(false);
+      }
+    };
+    document.addEventListener("pointerlockchange", closeOnFirstPerson);
+    return () => document.removeEventListener("pointerlockchange", closeOnFirstPerson);
+  }, [settingsOpen]);
+
+  function activateNav(tab: TopBarTab | "space") {
     const plate = clusterRef.current?.getBoundingClientRect();
-    if (plate) onOpenTab(tab, plate);
+    if (!plate) return;
+    if (tab === "space") onReturnToLobby(plate);
+    else onOpenTab(tab, plate);
   }
 
   useEffect(() => {
@@ -104,9 +118,9 @@ export function TopBar({
   return (
     <div className="topbar">
       <div ref={clusterRef} className="topbar__cluster">
-        <TopButton label={t("nav.lizzardkevin")} onClick={() => openArchive("lizzardkevin")} />
-        <TopButton label={t("nav.space")} onClick={onReturnToLobby} spaceWordOrigin />
-        <TopButton label={t("nav.devStories")} onClick={() => openArchive("devStories")} />
+        <TopButton label={t("nav.lizzardkevin")} onClick={() => activateNav("lizzardkevin")} />
+        <TopButton label={t("nav.space")} onClick={() => activateNav("space")} spaceWordOrigin />
+        <TopButton label={t("nav.devStories")} onClick={() => activateNav("devStories")} />
       </div>
 
       <div

@@ -4,7 +4,7 @@
   z-index: 30;
   min-height: 100dvh;
   overflow: hidden;
-  background: #69827e;
+  background: var(--space-lobby-field);
   color: #17282a;
   touch-action: none;
 }
@@ -46,6 +46,10 @@
   background: #fbfbf8;
   pointer-events: none;
   will-change: opacity;
+}
+
+.start-lobby[data-intro-replay="true"] .start-lobby__intro-wipe {
+  visibility: hidden;
 }
 
 .start-lobby[data-intro="settled"] .start-lobby__intro {

@@ -6,7 +6,7 @@ export function DesktopTopBar({
   onPlateReady,
 }: {
   onOpenArchive: (path: "/profile" | "/devstories", plate: TopBarPlate) => void;
-  onReturnToLobby: () => void;
+  onReturnToLobby: (plate: TopBarPlate) => void;
   onPlateReady?: (plate: TopBarPlate) => void;
 }) {
   const openArchive = (tab: TopBarTab, plate: TopBarPlate) =>

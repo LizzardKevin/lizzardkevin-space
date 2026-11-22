@@ -193,7 +193,7 @@ test("Profile and DevStories navigate after the top bar plate covers the gallery
   const topbar = source("desktop/DesktopTopBar.tsx");
 
   assert.match(topbar, /onOpenArchive\(tab === ["']devStories["'] \? ["']\/devstories["'] : ["']\/profile["'], plate\)/);
-  assert.match(desktop, /event\.animationName === "desktopArchiveCover"[\s\S]*?navigate\(archiveTransition\.path\)/);
+  assert.match(desktop, /event\.animationName === "desktopArchiveCover"[\s\S]*?navigate\(topBarTransition\.path\)/);
   assert.doesNotMatch(desktop, /beginOverlayClose|closingOverlay|ClosingOverlay|presentedOverlayTab/);
   assert.match(desktop, /routeBlocked=\{routeBlocked\}/);
   assert.match(desktop, /pauseMainAudio=\{routePolicy\.pauseMainAudio\}/);

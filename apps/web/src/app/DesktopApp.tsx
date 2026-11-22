@@ -53,8 +53,10 @@ const ParticleCalibratorPage = import.meta.env.DEV
 
 type ArchivePath = "/profile" | "/devstories";
 
-type ArchiveTransition = {
-  path: ArchivePath;
+type TopBarDestination = ArchivePath | "/";
+
+type TopBarTransition = {
+  path: TopBarDestination;
   sourceKey: string;
   plate: TopBarPlate;
   phase: "expanding" | "covered" | "revealing";
@@ -91,7 +93,7 @@ export default function DesktopApp() {
   const [spaceStarted, setSpaceStarted] = useState(false);
   const [minWhiteElapsed, setMinWhiteElapsed] = useState(false);
   const [returningToSpace, setReturningToSpace] = useState(false);
-  const [archiveTransition, setArchiveTransition] = useState<ArchiveTransition | null>(null);
+  const [topBarTransition, setTopBarTransition] = useState<TopBarTransition | null>(null);
   const [previousPathname, setPreviousPathname] = useState(location.pathname);
   const returnAttemptRef = useRef(createSpaceReturnPointerLockAttemptCoordinator());
   const route = resolveAppRoute(location.pathname);
@@ -127,16 +129,16 @@ export default function DesktopApp() {
   if (pathnameChanged) setPreviousPathname(location.pathname);
 
   if (pathnameChanged && entered && fromArchive && route.kind === "space") {
-    setArchiveTransition({ phase: "return-cover" });
-  } else if (archiveTransition && "path" in archiveTransition) {
-    const atOrigin = location.key === archiveTransition.sourceKey;
-    const atDestination = location.pathname === archiveTransition.path;
-    const interrupted = atOrigin
-      ? archiveTransition.phase === "revealing"
-      : !atDestination || archiveTransition.phase === "expanding";
-    if (interrupted) setArchiveTransition(null);
-  } else if (archiveTransition && route.kind !== "space") {
-    setArchiveTransition(null);
+    setTopBarTransition({ phase: "return-cover" });
+  } else if (topBarTransition && "path" in topBarTransition) {
+    const atOrigin = location.key === topBarTransition.sourceKey;
+    const atDestination = location.pathname === topBarTransition.path;
+    const interrupted = topBarTransition.phase === "expanding"
+      ? !atOrigin
+      : !atDestination && (!atOrigin || topBarTransition.phase === "revealing");
+    if (interrupted) setTopBarTransition(null);
+  } else if (topBarTransition && route.kind !== "space") {
+    setTopBarTransition(null);
   }
 
   useSpacePointerLockGuard(
@@ -198,26 +200,27 @@ export default function DesktopApp() {
     dispatchHandoff({ type: "retry" });
   }, [boot, handoff.phase]);
 
-  const openArchive = (path: ArchivePath, plate: TopBarPlate) => {
-    if (archiveTransition) return;
+  const openTopBarDestination = (path: TopBarDestination, plate: TopBarPlate) => {
+    if (topBarTransition) return;
     releaseSpacePointerLock();
-    setArchiveTransition({ path, sourceKey: location.key, plate, phase: "expanding" });
+    setTopBarTransition({ path, sourceKey: location.key, plate, phase: "expanding" });
   };
 
-  const revealArchive = useCallback((path: ArchivePath) => {
-    setArchiveTransition((transition) => transition?.phase === "covered" && transition.path === path
+  const revealTopBarDestination = useCallback((path: TopBarDestination) => {
+    setTopBarTransition((transition) => transition?.phase === "covered" && transition.path === path
       ? { ...transition, phase: "revealing" }
       : transition);
   }, []);
 
+  const revealLobby = useCallback(() => revealTopBarDestination("/"), [revealTopBarDestination]);
+
   const recedeToTopBar = useCallback((plate: TopBarPlate) => {
-    setArchiveTransition((transition) => transition?.phase === "return-cover"
+    setTopBarTransition((transition) => transition?.phase === "return-cover"
       ? { phase: "receding", plate }
       : transition);
   }, []);
 
-  const returnToLobby = () => {
-    if (archiveTransition) return;
+  const resetToLobby = () => {
     void audio.setZone("lobby");
     boot.reset();
     setSpaceStarted(false);
@@ -245,6 +248,8 @@ export default function DesktopApp() {
     [entered, navigate, route.kind],
   );
 
+  const lobbyTransition = topBarTransition && "path" in topBarTransition && topBarTransition.path === "/";
+
   return (
     <div
       id="space-pointer-lock-target"
@@ -259,9 +264,9 @@ export default function DesktopApp() {
       {spaceStarted && entered && route.kind === "space" ? (
         <Suspense fallback={null}>
           <DesktopTopBar
-            onOpenArchive={openArchive}
-            onReturnToLobby={returnToLobby}
-            onPlateReady={archiveTransition?.phase === "return-cover" ? recedeToTopBar : undefined}
+            onOpenArchive={openTopBarDestination}
+            onReturnToLobby={(plate) => openTopBarDestination("/", plate)}
+            onPlateReady={topBarTransition?.phase === "return-cover" ? recedeToTopBar : undefined}
           />
         </Suspense>
       ) : null}
@@ -283,7 +288,7 @@ export default function DesktopApp() {
               element={
                 <Suspense fallback={<DesktopRouteLoading archive />}>
                   <ArchiveHub tab="profile" onNavigateToSpace={navigateToSpace} />
-                  <ArchiveCommit path="/profile" onReady={revealArchive} />
+                  <ArchiveCommit path="/profile" onReady={revealTopBarDestination} />
                 </Suspense>
               }
             />
@@ -292,7 +297,7 @@ export default function DesktopApp() {
               element={
                 <Suspense fallback={<DesktopRouteLoading archive />}>
                   <ArchiveHub tab="devstories" onNavigateToSpace={navigateToSpace} />
-                  <ArchiveCommit path="/devstories" onReady={revealArchive} />
+                  <ArchiveCommit path="/devstories" onReady={revealTopBarDestination} />
                 </Suspense>
               }
             />
@@ -331,31 +336,35 @@ export default function DesktopApp() {
             disposing={handoff.phase === "disposing"}
             onTrustedEnter={onTrustedEnter}
             onDisposed={onLobbyDisposed}
+            replayIntro={Boolean(lobbyTransition)}
+            onReady={lobbyTransition ? revealLobby : undefined}
           />
         </Suspense>
       ) : null}
 
-      {archiveTransition ? (
+      {topBarTransition ? (
         <div
           className="desktop-archive-transition"
-          data-phase={archiveTransition.phase}
+          data-phase={topBarTransition.phase}
+          data-destination={lobbyTransition ? "lobby" : "archive"}
           aria-hidden="true"
-          style={"plate" in archiveTransition ? {
-            "--archive-left": archiveTransition.plate.left + "px",
-            "--archive-top": archiveTransition.plate.top + "px",
-            "--archive-right": archiveTransition.plate.right + "px",
-            "--archive-bottom": archiveTransition.plate.bottom + "px",
+          style={"plate" in topBarTransition ? {
+            "--archive-left": topBarTransition.plate.left + "px",
+            "--archive-top": topBarTransition.plate.top + "px",
+            "--archive-right": topBarTransition.plate.right + "px",
+            "--archive-bottom": topBarTransition.plate.bottom + "px",
           } as CSSProperties : undefined}
           onAnimationEnd={(event) => {
             if (event.target !== event.currentTarget) return;
-            if (archiveTransition.phase === "expanding" && event.animationName === "desktopArchiveCover") {
-              setArchiveTransition({ ...archiveTransition, phase: "covered" });
-              navigate(archiveTransition.path);
+            if (topBarTransition.phase === "expanding" && event.animationName === "desktopArchiveCover") {
+              setTopBarTransition({ ...topBarTransition, phase: "covered" });
+              if (topBarTransition.path === "/") resetToLobby();
+              else navigate(topBarTransition.path);
             } else if (
-              (archiveTransition.phase === "revealing" && event.animationName === "desktopArchiveReveal") ||
-              (archiveTransition.phase === "receding" && event.animationName === "desktopArchiveCover")
+              (topBarTransition.phase === "revealing" && event.animationName === "desktopArchiveReveal") ||
+              (topBarTransition.phase === "receding" && event.animationName === "desktopArchiveCover")
             ) {
-              setArchiveTransition(null);
+              setTopBarTransition(null);
             }
           }}
         />
