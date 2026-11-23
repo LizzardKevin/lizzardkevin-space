@@ -134,7 +134,7 @@ export function SpaceProjectorInstallation({
   const view = useMemo(() => {
     if (!layout) return null;
     return {
-      present(slide: ProjectorSlide, texture: THREE.Texture, changed: boolean, index: number) {
+      present(slide: ProjectorSlide, texture: THREE.Texture, changed: boolean) {
         if (!image.current || !projection.current) return;
         image.current.needsUpdate = image.current.map === null;
         image.current.map = texture;
@@ -147,7 +147,7 @@ export function SpaceProjectorInstallation({
         });
         projection.current.scale.set(...fittedSize.current, 1);
         projection.current.visible = true;
-        onReadout({ caption: slide.caption, current: index + 1, total: slides.length });
+        onReadout({ caption: slide.caption });
         if (changed) {
           spaceExplorationStore.dispatch(
             { type: "projector-slide-changed", slideId: slide.imageUrl },
@@ -173,7 +173,7 @@ export function SpaceProjectorInstallation({
       playSound: () => audio.playProjectorSwitch(),
       stopSound: () => audio.stopProjectorSwitch(),
     };
-  }, [audio, layout, onReadout, slides.length]);
+  }, [audio, layout, onReadout]);
 
   useRegisterExhibitInteractionTarget(screen, canControl);
   useProjectorSlideshow(slides, command, canControl, view);

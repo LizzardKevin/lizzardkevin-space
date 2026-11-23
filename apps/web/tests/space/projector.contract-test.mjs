@@ -63,7 +63,7 @@ assert(
     !slides.includes("ExhibitManifestItem") &&
     directory.includes("PROJECTOR_IMAGE_DIRECTORY_WORKSPACE_PATH") &&
     directory.includes("PROJECTOR_IMAGE_FILES") &&
-    directory.includes("optimized/") &&
+    directory.includes("SPACE selected/") &&
     !directory.includes('".jpg"'),
   "wall projection slides must come from optimized curated images",
 );

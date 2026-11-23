@@ -86,6 +86,7 @@ assert(
   "projector hover must expose a small center-bottom Q/E hint outside the 3D mesh",
 );
 const projectorHintRule = cssRule(files.css, ".projector-controls-hint");
+const projectorGlowRule = cssRule(files.css, ".projector-controls-hint,\n.projector-readout__caption");
 assert.equal(
   declarationValue(projectorHintRule, "background"),
   "transparent",
@@ -97,9 +98,9 @@ assert.equal(
   "projector Q/E hint should not draw a border",
 );
 assert.match(
-  declarationValue(projectorHintRule, "text-shadow"),
+  declarationValue(projectorGlowRule, "text-shadow"),
   /0 0/,
-  "projector Q/E hint should use a glowing glyph outline",
+  "projector captions and Q/E hints should share a glowing glyph outline",
 );
 assert(!files.css.includes(".jump-hint"), "the retired jump notice must not leave CSS behind");
 assert(!files.hud.includes("JumpHint"), "the retired jump notice must not remain mounted in the HUD");

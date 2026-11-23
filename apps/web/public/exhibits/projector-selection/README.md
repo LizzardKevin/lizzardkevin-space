@@ -1,16 +1,17 @@
 # SPACE projector photos
 
-Set playback order in [the projector image list](../../../src/scenes/projector/projectorImageDirectory.ts).
-Each path starts in this directory. Q steps backward and E steps forward, with
-wraparound. The list is independent of the works catalog.
+The selected images are in `SPACE selected/`. E visits a shuffled sequence
+without repeats until a round is complete; Q returns through the browsing
+history, and E follows that history before continuing the shuffle.
+Only the current image and one upcoming image are held as textures.
 
-For personal photos, put the originals in a local folder such as
-projector-selection/life/source/ and run the following from the repository root.
+The photo workbook is kept outside the public directory. Update its
+`Description`, `Description EN`, and `Date` columns, then regenerate
+the site captions from the repository root:
 
 ~~~sh
-npm run projector:optimize
+npm run projector:captions -- "path/to/SPACE 照片信息.xlsx"
 ~~~
 
-Add the resulting paths such as life/optimized/evening.webp to the image list.
-Include the optimized files you want to publish. Keep private originals outside
-the deployed public tree once the optimized copies are ready.
+The `File` column must match the files in `SPACE selected/`. Location and
+original filenames remain in the workbook and are not copied to site captions.

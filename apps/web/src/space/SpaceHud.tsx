@@ -43,10 +43,9 @@ function ProjectorControlsHint({ visible, readout }: { visible: boolean; readout
   if (!visible) return null;
   return (
     <div className="projector-readout">
-      {readout ? (
+      {caption ? (
         <p className="projector-readout__caption" aria-live="polite">
-          {caption ? [caption[language], caption.date].filter(Boolean).join(" · ") + " · " : ""}
-          <span>{readout.current}/{readout.total}</span>
+          {[caption[language], caption.date].filter(Boolean).join(" · ")}
         </p>
       ) : null}
       <div className="projector-controls-hint" aria-hidden>

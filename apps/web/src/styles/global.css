@@ -1500,18 +1500,37 @@ button {
   pointer-events: none;
 }
 
+.projector-controls-hint,
 .projector-readout__caption {
+  color: var(--space-paper);
+  -webkit-text-stroke: 0.25px rgba(243, 240, 231, 0.42);
+  text-shadow:
+    0 0 4px rgba(243, 240, 231, 0.76),
+    0 0 12px rgba(103, 194, 190, 0.58),
+    0 1px 8px rgba(16, 25, 26, 0.88);
+}
+
+.projector-readout__caption {
+  position: relative;
+  isolation: isolate;
   margin: 0;
   padding: 5px 10px;
-  background: rgb(23 40 42 / 0.95);
-  color: #f3f0e7;
-  font: 600 14px/1.45 "Ubuntu Mono Web", "Microsoft YaHei", monospace;
+  font: 650 14px/1.45 "Ubuntu Mono Web", "Microsoft YaHei", monospace;
   overflow-wrap: anywhere;
 }
 
-.projector-readout__caption span {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+.projector-readout__caption::before {
+  content: "";
+  position: absolute;
+  inset: -3px -8px;
+  z-index: -1;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at center,
+    rgb(12 38 30 / 0.9) 24%,
+    rgb(12 38 30 / 0.72) 59%,
+    rgb(12 38 30 / 0.26) 83%,
+    transparent 100%);
+  filter: blur(3px);
 }
 
 .projector-controls-hint {
@@ -1523,16 +1542,10 @@ button {
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--space-paper);
   font-size: 11px;
   font-weight: 650;
   line-height: 1;
   letter-spacing: 0;
-  -webkit-text-stroke: 0.25px rgba(243, 240, 231, 0.42);
-  text-shadow:
-    0 0 4px rgba(243, 240, 231, 0.76),
-    0 0 12px rgba(103, 194, 190, 0.58),
-    0 1px 8px rgba(16, 25, 26, 0.88);
   white-space: nowrap;
   pointer-events: none;
   user-select: none;

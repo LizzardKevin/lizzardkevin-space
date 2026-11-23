@@ -17,8 +17,6 @@ export type ProjectorSlide = { imageUrl: string; caption?: ProjectorImageCaption
 
 export type ProjectorReadout = {
   caption?: ProjectorImageCaption;
-  current: number;
-  total: number;
 };
 
 export function buildProjectorSlides(imageFiles: readonly string[] = PROJECTOR_IMAGE_FILES): ProjectorSlide[] {
@@ -29,14 +27,4 @@ export function buildProjectorSlides(imageFiles: readonly string[] = PROJECTOR_I
       imageUrl: publicAssetUrl(PROJECTOR_IMAGE_DIRECTORY_PUBLIC_PATH + "/" + fileName),
       ...(PROJECTOR_IMAGE_CAPTIONS[fileName] ? { caption: PROJECTOR_IMAGE_CAPTIONS[fileName] } : {}),
     }));
-}
-
-export function stepProjectorSlideIndex(
-  currentIndex: number,
-  slideCount: number,
-  direction: ProjectorSlideDirection,
-) {
-  if (slideCount <= 1) return 0;
-  const offset = direction === "next" ? 1 : -1;
-  return (currentIndex + offset + slideCount) % slideCount;
 }

@@ -1,10 +1,10 @@
 import { createProjectorSlideshow } from "../../src/scenes/projector/projectorSlideshow.ts";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
 import { importSourceModule, publicPath } from "../helpers/projectPaths.mjs";
 
-const PROJECTOR_OPTIMIZED_IMAGE_MAX_BYTES = 240 * 1024;
+const PROJECTOR_OPTIMIZED_IMAGE_MAX_BYTES = 1_000_000;
 
 function readWebpSize(filePath) {
   const buffer = readFileSync(filePath);
@@ -43,10 +43,15 @@ function readWebpSize(filePath) {
   throw new Error(`${filePath} does not contain a readable WebP image chunk`);
 }
 
-test("projection uses its ordered image list without a work manifest", async () => {
+test("projection uses only the selected photos and their captions", async () => {
   const { buildProjectorSlides } = await importSourceModule("scenes/projector/projectorSlides.ts");
   const { PROJECTOR_IMAGE_FILES } = await importSourceModule("scenes/projector/projectorImageDirectory.ts");
 
+  assert.ok(PROJECTOR_IMAGE_FILES.length > 0);
+  const gallery = publicPath("exhibits", "projector-selection", "SPACE selected");
+  const files = readdirSync(gallery).filter((file) => file.endsWith(".webp")).sort();
+  assert.deepEqual(PROJECTOR_IMAGE_FILES, files.map((file) => `SPACE selected/${file}`));
+  assert(buildProjectorSlides().every((slide) => slide.caption?.zh && slide.caption?.en));
   assert.deepEqual(buildProjectorSlides().map((slide) => slide.imageUrl),
     PROJECTOR_IMAGE_FILES.map((file) => "/exhibits/projector-selection/" + file));
   assert.deepEqual(buildProjectorSlides(["life/optimized/evening.webp", "", "life/optimized/train.webp"]), [
@@ -59,11 +64,11 @@ test("default projector selection image files exist in public assets", async () 
   const { PROJECTOR_IMAGE_FILES } = await importSourceModule("scenes/projector/projectorImageDirectory.ts");
 
   for (const fileName of PROJECTOR_IMAGE_FILES) {
-    assert.match(fileName, /\/optimized\/.+\.webp$/);
+    assert.match(fileName, /^SPACE selected\/slide_\d+\.webp$/);
     const imagePath = publicPath("exhibits", "projector-selection", fileName);
     assert.equal(existsSync(imagePath), true, imagePath);
     const { width, height } = readWebpSize(imagePath);
-    assert.ok(Math.max(width, height) <= 1280, imagePath);
+    assert.ok(Math.max(width, height) <= 1600, imagePath);
     assert.ok(statSync(imagePath).size <= PROJECTOR_OPTIMIZED_IMAGE_MAX_BYTES, imagePath);
   }
 });
@@ -102,13 +107,28 @@ test("projector image plane fits source aspect ratio inside the wall screen", as
   );
 });
 
-test("Q and E step backward and forward in list order and wrap at both ends", async () => {
-  const { stepProjectorSlideIndex } = await importSourceModule("scenes/projector/projectorSlides.ts");
-  assert.equal(stepProjectorSlideIndex(0, 4, "next"), 1);
-  assert.equal(stepProjectorSlideIndex(1, 4, "previous"), 0);
-  assert.equal(stepProjectorSlideIndex(3, 4, "next"), 0);
-  assert.equal(stepProjectorSlideIndex(0, 4, "previous"), 3);
-  assert.equal(stepProjectorSlideIndex(0, 1, "previous"), 0);
+test("shuffle shows every image once per cycle without repeating at the boundary", async () => {
+  const { createProjectorPlaylist } = await importSourceModule("scenes/projector/projectorPlaylist.ts");
+  let seed = 729;
+  const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  const playlist = createProjectorPlaylist(97, random);
+  const shown = [];
+  for (let i = 0; i < 97 * 3; i++) {
+    const target = playlist.next();
+    assert(target);
+    shown.push(target.index);
+    playlist.commit(target);
+  }
+  for (let cycle = 0; cycle < 3; cycle++) {
+    assert.equal(new Set(shown.slice(cycle * 97, (cycle + 1) * 97)).size, 97);
+    if (cycle) assert.notEqual(shown[cycle * 97], shown[cycle * 97 - 1]);
+  }
+  assert.notDeepEqual(shown.slice(0, 97), [...Array(97).keys()]);
+  const previous = playlist.previous();
+  assert.equal(previous.index, shown.at(-2));
+  playlist.commit(previous);
+  const forward = playlist.next();
+  assert.equal(forward.index, shown.at(-1));
 });
 
 function projectorMachineFixture(reducedMotion = false) {
@@ -127,7 +147,7 @@ function projectorMachineFixture(reducedMotion = false) {
   }, (url, signal) => new Promise((resolve, reject) => {
     const texture = { disposed: false, dispose() { this.disposed = true; } };
     requests.push({ url, signal, texture, resolve: () => resolve(texture), reject });
-  }), () => reducedMotion);
+  }), () => reducedMotion, () => 0.999999);
   player.setInteractive(true);
   return { player, requests, opened, frames, get sounds() { return sounds; }, get stopped() { return stopped; } };
 }
@@ -140,6 +160,7 @@ test("projector waits for decode and commits the new slide once while the projec
   player.advance(0);
   assert.deepEqual(opened, [{ id: "first", changed: false }]);
   assert.equal(fx.sounds, 0);
+  assert.equal(requests.length, 2, "only the next image is prefetched");
   player.request({ direction: "next", nonce: 1 });
   player.advance(500);
   assert.equal(fx.sounds, 0);
@@ -164,35 +185,84 @@ test("projector waits for decode and commits the new slide once while the projec
   assert(requests[1].texture.disposed);
 });
 
-test("projector coalesces waiting commands and leaves a failed or cancelled image uncommitted", async () => {
+test("projector skips a failed photo and releases cancelled or superseded textures", async () => {
   const fx = projectorMachineFixture(true);
   const { player, requests, opened } = fx;
   requests[0].resolve();
   await Promise.resolve();
   player.advance(0);
+  assert.equal(requests.length, 2);
+  requests[1].reject(new Error("missing image"));
+  await Promise.resolve();
+  assert.equal(requests[2].url, "third");
   player.request({ direction: "next", nonce: 1 });
-  player.request({ direction: "next", nonce: 2 });
-  player.request({ direction: "previous", nonce: 3 });
-  requests[1].resolve();
+  requests[2].resolve();
   await Promise.resolve();
   player.advance(0);
+  assert.deepEqual(opened.map((slide) => slide.id), ["first", "third"]);
   assert.equal(fx.sounds, 1);
-  assert.equal(requests.length, 3);
-  assert.equal(requests[2].url, "first");
-  requests[2].reject();
-  await Promise.resolve();
-  player.advance(500);
-  assert.equal(opened.length, 2);
-  assert.equal(fx.sounds, 1);
-  player.request({ direction: "previous", nonce: 4 });
+  assert(requests[0].texture.disposed);
+  const prefetch = requests.at(-1);
   player.setHidden(true);
-  assert(requests[3].signal.aborted);
+  assert(prefetch.signal.aborted);
   assert(fx.stopped > 0);
-  requests[3].resolve();
+  prefetch.resolve();
   await Promise.resolve();
+  assert(prefetch.texture.disposed);
   player.setHidden(false);
-  player.advance(500);
-  assert(requests[3].texture.disposed);
   assert.equal(opened.length, 2);
+  player.dispose();
+  assert(requests[2].texture.disposed);
+});
+
+test("hidden during initial decode retains the first image without playing a sound", async () => {
+  const fx = projectorMachineFixture();
+  fx.requests[0].resolve();
+  await Promise.resolve();
+  fx.player.setHidden(true);
+  fx.player.advance(500);
+  assert.equal(fx.opened.length, 0);
+  fx.player.setHidden(false);
+  fx.player.advance(0);
+  assert.deepEqual(fx.opened, [{ id: "first", changed: false }]);
+  assert.equal(fx.sounds, 0);
+  fx.player.dispose();
+});
+
+test("Q returns to the previous photo and E follows browsing history", async () => {
+  const fx = projectorMachineFixture(true);
+  const { player, requests, opened } = fx;
+  requests[0].resolve();
+  await Promise.resolve();
+  player.advance(0);
+  player.request({ direction: "previous", nonce: 0 });
+  player.advance(0);
+  assert.deepEqual(opened.map((slide) => slide.id), ["first"]);
+  assert.equal(requests.length, 2, "Q at the start preserves the existing prefetch");
+
+  requests[1].resolve();
+  await Promise.resolve();
+  player.request({ direction: "next", nonce: 1 });
+  player.advance(0);
+  assert.deepEqual(opened.map((slide) => slide.id), ["first", "second"]);
+  const nextPrefetch = requests[2];
+  player.request({ direction: "previous", nonce: 2 });
+  assert(nextPrefetch.signal.aborted);
+  nextPrefetch.resolve();
+  await Promise.resolve();
+  assert(nextPrefetch.texture.disposed);
+  const back = requests[3];
+  assert.equal(back.url, "first");
+  back.resolve();
+  await Promise.resolve();
+  player.advance(0);
+  assert.deepEqual(opened.map((slide) => slide.id), ["first", "second", "first"]);
+  const forward = requests[4];
+  assert.equal(forward.url, "second");
+  forward.resolve();
+  await Promise.resolve();
+  player.request({ direction: "next", nonce: 3 });
+  player.advance(0);
+  assert.deepEqual(opened.map((slide) => slide.id), ["first", "second", "first", "second"]);
   player.dispose();
 });

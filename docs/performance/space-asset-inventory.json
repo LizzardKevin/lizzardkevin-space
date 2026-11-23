@@ -11,76 +11,36 @@
   },
   "totals": {
     "assets": {
-      "files": 101,
-      "bytes": 220005986
+      "files": 184,
+      "bytes": 209872276
     },
     "publicShipping": {
-      "files": 98,
-      "bytes": 186241480
+      "files": 181,
+      "bytes": 176106153
     },
     "sourceOnly": {
-      "files": 14,
-      "bytes": 103580396
+      "files": 9,
+      "bytes": 72430902
     },
     "imageDecodedExposure": {
-      "files": 45,
-      "pixels": 185103649,
-      "estimatedRgba8Bytes": 740414596,
+      "files": 129,
+      "pixels": 273116108,
+      "estimatedRgba8Bytes": 1092464432,
       "qualification": "width*height*4 logical RGBA8 only; excludes mipmaps, GPU compression, alignment, and extra decoded/upload copies"
     },
     "imageDecodedExposureByPhase": {
-      "boot/world": {
-        "files": 5,
-        "pixels": 5299200,
-        "estimatedRgba8Bytes": 21196800
-      },
       "focus/work": {
         "files": 35,
         "pixels": 104996048,
         "estimatedRgba8Bytes": 419984192
       },
-      "source-only": {
-        "files": 5,
-        "pixels": 74808401,
-        "estimatedRgba8Bytes": 299233604
+      "projector/on-demand": {
+        "files": 94,
+        "pixels": 168120060,
+        "estimatedRgba8Bytes": 672480240
       }
     },
     "largestImages": [
-      {
-        "path": "apps/web/public/exhibits/projector-selection/arch_treehabitat/source/FL-9.jpg",
-        "width": 5101,
-        "height": 3301,
-        "pixels": 16838401,
-        "estimatedRgba8Bytes": 67353604
-      },
-      {
-        "path": "apps/web/public/exhibits/projector-selection/arch_treehabitat/source/FL-10.jpg",
-        "width": 5100,
-        "height": 3300,
-        "pixels": 16830000,
-        "estimatedRgba8Bytes": 67320000
-      },
-      {
-        "path": "apps/web/public/exhibits/projector-selection/arch_treehabitat/source/FL-13.jpg",
-        "width": 5100,
-        "height": 3300,
-        "pixels": 16830000,
-        "estimatedRgba8Bytes": 67320000
-      },
-      {
-        "path": "apps/web/public/exhibits/projector-selection/arch_treehabitat/source/FL-17.jpg",
-        "width": 5100,
-        "height": 3300,
-        "pixels": 16830000,
-        "estimatedRgba8Bytes": 67320000
-      },
-      {
-        "path": "apps/web/public/exhibits/projector-selection/arch_treehabitat/source/FL-12.jpg",
-        "width": 3400,
-        "height": 2200,
-        "pixels": 7480000,
-        "estimatedRgba8Bytes": 29920000
-      },
       {
         "path": "apps/web/public/exhibits/arch_treehabitat/img/FL-1.webp",
         "width": 2200,
@@ -115,6 +75,41 @@
         "height": 1424,
         "pixels": 3132800,
         "estimatedRgba8Bytes": 12531200
+      },
+      {
+        "path": "apps/web/public/exhibits/arch_treehabitat/img/FL-14.webp",
+        "width": 2200,
+        "height": 1424,
+        "pixels": 3132800,
+        "estimatedRgba8Bytes": 12531200
+      },
+      {
+        "path": "apps/web/public/exhibits/arch_treehabitat/img/FL-15.webp",
+        "width": 2200,
+        "height": 1424,
+        "pixels": 3132800,
+        "estimatedRgba8Bytes": 12531200
+      },
+      {
+        "path": "apps/web/public/exhibits/arch_treehabitat/img/FL-16.webp",
+        "width": 2200,
+        "height": 1424,
+        "pixels": 3132800,
+        "estimatedRgba8Bytes": 12531200
+      },
+      {
+        "path": "apps/web/public/exhibits/arch_treehabitat/img/FL-17.webp",
+        "width": 2200,
+        "height": 1424,
+        "pixels": 3132800,
+        "estimatedRgba8Bytes": 12531200
+      },
+      {
+        "path": "apps/web/public/exhibits/arch_treehabitat/img/FL-18.webp",
+        "width": 2200,
+        "height": 1424,
+        "pixels": 3132800,
+        "estimatedRgba8Bytes": 12531200
       }
     ],
     "byPhase": {
@@ -123,8 +118,8 @@
         "bytes": 4973916
       },
       "boot/world": {
-        "files": 14,
-        "bytes": 21280857
+        "files": 7,
+        "bytes": 20982604
       },
       "decoder": {
         "files": 3,
@@ -138,13 +133,17 @@
         "files": 5,
         "bytes": 42958
       },
+      "projector/on-demand": {
+        "files": 95,
+        "bytes": 21314037
+      },
       "shared/other": {
         "files": 13,
         "bytes": 15360540
       },
       "source-only": {
-        "files": 14,
-        "bytes": 103580396
+        "files": 9,
+        "bytes": 72430902
       }
     },
     "byType": {
@@ -161,8 +160,8 @@
         "bytes": 289937
       },
       "documentation/license": {
-        "files": 5,
-        "bytes": 7052
+        "files": 4,
+        "bytes": 6734
       },
       "font": {
         "files": 2,
@@ -177,8 +176,8 @@
         "bytes": 24
       },
       "texture/image": {
-        "files": 45,
-        "bytes": 37174955
+        "files": 129,
+        "bytes": 27039946
       },
       "video": {
         "files": 1,
@@ -190,7 +189,7 @@
       },
       "workbook/data-source": {
         "files": 1,
-        "bytes": 119044
+        "bytes": 120661
       }
     }
   },
@@ -1410,193 +1409,1610 @@
     {
       "path": "apps/web/public/exhibits/projector-selection/README.md",
       "type": "documentation/license",
-      "phase": "boot/world",
-      "bytes": 678,
-      "sha256": "ab68399a87a01e6a7c3176d37cde7e5b5abc3cadb4299d7c48168bc00598af48",
+      "phase": "projector/on-demand",
+      "bytes": 721,
+      "sha256": "3cd001662aabe6186deea087cb22c781b8eb739094008f23b583e7123a8e0d3c",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
       "exclusionCandidate": false
     },
     {
-      "path": "apps/web/public/exhibits/projector-selection/arch_treehabitat/README.md",
-      "type": "documentation/license",
-      "phase": "boot/world",
-      "bytes": 361,
-      "sha256": "ba0cc5731dd44f43be61185078811153bbd542b5d31ea6a7584b81e5f111f960",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/exhibits/projector-selection/arch_treehabitat/optimized/FL-10.webp",
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_001.webp",
       "type": "texture/image",
-      "phase": "boot/world",
-      "bytes": 44132,
-      "sha256": "f30464f5ed05bdce1fc8609905b0956cef11d177db16d6b9a892afd8060c0172",
+      "phase": "projector/on-demand",
+      "bytes": 515016,
+      "sha256": "4189068cf888ca13920353d227ddecf8fc29da9b7068b279bc3cdfabe80cd0d3",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
       "exclusionCandidate": false,
       "image": {
-        "width": 1280,
-        "height": 828,
-        "pixels": 1059840,
-        "estimatedRgba8Bytes": 4239360
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
       }
     },
     {
-      "path": "apps/web/public/exhibits/projector-selection/arch_treehabitat/optimized/FL-12.webp",
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_002.webp",
       "type": "texture/image",
-      "phase": "boot/world",
-      "bytes": 76194,
-      "sha256": "12e79c6d204ec932d8a9e404ce09d5add6c278e833b3328a238d786c91489f32",
+      "phase": "projector/on-demand",
+      "bytes": 383548,
+      "sha256": "8875040c2d24e23bb82c0b49e5eba6ad11e60025e352f78cc4915f4ff5968841",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
       "exclusionCandidate": false,
       "image": {
-        "width": 1280,
-        "height": 828,
-        "pixels": 1059840,
-        "estimatedRgba8Bytes": 4239360
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
       }
     },
     {
-      "path": "apps/web/public/exhibits/projector-selection/arch_treehabitat/optimized/FL-13.webp",
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_003.webp",
       "type": "texture/image",
-      "phase": "boot/world",
-      "bytes": 37106,
-      "sha256": "a27114e042c0113c08ddd80330eaed523445b5d677da730d83a0e4aabe6202e0",
+      "phase": "projector/on-demand",
+      "bytes": 94458,
+      "sha256": "83fb5d5f1f98cba14e74e72a647c6b97c8d6724bd1487936cb67241896973ede",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
       "exclusionCandidate": false,
       "image": {
-        "width": 1280,
-        "height": 828,
-        "pixels": 1059840,
-        "estimatedRgba8Bytes": 4239360
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
       }
     },
     {
-      "path": "apps/web/public/exhibits/projector-selection/arch_treehabitat/optimized/FL-17.webp",
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_004.webp",
       "type": "texture/image",
-      "phase": "boot/world",
-      "bytes": 37396,
-      "sha256": "aa74d8d1dfcb905bcd51b80fb54a90fbc596de180a39f6079ba690666f292418",
+      "phase": "projector/on-demand",
+      "bytes": 113422,
+      "sha256": "6c5474921a211ed63babf90e6e50028813b7782a912a9b388338574b706166f3",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
       "exclusionCandidate": false,
       "image": {
-        "width": 1280,
-        "height": 828,
-        "pixels": 1059840,
-        "estimatedRgba8Bytes": 4239360
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
       }
     },
     {
-      "path": "apps/web/public/exhibits/projector-selection/arch_treehabitat/optimized/FL-9.webp",
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_005.webp",
       "type": "texture/image",
-      "phase": "boot/world",
-      "bytes": 102386,
-      "sha256": "b20f0ff43648903522beec08ec2092aaf491071a6f7d095ad064ea53001ad61a",
+      "phase": "projector/on-demand",
+      "bytes": 344450,
+      "sha256": "51cf35fc194bb61034842b30686dd4657ada141252217ab588c1917b4e6e7b1f",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
       "exclusionCandidate": false,
       "image": {
-        "width": 1280,
-        "height": 828,
-        "pixels": 1059840,
-        "estimatedRgba8Bytes": 4239360
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
       }
     },
     {
-      "path": "apps/web/public/exhibits/projector-selection/arch_treehabitat/source/FL-10.jpg",
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_006.webp",
       "type": "texture/image",
-      "phase": "source-only",
-      "bytes": 11540274,
-      "sha256": "c57076d19b6271e6a99787fd720f8145ee23f943b217cf8f62a4cb8fba4b769c",
+      "phase": "projector/on-demand",
+      "bytes": 346854,
+      "sha256": "71da5cc1ba5406e9110cbfcf000eac299e98bebfc17762465b56dbc9b484fbf7",
       "public": true,
-      "sourceOnly": true,
+      "sourceOnly": false,
       "shipping": true,
-      "exclusionCandidate": true,
+      "exclusionCandidate": false,
       "image": {
-        "width": 5100,
-        "height": 3300,
-        "pixels": 16830000,
-        "estimatedRgba8Bytes": 67320000
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
       }
     },
     {
-      "path": "apps/web/public/exhibits/projector-selection/arch_treehabitat/source/FL-12.jpg",
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_007.webp",
       "type": "texture/image",
-      "phase": "source-only",
-      "bytes": 4535129,
-      "sha256": "872b99f1b70d2b192e4b52fa623cbebe49dd0c9550040abc3640347cb9d31f58",
+      "phase": "projector/on-demand",
+      "bytes": 189468,
+      "sha256": "2b3938d0d64107ff08f4b59188f3dd06c6ace4b2e77d2397c4a17a9412ed009c",
       "public": true,
-      "sourceOnly": true,
+      "sourceOnly": false,
       "shipping": true,
-      "exclusionCandidate": true,
+      "exclusionCandidate": false,
       "image": {
-        "width": 3400,
-        "height": 2200,
-        "pixels": 7480000,
-        "estimatedRgba8Bytes": 29920000
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
       }
     },
     {
-      "path": "apps/web/public/exhibits/projector-selection/arch_treehabitat/source/FL-13.jpg",
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_008.webp",
       "type": "texture/image",
-      "phase": "source-only",
-      "bytes": 2892130,
-      "sha256": "20149afb92942f7d778a66bfb3afb240e1e974f38f6d780c10fb64b81f9280be",
+      "phase": "projector/on-demand",
+      "bytes": 350576,
+      "sha256": "689c4731f375e92e91fe0563877baac7a92711c1c67f25d057ad9301daffad78",
       "public": true,
-      "sourceOnly": true,
+      "sourceOnly": false,
       "shipping": true,
-      "exclusionCandidate": true,
+      "exclusionCandidate": false,
       "image": {
-        "width": 5100,
-        "height": 3300,
-        "pixels": 16830000,
-        "estimatedRgba8Bytes": 67320000
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
       }
     },
     {
-      "path": "apps/web/public/exhibits/projector-selection/arch_treehabitat/source/FL-17.jpg",
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_009.webp",
       "type": "texture/image",
-      "phase": "source-only",
-      "bytes": 4174474,
-      "sha256": "58171448a18138b81b361a968b65989d98a25beab180bb9aec5b8295e1f1b326",
+      "phase": "projector/on-demand",
+      "bytes": 95202,
+      "sha256": "af3a9337ad5fe492050ec13e3f4fc3095216772ab588ecd8496994b50aed4bcd",
       "public": true,
-      "sourceOnly": true,
+      "sourceOnly": false,
       "shipping": true,
-      "exclusionCandidate": true,
+      "exclusionCandidate": false,
       "image": {
-        "width": 5100,
-        "height": 3300,
-        "pixels": 16830000,
-        "estimatedRgba8Bytes": 67320000
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
       }
     },
     {
-      "path": "apps/web/public/exhibits/projector-selection/arch_treehabitat/source/FL-9.jpg",
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_010.webp",
       "type": "texture/image",
-      "phase": "source-only",
-      "bytes": 8009104,
-      "sha256": "e606bdf11d652ad71b8589b678a2eae9d2225a49cf841e8e1b40e6d8a5db5f1c",
+      "phase": "projector/on-demand",
+      "bytes": 327080,
+      "sha256": "e77504cb570555f2d14a2a456f61359bdbf0e11222fae4ffd98c05501c506a4a",
       "public": true,
-      "sourceOnly": true,
+      "sourceOnly": false,
       "shipping": true,
-      "exclusionCandidate": true,
+      "exclusionCandidate": false,
       "image": {
-        "width": 5101,
-        "height": 3301,
-        "pixels": 16838401,
-        "estimatedRgba8Bytes": 67353604
+        "width": 1600,
+        "height": 1274,
+        "pixels": 2038400,
+        "estimatedRgba8Bytes": 8153600
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_011.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 128340,
+      "sha256": "7a0b3d8b362b264d6256998e9d8522dce7c12952ba197ea2590370e22d57a30b",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_012.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 223184,
+      "sha256": "0f46835def4351607d3a3c62dfef5e046ce1443559f24b2c91d15f4e07679040",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 900,
+        "pixels": 1440000,
+        "estimatedRgba8Bytes": 5760000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_013.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 274280,
+      "sha256": "bda2bb14c46b0b9a1c47ed90bcd191bf51d945293992b8283c8e1d8f11c17c7e",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_014.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 128918,
+      "sha256": "9c74860ef469ffd8288e31ee4e57d05c21376b5dfecb5af64e0a1ef75df86b0e",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_015.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 276204,
+      "sha256": "637d9c5a63fb3b556f59493ebe90d04796353fca9e57ac7375eaacb4c5b0ee02",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_016.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 263974,
+      "sha256": "cd524970049f2cc96af2a0130eee42261a4046cabfbfae021287cabe0599ba29",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_017.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 204372,
+      "sha256": "7f64b8019eb830b6295183690992537c026b03483270c31463c401549fae2aa8",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_018.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 243402,
+      "sha256": "21f976612871220def9cf3a610140322c4925f9b9b6aff8febb2e7eb00eb69df",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_019.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 212428,
+      "sha256": "d84e6eeac01a1b903e2d045e53d394a2dbde552f72b2df821a3fe338618e718c",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_020.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 114620,
+      "sha256": "475b6eeb0497b7dfb33d51fdff6ed520bd9b3878b014a03f993af963aa9c87e3",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_021.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 58502,
+      "sha256": "378bfc6bfbf995e4c211302aa3461f2e0da3f16fc7ef88838b20a0a85b5054ab",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 900,
+        "pixels": 1440000,
+        "estimatedRgba8Bytes": 5760000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_022.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 360410,
+      "sha256": "fcbac64b9c048b6cfd9d41d25736325c075e29c1f0ac898dfc3883fbb84a2a7e",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_023.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 225050,
+      "sha256": "e59ed48a3b48fcf2b145ffa1757fdce25bc29388b627182263d5797f84025d79",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_024.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 498930,
+      "sha256": "fa8115132e74bdee6f3a4bec647cb29528ba11656dee9df7db3c4960ad78216a",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_025.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 142812,
+      "sha256": "4660076219aef3073482386cdd4eee96699f5de2b48489840f59f7dd3f2f363f",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_026.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 113056,
+      "sha256": "4568afd25e7071571690edb0724cc084d3cac59e80d93256267e889fbd97052b",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_027.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 292642,
+      "sha256": "41b54de461ae4e14f34746ffca976062a4f7fb4af6abb99508c8acadf581e487",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_028.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 158144,
+      "sha256": "44f2540a9d11b711f2415718f421a5248f83e14c0fe920b2d79f3f3b9daf5e2b",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_029.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 52230,
+      "sha256": "e17ab4bc68d5724c030be315b56c5f02a9765b5b2c8f74c7af9544f14d9c49b1",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_030.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 312232,
+      "sha256": "b3d73fa656f0f2d480b8c0d613de9a5608b68f5fc05610c9c2f75d68f79c7cec",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_031.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 389524,
+      "sha256": "01f1c1f1b1177ef51f40f980af6a83b44a9e05eff70311b8c18bb7b373813806",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_032.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 139462,
+      "sha256": "147e65b80b1111a207dbc178c03663db3f3e5d3a78e0ca25dce4a9b3d1833140",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_033.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 276440,
+      "sha256": "57a47285dbbf65e54a21ba1968a3b099cb00bd87f10dff98545659dec0b3acd8",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_034.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 134792,
+      "sha256": "0144bb31e98f4f94035332b63d20f2ce723f08ba5bc8f44aded90a02c343d9f6",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1067,
+        "height": 1600,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_035.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 271220,
+      "sha256": "de71bb4d63a20210498ff768b6fc53353192042867c24e022f54da2da6c66f0e",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_036.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 167018,
+      "sha256": "1665d8ddaf1fb9176f0e838364776e75ea64c7ef74ad205c7b169443a09d64bb",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 900,
+        "pixels": 1440000,
+        "estimatedRgba8Bytes": 5760000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_037.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 260796,
+      "sha256": "2963836a04e421c97e0648ff1e195aee50f52b932aca2c8f8cdd8652b5580ec4",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_038.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 208418,
+      "sha256": "b27070b43e812c85bcf64a10b5fb79e6793ac40b21b745c2b595d74448695c0e",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_039.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 133784,
+      "sha256": "28c15ab0b5a94ed52a4aa4e2e507bce259b596241ee7f472cb850644e62abcc4",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_040.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 123538,
+      "sha256": "51a28489f1c0083542d8e6324ccc480ad882e8e4108780b4874ffbc23c845215",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 901,
+        "pixels": 1441600,
+        "estimatedRgba8Bytes": 5766400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_041.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 193180,
+      "sha256": "8bacaa4ed6af9d4f72bbbcc110176d730626970a96852a1d8cdb5dab94df1b0e",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_042.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 162064,
+      "sha256": "553abd69b332943fe3ec2e2950376d41af2dbf7609d63242441578b8f37a318d",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 900,
+        "pixels": 1440000,
+        "estimatedRgba8Bytes": 5760000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_043.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 83292,
+      "sha256": "318016d9993bcc258c110ac309251b69766b0eb97d4c08a04aae0bc9d974674e",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_044.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 180996,
+      "sha256": "5fa434d7e78e46f63929dd80188e1909d4597db2989a5f4561b89c8bce2d8672",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1061,
+        "pixels": 1697600,
+        "estimatedRgba8Bytes": 6790400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_045.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 247892,
+      "sha256": "9b7c3b9a8291d002645ca8bc63f3379b49555a97454233cebc4557ff86b5115c",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_046.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 195140,
+      "sha256": "5016c7cf2f0abbe398f925c707caf271b19b0039dedf33ea1882ccd75ef10972",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_047.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 398584,
+      "sha256": "86b6dfc8929faef8a666b5204bd02fd419ff4f7274cb2e1810c769d61e8441b1",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_048.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 236502,
+      "sha256": "3d6299942044821ffa92eed26c28c9aff1b43ecd46fa8a5de300be02004fa9e6",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_049.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 293082,
+      "sha256": "73d7e428924e9f8f6ced79c84713e65bd2771aa54ed2134e2ee4ee19b5e90722",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_050.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 776998,
+      "sha256": "0b499c53ce532490b2d459ec88a320f5a17a6a049e076ab90b2d0c013128d01d",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_051.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 113366,
+      "sha256": "4ff9e284cbb43bd04a116f083b1448816446b8d0a55c1d03f85d938f608c3460",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1067,
+        "height": 1600,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_052.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 318218,
+      "sha256": "1c41541ebab9fc024938f3b7e3368c039c673822d414ac715fa29113cc923307",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_054.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 234894,
+      "sha256": "2ecaa44e44de23dd1959d1f5e19b7ea59047024e139afc950a926c6e37ee70d5",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_055.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 78208,
+      "sha256": "fce6788d68cd405f5fe343e56e84467afb38205f1ce88efccf9314dc36078a13",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1358,
+        "height": 1506,
+        "pixels": 2045148,
+        "estimatedRgba8Bytes": 8180592
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_056.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 261162,
+      "sha256": "f942aa48576224b784855223e80e32d1e669ac72643d2d3132cf9df472578aef",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1067,
+        "height": 1600,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_057.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 315468,
+      "sha256": "b2c4fc8bda312be03e5f9dfc5dd5d9cc133511813ee91396dc32f01a3867a16c",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_058.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 162330,
+      "sha256": "a48e9ff9f7eed701013da29987d4c62a1be4ad0a844c6ecbda38d81045e7e3d4",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 739,
+        "pixels": 1182400,
+        "estimatedRgba8Bytes": 4729600
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_059.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 77648,
+      "sha256": "8f0f9a4c63ac9166cc8effa5af0ec3460c7e261b2a6ca6ffc7048002896afc55",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_060.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 302818,
+      "sha256": "13d3db749b8f4ce6cd142c30c28d92242a4e43daf8bab982de2e589e722498b9",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_061.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 187068,
+      "sha256": "f786c8dba7f162360466c7cd3d4e4e6e307854d2108ae1daf06db33690e41139",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_062.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 134712,
+      "sha256": "7782b32d966b2a1b48e896fc317d9c3f8a294a52c3245371252e4b89acdfa71b",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_063.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 241854,
+      "sha256": "93cf35b813b41bdf72fde92f4f67807a58c89e81b698f2d1b9787466653c0ebc",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_064.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 208270,
+      "sha256": "885380350c234bf773f3c838f2d74783320ffe38ef01e53b933f2707527f63f7",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_065.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 129838,
+      "sha256": "bcc8f2e375322e6d122de5e2e2a0b65c1b62e0a3376cb6b08126023cc8ece722",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_066.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 248002,
+      "sha256": "9f9f7580a9249f31308394b77acc90c0766e40020d069dfc764548277e89b914",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_067.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 85644,
+      "sha256": "55643a3efc976620fa4884547c9a600a1c2d3c031d2cdbae3add56f12c37aa8f",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_068.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 93184,
+      "sha256": "842c00c77e673d8eb5226f20975008c5d55d3a62f39a5c9bf4207e789bacb57d",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1067,
+        "height": 1600,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_069.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 194866,
+      "sha256": "79a9481d1aa1ef9541b52cf114746ef8c6caa39f8f2ef8f193d1eb47883702ff",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_070.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 138724,
+      "sha256": "a326bc804b995edbca2d0a12c9a9cf7ad69dc9477c7b6e441ad89ef27062af7f",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 894,
+        "pixels": 1430400,
+        "estimatedRgba8Bytes": 5721600
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_071.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 289746,
+      "sha256": "309ba327ed0d999692d37b22a391fe802824193699378bbb806dc472a8b7a06f",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_072.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 197126,
+      "sha256": "0172e4f4ff376dbf9b38e5945a3fc813d56211de9462ac4b0456825e229ba6d6",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_073.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 145344,
+      "sha256": "7511788d51ce63762856b1db46c1c573a2b88d83df2602c7560794fb8beb96c6",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_074.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 395198,
+      "sha256": "f23e324b0e4f40419bf20c6b51b40aa407f66d6388a3dace2c864b44fffe04cd",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_075.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 188456,
+      "sha256": "82032b4f6cb16f126d75a72e0197e670588889d78638759714bacf0a07459104",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_076.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 182230,
+      "sha256": "ef05e84f710ed5dd67f59b45abe0eaab22b9ba5aa8567615fadbc8eb2954d6bb",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_077.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 101834,
+      "sha256": "a3c2798087766ac717b7c18d02af27fa4a635ee475d632f61621d8b5c8e0b602",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_078.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 149684,
+      "sha256": "002ec623319b7e2930f1b068b0eeba85c4a10c85e96ad0dbb9eac4618719a015",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 686,
+        "pixels": 1097600,
+        "estimatedRgba8Bytes": 4390400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_079.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 94476,
+      "sha256": "f52dd7083209971a7ff0c2f854a1d48bd89f06e594f7c8a14d4f7a4a96345ac9",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_080.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 271732,
+      "sha256": "c48c8ad5ff55ac0c2f956a0e27a80b2c1dacfe55824626bfc0cb2f2f7e5e093f",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_081.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 252984,
+      "sha256": "9f48996786f6ce14f4ff3f65bd3e9904ebb2b948d5002595c7f7d9610543abad",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_082.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 288818,
+      "sha256": "1d988429239b4a4e0f9c765085d5cb605fb5de59f0467a81cb3bc49f21ac0c47",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_083.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 278850,
+      "sha256": "0e17c477abc2fcc5cec35e5a1267caacb42f564b15b16354173944d87ff11c7c",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_084.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 187244,
+      "sha256": "c40d7b01477b9218717f5499f24a68547bba9f07c5696b41f23c4400a1b084a0",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1067,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_086.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 74710,
+      "sha256": "dafc28f29becfe6db7fa76f210c4eb3a862ed798b98bf1973d32ee9a4af11d75",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 686,
+        "pixels": 1097600,
+        "estimatedRgba8Bytes": 4390400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_087.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 424806,
+      "sha256": "a15a7a42d32a71c2e95b2f141b50cf2e2f56d90734ed640e99e10ad058f3444e",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_088.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 328590,
+      "sha256": "53a75c226cb13de2a28db26470c3a52b7c61770ea595dafe2fd22fb67a82ea04",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_089.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 87938,
+      "sha256": "d4b15686df0d563f2fa0f5b4f3e5145228e6a5d33ac8cf8a52051d75dfeee2fd",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 900,
+        "pixels": 1440000,
+        "estimatedRgba8Bytes": 5760000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_090.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 320048,
+      "sha256": "84acb3507f60297a6fa4abfa79d8ffea00cd599339887c542b9949b8dd239c20",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_091.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 181736,
+      "sha256": "13f8457e61fb35cd73ec30b52351d409ae269def3b1ab4577189fa00bdfda0ba",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_092.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 70952,
+      "sha256": "5cf122339df24f5d678f147713265c889aa0b83a7c352d1645e47c1ad293a889",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 900,
+        "pixels": 1440000,
+        "estimatedRgba8Bytes": 5760000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_093.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 97698,
+      "sha256": "0b4a7cc6fb78347e47fe3b6a8094bda7083dd7975632dfed39d6a0f7207d8565",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 672,
+        "height": 671,
+        "pixels": 450912,
+        "estimatedRgba8Bytes": 1803648
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_094.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 489672,
+      "sha256": "25f90a1c69fe7f7485b2d629b2f5e7870d5e5969cf6a4708dfd4d9e2f16c091c",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 1600,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_095.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 287122,
+      "sha256": "278f950bc1de89b6b3fd055dca3203932f5684fc9e00cff80ae04e032dcec933",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1067,
+        "height": 1600,
+        "pixels": 1707200,
+        "estimatedRgba8Bytes": 6828800
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/projector-selection/SPACE selected/slide_096.webp",
+      "type": "texture/image",
+      "phase": "projector/on-demand",
+      "bytes": 483522,
+      "sha256": "f8f4cb069818be60e345710510567e1304e03c02baebb95773f4c4fffd71e1fb",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1600,
+        "height": 1200,
+        "pixels": 1920000,
+        "estimatedRgba8Bytes": 7680000
       }
     },
     {
@@ -1894,8 +3310,8 @@
       "path": "docs/assets/space-exhibit-index.xlsx",
       "type": "workbook/data-source",
       "phase": "source-only",
-      "bytes": 119044,
-      "sha256": "6138c97d40cd3ecf3a67f5aaa9bfc5899fe83bfedd47330e890ea4f6f77b77bd",
+      "bytes": 120661,
+      "sha256": "0d76080bde3fab8b909ee10665188f770ab633735e5b00049f4414a3f527e4ab",
       "public": false,
       "sourceOnly": true,
       "shipping": false,
@@ -1906,17 +3322,17 @@
     "available": true,
     "manifest": null,
     "entrypoints": [
-      "apps/web/dist/assets/index-BTjdb6GY.css",
-      "apps/web/dist/assets/index-DsAiDUVn.js"
+      "apps/web/dist/assets/index-BTxtx2dQ.js",
+      "apps/web/dist/assets/index-v2GVwjNU.css"
     ],
     "files": [
       {
-        "path": "apps/web/dist/assets/ArchiveHub-BLWrHgd3.js",
+        "path": "apps/web/dist/assets/ArchiveHub-BUisGytI.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 58874,
-        "gzipBytes": 24106,
-        "sha256": "be656fba8a109e8d09db448d255ee587a8243457436609bb57f591c05ffb5699"
+        "bytes": 60592,
+        "gzipBytes": 24869,
+        "sha256": "552b2b365a317aa5672447265775a06c92b7939492bf0dac331f2f0a58103968"
       },
       {
         "path": "apps/web/dist/assets/ArchiveHub-D3WNKSIg.css",
@@ -1927,28 +3343,20 @@
         "sha256": "c7b96d69f304232c8f5c9d4997c744f69e62bc5f0770ed04dd8144e0017ca56d"
       },
       {
-        "path": "apps/web/dist/assets/DesktopApp-Lb3mQqzT.js",
+        "path": "apps/web/dist/assets/DesktopApp-BeKy_RYV.js",
         "type": "javascript",
         "phase": "shared/app-shell",
         "bytes": 12261,
-        "gzipBytes": 4124,
-        "sha256": "77e1871bea303b49972d75fdf8701c6cb6c19a1d55438051471a89834d9f4c31"
+        "gzipBytes": 4129,
+        "sha256": "4e295d881719d4476ca78ecf9b86cb8b36323037df40764b8154ed2152d61e60"
       },
       {
-        "path": "apps/web/dist/assets/DesktopTopBar-NzLyWcHT.js",
+        "path": "apps/web/dist/assets/DesktopTopBar-CN8QabVn.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 4167,
-        "gzipBytes": 1449,
-        "sha256": "94627805350fc229a1d2f9e9e8376e8f59d019ec3b4cca098789ab3a18d7dd63"
-      },
-      {
-        "path": "apps/web/dist/assets/MobileApp-B9acs1N3.js",
-        "type": "javascript",
-        "phase": "mobile/cold",
-        "bytes": 47707,
-        "gzipBytes": 15854,
-        "sha256": "aacb37e005dc321f06df571f20eaaae322cfaa8467aaabf8301d864638a10875"
+        "gzipBytes": 1448,
+        "sha256": "7d9018546f9d55125bca476bb02045344ba77c015810b4eaf6c626edbf362d6d"
       },
       {
         "path": "apps/web/dist/assets/MobileApp-Cii-SrYT.css",
@@ -1959,6 +3367,14 @@
         "sha256": "7a9d8dc80390e823743d4dcc380fcaf70781a1554fc963b425835f167ba534fe"
       },
       {
+        "path": "apps/web/dist/assets/MobileApp-lQ6H0mDN.js",
+        "type": "javascript",
+        "phase": "mobile/cold",
+        "bytes": 47707,
+        "gzipBytes": 15854,
+        "sha256": "1a10e8aa9e36e5959c6fabcacd2565e724c15f9bc859c9d4fb72b132a211857c"
+      },
+      {
         "path": "apps/web/dist/assets/ProfileParticleHost-BmCcwR2F.css",
         "type": "stylesheet",
         "phase": "shared/other",
@@ -1967,20 +3383,28 @@
         "sha256": "23c0cb72dba554c9cce0b71a9282a6cff1dfddbe9b28c5bb25774155a23071bb"
       },
       {
-        "path": "apps/web/dist/assets/ProfileParticleHost-CTzfL9-Q.js",
+        "path": "apps/web/dist/assets/ProfileParticleHost-BmNnZzp3.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 36236,
-        "gzipBytes": 12939,
-        "sha256": "6770a39e48aac267fdef9e060ec71215695af42e2079cb6f319b972cec07d3b2"
+        "gzipBytes": 12938,
+        "sha256": "498784d4905e39e12e2d5a33f362d10457240a44ea604db948ec925cfcb2614c"
       },
       {
-        "path": "apps/web/dist/assets/SpaceHost-CuOPv_mk.js",
+        "path": "apps/web/dist/assets/SpaceHost-VG3bt5N7.js",
         "type": "javascript",
         "phase": "boot/world",
-        "bytes": 88896,
-        "gzipBytes": 29748,
-        "sha256": "ef601d8eb64d67b42b3fd90812c534b4c6ecd7461b4e39fceafaf0f13af86c6e"
+        "bytes": 101741,
+        "gzipBytes": 35127,
+        "sha256": "669c37da9f7e571c58ef1b52406547348d83e88cb021a9084348fe6ec33e7615"
+      },
+      {
+        "path": "apps/web/dist/assets/SpacePage-BYYg44GM.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 22005,
+        "gzipBytes": 8607,
+        "sha256": "56100fd4d2cbac2ab3e3809ce4be2e88258c72d226cf9c70a9e6af26ccfdb6cf"
       },
       {
         "path": "apps/web/dist/assets/SpacePage-C-O_vwH8.css",
@@ -1991,14 +3415,6 @@
         "sha256": "a8e33ca5dead0f4641f246b1e0a8b0e81d7ef3c8911f4c8c40b8d633a4d28af4"
       },
       {
-        "path": "apps/web/dist/assets/SpacePage-DOu3LTnO.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 22005,
-        "gzipBytes": 8607,
-        "sha256": "f80cf5ee49e324631189cb32fa12560263f17a26b4fe1342cf963fb29e85ad94"
-      },
-      {
         "path": "apps/web/dist/assets/WorkDetailPage-28ZoMyJ7.css",
         "type": "stylesheet",
         "phase": "shared/other",
@@ -2007,28 +3423,28 @@
         "sha256": "b2448639dc66a76c1744a300cb845d5834ac52dc9d7690c474797bf389620306"
       },
       {
-        "path": "apps/web/dist/assets/WorkDetailPage-BPkDv8kL.js",
+        "path": "apps/web/dist/assets/WorkDetailPage-C1UFXRqk.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 37559,
-        "gzipBytes": 13150,
-        "sha256": "a31dc0b955f9072579390e458760265a86574f325a0a712eee1dbafa5858ed61"
+        "gzipBytes": 13148,
+        "sha256": "1a0f295e80c6a165f47d408b42aa2ea08d5a1ce6ec2ba2d99f108fd8b24ad2d6"
       },
       {
-        "path": "apps/web/dist/assets/appRoutes-Dg_WJinD.js",
+        "path": "apps/web/dist/assets/appRoutes-CxAcO7an.js",
         "type": "javascript",
         "phase": "shared/app-shell",
         "bytes": 858,
-        "gzipBytes": 471,
-        "sha256": "9be88f17a199779889c71a2b3e24382c3c223cc5e8346e03df3169b88397bab4"
+        "gzipBytes": 470,
+        "sha256": "92501e915b1c0d0f8ec0672801afdb40adc54fe19707a9b101bfad722f04e1cf"
       },
       {
-        "path": "apps/web/dist/assets/createWebGPURenderer-BnCcgq4B.js",
+        "path": "apps/web/dist/assets/createWebGPURenderer-C3YdG-0H.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 4381,
         "gzipBytes": 2121,
-        "sha256": "6d25d3d9d77bd013d5c73a93434edcb96606c179783729a24fabc0e17c84e5a9"
+        "sha256": "957c7bc96783da4a449f2886a22972d8787c3682957ea9eb9f9b1ea25d8df4db"
       },
       {
         "path": "apps/web/dist/assets/groundPointField-HCs2K4NI.js",
@@ -2047,20 +3463,20 @@
         "sha256": "bd68159ee0b8d10fe24b9daa2e32f19686f9d8269a79dc8d44203a66298bfa2f"
       },
       {
-        "path": "apps/web/dist/assets/index-BTjdb6GY.css",
-        "type": "stylesheet",
-        "phase": "shared/app-shell",
-        "bytes": 65695,
-        "gzipBytes": 12896,
-        "sha256": "ef8b0c9f11c551138faf6b49cb7fdae57aa7d6d2a18c05d663c04d52514a19e4"
-      },
-      {
-        "path": "apps/web/dist/assets/index-DsAiDUVn.js",
+        "path": "apps/web/dist/assets/index-BTxtx2dQ.js",
         "type": "javascript",
         "phase": "shared/app-shell",
         "bytes": 150743,
-        "gzipBytes": 46823,
-        "sha256": "90831da59bac16435d73fdf9ae7488a5a61fa23b9513c213df392937ae44be64"
+        "gzipBytes": 46824,
+        "sha256": "7daf5e5a5351ceb34115be0043dd2c8051b3b36043ed15df0c1b20048bd86d9e"
+      },
+      {
+        "path": "apps/web/dist/assets/index-v2GVwjNU.css",
+        "type": "stylesheet",
+        "phase": "shared/app-shell",
+        "bytes": 65871,
+        "gzipBytes": 12941,
+        "sha256": "1a791067b078bd0ac9fdd0c76210be03bf415db87acc59bcc54e216c855d7fd8"
       },
       {
         "path": "apps/web/dist/assets/lizzardKevinProfile-D118VcmD.js",
@@ -2071,12 +3487,20 @@
         "sha256": "1417725d9a40b0623bccceded8dc346d2429382a29b729a916a3bf0d08337eab"
       },
       {
-        "path": "apps/web/dist/assets/manifest-B9afcu2e.js",
+        "path": "apps/web/dist/assets/manifest-DWVh9v85.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 1205,
         "gzipBytes": 626,
-        "sha256": "2e643c9633173af73048b8fcef2f350f69878b5ba49dd50fd983f261b77bb6ee"
+        "sha256": "6ebda651ede205e5d835a8bf610a1ab1924211dca2bf4cc1d1281dbabca39660"
+      },
+      {
+        "path": "apps/web/dist/assets/primitives-ChnK_SMt.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 155386,
+        "gzipBytes": 57463,
+        "sha256": "478274ce6f4002ab49dfa05c03b9a607118c06191cb587bf1b740d00837e37b1"
       },
       {
         "path": "apps/web/dist/assets/primitives-DgI9hpP0.css",
@@ -2085,14 +3509,6 @@
         "bytes": 6078,
         "gzipBytes": 1623,
         "sha256": "05ef6c0c6774983820679ff93beb91ae365a5b92d569c252c074f61602dd25ce"
-      },
-      {
-        "path": "apps/web/dist/assets/primitives-VBIb8hLa.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 155386,
-        "gzipBytes": 57463,
-        "sha256": "d75d80152c50d2912c722f3ff285b086506300389ff1f6363801c4e1a23ca33a"
       },
       {
         "path": "apps/web/dist/assets/rapier-vendor-D4dnSEhk.js",
@@ -2271,12 +3687,12 @@
         "sha256": "1b2fcca9a4773ffccf89d0dd806dc9a5451db6e7fc800c56f5b4823fd75872c0"
       },
       {
-        "path": "apps/web/dist/assets/useTranslation-DG8Xn4mY.js",
+        "path": "apps/web/dist/assets/useTranslation-o4C3YEKs.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 3929,
-        "gzipBytes": 1679,
-        "sha256": "38b5d0879751ed04f13c432305c2049c6fd7e42873456ba32c1fc52a507600a0"
+        "gzipBytes": 1680,
+        "sha256": "a5e362e88af20ea6e865222972037ee67726fd0968ebda799ca34e0ddf9479cb"
       },
       {
         "path": "apps/web/dist/assets/vite-preload-helper-CwQZjUKM.js",
@@ -2291,18 +3707,18 @@
         "type": "html",
         "phase": "shared/other",
         "bytes": 992,
-        "gzipBytes": 570,
-        "sha256": "7c36789d78a567ba94687ad9429b6d2a6d7011247fd1ed5bfcd9b2f8fdec7dea"
+        "gzipBytes": 569,
+        "sha256": "2e91725b6f01bb8d441b6a6691f1c2c1913b881e8b40243d3a7f0d356d52eaf6"
       }
     ],
     "totals": {
       "files": 48,
-      "bytes": 4845382,
-      "gzipBytes": 1602921,
+      "bytes": 4860121,
+      "gzipBytes": 1609109,
       "byPhase": {
         "boot/world": {
           "files": 2,
-          "bytes": 167663
+          "bytes": 180508
         },
         "mobile/cold": {
           "files": 2,
@@ -2314,11 +3730,11 @@
         },
         "shared/app-shell": {
           "files": 5,
-          "bytes": 419203
+          "bytes": 419379
         },
         "shared/other": {
           "files": 38,
-          "bytes": 1947186
+          "bytes": 1948904
         }
       }
     }

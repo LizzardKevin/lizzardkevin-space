@@ -33,6 +33,7 @@
     "lint": "npm run lint -w apps/web",
     "audio:remix-space-bgm": "node scripts/remix-space-background.mjs",
     "projector:optimize": "node scripts/optimize-projector-selection-images.mjs",
+    "projector:captions": "node scripts/sync-projector-photo-captions.mjs",
     "exhibits:validate": "node scripts/validate-exhibit-scene-assets.mjs",
     "exhibits:cache": "node scripts/generate-exhibit-placement-cache.mjs",
     "exhibits:models": "node scripts/prepare-exhibit-models.mjs",
