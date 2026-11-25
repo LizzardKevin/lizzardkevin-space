@@ -1,10 +1,9 @@
 import { InstancedBufferAttribute, Sprite } from 'three';
 import { PointsNodeMaterial } from 'three/webgpu';
-import { cos, float, instancedBufferAttribute, mix, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { cos, exp, float, instancedBufferAttribute, mix, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import type { ProfileUniforms } from './profileParticleMaterial.ts';
 import { CULTURAL, culturalAngle, culturalCycle, culturalExtent, culturalFit, culturalVerticalOffset, type CulturalScene } from './profileCultural.ts';
 import { mulberry32 } from '../seededRandom.ts';
-import { particleBrushNode, type BrushUniforms } from '../particleBrushNode.ts';
 
 export class ProfileCulturalCloud {
   readonly points:Sprite;
@@ -25,7 +24,7 @@ export class ProfileCulturalCloud {
   private readonly extents:[number,number][];
   private readonly uniforms:ProfileUniforms;
   private readonly scenes:CulturalScene[];
-  constructor(scenes:CulturalScene[],u:ProfileUniforms,brush:BrushUniforms){
+  constructor(scenes:CulturalScene[],u:ProfileUniforms){
     this.scenes=scenes;
     this.uniforms=u;this.extents=scenes.map(culturalExtent);
     const a=instancedBufferAttribute<'vec3'>(this.from,'vec3'),b=instancedBufferAttribute<'vec3'>(this.to,'vec3');
@@ -44,15 +43,16 @@ export class ProfileCulturalCloud {
       v.z.negate().mul(u.offset.mul(.5)).mul(this.relief.oneMinus()).div(u.fixedProjection.x),
       sin(this.time.mul(.43)).mul(.003).add(v.z.negate().mul(this.verticalOffset).div(u.fixedProjection.y)),0));
     const depth=position.z.negate().max(.005),ndc=position.xy.mul(u.fixedProjection).div(depth);
-    const grains=particleBrushNode(brush)(position,noise.x.mul(.5).add(.5),this.time,float(.58)).toVar();
+    const d=ndc.sub(u.cursor).mul(vec2(u.aspect,1)).length().div(.45);
+    const glow=exp(d.mul(d).mul(-4.5)).mul(smoothstep(float(.65),float(1),d).oneMinus());
     const material=new PointsNodeMaterial();
-    material.positionNode=position.add(grains.xyz);
+    material.positionNode=position.add(noise.mul(glow).mul(.005));
     const color=mix(ca,cb,this.phase);
     const screenFeather=smoothstep(float(.68),float(1),ndc.x.abs()).oneMinus()
       .mul(smoothstep(float(.68),float(1),ndc.y.abs()).oneMinus());
     const alpha=color.a.mul(mix(float(1),screenFeather,this.relief));
-    material.sizeNode=depth.mul(3.2).div(u.height).mul(this.visibility).mul(grains.w.mul(-.22).add(1)).mul(alpha.sqrt());
-    material.colorNode=varying(color.rgb.mul(grains.w.mul(.19).add(.9)).add(.035).mul(alpha.sqrt()));
+    material.sizeNode=depth.mul(3.2).div(u.height).mul(this.visibility).mul(glow.mul(.15).add(1)).mul(alpha.sqrt());
+    material.colorNode=varying(color.rgb.mul(.9).add(.035).add(glow.mul(.12)).mul(alpha.sqrt()));
     material.opacityNode=smoothstep(float(.3),float(.5),uv().sub(vec2(.5)).length()).oneMinus().mul(varying(alpha)).mul(this.visibility);
     material.alphaTest=.001;material.alphaToCoverage=true;material.transparent=false;material.depthWrite=true;
     this.points=new Sprite(material);this.points.geometry=this.points.geometry.clone();this.points.count=CULTURAL.count;this.points.frustumCulled=false;

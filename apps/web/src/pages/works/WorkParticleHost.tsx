@@ -5,7 +5,6 @@ import { ScrollTrigger } from "../../scroll/scrollGsap";
 import { prefersReducedMotion } from "../../scroll/useLenisScroll";
 import { WorkParticleSession } from "./WorkParticleSession";
 import { particleDeadline } from "../../particles/particleDeadline";
-import { bindParticlePointer } from "../../particles/bindParticlePointer.ts";
 
 /** A persistent canvas/renderer. Only the latest generation may commit a compiled layer. */
 export function WorkParticleHost({ exhibitId, onReady, onError }: {
@@ -27,7 +26,7 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
     canvas.setAttribute("aria-hidden", "true");
     Object.assign(canvas.style, { width: "100%", height: "100%", display: "block" });
     host.appendChild(canvas);
-    const renderer = new ParticlePointsRenderer(true);
+    const renderer = new ParticlePointsRenderer();
     renderer.viewOffsetFactor = .33;
     renderer.reducedMotion = prefersReducedMotion();
     let disposed = false, running = false, hasFrame = false;
@@ -59,12 +58,9 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
       }
     };
     const resize = () => renderer.resize(window.innerWidth, window.innerHeight, devicePixelRatio || 1);
-    const unbindPointer = bindParticlePointer(host, {
-      move: (x, y, time) => renderer.setCursor(x, y, time),
-      leave: () => renderer.leaveCursor(),
-      reset: () => renderer.resetCursor(),
-      motion: reduced => { renderer.reducedMotion = reduced; },
-    });
+    const pointer = (event: PointerEvent) => renderer.setCursor(
+      event.clientX / window.innerWidth * 2 - 1, -(event.clientY / window.innerHeight) * 2 + 1,
+    );
     const bindMorph = () => {
       morphTrigger?.kill(); morphTrigger = null;
       const scroller = document.querySelector<HTMLElement>(".ark-scroll");
@@ -119,13 +115,14 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
     sessionRef.current = session;
     document.addEventListener("visibilitychange", resume);
     window.addEventListener("resize", resize);
+    window.addEventListener("pointermove", pointer, { passive: true });
     const teardown = () => {
       if (disposed) return;
       disposed = true; session.dispose(); sessionRef.current = null;
       cancelAnimationFrame(raf); morphTrigger?.kill();
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("resize", resize);
-      unbindPointer();
+      window.removeEventListener("pointermove", pointer);
       renderer.dispose();
       canvas.remove();
     };

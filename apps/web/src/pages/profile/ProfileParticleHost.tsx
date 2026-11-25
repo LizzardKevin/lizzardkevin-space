@@ -7,7 +7,6 @@ import { usePageLanguage } from '../../scroll/usePageLanguage.ts';
 import { ProfileColumnLabels, profileWorkTitles, profileColumnLabelFrame } from '../../particles/profile/profileColumnLabels.ts';
 import './profile-column-labels.css';
 import { fetchCultural } from '../../particles/profile/profileCultural.ts';
-import { bindParticlePointer } from '../../particles/bindParticlePointer.ts';
 
 /** One generation per ArchiveHub; pausing retains buffers and the autonomous motion clock. */
 export function ProfileParticleHost({active}:{active:boolean}) {
@@ -66,7 +65,6 @@ export function ProfileParticleHost({active}:{active:boolean}) {
           if(frames%12===0)canvas.dataset.profilePointer=JSON.stringify(renderer.getPointerPose());
           if(frames%12===0)canvas.dataset.profileCultural=JSON.stringify(renderer.getCulturalState());
           if(frames%12===0)canvas.dataset.profileAtmosphere=JSON.stringify(renderer.getAtmosphereState());
-          if(frames%4===0)canvas.dataset.profileBrush=JSON.stringify(renderer.getBrushState());
         }
         raf=requestAnimationFrame(frame);
       } catch(error) {
@@ -78,18 +76,17 @@ export function ProfileParticleHost({active}:{active:boolean}) {
     const synchronize=()=>{
       cancelAnimationFrame(raf);raf=0;last=0;
       if(activeRef.current && !document.hidden && ready){measure();raf=requestAnimationFrame(frame);}
-      else renderer.resetCursor();
     };
     controllerRef.current={synchronize};
-    const unbindPointer=bindParticlePointer(host,{
-      move:(x,y,time)=>{if(activeRef.current)renderer.setCursor(x,y,time);},
-      leave:()=>renderer.leaveCursor(),
-      reset:()=>renderer.resetCursor(),
-      motion:reduced=>{renderer.reducedMotion=reduced;},
-    });
+    const pointer=(event:PointerEvent)=>{
+      if(!activeRef.current)return;
+      const rect=host.getBoundingClientRect();renderer.setCursor((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
+    };
+    const leave=()=>renderer.setCursor(10,10);
     const resize=new ResizeObserver(measure);resize.observe(scroller);
     const content=scroller.querySelector('.ark-scroll__content');if(content)resize.observe(content);
     scroller.addEventListener('scroll',sample,{passive:true});
+    window.addEventListener('pointermove',pointer,{passive:true});document.documentElement.addEventListener('pointerleave',leave);
     document.addEventListener('visibilitychange',synchronize);
     const requested=import.meta.env.DEV && new URLSearchParams(location.search).get('ppBackend')==='webgl2'?'simplified':undefined;
     void renderer.init(canvas,requested).then(()=>{
@@ -122,7 +119,7 @@ export function ProfileParticleHost({active}:{active:boolean}) {
     }).catch(error=>{if(!disposed&&!failed)console.warn('[Profile particles] Cultural scenes unavailable',error);});
     return()=>{
       disposed=true;abort.abort();controllerRef.current=null;cancelAnimationFrame(raf);resize.disconnect();
-      scroller.removeEventListener('scroll',sample);unbindPointer();document.removeEventListener('visibilitychange',synchronize);
+      scroller.removeEventListener('scroll',sample);window.removeEventListener('pointermove',pointer);document.documentElement.removeEventListener('pointerleave',leave);document.removeEventListener('visibilitychange',synchronize);
       renderer.dispose();canvas.remove();labelNodes.forEach(span=>span.remove());
     };
   },[scroller]);

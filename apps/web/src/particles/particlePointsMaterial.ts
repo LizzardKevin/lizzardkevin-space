@@ -2,7 +2,6 @@ import { Color, InstancedBufferAttribute, Vector2, Vector3 } from "three";
 import { PointsNodeMaterial } from "three/webgpu";
 import { INTRO_HEIGHT_WEIGHT, INTRO_RAND_JITTER, INTRO_REVEAL_WINDOW } from "./introReveal.ts";
 import { GROUND_STYLE } from "./groundPointField.ts";
-import { particleBrushNode, type BrushUniforms } from "./particleBrushNode.ts";
 import {
   cameraProjectionMatrix,
   clamp,
@@ -139,7 +138,6 @@ export type ParticleAttributeArrays = {
 export function createParticlePointsMaterial(
   uniforms: ParticleUniforms,
   arrays: ParticleAttributeArrays,
-  brush?: BrushUniforms,
 ): PointsNodeMaterial {
   // 必须包成 InstancedBufferAttribute:BufferAttributeNode 的 instanced 标记取自
   // value.isInstancedBufferAttribute(BufferAttributeNode.js:153);直接传裸 TypedArray 时
@@ -189,7 +187,7 @@ export function createParticlePointsMaterial(
   const cursorT = cursorDistance.div(uniforms.cursorRadius.mul(1.8).max(.0001));
   const cursorFalloff = exp(cursorT.mul(cursorT).mul(-4.5))
     .mul(smoothstep(float(.65), float(1), cursorT).oneMinus());
-  const cursorResponse = brush ? float(0) : cursorFalloff.mul(mix(float(1), float(.5), groundWeight));
+  const cursorResponse = cursorFalloff.mul(mix(float(1), float(.5), groundWeight));
   const cursorBoost = uniforms.cursorGain.mul(cursorResponse);
 
   // 法线光照:实例法线经 modelWorldMatrix 方向变换,固定灯方向 lambert。
@@ -247,21 +245,17 @@ export function createParticlePointsMaterial(
     jitterDir.mul(cursorJitter.mul(cursorResponse).mul(jitterFlutter)),
   );
 
-  // Detail fits cursor contact to the current morph. The dev calibrator still
-  // exposes the original cursor controls for existing presets and snapshots.
+  // 解构 morph:morphProgress 0→1 时从模型位置滑向 ambient 目标。
+  // 光标 falloff/增亮/微放大/抖动都基于 morph 前位置(displaced/jittered)计算,保持不变。
   const scattered = mix(positionAlt, positionAlt.mul(uniforms.groundScatterScale).add(uniforms.groundScatterShift), groundWeight);
-  const anchor = mix(brush ? displaced : jittered, scattered, uniforms.morphProgress);
-  // The detail Sprite has an identity model transform.
-  const grains = brush ? particleBrushNode(brush)(anchor, instanceRand, uniforms.time,
-    mix(float(1), float(.48), groundWeight).mul(mix(float(1), float(.65), uniforms.morphProgress))).toVar() : null;
-  const finalPos = grains ? anchor.add(grains.xyz) : anchor;
+  const finalPos = mix(jittered, scattered, uniforms.morphProgress);
 
   // 入场揭示(introReveal.ts 的 shader 镜像):排序键 = 深度项(morph 后位置的视距深度
   // 归一化,复用 depthFade 区间 = 视距∓包围球半径;远点先出)与高度项(morph 后位置 y 按
   // introYMin/introYMax 归一化;低点先出)按 INTRO_HEIGHT_WEIGHT 等权混合,rand 抖动打散切片;
   // 单点在 INTRO_REVEAL_WINDOW 进度窗内完成 隐藏→黄→白。introProgress=1 时 introT≡1,
   // 透明度系数为 1、黄色权重为 0,表现与未启用入场完全一致。
-  const introViewPosition = modelViewMatrix.mul(vec4(anchor, 1.0));
+  const introViewPosition = modelViewMatrix.mul(vec4(finalPos, 1.0));
   const introDepthNorm = clamp(
     introViewPosition.z
       .negate()
@@ -271,7 +265,7 @@ export function createParticlePointsMaterial(
     1.0,
   );
   const introHeightNorm = clamp(
-    anchor.y.sub(uniforms.introYMin).div(uniforms.introYMax.sub(uniforms.introYMin)),
+    finalPos.y.sub(uniforms.introYMin).div(uniforms.introYMax.sub(uniforms.introYMin)),
     0.0,
     1.0,
   );
@@ -298,12 +292,10 @@ export function createParticlePointsMaterial(
   const floorSize = introViewPosition.z.negate().max(.001).mul(2 * GROUND_STYLE.diameterPixels / GROUND_STYLE.referenceHeight);
   material.sizeNode = mix(uniforms.pointSizeBase, floorSize, groundWeight)
     .mul(uniforms.pixelRatio)
-    .mul(grains ? grains.w.mul(instanceRand.lessThan(.65).select(float(-.23),float(.20))).add(1) :
-      float(1.0).add(uniforms.cursorSizeGain.mul(cursorResponse)));
+    .mul(float(1.0).add(uniforms.cursorSizeGain.mul(cursorResponse)));
   // 生成瞬间着提示黄(乘 0.5+brightness,微闪/人浪在黄色阶段照常调制),随后混回灰阶白。
-  const baseColor = grains ? varying(vec3(brightness).add(vec3(.38,.29,.06).mul(brightness).mul(grains.w))) : vec3(brightnessV);
   material.colorNode = mix(
-    baseColor,
+    vec3(brightnessV),
     uniforms.introColor.mul(float(0.5).add(brightnessV)),
     smoothstep(float(0.25), float(1.0), introT).oneMinus(),
   );
@@ -319,7 +311,6 @@ export function createParticlePointsMaterial(
     .mul(smoothstep(float(0.0), float(0.4), introT))
     .mul(uniforms.layerOpacity);
   material.transparent = false;
-  if (brush) material.alphaTest = .001;
   material.depthWrite = true;
   material.depthTest = true;
   return material;

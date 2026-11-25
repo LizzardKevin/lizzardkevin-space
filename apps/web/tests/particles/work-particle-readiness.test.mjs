@@ -30,7 +30,6 @@ function mount() {
   };
   const renderHost = vm.runInNewContext(`${javascript}; WorkParticleHost;`, {
     React, Error, WorkParticleSession, prefersReducedMotion:()=>false, particleDeadline:work=>work,
-    bindParticlePointer:()=>()=>{},
     useRef: initial => { const slot=refCursor++; return refs[slot] ??= {current:initial}; },
     useState: initial => {
       const slot=stateCursor++;
