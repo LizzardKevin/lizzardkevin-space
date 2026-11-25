@@ -3,11 +3,12 @@ import { readProjectFile } from "../helpers/projectPaths.mjs";
 
 const projector = readProjectFile("apps/web/src/scenes/projector/SpaceProjectorInstallation.tsx");
 const slides = readProjectFile("apps/web/src/scenes/projector/projectorSlides.ts");
+const slideshow = readProjectFile("apps/web/src/scenes/projector/projectorSlideshow.ts");
 const slideshowHook = readProjectFile("apps/web/src/scenes/projector/useProjectorSlideshow.ts");
 const directory = readProjectFile("apps/web/src/scenes/projector/projectorImageDirectory.ts");
 const desktop = readProjectFile("apps/web/src/pages/SpaceDesktopExperience.tsx");
 const hud = readProjectFile("apps/web/src/space/SpaceHud.tsx");
-const spaceScene = readProjectFile("apps/web/src/scenes/SpaceScene.tsx");
+const raycast = readProjectFile("apps/web/src/scenes/exhibits/ExhibitRaycast.tsx");
 const galleryModel = readProjectFile("apps/web/src/scenes/gallery/GalleryModel.tsx");
 const packageJson = readProjectFile("package.json");
 
@@ -23,15 +24,19 @@ assert(
   "wall projection must not create projector body or light-beam meshes",
 );
 assert(
-  projector.includes("screen.userData.exhibitId = slide.exhibitId") &&
+  !projector.includes("screen.userData.exhibitId") &&
     projector.includes("screen.userData.exhibitMaxDistance = PROJECTOR_INTERACTION_DISTANCE") &&
-    projector.includes("screen.userData.disableExhibitHoverHighlight = true") &&
     projector.includes('screen.userData.interactionKind = "projector"'),
-  "projector screen mesh must expose the current slide as a non-highlighted projector target",
+  "projector screen mesh must expose a projector target independent of any work",
 );
 assert(
   projector.includes("PROJECTOR_INTERACTION_DISTANCE = 25"),
   "projector screen hit distance must stay capped at 25 meters",
+);
+assert(
+  !projector.includes("PROJECTOR_WALL_BLACKOUT") &&
+    projector.includes("surface.visible = picture.map !== null && frame.opacity > 0"),
+  "the projector must reveal the original screen when the projection is off",
 );
 assert(
   projector.includes("depthTest") && projector.includes("depthWrite={false}"),
@@ -54,18 +59,19 @@ assert(
   "wall projection must render WebGPU-compatible image and scanline materials",
 );
 assert(
-  slides.includes("PROJECTOR_IMAGE_DIRECTORY") &&
-    slides.includes("buildProjectorSelectionImageUrl") &&
+  slides.includes("PROJECTOR_IMAGE_FILES") &&
+    !slides.includes("ExhibitManifestItem") &&
     directory.includes("PROJECTOR_IMAGE_DIRECTORY_WORKSPACE_PATH") &&
-    directory.includes("imageFiles") &&
-    directory.includes("optimized/") &&
+    directory.includes("PROJECTOR_IMAGE_FILES") &&
+    directory.includes("SPACE selected/") &&
     !directory.includes('".jpg"'),
   "wall projection slides must come from optimized curated images",
 );
 assert(
   !slides.includes("PROJECTOR_SLIDE_DURATION_MS") &&
     !slides.includes("PROJECTOR_REDUCED_MOTION_SLIDE_DURATION_MS") &&
-    !projector.includes("useFrame("),
+    slideshowHook.includes("useFrame(") &&
+    slideshow.includes("if (!transition) return;"),
   "projector must stay static unless the visitor requests a manual slide change",
 );
 assert(
@@ -95,8 +101,9 @@ assert(
   "projector image optimization must be available through the ffmpeg-static script",
 );
 assert(
-  spaceScene.includes("projectorExhibits"),
-  "SPACE scene must receive projector exhibit data from the desktop manifest",
+  raycast.includes('if (target?.interactionKind === "projector") return;') &&
+    !galleryModel.includes("projectorExhibits"),
+  "projector hover supports Q/E while canvas left clicks cannot open a work",
 );
 assert(
   galleryModel.includes("SpaceProjectorInstallation"),

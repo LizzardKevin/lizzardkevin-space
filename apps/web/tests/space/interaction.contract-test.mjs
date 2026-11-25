@@ -29,7 +29,7 @@ assert(
   files.exhibitRaycast.includes("lastActiveKey") &&
     files.exhibitRaycast.includes("target.object.uuid") &&
     files.exhibitRaycast.includes("target.interactionKind"),
-  "exhibit raycast target change detection must distinguish projector and exhibit targets that share an exhibitId",
+  "exhibit raycast target change detection must distinguish projector and exhibit targets",
 );
 const hudSource = readProjectFile("apps/web/src/space/SpaceHud.tsx");
 const desktopSource = readProjectFile("apps/web/src/pages/SpaceDesktopExperience.tsx");
@@ -86,6 +86,7 @@ assert(
   "projector hover must expose a small center-bottom Q/E hint outside the 3D mesh",
 );
 const projectorHintRule = cssRule(files.css, ".projector-controls-hint");
+const projectorGlowRule = cssRule(files.css, ".projector-controls-hint,\n.projector-readout__caption");
 assert.equal(
   declarationValue(projectorHintRule, "background"),
   "transparent",
@@ -97,9 +98,9 @@ assert.equal(
   "projector Q/E hint should not draw a border",
 );
 assert.match(
-  declarationValue(projectorHintRule, "text-shadow"),
+  declarationValue(projectorGlowRule, "text-shadow"),
   /0 0/,
-  "projector Q/E hint should use a glowing glyph outline",
+  "projector captions and Q/E hints should share a glowing glyph outline",
 );
 assert(!files.css.includes(".jump-hint"), "the retired jump notice must not leave CSS behind");
 assert(!files.hud.includes("JumpHint"), "the retired jump notice must not remain mounted in the HUD");
@@ -110,7 +111,7 @@ assert.match(declarationValue(toastRule, "text-shadow"), /0 0/);
 assert.match(files.toast, /className=["']space-toast["']/);
 assert(
   files.desktop.includes("event.repeat"),
-  "holding Q/E should not flood projector history through OS key repeat",
+  "holding Q/E should not flood projector commands through OS key repeat",
 );
 
 assert(files.topbar.includes("isChangingLanguage"), "language toggle must guard against repeated async changes");
@@ -122,8 +123,8 @@ assert(files.topbar.includes("setQualityPreset"), "settings panel must update th
 assert(files.topbar.includes('setQualityPreset("full")'), "settings panel must expose the full profile");
 assert(files.topbar.includes('setQualityPreset("simplified")'), "settings panel must expose the simplified profile");
 assert(!files.topbar.includes("toggleAntialias"), "settings panel must not expose a separate antialias preference");
-assert(!files.topbar.includes("toggleMotionBlur"), "settings panel must not expose motion blur controls");
-assert(!files.topbar.includes("motionBlur"), "TopBar must not keep motion blur copy or state");
+assert(files.topbar.includes("settings.motionBlur"), "settings panel must label the motion blur control");
+assert(files.topbar.includes("setMotionBlurEnabled"), "settings panel must update the motion blur preference");
 assert(!files.topbar.includes('type="checkbox"'), "profile selection must use exactly two buttons, not a checkbox");
 assert(!files.topbar.includes("topbar__button--language"), "language should no longer be a standalone topbar text toggle");
 

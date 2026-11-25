@@ -1,17 +1,17 @@
-# SPACE projector selection
+# SPACE projector photos
 
-Put original curated projection images in each exhibit folder's `source/` directory, then run:
+The selected images are in `SPACE selected/`. E visits a shuffled sequence
+without repeats until a round is complete; Q returns through the browsing
+history, and E follows that history before continuing the shuffle.
+Only the current image and one upcoming image are held as textures.
 
-```bash
-npm run projector:optimize
-```
+The photo workbook is kept outside the public directory. Update its
+`Description`, `Description EN`, and `Date` columns, then regenerate
+the site captions from the repository root:
 
-The script writes small WebP files to `optimized/`. SPACE runtime image lists should reference only
-`optimized/*.webp`, never the original `source/` files.
+~~~sh
+npm run projector:captions -- "path/to/SPACE 照片信息.xlsx"
+~~~
 
-Current folder:
-
-- `arch_treehabitat/`
-
-The runtime image list is declared in `apps/web/src/scenes/projector/projectorImageDirectory.ts`.
-Each image stays linked to its `exhibitId`, so clicking the projection opens that exhibit Focus.
+The `File` column must match the files in `SPACE selected/`. Location and
+original filenames remain in the workbook and are not copied to site captions.

@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isSpacePointerLockActive, resolveSpacePointerLockTarget } from "../space/spacePointerLockTarget";
 import { useSpaceVisualSettings } from "../space/spaceVisualSettings";
 
 type SupportedLanguage = "zh" | "en";
 
 export type TopBarTab = "lizzardkevin" | "devStories";
+export type TopBarPlate = Pick<DOMRectReadOnly, "left" | "top" | "right" | "bottom">;
 
 function normalizeLanguage(language: string | undefined): SupportedLanguage {
   return language?.toLowerCase().startsWith("zh") ? "zh" : "en";
@@ -29,25 +31,53 @@ function TopButton({
 }) {
   return (
     <button type="button" onClick={onClick} className="topbar__button">
-      <span data-space-word-origin={spaceWordOrigin ? "true" : undefined}>{label}</span>
+      <span className="topbar__buttonLabel" data-space-word-origin={spaceWordOrigin ? "true" : undefined}>
+        {label}
+      </span>
     </button>
   );
 }
 
 export function TopBar({
   onOpenTab,
-  onCloseTab,
+  onReturnToLobby,
+  onPlateReady,
 }: {
-  onOpenTab: (tab: TopBarTab) => void;
-  onCloseTab: () => void;
+  onOpenTab: (tab: TopBarTab, plate: TopBarPlate) => void;
+  onReturnToLobby: (plate: TopBarPlate) => void;
+  onPlateReady?: (plate: TopBarPlate) => void;
 }) {
   const { i18n, t } = useTranslation();
-  const { settings, setQualityPreset } = useSpaceVisualSettings();
+  const { settings, setQualityPreset, setMotionBlurEnabled } = useSpaceVisualSettings();
   const [activeLanguage, setActiveLanguage] = useState<SupportedLanguage>(() =>
     normalizeLanguage(i18n.resolvedLanguage ?? i18n.language),
   );
   const [isChangingLanguage, setIsChangingLanguage] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const clusterRef = useRef<HTMLDivElement>(null);
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const plate = clusterRef.current?.getBoundingClientRect();
+    if (plate) onPlateReady?.(plate);
+  }, [onPlateReady]);
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const closeOnFirstPerson = () => {
+      if (isSpacePointerLockActive(resolveSpacePointerLockTarget())) {
+        setSettingsOpen(false);
+      }
+    };
+    document.addEventListener("pointerlockchange", closeOnFirstPerson);
+    return () => document.removeEventListener("pointerlockchange", closeOnFirstPerson);
+  }, [settingsOpen]);
+
+  function activateNav(tab: TopBarTab | "space") {
+    const plate = clusterRef.current?.getBoundingClientRect();
+    if (!plate) return;
+    if (tab === "space") onReturnToLobby(plate);
+    else onOpenTab(tab, plate);
+  }
 
   useEffect(() => {
     const syncLanguage = (language: string) => {
@@ -84,31 +114,50 @@ export function TopBar({
   const qualityLabel = t("settings.quality");
   const fullLabel = t("settings.qualityFull");
   const simplifiedLabel = t("settings.qualitySimplified");
+  const motionBlurLabel = t("settings.motionBlur");
+  const motionBlurOnLabel = t("settings.motionBlurOn");
+  const motionBlurOffLabel = t("settings.motionBlurOff");
 
   return (
     <div className="topbar">
-      <div className="topbar__cluster">
-        <TopButton label={t("nav.lizzardkevin")} onClick={() => onOpenTab("lizzardkevin")} />
-        <TopButton label={t("nav.space")} onClick={onCloseTab} spaceWordOrigin />
-        <TopButton label={t("nav.devStories")} onClick={() => onOpenTab("devStories")} />
+      <div ref={clusterRef} className="topbar__cluster">
+        <TopButton label={t("nav.lizzardkevin")} onClick={() => activateNav("lizzardkevin")} />
+        <TopButton label={t("nav.space")} onClick={() => activateNav("space")} spaceWordOrigin />
+        <TopButton label={t("nav.devStories")} onClick={() => activateNav("devStories")} />
       </div>
 
-      <button
-        type="button"
-        aria-expanded={settingsOpen}
-        aria-label={settingsLabel}
-        onClick={() => setSettingsOpen((open) => !open)}
-        className="topbar__settingsButton"
+      <div
+        className="topbar__settings"
+        data-open={settingsOpen}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !settingsOpen) return;
+          event.stopPropagation();
+          setSettingsOpen(false);
+          settingsButtonRef.current?.focus();
+        }}
       >
-        <span className="topbar__settingsIcon" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-      </button>
+        <button
+          type="button"
+          ref={settingsButtonRef}
+          aria-expanded={settingsOpen}
+          aria-label={settingsLabel}
+          onClick={() => setSettingsOpen((open) => !open)}
+          className="topbar__settingsButton"
+        >
+          <span className="topbar__settingsIcon" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        </button>
 
-      {settingsOpen ? (
-        <div className="topbar__settingsPanel" role="dialog" aria-label={settingsLabel}>
+        <div
+          className="topbar__settingsPanel"
+          role="dialog"
+          aria-label={settingsLabel}
+          aria-hidden={!settingsOpen}
+          inert={!settingsOpen}
+        >
           <div className="topbar__settingsRow">
             <span>{languageLabel}</span>
             <div className="topbar__settingsSegment" role="group" aria-label={languageLabel}>
@@ -151,8 +200,27 @@ export function TopBar({
             </div>
           </div>
 
+          <div className="topbar__settingsRow">
+            <span>{motionBlurLabel}</span>
+            <div className="topbar__settingsSegment" role="group" aria-label={motionBlurLabel}>
+              <button
+                type="button"
+                aria-pressed={settings.motionBlur}
+                onClick={() => setMotionBlurEnabled(true)}
+              >
+                {motionBlurOnLabel}
+              </button>
+              <button
+                type="button"
+                aria-pressed={!settings.motionBlur}
+                onClick={() => setMotionBlurEnabled(false)}
+              >
+                {motionBlurOffLabel}
+              </button>
+            </div>
+          </div>
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

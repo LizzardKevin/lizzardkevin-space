@@ -4,6 +4,7 @@ import { generatedExhibitLabels } from "../../generated/exhibitLabels.generated"
 import { formatExhibitIdFallback, type ExhibitContent } from "../../exhibits/exhibitContent";
 import { getScrollPagesCopy } from "../../content/scrollPagesCopy";
 import { NotFound } from "../../app/appRoutes";
+import { workVideoPoster } from "./workVideoPoster";
 import {
   ScrollPageShell,
   type ScrollPageAnchor,
@@ -90,10 +91,13 @@ export default function WorkDetailPage({
   const heroTitleRef = useRef<HTMLDivElement | null>(null);
   const [imageSelection, setSelectedImage] = useState<{ exhibitId: string; src: string; alt: string } | null>(null);
   const selectedImage = imageSelection?.exhibitId === exhibitId ? imageSelection : null;
+  const [pausedGalleryId, setPausedGalleryId] = useState<string | null>(null);
+  const galleryPaused = pausedGalleryId !== null && pausedGalleryId === exhibitId;
   const [galleryExhibitId, setGalleryExhibitId] = useState(exhibitId);
   if (galleryExhibitId !== exhibitId) {
     setGalleryExhibitId(exhibitId);
     setSelectedImage(null);
+    setPausedGalleryId(null);
   }
   // 粒子宿主失败按展品 id 记录：切到下一个展品（同路由换参数）时自动重置重试。
   const [particleFailedId, setParticleFailedId] = useState<string | null>(null);
@@ -108,18 +112,20 @@ export default function WorkDetailPage({
 
   const anchors: ScrollPageAnchor[] = useMemo(() => {
     if (state.status !== "ready") return [];
-    const hasMedia =
-      Boolean(state.exhibit.media?.videoUrl) ||
-      (state.exhibit.media?.imageUrls ?? []).length > 0;
-    return hasMedia ? [{ id: "work-media", label: "MED" }] : [];
-  }, [state]);
+    const label = state.exhibit.media?.videoUrl
+      ? (language === "zh" ? "视频" : "Video")
+      : (language === "zh" ? "图纸" : "Drawings");
+    return state.exhibit.media?.videoUrl || state.exhibit.media?.imageUrls?.length
+      ? [{ id: "work-media", label }]
+      : [];
+  }, [language, state]);
 
   const ready = state.status === "ready" && !state.pending;
   const galleryImageCount =
     state.status === "ready" ? (state.exhibit.media?.imageUrls ?? []).length : 0;
-  const { galleryRef, galleryCopies } = useGalleryAutoFlow({
+  const { galleryRef, galleryCopies, looping } = useGalleryAutoFlow({
     itemCount: galleryImageCount,
-    paused: selectedImage !== null,
+    paused: galleryPaused || selectedImage !== null,
     identity: state.status === "ready" ? state.exhibit.exhibitId : undefined,
   });
   useScrubSections(
@@ -169,6 +175,7 @@ export default function WorkDetailPage({
   const { exhibit, content, works, index } = state;
   const images = exhibit.media?.imageUrls ?? [];
   const videoUrl = exhibit.media?.videoUrl;
+  const videoPoster = workVideoPoster(exhibitId);
   const hasMedia = Boolean(videoUrl) || images.length > 0;
   // model3d 展品由全页粒子点云承担；失败时保留媒体区与无视频作品的静态图。
   const particleFailed = particleFailedId === exhibitId;
@@ -177,9 +184,10 @@ export default function WorkDetailPage({
   const title = resolveWorkTitle(exhibitId, content, language);
   const subtitle = content?.subtitle;
 
-  // 上一件/下一件由 WorkEdgeNav(固定左右边缘、decrypt 揭示)承担。
   const prevWork = works.length > 1 ? works[(index - 1 + works.length) % works.length] : null;
   const nextWork = works.length > 1 ? works[(index + 1) % works.length] : null;
+  const prevTarget = prevWork ? { id: prevWork.exhibitId, title: resolveWorkTitle(prevWork.exhibitId, null, language), hint: copy.work.prevWork } : null;
+  const nextTarget = nextWork ? { id: nextWork.exhibitId, title: resolveWorkTitle(nextWork.exhibitId, null, language), hint: copy.work.nextWork } : null;
 
   return (
     <ScrollPageShell
@@ -198,31 +206,28 @@ export default function WorkDetailPage({
       {showParticles ? (
         <WorkParticleHost exhibitId={exhibitId} onReady={handleParticleReady} onError={handleParticleError} />
       ) : null}
-      {prevWork && nextWork ? (
-        <WorkEdgeNav
-          prev={{ id: prevWork.exhibitId, title: resolveWorkTitle(prevWork.exhibitId, null, language), hint: copy.work.prevWork }}
-          next={{ id: nextWork.exhibitId, title: resolveWorkTitle(nextWork.exhibitId, null, language), hint: copy.work.nextWork }}
-        />
-      ) : null}
+      <WorkEdgeNav prev={prevTarget} next={nextTarget} />
       {/* 粒子背景下的去框体样式作用域(display:contents 不改变布局) */}
       <AsciiContext.Provider value={{ phase: "enter", epoch: `${exhibitId}|${language}` }}>
       <div
         className="ark-work-page"
         style={{ display: "contents" }}
       >
-      <section className="ark-hero" id="work-hero">
-        <p className="ark-hero__eyebrow">
-          <AsciiText text={copy.work.eyebrow} />
-        </p>
-        <div ref={heroTitleRef}>
-          <MosaicTitle key={title} text={title} className="ark-hero__title" as="h1" />
+      <section className="ark-hero" id="work-hero" data-work-id={exhibitId} lang={language}>
+        <div className="ark-reading-zone ark-work-reading">
+          <p className="ark-hero__eyebrow">
+            <AsciiText text={copy.work.eyebrow} />
+          </p>
+          <div ref={heroTitleRef}>
+            <MosaicTitle key={exhibitId} text={title} className="ark-hero__title" as="h1" />
+          </div>
+          {subtitle ? <p className="ark-hero__subtitle">{subtitle}</p> : null}
+          <DataStrip
+            className="ark-hero__meta"
+            items={(content?.metadata ?? []).filter(item => ["Year", "Role", "年份", "角色"].includes(item.label))}
+          />
+          {content?.overview ? <p className="ark-work-summary">{content.overview}</p> : null}
         </div>
-        {subtitle ? <p className="ark-hero__subtitle"><AsciiText text={subtitle} /></p> : null}
-        <DataStrip
-          className="ark-hero__meta"
-          items={(content?.metadata ?? []).filter(item => ["Year", "Role", "年份", "角色"].includes(item.label))}
-        />
-        {content?.overview ? <p className="ark-work-summary"><AsciiText text={content.overview} /></p> : null}
         <span className="ark-hero__scrollHint"><AsciiText text={copy.scrollHint} /></span>
       </section>
 
@@ -253,10 +258,16 @@ export default function WorkDetailPage({
                   <video
                     className="ark-wvideo__player"
                     src={videoUrl}
+                    poster={videoPoster}
                     controls
                     playsInline
                     preload="metadata"
                   />
+                  {videoPoster ? (
+                    <p className="ark-work-media-note">
+                      {language === "zh" ? "制作过程 · 从场地基座到打印构件的组装。" : "Process study · From the site base to the assembly of printed parts."}
+                    </p>
+                  ) : null}
                 </div>
               </Reveal>
             </section>
@@ -267,9 +278,22 @@ export default function WorkDetailPage({
               <section className="ark-wgallery" id="work-gallery">
                 <div className="ark-wgallery__head">
                   <SectionHeader number={sectionNo(Boolean(videoUrl), 1)} title={copy.work.galleryLabel} />
-                  <span className="ark-wgallery__hint">
-                    {images.length} {language === "zh" ? "张 · 拖动浏览 / 点击放大" : "images · Drag to explore / Select to enlarge"}
-                  </span>
+                  <div className="ark-wgallery__tools">
+                    <span className="ark-wgallery__hint">
+                      {images.length} {language === "zh" ? "张 · 拖动浏览 / 点击放大" : "images · Drag to explore / Select to enlarge"}
+                    </span>
+                    {looping ? (
+                      <button
+                        type="button"
+                        className="ark-wgallery__pause"
+                        onClick={() => setPausedGalleryId(galleryPaused ? null : exhibitId)}
+                      >
+                        {galleryPaused
+                          ? (language === "zh" ? "继续自动滚动" : "Resume auto-scroll")
+                          : (language === "zh" ? "暂停自动滚动" : "Pause auto-scroll")}
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
                 <div className="ark-wgallery__track" ref={galleryRef}>
                   {/* 自动流:内容按份复制实现无缝循环,复制份仅视觉用(aria-hidden) */}
@@ -339,6 +363,7 @@ export default function WorkDetailPage({
       ) : null}
       </div>
       </AsciiContext.Provider>
+      <WorkEdgeNav prev={prevTarget} next={nextTarget} placement="end" />
     </ScrollPageShell>
   );
 }

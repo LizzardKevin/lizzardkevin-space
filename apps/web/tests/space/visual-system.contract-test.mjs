@@ -157,15 +157,22 @@ assert.match(player, /allowIdleCameraDrift/);
 
 const topbar = cssRule(css, ".topbar");
 const cluster = cssRule(css, ".topbar__cluster");
+const topbarSurface = cssRule(css, ".topbar__cluster::before,\n.topbar__settings::before");
+const topbarFocus = cssRule(css, ".topbar__button:focus-visible,\n.topbar__settingsButton:focus-visible");
 const button = cssRule(css, ".topbar__button");
 const settings = cssRule(css, ".topbar__settingsButton");
 const panel = cssRule(css, ".topbar__settingsPanel");
+const settingsPlate = cssRule(css, ".topbar__settings");
+const openPlate = cssRule(css, '.topbar__settings[data-open="true"]::before');
 const selected = cssRule(css, '.topbar__settingsSegment button[aria-pressed="true"]');
 
 assert.equal(declarationValue(topbar, "top"), "8px");
 assert.equal(declarationValue(topbar, "height"), "36px");
-assert.equal(declarationValue(cluster, "background"), "rgb(20 24 26 / 0.92)",
+assert.equal(declarationValue(cssRule(css, ".desktop-app"), "--topbar-ink"), "rgb(20 24 26 / 0.92)");
+assert.equal(declarationValue(topbarSurface, "background"), "var(--topbar-ink)",
   "navigation needs stable contrast against bright skylights");
+assert.match(declarationValue(topbarSurface, "clip-path"), /^polygon\(/);
+assert.doesNotMatch(cluster, /clip-path:/, "the cut corners should only shape the background");
 assert.doesNotMatch(cluster, /border:/, "navigation does not need an extra frame");
 assert.equal(declarationValue(button, "min-height"), "32px");
 assert.equal(declarationValue(button, "color"), "var(--space-paper)");
@@ -176,31 +183,22 @@ assert.equal(declarationValue(button, "text-shadow"), "none");
 assert.equal(declarationValue(settings, "width"), "32px");
 assert.equal(declarationValue(settings, "height"), "32px");
 assert.equal(declarationValue(settings, "border-radius"), "0");
-assert.equal(declarationValue(panel, "width"), "calc(100vw - 32px)");
-assert.equal(declarationValue(panel, "max-width"), "360px");
-assert.equal(
-  declarationValue(panel, "box-sizing"),
-  "border-box",
-  "the 360px settings-panel limit must include padding and border",
-);
-assert.equal(
-  declarationValue(panel, "left"),
-  "clamp(16px, calc(50% + 44px), calc(100% - 376px))",
-  "the panel must preserve its right-side composition while clamping to a 16px viewport gutter",
-);
-assert.equal(declarationValue(panel, "transform"), "none");
-assert.equal(declarationValue(panel, "padding"), "12px");
-assert.equal(declarationValue(panel, "gap"), "10px");
-assert.equal(declarationValue(panel, "background"), "var(--space-hud-panel)");
-assert.equal(declarationValue(panel, "border"), "1px solid var(--space-hud-panel-border)");
-assert.equal(declarationValue(panel, "border-radius"), "0");
-assert.equal(declarationValue(panel, "font-size"), "12px");
-assert.equal(declarationValue(selected, "background"), "var(--space-hud-selected)");
-assert.equal(declarationValue(selected, "color"), "var(--space-paper)");
+assert.equal(declarationValue(settingsPlate, "--settings-width"), "210px");
+assert.equal(declarationValue(settingsPlate, "--settings-height"), "144px");
+assert.equal(declarationValue(openPlate, "inline-size"), "var(--settings-width)");
+assert.equal(declarationValue(openPlate, "block-size"), "var(--settings-height)");
+assert.equal(declarationValue(panel, "width"), "var(--settings-width)");
+assert.equal(declarationValue(panel, "inset"), "36px auto auto 0");
+assert.equal(declarationValue(panel, "box-sizing"), "border-box");
+assert.doesNotMatch(panel, /background:/, "settings controls should sit on the same cut-corner plate");
+assert.doesNotMatch(selected, /background:/);
+assert.equal(declarationValue(selected, "color"), "var(--topbar-highlight)");
+assert.equal(declarationValue(selected, "font-weight"), "700");
+
+assert.equal(declarationValue(topbarFocus, "outline"), "3px solid var(--space-paper)");
+assert.equal(declarationValue(topbarFocus, "outline-offset"), "3px");
 
 for (const selector of [
-  ".topbar__button:focus-visible",
-  ".topbar__settingsButton:focus-visible",
   ".topbar__settingsSegment button:focus-visible",
   ".playback-bar__track:focus-visible",
   ".space-boot-failure button:focus-visible",

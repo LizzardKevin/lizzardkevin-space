@@ -55,6 +55,8 @@ type StartLobbyProps = {
   disposing: boolean;
   onTrustedEnter: () => void;
   onDisposed: () => void;
+  replayIntro: boolean;
+  holdIntro: boolean;
 };
 
 function createCenteredTextGeometry(text: string, font: Font, size: number, depth: number) {
@@ -250,7 +252,27 @@ function LobbyScene({
   );
 }
 
-export default function StartLobby({ disposing, onTrustedEnter, onDisposed }: StartLobbyProps) {
+const LOBBY_INTRO_SEEN_KEY = "spaceLobbyIntroSeen";
+
+function shouldPlayLobbyIntro(replayIntro: boolean) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  if (replayIntro) return true;
+  try {
+    return sessionStorage.getItem(LOBBY_INTRO_SEEN_KEY) !== "1";
+  } catch {
+    return true;
+  }
+}
+
+function markLobbyIntroSeen() {
+  try {
+    sessionStorage.setItem(LOBBY_INTRO_SEEN_KEY, "1");
+  } catch {
+    // A blocked session store should leave the lobby usable.
+  }
+}
+
+export default function StartLobby({ disposing, onTrustedEnter, onDisposed, replayIntro, holdIntro }: StartLobbyProps) {
   const containerRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const barrageRef = useRef<StartLobbyBarrageHandle>(null);
@@ -264,19 +286,18 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed }: St
   const disposedRef = useRef(false);
   const initPromiseRef = useRef<Promise<void> | null>(null);
   const fadeReleaseRef = useRef<(() => void) | null>(null);
-  // reduced-motion 不播 intro:时钟直接停在聚合终态,标题静止完整。
+  const [introReplayed] = useState(replayIntro);
+  const [introMounted, setIntroMounted] = useState(() => shouldPlayLobbyIntro(introReplayed));
   const shatterClockRef = useRef<LobbyShatterClock>({
-    value: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? START_LOBBY_INTRO_ASSEMBLED_CLOCK_S
-      : 0,
+    value: introMounted ? 0 : START_LOBBY_INTRO_ASSEMBLED_CLOCK_S,
   });
-  const [introMounted, setIntroMounted] = useState(
-    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
   const [introActive, setIntroActive] = useState(introMounted);
   const [typographyReady, setTypographyReady] = useState(false);
   const readyWordsRef = useRef<Set<string>>(new Set());
-  const handleIntroSettled = useCallback(() => setIntroActive(false), []);
+  const handleIntroSettled = useCallback(() => {
+    markLobbyIntroSeen();
+    setIntroActive(false);
+  }, []);
   const handleIntroExited = useCallback(() => setIntroMounted(false), []);
   const handleWordReady = useCallback((word: string) => {
     const readyWords = readyWordsRef.current;
@@ -421,6 +442,7 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed }: St
       className="start-lobby"
       data-disposing={disposing ? "true" : "false"}
       data-intro={introActive && !disposing ? "active" : "settled"}
+      data-intro-replay={introReplayed ? "true" : undefined}
       onPointerMove={(event) => applyPointerTilt(event.clientX, event.clientY)}
       onPointerDown={(event) => applyPointerTilt(event.clientX, event.clientY)}
       onPointerLeave={resetPointerTilt}
@@ -432,7 +454,7 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed }: St
       <h1 className="start-lobby__accessible-title">LizzardKevin Space</h1>
       <StartLobbyBarrage ref={barrageRef} />
       <canvas ref={canvasRef} className="start-lobby__canvas" aria-hidden="true" />
-      {introMounted && !disposing ? (
+      {introMounted && !disposing && !holdIntro ? (
         <StartLobbyIntro
           ready={typographyReady}
           clockRef={shatterClockRef}
@@ -445,7 +467,10 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed }: St
         className="start-lobby__enter"
         type="button"
         disabled={disposing}
-        onClick={onTrustedEnter}
+        onClick={() => {
+          markLobbyIntroSeen();
+          onTrustedEnter();
+        }}
       >
         Enter
       </button>

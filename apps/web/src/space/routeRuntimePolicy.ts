@@ -1,5 +1,6 @@
 export type SpaceRouteKind =
   | "space"
+  | "works"
   | "work"
   | "profile"
   | "devstories"

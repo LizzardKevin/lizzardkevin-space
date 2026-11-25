@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getScrollPagesCopy, type ScrollPageAccent } from "../content/scrollPagesCopy";
 import type { SupportedLanguage } from "../i18n/resolveInitialLanguage";
@@ -16,19 +17,19 @@ import { usePageLanguage } from "./usePageLanguage";
 import { useEscapeToSpace } from "./useEscapeToSpace";
 import { useScrollTriggerRefresh } from "./useScrollTriggerRefresh";
 import { DotGridAttractCanvas } from "./DotGridAttractCanvas";
-import { AsciiEdgeLink } from "../pages/works/WorkEdgeNav";
+import "../styles/work-edge-nav.css";
 import { CursorDot } from "./CursorDot";
 import { gsap } from "./scrollGsap";
 import { useRouteScrollPosition } from "./useRouteScrollPosition";
 import { useProfileWheelSnap } from '../pages/profile/useProfileWheelSnap';
 
-export type ScrollPageAnchor = { id: string; label: string };
+export type ScrollPageAnchor = { id: string; label: string; title?: string };
 export type SpaceReturnHandler = (options?: { fromEscape?: boolean }) => void;
 
 export type ScrollPageSwitchTarget = {
   href: string;
   label: string;
-  /** ASCII arrow edge: Profile points right to DevStories, and back to the left. */
+  /** Profile points right to Dev Stories, which points back to the left. */
   side: "left" | "right";
 };
 
@@ -130,17 +131,18 @@ export function ScrollPageShell({
 }) {
   const language = usePageLanguage();
   const copy = useMemo(() => getScrollPagesCopy(language), [language]);
+  const { hash } = useLocation();
+  const navigate = useNavigate();
   const pageRef = useRef<HTMLDivElement | null>(null);
   const leavingRef = useRef(false);
   const magnetOff = prefersReducedMotion();
 
-  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const [content, setContent] = useState<HTMLDivElement | null>(null);
   const lenisRef = useLenisScroll(scroller, content);
-  useProfileWheelSnap(scroller,lenisRef,anchors.some(anchor=>anchor.id==='profile-education'));
+  useProfileWheelSnap(scroller, lenisRef, !magnetOff && anchors.some(anchor => anchor.id === "profile-education"));
   useRouteScrollPosition(scroller, rememberScroll && scrollReady);
   const [activeAnchor, setActiveAnchor] = useState<string | null>(null);
-  const activeAnchorRef = useRef<string | null>(null);
   const [miniTitleVisible, setMiniTitleVisible] = useState(false);
 
   useScrollTriggerRefresh(scroller);
@@ -151,7 +153,7 @@ export function ScrollPageShell({
       leavingRef.current = true;
       const returnOptions = options?.fromEscape ? { fromEscape: true } : undefined;
       // ESC 与受信任的页面手势：立刻回 SPACE 并接管指针锁；延迟会丢失浏览器的用户激活。
-      if (options?.fromEscape || options?.immediate || prefersReducedMotion()) {
+      if (options?.fromEscape || options?.immediate || prefersReducedMotion() || switchTarget) {
         onNavigateToSpace(returnOptions);
         return;
       }
@@ -172,7 +174,7 @@ export function ScrollPageShell({
         onComplete: () => onNavigateToSpace(returnOptions),
       });
     },
-    [onNavigateToSpace],
+    [onNavigateToSpace, switchTarget],
   );
 
   useEscapeToSpace(leaveToSpace);
@@ -220,6 +222,20 @@ export function ScrollPageShell({
     [lenisRef, scroller],
   );
 
+  useEffect(() => {
+    if (!scroller || !scrollReady) return;
+    const section = anchors.find((anchor) => "#" + encodeURIComponent(anchor.id) === hash);
+    if (section) scrollToTarget(section.id);
+  }, [anchors, hash, scroller, scrollReady, scrollToTarget]);
+
+  function jumpToChapter(id: string) {
+    const chapterHash = "#" + encodeURIComponent(id);
+    if (chapterHash === hash) scrollToTarget(id);
+    else void navigate({ hash: chapterHash }, { replace: true });
+  }
+
+  const activeSection = anchors.find((anchor) => anchor.id === activeAnchor);
+
   // Scrollspy：以滚动容器为 root 观察各锚点 section。
   useEffect(() => {
     if (!scroller || anchors.length === 0) return undefined;
@@ -228,14 +244,14 @@ export function ScrollPageShell({
       .filter((el): el is HTMLElement => el !== null);
     if (sections.length === 0) return undefined;
 
+    const inReadingBand = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting && activeAnchorRef.current !== entry.target.id) {
-            activeAnchorRef.current = entry.target.id;
-            setActiveAnchor(entry.target.id);
-          }
+          if (entry.isIntersecting) inReadingBand.add(entry.target.id);
+          else inReadingBand.delete(entry.target.id);
         }
+        setActiveAnchor(inReadingBand.values().next().value ?? null);
       },
       { root: scroller, rootMargin: "-30% 0px -60% 0px", threshold: 0 },
     );
@@ -281,18 +297,47 @@ export function ScrollPageShell({
             <span className="ark-top__brandSub">{copy.brandSub}</span>
           </div>
           <span className="ark-top__pageCode">{pageCode}</span>
-          <nav className="ark-top__anchors" aria-label={copy.indexLabel}>
-            {anchors.map((anchor) => (
-              <button
-                key={anchor.id}
-                type="button"
-                data-active={activeAnchor === anchor.id || undefined}
-                onClick={() => scrollToTarget(anchor.id)}
-              >
-                {anchor.label}
-              </button>
-            ))}
-          </nav>
+          {switchTarget ? (
+            <details className="ark-chapter-index">
+              <summary>{copy.indexLabel}<span aria-hidden="true">⌄</span></summary>
+              <nav aria-label={copy.indexLabel}>
+                {anchors.map((anchor) => (
+                  <button
+                    key={anchor.id}
+                    type="button"
+                    aria-current={activeAnchor === anchor.id ? "location" : undefined}
+                    onClick={(event) => {
+                      const details = event.currentTarget.closest("details");
+                      if (details) {
+                        details.open = false;
+                        details.querySelector("summary")?.focus();
+                      }
+                      jumpToChapter(anchor.id);
+                    }}
+                  >
+                    {anchor.title === anchor.label
+                      ? <span className="ark-chapter-index__label">{anchor.label}</span>
+                      : <><span className="ark-chapter-index__number">{anchor.label}</span><span>{anchor.title}</span></>}
+                  </button>
+                ))}
+              </nav>
+            </details>
+          ) : (
+            <nav className="ark-top__anchors" aria-label={copy.indexLabel}>
+              {anchors.map((anchor) => (
+                <button
+                  key={anchor.id}
+                  type="button"
+                  data-active={activeAnchor === anchor.id || undefined}
+                  aria-current={activeAnchor === anchor.id ? "location" : undefined}
+                  onClick={() => scrollToTarget(anchor.id)}
+                >
+                  {anchor.label}
+                </button>
+              ))}
+            </nav>
+          )}
+          {activeSection?.title ? <span className="ark-top__currentSection">{activeSection.title}</span> : null}
           <div className="ark-top__right">
             <LanguageSwitch />
             <button
@@ -305,7 +350,7 @@ export function ScrollPageShell({
           </div>
         </header>
 
-        <div className="ark-scroll" ref={setScroller}>
+        <main className="ark-scroll" ref={setScroller}>
           <div className="ark-scroll__content" ref={setContent}>
             {children}
 
@@ -318,6 +363,11 @@ export function ScrollPageShell({
                     <span key={line}>{line}</span>
                   ))}
                 </div>
+                {switchTarget ? (
+                  <div className="ark-footer__actions">
+                    <Link to={switchTarget.href}>{switchTarget.label} <span aria-hidden="true">↗</span></Link>
+                  </div>
+                ) : null}
                 <Magnet disabled={magnetOff} wrapperClassName="ark-magnet">
                   <button
                     type="button"
@@ -330,11 +380,14 @@ export function ScrollPageShell({
               </div>
             </footer>
           </div>
-        </div>
+        </main>
 
         {switchTarget ? (
-          <nav className="work-edge-nav" aria-label={copy.switchAriaPrefix}>
-            <AsciiEdgeLink side={switchTarget.side} target={{ href: switchTarget.href, title: switchTarget.label, hint: switchTarget.label, hintOnHover: true }} />
+          <nav className="work-navigation work-navigation--edge" aria-label={copy.switchAriaPrefix}>
+            <Link to={switchTarget.href} className={"work-navigation-link work-navigation-link--" + switchTarget.side}>
+              <span className="work-navigation-link__direction" aria-hidden="true">{switchTarget.side === "left" ? "←" : "→"}</span>
+              <span className="work-navigation-link__name">{switchTarget.label}</span>
+            </Link>
           </nav>
         ) : null}
 

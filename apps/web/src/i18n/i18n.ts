@@ -6,12 +6,18 @@ import { readInitialLanguage } from "./resolveInitialLanguage";
 export const runtimeResourceAugmentation = {
   en: {
     settings: {
-      quality: "Quality",
+      quality: "Effects",
       qualityFull: "Full",
       qualitySimplified: "Simplified",
+      motionBlur: "Motion blur",
+      motionBlurOn: "On",
+      motionBlurOff: "Off",
     },
     space: {
       rendererUnavailableTitle: "Renderer unavailable",
+      loadingGallery: "Loading the gallery",
+      readyToEnter: "Ready to enter",
+      bootFailed: "The gallery could not load.",
       rendererUnavailableBody: "Unable to initialize a WebGPU or WebGL2 renderer.",
       retry: "Retry",
       exploration: {
@@ -31,12 +37,18 @@ export const runtimeResourceAugmentation = {
   },
   zh: {
     settings: {
-      quality: "画质",
+      quality: "效果",
       qualityFull: "完整",
       qualitySimplified: "简化",
+      motionBlur: "动态模糊",
+      motionBlurOn: "开启",
+      motionBlurOff: "关闭",
     },
     space: {
       rendererUnavailableTitle: "渲染器不可用",
+      loadingGallery: "加载场馆",
+      readyToEnter: "准备进入",
+      bootFailed: "暂时无法加载场馆。",
       rendererUnavailableBody: "无法初始化 WebGPU 或 WebGL2 渲染器。",
       retry: "重试",
       exploration: {
@@ -59,10 +71,14 @@ export const runtimeResourceAugmentation = {
 export const runtimeRouteResourceAugmentation = {
   en: {
     notFound: "404 — Page not found",
+    browseWorks: "Browse works",
+    enterSpace: "Enter SPACE",
     notFoundTerminal: "$ route: 404 not found",
   },
   zh: {
     notFound: "404 — 页面不存在",
+    browseWorks: "浏览作品",
+    enterSpace: "进入展厅",
     notFoundTerminal: "$ route: 404 路径不存在",
   },
 } as const;

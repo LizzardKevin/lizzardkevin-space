@@ -1,56 +1,43 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  nextProjectorSlideIndex,
-  resolveProjectorNextState,
-  resolveProjectorPreviousState,
-  type ProjectorSlide,
-  type ProjectorSlideCommand,
-  type ProjectorSlideState,
-} from "./projectorSlides";
+import { useFrame } from "@react-three/fiber";
+import { useLayoutEffect, useRef } from "react";
+import { readSpaceReducedMotionPreference } from "../../space/spaceMotionPolicy";
+import type { ProjectorSlide, ProjectorSlideCommand } from "./projectorSlides";
+import { createProjectorSlideshow, type ProjectorPresentation } from "./projectorSlideshow";
+import { loadProjectorImageTexture } from "./projectorTexture";
 
-export function useProjectorSlideshow({
-  slides,
-  command,
-}: {
-  slides: ProjectorSlide[];
-  command: ProjectorSlideCommand | null;
-}) {
-  const [state, setState] = useState<ProjectorSlideState>({
-    activeIndex: 0,
-    history: [],
-  });
+export function useProjectorSlideshow(
+  slides: ProjectorSlide[],
+  command: ProjectorSlideCommand | null,
+  interactive: boolean,
+  view: ProjectorPresentation | null,
+) {
+  const slideshow = useRef<ReturnType<typeof createProjectorSlideshow> | null>(null);
   const lastHandledCommandNonceRef = useRef(command?.nonce ?? 0);
-  const safeActiveIndex =
-    slides.length === 0 ? 0 : Math.min(Math.max(0, state.activeIndex), slides.length - 1);
-  const safeHistory = useMemo(
-    () => state.history.filter((index) => index >= 0 && index < slides.length),
-    [slides.length, state.history],
-  );
-  const safePreloadIndex = useMemo(
-    () =>
-      slides.length <= 1
-        ? null
-        : nextProjectorSlideIndex(safeActiveIndex, slides.length, () => 0),
-    [safeActiveIndex, slides.length],
-  );
 
-  useEffect(() => {
-    if (!command || slides.length === 0) return;
-    if (command.nonce <= lastHandledCommandNonceRef.current) return;
+  useLayoutEffect(() => {
+    if (!view || slides.length === 0) return;
+    const player = createProjectorSlideshow(
+      slides, view, loadProjectorImageTexture, readSpaceReducedMotionPreference,
+    );
+    const updateVisibility = () => player.setHidden(document.hidden);
+    updateVisibility();
+    document.addEventListener("visibilitychange", updateVisibility);
+    slideshow.current = player;
+    return () => {
+      slideshow.current = null;
+      document.removeEventListener("visibilitychange", updateVisibility);
+      player.dispose();
+    };
+  }, [slides, view]);
+  useLayoutEffect(() => {
+    slideshow.current?.setInteractive(interactive);
+  }, [interactive, slides, view]);
+  useLayoutEffect(() => {
+    if (!command || command.nonce <= lastHandledCommandNonceRef.current) return;
     lastHandledCommandNonceRef.current = command.nonce;
-    queueMicrotask(() => {
-      setState((current) =>
-        command.direction === "next"
-          ? resolveProjectorNextState(current.activeIndex, slides.length, current.history)
-          : resolveProjectorPreviousState(current.activeIndex, slides.length, current.history),
-      );
-    });
-  }, [command, slides.length]);
+    slideshow.current?.request(command);
+  }, [command]);
 
-  return {
-    activeIndex: safeActiveIndex,
-    activeSlide: slides[safeActiveIndex] ?? null,
-    preloadSlide: safePreloadIndex === null ? null : (slides[safePreloadIndex] ?? null),
-    history: safeHistory,
-  };
+  // Update the screen and its interaction ID before the raycast reads this frame.
+  useFrame((_, delta) => slideshow.current?.advance(delta * 1000), -1);
 }

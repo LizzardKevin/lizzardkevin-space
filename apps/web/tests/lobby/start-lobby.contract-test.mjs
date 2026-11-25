@@ -47,7 +47,7 @@ test("StartLobby uses real extruded text and the approved restrained palette", (
   const css = readSource("lobby/startLobby.css");
   const threeFog = source.match(/<fog\s+attach=["']fog["']\s+args=\{\[["'](#[0-9a-f]{6})["']/i);
   const lobbyRule = css.match(/\.start-lobby\s*\{([\s\S]*?)\}/);
-  const cssBackground = lobbyRule?.[1].match(/\bbackground:\s*(#[0-9a-f]{6})\s*;/i);
+  const fieldColor = readSource("styles/global.css").match(/--space-lobby-field:\s*(#[0-9a-f]{6})\s*;/i);
   const geometryAccentColors = [
     ...source.matchAll(
       /<boxGeometry\b[^>]*\/>\s*<meshToonMaterial\s+color=["'](#[0-9a-f]{6})["']\s*\/>/gi,
@@ -71,10 +71,11 @@ test("StartLobby uses real extruded text and the approved restrained palette", (
   assert.match(source, /const gaps = Array\.from/);
   assert.match(source, /cursor \+= width \+ \(gaps\[index\] \?\? 0\)/);
   assert.deepEqual(
-    [threeFog?.[1], cssBackground?.[1]],
+    [threeFog?.[1], fieldColor?.[1]],
     ["#69827e", "#69827e"],
     "Three fog and the CSS fallback must share the approved field color",
   );
+  assert.match(lobbyRule?.[1] ?? "", /background:\s*var\(--space-lobby-field\)/);
   assert.doesNotMatch(source, /<color\s+attach=["']background/);
   assert.deepEqual(geometryAccentColors, [], "the three background blocks must be removed");
   assert.doesNotMatch(source, /BoxGeometry|<boxGeometry\b/);

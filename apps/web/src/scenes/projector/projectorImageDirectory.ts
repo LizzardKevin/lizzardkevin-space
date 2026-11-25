@@ -1,40 +1,19 @@
-import { publicAssetUrl } from "../../platform/publicAssets.ts";
-
-export type ProjectorImageDirectoryEntry = {
-  exhibitId: string;
-  title: string;
-  subtitle: string;
-  imageFiles: readonly string[];
-};
+import { PROJECTOR_PHOTOS } from "./projectorPhotos.generated.ts";
 
 export const PROJECTOR_IMAGE_DIRECTORY_PUBLIC_PATH = "/exhibits/projector-selection";
 export const PROJECTOR_IMAGE_DIRECTORY_WORKSPACE_PATH =
   "apps/web/public/exhibits/projector-selection";
 
-export const PROJECTOR_IMAGE_DIRECTORY: readonly ProjectorImageDirectoryEntry[] = [
-  {
-    exhibitId: "arch_treehabitat",
-    title: "Tree Habitat",
-    subtitle: "selected images",
-    imageFiles: [
-      "optimized/FL-10.webp",
-      "optimized/FL-12.webp",
-      "optimized/FL-9.webp",
-      "optimized/FL-13.webp",
-      "optimized/FL-17.webp",
-    ],
-  },
-];
+export type ProjectorImageCaption = { en: string; zh: string; date?: string };
 
-export const PROJECTOR_TARGET_EXHIBIT_IDS = PROJECTOR_IMAGE_DIRECTORY.map(
-  (entry) => entry.exhibitId,
+export const PROJECTOR_IMAGE_FILES = PROJECTOR_PHOTOS.map(
+  (photo) => `SPACE selected/${photo.file}`,
 );
 
-export function buildProjectorSelectionImageUrl(
-  directoryEntry: ProjectorImageDirectoryEntry,
-  fileName: string,
-) {
-  return publicAssetUrl(
-    `${PROJECTOR_IMAGE_DIRECTORY_PUBLIC_PATH}/${directoryEntry.exhibitId}/${fileName}`,
+export const PROJECTOR_IMAGE_CAPTIONS: Readonly<Record<string, ProjectorImageCaption>> =
+  Object.fromEntries(
+    PROJECTOR_PHOTOS.map(({ file, zh, en, date }) => [
+      `SPACE selected/${file}`,
+      { zh, en, ...(date ? { date } : {}) },
+    ]),
   );
-}

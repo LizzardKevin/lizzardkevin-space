@@ -21,10 +21,12 @@ export type SpaceQualityConfig = {
 
 export type SpaceVisualSettings = {
   qualityPreset: "full" | "simplified";
+  motionBlur: boolean;
 };
 
 export const DEFAULT_SPACE_VISUAL_SETTINGS: SpaceVisualSettings = {
   qualityPreset: "full",
+  motionBlur: false,
 };
 
 export const SPACE_QUALITY_CONFIG: SpaceQualityConfig = {
@@ -45,6 +47,7 @@ export function normalizeSpaceVisualSettings(value: unknown): SpaceVisualSetting
   const stored = value as Record<string, unknown>;
   return {
     qualityPreset: stored.qualityPreset === "simplified" ? "simplified" : "full",
+    motionBlur: stored.motionBlur === true,
   };
 }
 
@@ -98,7 +101,11 @@ export function writeSpaceVisualSettings(settings: SpaceVisualSettings) {
 }
 
 export function setSpaceQualityPreset(qualityPreset: SpaceVisualSettings["qualityPreset"]) {
-  writeSpaceVisualSettings({ qualityPreset });
+  writeSpaceVisualSettings({ ...currentSettings, qualityPreset });
+}
+
+export function setSpaceMotionBlurEnabled(motionBlur: boolean) {
+  writeSpaceVisualSettings({ ...currentSettings, motionBlur });
 }
 
 export function subscribeSpaceVisualSettings(listener: () => void) {
@@ -117,9 +124,14 @@ export function useSpaceVisualSettings() {
     setSpaceQualityPreset(qualityPreset);
   }, []);
 
+  const setMotionBlurEnabled = useCallback((motionBlur: boolean) => {
+    setSpaceMotionBlurEnabled(motionBlur);
+  }, []);
+
   return {
     quality: getSpaceQualityConfig(),
     settings,
     setQualityPreset,
+    setMotionBlurEnabled,
   };
 }

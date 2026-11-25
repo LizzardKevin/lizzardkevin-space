@@ -108,12 +108,13 @@ function isSemanticSourceOnly(path) {
 function inferPhase(path) {
   const lower = path.toLowerCase();
   if (isSemanticSourceOnly(path)) return "source-only";
+  if (lower.includes("/projector-selection/")) return "projector/on-demand";
   if (lower.includes("rapier-vendor")) return "rapier/build-chunk";
   if (lower.includes("three-vendor") || lower.includes("spacehost")) return "boot/world";
   if (lower.includes("focus") || /\/exhibits\/[^/]+\/(?:img|video)\//.test(lower) || /\/exhibits\/[^/]+\/content\.json$/.test(lower)) return "focus/work";
   if (lower.includes("/audio/") || /\/exhibits\/[^/]+\/[^/]+\.mp3$/.test(lower)) return "audio";
   if (lower.includes("/draco/")) return "decoder";
-  if (lower.includes("/models/") || lower.includes("/onboarding/") || lower.includes("space_") || lower.includes("projector-selection")) return "boot/world";
+  if (lower.includes("/models/") || lower.includes("/onboarding/") || lower.includes("space_")) return "boot/world";
   if (lower.includes("mobileapp") || lower.includes("/fonts/") || lower.endsWith("favicon.svg") || lower.endsWith("icons.svg")) return "mobile/cold";
   if (lower.includes("desktopapp") || lower.includes("appRoutes".toLowerCase()) || lower.includes("react-vendor") || /\/assets\/index-/.test(lower)) return "shared/app-shell";
   return "shared/other";

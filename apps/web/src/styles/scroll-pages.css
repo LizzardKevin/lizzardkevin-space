@@ -6,7 +6,7 @@
    ========================================================================== */
 
 .ark-page {
-  --ark-bg: #1b1b1e;
+  --ark-bg: var(--space-archive-surface);
   --ark-bg-deep: #141416;
   --ark-panel: #232327;
   --ark-panel-2: #2a2a2f;
@@ -1194,9 +1194,46 @@ video.ark-wvideo__player {
 }
 
 /* 标题与副标题限宽左栏并略收字号,避让画面中央的粒子模型 */
+.ark-work-reading {
+  width: min(100%, 43vw, 650px);
+}
+
 .ark-work-page .ark-hero__title {
-  max-width: 40vw;
-  font-size: clamp(40px, 5.4vw, 96px);
+  max-width: 100%;
+  font-size: var(--work-display-size, clamp(44px, 5.4vw, 88px));
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+#work-hero[data-work-id="arch_uabb_exhibit"] {
+  --work-display-size: clamp(34px, 3.7vw, 60px);
+}
+
+#work-hero[data-work-id="arch_3d_printing_architecture"] {
+  --work-display-size: clamp(38px, 4.55vw, 74px);
+}
+
+#work-hero[lang="zh"] .ark-hero__title {
+  font-family: var(--ark-sans);
+  font-weight: 650;
+  line-height: 1.16;
+}
+
+.ark-reading-zone {
+  position: relative;
+  isolation: isolate;
+}
+
+.ark-reading-zone::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -22px -60px -32px -30px;
+  background: color-mix(in srgb, var(--ark-bg) 96%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 26px, black calc(100% - 54px), transparent),
+    linear-gradient(to bottom, transparent, black 21px, black calc(100% - 28px), transparent);
+  mask-composite: intersect;
+  pointer-events: none;
 }
 
 .ark-work-page .ark-hero__subtitle {
@@ -1282,6 +1319,116 @@ video.ark-wvideo__player {
 }
 .ark-work-page .ark-wgallery__head { align-items: flex-start; gap: 24px; flex-wrap: wrap; }
 @media (max-width: 900px) {
-  .ark-work-summary { max-width: 80vw; }
+  .ark-work-page .ark-hero { padding-inline: var(--ark-gutter); }
+  .ark-work-reading { width: min(100%, 630px); }
+  .ark-work-summary { max-width: 64ch; }
   .ark-work-page .ark-hero__title, .ark-work-page .ark-hero__subtitle { max-width: 78vw; }
 }
+
+.ark-top__currentSection {
+  min-width: 0;
+  padding-inline: 12px;
+  align-self: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 12px/1.4 var(--ark-mono);
+  color: var(--ark-accent);
+}
+
+.ark-work-media-note {
+  margin: 14px 0 0;
+  color: var(--ark-dim);
+  font: 14px/1.55 var(--ark-sans);
+}
+
+@media (min-width: 1000px) {
+  .ark-dentry__grid {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  }
+  .ark-dentry__panel:first-child:not(.ark-dentry__panel--trouble, .ark-dentry__panel--next) {
+    grid-row: span 2;
+  }
+  .ark-dentry__panel--trouble,
+  .ark-dentry__panel--next {
+    grid-column: 2;
+  }
+}
+
+.ark-wgallery__tools,
+.ark-footer__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.ark-wgallery__pause,
+.ark-footer__actions a {
+  padding-block: 8px;
+  border: 0;
+  background: none;
+  color: var(--ark-text);
+  font: inherit;
+  text-underline-offset: 4px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ark-wgallery__pause { font: 14px var(--ark-mono); }
+.ark-wgallery__pause:hover,
+.ark-footer__actions a:hover { color: var(--ark-accent); }
+
+.ark-chapter-index {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+
+.ark-chapter-index summary {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 16px;
+  color: var(--ark-bright);
+  border-right: 1px solid var(--ark-line);
+  cursor: pointer;
+}
+
+.ark-chapter-index summary::-webkit-details-marker { display: none; }
+.ark-chapter-index[open] summary { color: var(--ark-accent); }
+
+.ark-chapter-index nav {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: min(19rem, calc(100vw - 48px));
+  max-height: min(67vh, 32rem);
+  overflow: auto;
+  background: var(--ark-bg);
+  border: 1px solid var(--ark-line-strong);
+  box-shadow: 0 12px 24px rgb(0 0 0 / 0.22);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.ark-chapter-index button {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--ark-line);
+  color: var(--ark-text);
+  font: 14px/1.5 var(--ark-sans);
+  text-align: left;
+}
+
+.ark-chapter-index button:hover,
+.ark-chapter-index button[aria-current="location"] { color: var(--ark-accent); }
+.ark-chapter-index__number { font: 12px/1.4 var(--ark-mono); }
+
+.ark-chapter-index__label { grid-column: 1 / -1; }

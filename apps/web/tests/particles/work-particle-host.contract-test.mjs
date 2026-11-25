@@ -30,18 +30,18 @@ assert.match(page, /id="work-media"/, "media section must exist");
 assert.doesNotMatch(page, /id="work-overview"|id="work-story"|id="work-spec"/,
   "overview/story/spec sections must be removed");
 assert.doesNotMatch(page, /ark-wnav/, "legacy prev/next nav block must be removed");
-// 上一件/下一件由 WorkEdgeNav(固定左右视口边缘、decrypt 揭示)承担。
+// Work links include the target exhibit ID in the margins and footer.
 assert.match(page, /const prevWork = works\.length > 1/, "prevWork computation must stay in the page");
 assert.match(page, /const nextWork = works\.length > 1/, "nextWork computation must stay in the page");
 assert.match(page, /<WorkEdgeNav\b/, "edge nav must be wired into the page");
-assert.match(page, /prev=\{\{ id: prevWork\.exhibitId/, "edge nav prev must get the previous exhibit");
-assert.match(page, /next=\{\{ id: nextWork\.exhibitId/, "edge nav next must get the next exhibit");
+assert.match(page, /prevTarget = prevWork \? \{ id: prevWork\.exhibitId/, "edge nav prev must get the previous exhibit");
+assert.match(page, /nextTarget = nextWork \? \{ id: nextWork\.exhibitId/, "edge nav next must get the next exhibit");
 assert.doesNotMatch(page, /data-prev-work/, "interim data-attribute wiring must be gone");
 // 边缘导航不使用玻璃拟态。
 const edgeNav = readProjectFile("apps/web/src/pages/works/WorkEdgeNav.tsx");
 assert.doesNotMatch(edgeNav, /ArkGlassTile/, "edge nav must not use the glass tile");
 // 顶栏锚点:仅保留到媒体段的一个锚点。
-assert.match(page, /\{ id: "work-media", label: "MED" \}/, "only the media anchor should remain");
+assert.match(page, /\{ id: "work-media", label \}/, "only the localized media anchor should remain");
 
 // 滚动解构:锚定 #work-media(无媒体数据退化为页尾 footer),onUpdate 直写 setMorphProgress。
 assert.match(host, /setMorphProgress/);

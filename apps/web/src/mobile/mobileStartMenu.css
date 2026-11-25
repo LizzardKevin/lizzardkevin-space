@@ -133,3 +133,21 @@
     transition: none !important;
   }
 }
+
+.mobile-start-menu__choices {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  align-self: center;
+}
+
+.mobile-start-menu__browse {
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: #314f50;
+  font-size: 14px;
+  text-underline-offset: 4px;
+}

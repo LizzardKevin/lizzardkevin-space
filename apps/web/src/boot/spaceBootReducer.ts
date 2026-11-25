@@ -25,6 +25,7 @@ export type SpaceBootState = Readonly<{
 }>;
 
 export type SpaceBootAction =
+  | { type: "reset" }
   | { type: "start" }
   | { type: "retry" }
   | {
@@ -135,6 +136,9 @@ export function spaceBootReducer(
   state: SpaceBootState,
   action: SpaceBootAction,
 ): SpaceBootState {
+  if (action.type === "reset") {
+    return { ...INITIAL_SPACE_BOOT_STATE, attemptId: state.attemptId };
+  }
   if (action.type === "start") {
     return state.phase === "idle" ? beginAttempt(state) : state;
   }

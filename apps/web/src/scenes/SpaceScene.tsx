@@ -17,13 +17,13 @@ import { SpaceOnboarding } from "./onboarding/SpaceOnboarding";
 import type { SpacePlayerPose } from "../space/spaceDailyResume";
 import type { SpaceQualityConfig } from "../space/spaceVisualSettings";
 import type { RendererProfile } from "../rendering/rendererProfile";
-import type { ProjectorSlideCommand } from "./projector/projectorSlides";
+import type { ProjectorReadout, ProjectorSlideCommand } from "./projector/projectorSlides";
 
 type SpaceSceneProps = {
   exhibitTarget: ExhibitTarget | null;
   onTargetChange: (target: ExhibitTarget | null) => void;
   loadExhibits: boolean;
-  projectorExhibits: ExhibitManifestItem[] | null;
+  exhibits: ExhibitManifestItem[] | null;
   onEnvironmentReady: () => void;
   onGalleryReady: () => void;
   onExhibitReady: (exhibitId: string) => void;
@@ -32,6 +32,7 @@ type SpaceSceneProps = {
   pointerControlsEnabled: boolean;
   controlsEnabled: boolean;
   projectorCommand: ProjectorSlideCommand | null;
+  onProjectorReadout: (readout: ProjectorReadout | null) => void;
   onFocusExhibit: (exhibitId: string) => void;
   onEmptyClick: () => void;
   onboardingEnabled: boolean;
@@ -46,7 +47,7 @@ function SpaceSceneContent({
   exhibitTarget,
   onTargetChange,
   loadExhibits,
-  projectorExhibits,
+  exhibits,
   onEnvironmentReady,
   onGalleryReady,
   onExhibitReady,
@@ -55,6 +56,7 @@ function SpaceSceneContent({
   pointerControlsEnabled,
   controlsEnabled,
   projectorCommand,
+  onProjectorReadout,
   onFocusExhibit,
   onEmptyClick,
   onboardingEnabled,
@@ -74,7 +76,7 @@ function SpaceSceneContent({
       {ENABLE_GALLERY_GLB ? (
         <GalleryModel
           loadExhibits={loadExhibits}
-          sceneExhibits={projectorExhibits?.filter((exhibit) => exhibit.scene) ?? null}
+          sceneExhibits={exhibits?.filter((exhibit) => exhibit.scene) ?? null}
           onEnvironmentReady={onEnvironmentReady}
           onGalleryReady={onGalleryReady}
           onExhibitReady={onExhibitReady}
@@ -82,9 +84,9 @@ function SpaceSceneContent({
           onExhibitDeferred={onExhibitDeferred}
           quality={quality}
           profile={profile}
-          projectorExhibits={projectorExhibits}
           projectorInteractive={controlsEnabled}
           projectorCommand={projectorCommand}
+          onProjectorReadout={onProjectorReadout}
         />
       ) : null}
 

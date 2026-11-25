@@ -247,6 +247,28 @@ export const generatedDevStoriesByLanguage = {
         "StartLobby",
         "Performance"
       ]
+    },
+    {
+      "id": "devlog-10",
+      "number": "10",
+      "period": "2026.11.22–23",
+      "title": "An everyday photo projector",
+      "summary": "The gallery projector now plays 94 personal photographs. I kept the CRT rhythm and gave each photo a caption that reads like part of the room.",
+      "built": [
+        "Q and E follow viewing history. New photos come from a shuffled deck, one at a time.",
+        "A soft ink-green gradient supports the caption and date, with the same glow as the key hints.",
+        "The desktop navigation expands into archive pages, and the settings plate closes as first-person control resumes.",
+        "I reviewed the photo selection and captions in a workbook with thumbnails, then added English captions and synced the dates."
+      ],
+      "trouble": [
+        "Chrome's WebGL2 fallback logged a context loss during testing. The 30 FPS adaptive resolution target still needs a run on the target device."
+      ],
+      "next": "Check the adaptive frame-rate target on the device used to exhibit SPACE.",
+      "tags": [
+        "Projector",
+        "Photo archive",
+        "Interface"
+      ]
     }
   ],
   "zh": [
@@ -494,6 +516,28 @@ export const generatedDevStoriesByLanguage = {
         "WebGPU 回退",
         "StartLobby",
         "性能预算"
+      ]
+    },
+    {
+      "id": "devlog-10",
+      "number": "10",
+      "period": "2026.11.22–23",
+      "title": "把投影留给日常",
+      "summary": "展厅投影换成 94 张个人照片。我保留了 CRT 的开合节奏，让图签像展厅里的一束光。",
+      "built": [
+        "Q/E 沿浏览历史来回，新照片每轮洗牌且不重复。",
+        "说明和日期共用柔边墨绿渐变，文字沿用 Q/E 提示的光晕。",
+        "桌面顶栏底板用于档案转场，设置会随第一人称接管收起。",
+        "用带缩略图的工作簿校订了照片和中文说明，补齐英文并同步拍摄日期。"
+      ],
+      "trouble": [
+        "Chrome 的 WebGL2 回退曾记录上下文丢失。自适应分辨率的 30 FPS 目标仍待在目标设备实测。"
+      ],
+      "next": "在展出设备上实测自适应帧率。",
+      "tags": [
+        "投影",
+        "个人照片",
+        "界面"
       ]
     }
   ]

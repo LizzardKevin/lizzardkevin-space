@@ -161,9 +161,9 @@ function applyTerminalScrollState(root: HTMLElement | null, scrollTop: number) {
   root.style.setProperty("--terminal-space-line-height", `${0.96 + 0.24 * progress}`);
   const header = root.querySelector<HTMLElement>(".mobile-terminal-header");
   const nav = root.querySelector<HTMLElement>(".mobile-terminal-nav");
-  if (!header || !nav) return;
+  if (!header) return;
   const headerHeight = header.getBoundingClientRect().height;
-  const navHeight = nav.getBoundingClientRect().height;
+  const navHeight = nav?.getBoundingClientRect().height ?? 0;
   if (progress === 0 || !terminalExpandedHeaderHeights.has(root)) {
     terminalExpandedHeaderHeights.set(root, headerHeight);
   }
@@ -186,11 +186,13 @@ export function MobileExperience({
   onNavigateToProject,
   onNavigateToProfile,
   onNavigateToRoot,
+  onNavigateToWorks,
 }: {
   routeView: MobileRouteView;
   onNavigateToProject?: (projectId: string) => void;
   onNavigateToProfile?: () => void;
   onNavigateToRoot?: () => void;
+  onNavigateToWorks?: () => void;
 }) {
   const { i18n, t } = useTranslation();
   const terminalRootRef = useRef<HTMLDivElement | null>(null);
@@ -523,8 +525,9 @@ export function MobileExperience({
   };
 
   const closeProject = () => {
-    if (onNavigateToRoot) {
-      onNavigateToRoot();
+    const goBack = onNavigateToWorks ?? onNavigateToRoot;
+    if (goBack) {
+      goBack();
       return;
     }
     setSelectedProjectId(null);
@@ -539,6 +542,7 @@ export function MobileExperience({
       data-active-tab={activeTab ?? "idle"}
       data-font-status={fontStatus}
       data-language={language}
+      data-project-detail={Boolean(selectedProject)}
     >
       {booting ? (
         <TerminalBootView
@@ -549,10 +553,16 @@ export function MobileExperience({
       ) : (
         <>
           <header className="mobile-terminal-header mobile-terminal-chromeLoad">
-            <div className="mobile-terminal-brand">
-              <p>LizzardKevin's</p>
-              <strong>Space</strong>
-            </div>
+            {selectedProject ? (
+              <button type="button" className="mobile-terminal-detailBack" onClick={closeProject}>
+                <span aria-hidden="true">←</span> {language === "zh" ? "作品" : "Works"}
+              </button>
+            ) : (
+              <div className="mobile-terminal-brand">
+                <p>LizzardKevin's</p>
+                <strong>Space</strong>
+              </div>
+            )}
             <button
               type="button"
               className="mobile-terminal-settingsButton"
@@ -574,7 +584,7 @@ export function MobileExperience({
             />
           ) : null}
 
-          <nav className="mobile-terminal-nav mobile-terminal-chromeLoad" aria-label={copy.aria.sections}>
+          {!selectedProject ? <nav className="mobile-terminal-nav mobile-terminal-chromeLoad" aria-label={copy.aria.sections}>
             {mobileTabs.map((tab, index) => (
               <button
                 key={tab.id}
@@ -587,7 +597,7 @@ export function MobileExperience({
                 <strong>{tab.label}</strong>
               </button>
             ))}
-          </nav>
+          </nav> : null}
           {themeReveal ? (
             <div
               key={themeReveal.id}
@@ -617,9 +627,14 @@ export function MobileExperience({
               <section className="mobile-terminal-document" data-route-not-found="true">
                 <div className="mobile-terminal-loadLayer mobile-terminal-document--loading">
                   <div className="mobile-terminal-command">{t("route.notFoundTerminal")}</div>
-                  <button type="button" className="mobile-terminal-back" onClick={onNavigateToRoot}>
-                    cd /
-                  </button>
+                  <div className="mobile-terminal-recovery">
+                    <button type="button" className="mobile-terminal-back" onClick={onNavigateToWorks ?? onNavigateToRoot}>
+                      {t("route.browseWorks")}
+                    </button>
+                    <button type="button" className="mobile-terminal-back" onClick={onNavigateToRoot}>
+                      {t("route.enterSpace")}
+                    </button>
+                  </div>
                 </div>
               </section>
             ) : selectedProject ? (
@@ -628,7 +643,6 @@ export function MobileExperience({
                 project={selectedProject}
                 language={language}
                 key={documentKey}
-                onBack={closeProject}
               />
             ) : (
               <section
@@ -840,12 +854,10 @@ function ProjectDetailView({
   copy,
   project,
   language,
-  onBack,
 }: {
   copy: typeof mobileTerminalCopy.en;
   project: MobileProjectItem;
   language: MobileTerminalLanguage;
-  onBack: () => void;
 }) {
   const subtitle = project.subtitle?.[language];
   const story = project.story?.[language];
@@ -853,9 +865,6 @@ function ProjectDetailView({
   return (
     <article className="mobile-project-detail">
       <div className="mobile-terminal-loadLayer mobile-terminal-document--loading mobile-project-detail__loadLayer">
-        <button type="button" className="mobile-terminal-back" onClick={onBack}>
-          cd ..
-        </button>
         <header className="mobile-project-detail__header">
           <span>{project.indexLabel}</span>
           <h1>{project.title}</h1>

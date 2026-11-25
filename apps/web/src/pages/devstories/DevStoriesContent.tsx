@@ -54,7 +54,7 @@ export function DevStoriesContent({ titleEpoch = "initial" }: { titleEpoch?: str
                 <h2 className="ark-dentry__title"><AsciiText text={story.title} /></h2>
               </>
               <>
-                <p className="ark-dentry__summary"><AsciiText text={story.summary} /></p>
+                <p className="ark-dentry__summary">{story.summary}</p>
               </>
               <div className="ark-dentry__tags">
                 <TagRow tags={story.tags} />
@@ -70,7 +70,7 @@ export function DevStoriesContent({ titleEpoch = "initial" }: { titleEpoch?: str
                     </span>
                     <ul>
                       {story.built.map((line) => (
-                        <li key={line}><AsciiText text={line} /></li>
+                        <li key={line}>{line}</li>
                       ))}
                     </ul>
                   </ArkGlassTile>
@@ -85,7 +85,7 @@ export function DevStoriesContent({ titleEpoch = "initial" }: { titleEpoch?: str
                     </span>
                     <ul>
                       {story.trouble.map((line) => (
-                        <li key={line}><AsciiText text={line} /></li>
+                        <li key={line}>{line}</li>
                       ))}
                     </ul>
                   </ArkGlassTile>
@@ -98,7 +98,7 @@ export function DevStoriesContent({ titleEpoch = "initial" }: { titleEpoch?: str
                     <span className="ark-dentry__panelLabel">
                       <AsciiText text={copy.devStories.nextLabel} />
                     </span>
-                    <p><AsciiText text={story.next} /></p>
+                    <p>{story.next}</p>
                   </ArkGlassTile>
                 ) : null}
               </div>

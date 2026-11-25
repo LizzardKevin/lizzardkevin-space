@@ -56,11 +56,12 @@ type BootOwnedSessionCallbacks =
   | "onGalleryReady"
   | "onExhibitReady"
   | "onExhibitFailed"
-  | "onExhibitDeferred";
+  | "onExhibitDeferred"
+  | "onAdaptiveDprChange";
 
 type SpaceCanvasSessionProps = Omit<
   SpaceSessionProps,
-  "profile" | "quality" | "initialPose" | BootOwnedSessionCallbacks
+  "profile" | "quality" | "motionBlurEnabled" | "initialPose" | BootOwnedSessionCallbacks
 >;
 
 export function SpaceCanvasHost({
@@ -129,6 +130,15 @@ export function SpaceCanvasHost({
     bootFailed: bootState.phase === "failed",
   });
   const resolvedProfile = status.profile;
+  const [adaptiveDpr, setAdaptiveDpr] = useState<{ generation: number; value: number } | null>(null);
+  const activeGeneration = rendererGeneration.nonce;
+  const handleAdaptiveDprChange = useCallback((value: number) => {
+    setAdaptiveDpr({ generation: activeGeneration, value });
+  }, [activeGeneration]);
+  // Canvas reconfigures on React renders, so it must own the adaptive value.
+  const canvasDpr = resolvedProfile?.id === "full" && adaptiveDpr?.generation === activeGeneration
+    ? adaptiveDpr.value
+    : resolveRendererDpr(resolvedProfile);
   const activeRendererError = status.error;
   const rendererOwnerMountedRef = useRef(true);
   const rendererLossCleanupRef = useRef<(() => void) | null>(null);
@@ -199,7 +209,7 @@ export function SpaceCanvasHost({
             frameloop={paused ? "never" : "always"}
             id="space-canvas"
             style={{ position: "absolute", inset: 0 }}
-            dpr={resolveRendererDpr(resolvedProfile)}
+            dpr={canvasDpr}
             gl={(props) =>
               bridgeRendererInitialization(
                 createWebGPURenderer({
@@ -309,6 +319,8 @@ export function SpaceCanvasHost({
                 {...session}
                 profile={resolvedProfile}
                 quality={quality}
+                motionBlurEnabled={settings.motionBlur}
+                onAdaptiveDprChange={handleAdaptiveDprChange}
                 onPhysicsReady={handlePhysicsReady}
                 onEnvironmentReady={handleEnvironmentReady}
                 onGalleryReady={handleGalleryReady}

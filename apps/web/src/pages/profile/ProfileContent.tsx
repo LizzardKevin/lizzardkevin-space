@@ -51,8 +51,8 @@ export function ProfileContent() {
         className="profile-narrative__stage profile-narrative__chapter"
         data-profile-stage={chapter.stage} data-reading-side={chapter.side}
         aria-labelledby={`${chapter.id}-title`}>
-        <div className="profile-narrative__island">
-          <p className="profile-narrative__kicker"><span>{section.number}</span><span aria-hidden="true">/</span>{chapter.title}</p>
+        <div className="profile-narrative__island ark-reading-zone">
+          <p className="profile-narrative__kicker"><span>{section.number}</span><span aria-hidden="true">/</span>{language === "en" ? chapter.title : section.title}</p>
           <h2 className="profile-narrative__title" id={`${chapter.id}-title`}>
             {language === "en" ? chapter.title : section.title}
           </h2>
@@ -68,7 +68,7 @@ export function ProfileContent() {
 
     <section className="profile-narrative__stage profile-narrative__contacts" id="profile-links"
       data-profile-stage="links" aria-labelledby="profile-links-title">
-      <div className="profile-narrative__contactBody">
+      <div className="profile-narrative__contactBody ark-reading-zone">
         <p className="profile-narrative__kicker">07 / {language === "en" ? "Contact" : "联系"}</p>
         <h2 className="profile-narrative__title" id="profile-links-title">{copy.profile.linksTitle}</h2>
         <ProfileContactPanel links={links} language={language}/>

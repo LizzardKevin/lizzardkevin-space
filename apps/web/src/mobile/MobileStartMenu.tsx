@@ -1,4 +1,6 @@
 import { useRef, type PointerEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import "./mobileStartMenu.css";
 
 type MobileStartMenuProps = {
@@ -10,6 +12,7 @@ function clampToUnit(value: number) {
 }
 
 export function MobileStartMenu({ onEnter }: MobileStartMenuProps) {
+  const { t } = useTranslation();
   const surfaceRef = useRef<HTMLElement | null>(null);
 
   const setPointerFeedback = (x: number, y: number) => {
@@ -47,9 +50,12 @@ export function MobileStartMenu({ onEnter }: MobileStartMenuProps) {
         <span>LizzardKevin's</span>
         <strong>SPACE</strong>
       </h1>
-      <button type="button" className="mobile-start-menu__enter" onClick={onEnter}>
-        Enter
-      </button>
+      <div className="mobile-start-menu__choices">
+        <button type="button" className="mobile-start-menu__enter" onClick={onEnter}>
+          Enter
+        </button>
+        <Link className="mobile-start-menu__browse" to="/works">{t("route.browseWorks")} <span aria-hidden="true">↗</span></Link>
+      </div>
     </section>
   );
 }

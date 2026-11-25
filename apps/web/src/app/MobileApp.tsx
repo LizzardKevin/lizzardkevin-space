@@ -21,7 +21,7 @@ export default function MobileApp() {
 
   if (!mobileStarted) {
     if (aliasRedirectTo) return <Navigate replace to={aliasRedirectTo} />;
-    return <MobileStartMenu onEnter={handleEnter} />;
+    if (route.kind === "space") return <MobileStartMenu onEnter={handleEnter} />;
   }
 
   const resolvedView = resolveMobileRouteView(route);
@@ -38,6 +38,7 @@ export default function MobileApp() {
             onNavigateToProject={(id) => navigate(workRoute(id))}
             onNavigateToProfile={() => navigate("/profile")}
             onNavigateToRoot={() => navigate("/")}
+            onNavigateToWorks={() => navigate("/works")}
           />
         }
       />

@@ -7,12 +7,15 @@ import {
   useReducer,
   useRef,
   useState,
+  type CSSProperties,
 } from "react";
 import { flushSync } from "react-dom";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAudioDirector } from "../audio/useAudioDirector";
 import {
   SPACE_POINTER_LOCK_FAILED_EVENT,
+  releaseSpacePointerLock,
   requestSpacePointerLock,
   reserveSpacePointerLockRequestId,
   resumeSpaceFirstPersonAfterEscape,
@@ -35,6 +38,7 @@ import {
 } from "../lobby/startLobbyHandoff";
 import { SPACE_VISUAL_CSS_PROPERTIES } from "../space/spaceVisualTokens";
 import { createSpaceReturnPointerLockAttemptCoordinator } from "../space/spaceReturnPointerLockAttempt";
+import type { TopBarPlate } from "../components/TopBar";
 
 const SpaceHost = lazy(() => import("../space/SpaceHost"));
 const SpacePage = lazy(() => import("../pages/SpacePage"));
@@ -47,10 +51,27 @@ const ParticleCalibratorPage = import.meta.env.DEV
   ? lazy(() => import("../pages/dev/ParticleCalibratorPage"))
   : null;
 
-function DesktopRouteLoading() {
+type ArchivePath = "/profile" | "/devstories";
+
+type TopBarDestination = ArchivePath | "/";
+
+type TopBarTransition = {
+  path: TopBarDestination;
+  sourceKey: string;
+  plate: TopBarPlate;
+  phase: "expanding" | "covered" | "revealing";
+} | { phase: "return-cover" } | { phase: "receding"; plate: TopBarPlate };
+
+function ArchiveCommit({ path, onReady }: { path: ArchivePath; onReady: (path: ArchivePath) => void }) {
+  // Commits with the archive content, inside its Suspense boundary.
+  useLayoutEffect(() => onReady(path), [path, onReady]);
+  return null;
+}
+
+function DesktopRouteLoading({ archive = false }: { archive?: boolean }) {
   return (
     <div
-      className="app-route-layer app-route-message desktop-route-loading"
+      className={"app-route-layer app-route-message desktop-route-loading" + (archive ? " desktop-route-loading--archive" : "")}
       role="status"
       aria-live="polite"
     >
@@ -63,6 +84,7 @@ export default function DesktopApp() {
   const location = useLocation();
   const navigate = useNavigate();
   const audio = useAudioDirector();
+  const { t } = useTranslation();
   const boot = useSpaceBootController();
   const [handoff, dispatchHandoff] = useReducer(
     reduceStartLobbyHandoff,
@@ -71,6 +93,8 @@ export default function DesktopApp() {
   const [spaceStarted, setSpaceStarted] = useState(false);
   const [minWhiteElapsed, setMinWhiteElapsed] = useState(false);
   const [returningToSpace, setReturningToSpace] = useState(false);
+  const [topBarTransition, setTopBarTransition] = useState<TopBarTransition | null>(null);
+  const [previousPathname, setPreviousPathname] = useState(location.pathname);
   const returnAttemptRef = useRef(createSpaceReturnPointerLockAttemptCoordinator());
   const route = resolveAppRoute(location.pathname);
   const policyRoute: SpaceRouteKind =
@@ -98,6 +122,23 @@ export default function DesktopApp() {
 
   if (route.kind === "space" && returningToSpace) {
     setReturningToSpace(false);
+  }
+
+  const pathnameChanged = location.pathname !== previousPathname;
+  const fromArchive = previousPathname === "/profile" || previousPathname === "/devstories";
+  if (pathnameChanged) setPreviousPathname(location.pathname);
+
+  if (pathnameChanged && entered && fromArchive && route.kind === "space") {
+    setTopBarTransition({ phase: "return-cover" });
+  } else if (topBarTransition && "path" in topBarTransition) {
+    const atOrigin = location.key === topBarTransition.sourceKey;
+    const atDestination = location.pathname === topBarTransition.path;
+    const interrupted = topBarTransition.phase === "expanding"
+      ? !atOrigin
+      : !atDestination && (!atOrigin || topBarTransition.phase === "revealing");
+    if (interrupted) setTopBarTransition(null);
+  } else if (topBarTransition && route.kind !== "space") {
+    setTopBarTransition(null);
   }
 
   useSpacePointerLockGuard(
@@ -159,6 +200,34 @@ export default function DesktopApp() {
     dispatchHandoff({ type: "retry" });
   }, [boot, handoff.phase]);
 
+  const openTopBarDestination = (path: TopBarDestination, plate: TopBarPlate) => {
+    if (topBarTransition) return;
+    releaseSpacePointerLock();
+    setTopBarTransition({ path, sourceKey: location.key, plate, phase: "expanding" });
+  };
+
+  const revealTopBarDestination = useCallback((path: TopBarDestination) => {
+    setTopBarTransition((transition) => transition?.phase === "covered" && transition.path === path
+      ? { ...transition, phase: "revealing" }
+      : transition);
+  }, []);
+
+  const revealLobby = useCallback(() => revealTopBarDestination("/"), [revealTopBarDestination]);
+
+  const recedeToTopBar = useCallback((plate: TopBarPlate) => {
+    setTopBarTransition((transition) => transition?.phase === "return-cover"
+      ? { phase: "receding", plate }
+      : transition);
+  }, []);
+
+  const resetToLobby = () => {
+    void audio.setZone("lobby");
+    boot.reset();
+    setSpaceStarted(false);
+    setMinWhiteElapsed(false);
+    dispatchHandoff({ type: "return-to-lobby" });
+  };
+
   const navigateToSpace = useCallback(
     (options?: { fromEscape?: boolean }) => {
       const returnAttempt = returnAttemptRef.current.begin(reserveSpacePointerLockRequestId);
@@ -179,6 +248,8 @@ export default function DesktopApp() {
     [entered, navigate, route.kind],
   );
 
+  const lobbyTransition = topBarTransition && "path" in topBarTransition && topBarTransition.path === "/";
+
   return (
     <div
       id="space-pointer-lock-target"
@@ -192,7 +263,11 @@ export default function DesktopApp() {
     >
       {spaceStarted && entered && route.kind === "space" ? (
         <Suspense fallback={null}>
-          <DesktopTopBar onNavigateToSpace={() => navigateToSpace()} />
+          <DesktopTopBar
+            onOpenArchive={openTopBarDestination}
+            onReturnToLobby={(plate) => openTopBarDestination("/", plate)}
+            onPlateReady={topBarTransition?.phase === "return-cover" ? recedeToTopBar : undefined}
+          />
         </Suspense>
       ) : null}
 
@@ -211,16 +286,18 @@ export default function DesktopApp() {
             <Route
               path="/profile"
               element={
-                <Suspense fallback={<DesktopRouteLoading />}>
+                <Suspense fallback={<DesktopRouteLoading archive />}>
                   <ArchiveHub tab="profile" onNavigateToSpace={navigateToSpace} />
+                  <ArchiveCommit path="/profile" onReady={revealTopBarDestination} />
                 </Suspense>
               }
             />
             <Route
               path="/devstories"
               element={
-                <Suspense fallback={<DesktopRouteLoading />}>
+                <Suspense fallback={<DesktopRouteLoading archive />}>
                   <ArchiveHub tab="devstories" onNavigateToSpace={navigateToSpace} />
+                  <ArchiveCommit path="/devstories" onReady={revealTopBarDestination} />
                 </Suspense>
               }
             />
@@ -259,13 +336,43 @@ export default function DesktopApp() {
             disposing={handoff.phase === "disposing"}
             onTrustedEnter={onTrustedEnter}
             onDisposed={onLobbyDisposed}
+            replayIntro={Boolean(lobbyTransition)}
+            onReady={lobbyTransition ? revealLobby : undefined}
           />
         </Suspense>
       ) : null}
 
-      {handoff.phase === "booting" ||
+      {topBarTransition ? (
+        <div
+          className="desktop-archive-transition"
+          data-phase={topBarTransition.phase}
+          data-destination={lobbyTransition ? "lobby" : "archive"}
+          aria-hidden="true"
+          style={"plate" in topBarTransition ? {
+            "--archive-left": topBarTransition.plate.left + "px",
+            "--archive-top": topBarTransition.plate.top + "px",
+            "--archive-right": topBarTransition.plate.right + "px",
+            "--archive-bottom": topBarTransition.plate.bottom + "px",
+          } as CSSProperties : undefined}
+          onAnimationEnd={(event) => {
+            if (event.target !== event.currentTarget) return;
+            if (topBarTransition.phase === "expanding" && event.animationName === "desktopArchiveCover") {
+              setTopBarTransition({ ...topBarTransition, phase: "covered" });
+              if (topBarTransition.path === "/") resetToLobby();
+              else navigate(topBarTransition.path);
+            } else if (
+              (topBarTransition.phase === "revealing" && event.animationName === "desktopArchiveReveal") ||
+              (topBarTransition.phase === "receding" && event.animationName === "desktopArchiveCover")
+            ) {
+              setTopBarTransition(null);
+            }
+          }}
+        />
+      ) : null}
+
+      {route.kind === "space" && (handoff.phase === "booting" ||
       handoff.phase === "failed" ||
-      handoff.phase === "revealing" ? (
+      handoff.phase === "revealing") ? (
         <div
           className={`start-lobby-handoff__cover${handoff.phase === "revealing" ? " start-lobby-handoff__cover--revealing" : ""}`}
           role={handoff.phase === "failed" ? "alert" : "status"}
@@ -284,20 +391,15 @@ export default function DesktopApp() {
         >
           {handoff.phase === "failed" && boot.state.phase === "failed" ? (
             <div className="start-lobby-handoff__failure">
-              <p>{boot.state.error ?? "SPACE could not start."}</p>
-              <button type="button" onClick={retryBoot}>Retry</button>
+              <p>{t("space.bootFailed")}</p>
+              <button type="button" onClick={retryBoot}>{t("space.retry")}</button>
             </div>
-          ) : handoff.phase === "booting" ? (
+          ) : (
             <div className="start-lobby-handoff__status">
-              <span>Loading SPACE</span>
-              {boot.state.items.total > 0 ? (
-                <span>
-                  {boot.state.items.loaded + boot.state.items.failed + boot.state.items.deferred}/
-                  {boot.state.items.total}
-                </span>
-              ) : null}
+              <span className="start-lobby-handoff__mark" aria-hidden="true" />
+              <span>{t(boot.state.phase === "running" ? "space.readyToEnter" : "space.loadingGallery")}</span>
             </div>
-          ) : null}
+          )}
         </div>
       ) : null}
     </div>

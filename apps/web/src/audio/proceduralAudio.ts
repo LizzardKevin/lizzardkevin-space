@@ -107,3 +107,56 @@ export function playProceduralFootstep(gain: number) {
     g.disconnect();
   };
 }
+
+
+let projectorSwitchBuffer: AudioBuffer | null = null;
+
+export function playProceduralProjectorSwitch(
+  gain: number,
+  onEnded: () => void,
+): ProceduralAmbientHandle | null {
+  const ctx = sharedCtx;
+  if (!ctx || ctx.state !== "running" || gain <= 0) return null;
+  if (!projectorSwitchBuffer) {
+    projectorSwitchBuffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.33), ctx.sampleRate);
+    const samples = projectorSwitchBuffer.getChannelData(0);
+    for (const [offset, pitch, level] of [[0, 215, 0.85], [0.25, 290, 0.55]]) {
+      const start = Math.round(offset * ctx.sampleRate);
+      const length = Math.round(0.075 * ctx.sampleRate);
+      for (let i = 0; i < length; i++) {
+        const time = i / ctx.sampleRate;
+        const envelope = (1 - Math.exp(-time * 310)) * Math.exp(-time * 65);
+        samples[start + i] = level * envelope * (
+          0.75 * Math.sin(2 * Math.PI * pitch * time) +
+          0.25 * Math.sin(2 * Math.PI * pitch * 2.17 * time)
+        );
+      }
+    }
+  }
+
+  const source = ctx.createBufferSource();
+  const output = ctx.createGain();
+  source.buffer = projectorSwitchBuffer;
+  output.gain.value = gain;
+  source.connect(output);
+  output.connect(ctx.destination);
+  let active = true;
+  function disconnect() {
+    if (!active) return;
+    active = false;
+    source.disconnect();
+    output.disconnect();
+    source.onended = null;
+    onEnded();
+  }
+  source.onended = disconnect;
+  source.start();
+  return {
+    setVolume: (next) => { output.gain.value = next; },
+    stop: () => {
+      if (!active) return;
+      source.stop();
+      disconnect();
+    },
+  };
+}

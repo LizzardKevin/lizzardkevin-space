@@ -17,10 +17,12 @@ assert.equal((session.match(/<Physics\b/g) ?? []).length, 1, "production SPACE m
 assert.equal((session.match(/<SpaceScene\b/g) ?? []).length, 1, "production SPACE must have one SpaceScene owner");
 assert.doesNotMatch(desktop + canvasHost + session, /FullSpaceRuntime|SimplifiedSpaceRuntime/);
 assert.doesNotMatch(canvasHost, /isWebGPUSupported|navigator\.gpu/);
-assert.match(canvasHost, /dpr=\{resolveRendererDpr\(resolvedProfile\)\}/);
+assert.match(canvasHost, /const canvasDpr = [\s\S]*?adaptiveDpr\.value[\s\S]*?: resolveRendererDpr\(resolvedProfile\)/);
+assert.match(canvasHost, /dpr=\{canvasDpr\}/);
+assert.match(canvasHost, /onAdaptiveDprChange=\{handleAdaptiveDprChange\}/);
 assert.match(canvasHost, /switchRendererProfileState\(/);
 assert.match(canvasHost, /resolvedProfile \? \(/, "scene must wait until the actual backend resolves");
-assert.match(session, /profile\.postProcessing \? <GalleryRenderPipeline/);
+assert.match(session, /profile\.postProcessing \|\| motionBlurEnabled \? \([\s\S]*?<GalleryRenderPipeline/);
 assert.match(session, /<GalleryAtmosphere\s*\/>/);
 assert.doesNotMatch(session, /profile\.expensiveLeaves\.galleryAtmosphere/);
 assert.match(canvasHost, /resolvedProfile\.shadows && useShadows/);

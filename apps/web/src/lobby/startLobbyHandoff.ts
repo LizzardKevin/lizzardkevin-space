@@ -9,6 +9,7 @@ export type StartLobbyHandoffPhase =
 export type StartLobbyHandoffState = Readonly<{ phase: StartLobbyHandoffPhase }>;
 
 export type StartLobbyHandoffAction =
+  | { type: "return-to-lobby" }
   | { type: "trusted-enter" }
   | { type: "lobby-disposed" }
   | { type: "boot-running" }
@@ -45,6 +46,7 @@ export function reduceStartLobbyHandoff(
   state: StartLobbyHandoffState,
   action: StartLobbyHandoffAction,
 ): StartLobbyHandoffState {
+  if (action.type === "return-to-lobby") return INITIAL_START_LOBBY_HANDOFF_STATE;
   if (action.type === "trusted-enter") {
     return state.phase === "lobby" ? { phase: "disposing" } : state;
   }

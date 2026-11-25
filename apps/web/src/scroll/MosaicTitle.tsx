@@ -7,7 +7,7 @@ const ROWS = 4;
 
 /**
  * 「马赛克闪现」标题出场：8×4 = 32 块马赛克色块盖住标题，
- * 挂载后以随机顺序快速消退（0.09s/块、0.018s 交错），全部完成后卸载覆盖层。
+ * 挂载后以随机顺序快速消退（0.09s/块，总交错 0.16s），全部完成后卸载覆盖层。
  * reduced-motion：不渲染覆盖层，标题直接静态呈现。
  */
 export function MosaicTitle({
@@ -34,7 +34,7 @@ export function MosaicTitle({
         autoAlpha: 0,
         duration: 0.09,
         ease: "none",
-        stagger: { each: 0.018, from: "random" },
+        stagger: { amount: 0.16, from: "random" },
         onComplete: () => setOverlayVisible(false),
       });
     }, wrapper);
