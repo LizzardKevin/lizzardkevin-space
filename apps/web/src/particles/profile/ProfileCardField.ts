@@ -1,13 +1,14 @@
-import { InstancedBufferAttribute, InstancedInterleavedBuffer, Sprite } from 'three';
+import { AlwaysDepth, InstancedBufferAttribute, InstancedInterleavedBuffer, Sprite } from 'three';
 import { PointsNodeMaterial } from 'three/webgpu';
-import { Fn, Loop, cos, exp, exp2, float, instancedBufferAttribute, mix, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, Loop, cos, exp2, float, instancedBufferAttribute, mix, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import type { ProfileUniforms } from './profileParticleMaterial.ts';
 import { createProfileCardGrid, PROFILE_HALFTONE } from './profileAtmosphere.ts';
-import { PROFILE_CARD_POINTER, profileCardTargets, profileFlightHandoff } from './profileCardFlight.ts';
+import { profileCardTargets, profileFlightHandoff } from './profileCardFlight.ts';
 import { profileParticleMotionNode } from './profileParticleMotionNode.ts';
 import type { ProfileParticleArrays } from './profileParticleArrays.ts';
 import type { ProfileShot } from './profileCache.ts';
 import { PROFILE_BREATH } from './profileSceneDecorations.ts';
+import { particleBrushNode, type BrushUniforms } from '../particleBrushNode.ts';
 
 /** @lizzardkevin / OpenShaders, https://openshaders.com/@lizzardkevin
  * Port of the user's supplied WGSL field. Same 81 folds, warps and OKLCH palette.
@@ -29,13 +30,10 @@ export class ProfileCardField {
   private width=0;
   private height=0;
 
-  constructor(u:ProfileUniforms){
+  constructor(u:ProfileUniforms,brush:BrushUniforms){
     const grid=instancedBufferAttribute<'vec2'>(this.coordinates,'vec2');
     const attributes=Array.from({length:2},(_,end)=>Array.from({length:5},(_,channel)=>instancedBufferAttribute<'vec4'>(this.targetBuffer,'vec4',40,end*20+channel*4)));
     const [target,ma,mb,control,seed]=attributes[0].map((value,i)=>mix(value,attributes[1][i],this.endpoint));
-    const pointerDistance=grid.sub(u.cursor).mul(vec2(u.aspect,1)).length().div(PROFILE_CARD_POINTER.radius);
-    const pointer=exp(pointerDistance.mul(pointerDistance).mul(-4.5))
-      .mul(smoothstep(float(.65),float(1),pointerDistance).oneMinus()).mul(PROFILE_CARD_POINTER.gain);
     const fieldSample=Fn(()=>{
       const time=u.time;
       const pos=grid.mul(vec2(u.aspect,.999)).mul(.5);
@@ -72,16 +70,13 @@ export class ProfileCardField {
       // Photographic grade: preserve chroma in shadows, cool soft whites in highlights.
       const luminance=mapped.dot(vec3(.2126,.7152,.0722));
       const neutral=mix(vec3(luminance).mul(vec3(.91,.94,1)),mapped,.34);
-      const purple=mix(vec3(.30,.055,.95),vec3(.86,.12,.72),sin(time.mul(.36).add(grid.x.mul(7)).add(grid.y.mul(5))).mul(.5).add(.5))
-        .mul(luminance.mul(1.35)).add(mapped.mul(.10));
-      const graded=mix(neutral,purple,pointer);
       const vignette=smoothstep(float(.48),float(1.35),pos.length()).oneMinus();
       // Keep the reading area quiet without an opaque panel behind the text.
       const reading=mix(float(.32),float(1),smoothstep(float(-.55),float(.25),grid.x));
       const edge=smoothstep(float(.8),float(1),grid.x.abs()).oneMinus()
         .mul(smoothstep(float(.8),float(1),grid.y.abs()).oneMinus());
       const mask=vignette.mul(reading).mul(edge).mul(1.05);
-      return vec4(graded.mul(mask),neutral.dot(vec3(.2126,.7152,.0722)).mul(mask));
+      return vec4(neutral.mul(mask),neutral.dot(vec3(.2126,.7152,.0722)).mul(mask));
     })();
     const field=fieldSample.rgb,brightness=fieldSample.a;
     const dotScale=smoothstep(float(.025),float(.8),brightness).mul(.82).add(.10);
@@ -97,10 +92,14 @@ export class ProfileCardField {
     const targetBrightness=target.w.mul(.7).add(.16).div(targetDepth.mul(.16).add(1))
       .add(sin(u.time.mul(1.4).add(seed.w.mul(Math.PI*2))).mul(.055)).clamp(.08,1);
     const material=new PointsNodeMaterial();
-    material.positionNode=vec3(ndc.mul(depth).div(u.fixedProjection),depth.negate());
+    const position=vec3(ndc.mul(depth).div(u.fixedProjection),depth.negate());
+    const seedValue=sin(grid.dot(vec2(115.4,63.7))).mul(.5).add(.5);
+    const grains=particleBrushNode(brush)(position,seedValue,u.time,float(.55)).toVar();
+    material.positionNode=position.add(grains.xyz);
     const cardSize=depth.mul(2*1.2).mul(this.spacing).div(u.height.mul(u.fixedProjection.y)).mul(dotScale);
-    material.sizeNode=mix(cardSize,depth.mul(2*1.65).div(u.height),localFlight);
-    material.colorNode=varying(mix(field,vec3(targetBrightness),localFlight));
+    material.sizeNode=mix(cardSize,depth.mul(2*1.65).div(u.height),localFlight).mul(grains.w.mul(-.28).add(1));
+    const tint=mix(vec3(.30,.055,.95),vec3(.86,.12,.72),sin(u.time.mul(.36).add(grid.x.mul(7)).add(grid.y.mul(5))).mul(.5).add(.5));
+    material.colorNode=varying(mix(mix(field,tint.mul(brightness.mul(1.6)),grains.w),vec3(targetBrightness),localFlight));
     // Rounded phosphor cells and fine diagonal scan texture, matching the reference.
     const cell=uv().sub(.5).mul(vec2(1,.93)).length();
     const scan=sin(uv().y.add(uv().x.mul(.25)).mul(Math.PI*10)).mul(.035).add(.965);
@@ -108,7 +107,8 @@ export class ProfileCardField {
     // The transparent queue renders after the model. Fade coverage, not RGB:
     // a nearly black, still-opaque arriving dot would cover the bright model.
     material.transparent=true;
-    material.alphaTest=.001;material.alphaToCoverage=true;material.depthWrite=false;material.depthTest=false;
+    // The grid remains an overlay and writes the depth of its visible cells for picking.
+    material.alphaTest=.001;material.alphaToCoverage=true;material.depthWrite=true;material.depthTest=true;material.depthFunc=AlwaysDepth;
     this.points=new Sprite(material);this.points.geometry=this.points.geometry.clone();this.points.frustumCulled=false;this.points.renderOrder=-10;
   }
   resize(width:number,height:number){

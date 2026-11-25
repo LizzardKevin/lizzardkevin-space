@@ -1,8 +1,8 @@
 import { InstancedBufferAttribute, Matrix4, Vector2, Vector3, Vector4 } from 'three';
 import { PointsNodeMaterial } from 'three/webgpu';
-import { exp, float, instancedBufferAttribute, mix, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { float, instancedBufferAttribute, mix, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import type { ProfileParticleArrays } from './profileParticleArrays.ts';
-import { PROFILE_POINTER } from './profilePointer.ts';
+import { particleBrushNode, type BrushUniforms } from '../particleBrushNode.ts';
 import { GROUND_STYLE } from '../groundPointField.ts';
 import { PROFILE_BREATH } from './profileSceneDecorations.ts';
 import { profileParticleMotionNode } from './profileParticleMotionNode.ts';
@@ -14,7 +14,6 @@ export function createProfileUniforms() {
     projectionA:uniform(new Vector4(1,1,0,0)),
     fixedProjection:uniform(new Vector2(1,1)),cursor:uniform(new Vector2(10,10)),
     aspect:uniform(1),height:uniform(900),availableA:uniform(0),
-    jitterA:uniform(0),
     eyeB:uniform(new Vector3()),portalRect:uniform(new Vector4(-.5942,.6058,.1,.8)),portalZ:uniform(2.19905),
     occluderMinA:uniform(new Vector3()),occluderMaxA:uniform(new Vector3()),
     occluderMinB:uniform(new Vector3()),occluderMaxB:uniform(new Vector3()),occlusionEnabled:uniform(0),occlusionBias:uniform(.012),
@@ -22,7 +21,7 @@ export function createProfileUniforms() {
 }
 export type ProfileUniforms = ReturnType<typeof createProfileUniforms>;
 
-export function createProfileParticleMaterial(arrays: ProfileParticleArrays, u: ProfileUniforms) {
+export function createProfileParticleMaterial(arrays: ProfileParticleArrays, u: ProfileUniforms, brush: BrushUniforms) {
   const attr=(a:Float32Array)=>instancedBufferAttribute<'vec4'>(new InstancedBufferAttribute(a,4),'vec4');
   const a=attr(arrays.a),ma=attr(arrays.motionA),mb=attr(arrays.motionB),control=attr(arrays.control),field=attr(arrays.ambient);
   const ground=control.w.equal(1).select(float(1),float(0));
@@ -40,21 +39,13 @@ export function createProfileParticleMaterial(arrays: ProfileParticleArrays, u: 
   const final=vec3(position.x.add(position.z.negate().mul(u.offset.add(breathing.x)).div(u.fixedProjection.x)),
     position.y.add(position.z.negate().mul(breathing.y).div(u.fixedProjection.y)),position.z);
   const depth=final.z.negate().max(.005);
-  const ndc=final.xy.mul(u.fixedProjection).div(depth);
-  const distance=ndc.sub(u.cursor).mul(vec2(u.aspect,1)).length();
-  const cursorT=distance.div(PROFILE_POINTER.radius*1.8);
-  const glow=exp(cursorT.mul(cursorT).mul(-4.5)).mul(smoothstep(float(.65),float(1),cursorT).oneMinus());
-  const jitterDir=vec3(sin(field.w.mul(12.9898)),sin(field.w.mul(78.233)),sin(field.w.mul(37.719))).mul(.5774);
-  const jitterFlutter=sin(u.time.mul(2.1).add(phase)).mul(.25).add(.75);
-  const jitter=jitterDir.mul(u.jitterA).mul(glow).mul(jitterFlutter)
-    .mul(mix(float(1),float(.5),ground)).mul(ma.x.greaterThan(0).select(float(.2),float(1))).mul(u.availableA);
-  const jittered=final.add(jitter);
+  const grains=particleBrushNode(brush)(final,field.w,u.time,mix(float(1),float(.45),ground)).toVar();
   const lighting=a.w;
   const twinkle=sin(u.time.mul(1.4).add(phase)).mul(.055);
   const modelBrightness=mix(lighting.mul(.7).add(.16),float(.065).add(field.w.mul(.12)),u.availableA.oneMinus())
-    .mul(float(1).div(depth.mul(.16).add(1))).add(twinkle).add(glow.mul(PROFILE_POINTER.gain)).clamp(.08,1);
+    .mul(float(1).div(depth.mul(.16).add(1))).add(twinkle).clamp(.08,1);
   const groundFade=mix(float(1),control.y,ground);
-  const brightness=mix(modelBrightness,float(GROUND_STYLE.brightness).add(twinkle.mul(.25)).add(glow.mul(.5)),ground).mul(groundFade);
+  const brightness=mix(modelBrightness,float(GROUND_STYLE.brightness).add(twinkle.mul(.25)),ground).mul(groundFade);
   // Only exterior points are clipped to the actual opening in the author model.
   const rayT=u.portalZ.sub(u.eyeB.z).div(pb.z.sub(u.eyeB.z).max(.000001));
   const portalHit=u.eyeB.xy.add(pb.xy.sub(u.eyeB.xy).mul(rayT));
@@ -79,12 +70,13 @@ export function createProfileParticleMaterial(arrays: ProfileParticleArrays, u: 
   const aperture=u.eyeB.z.greaterThan(u.portalZ).select(float(1),portalMask);
   const visibility=mix(float(1),aperture.mul(exteriorClear),exterior);
   const mat=new PointsNodeMaterial();
-  mat.positionNode=jittered;
+  mat.positionNode=final.add(grains.xyz);
   mat.sizeNode=mix(depth.mul(2*1.65).div(u.height),depth.mul(2*GROUND_STYLE.diameterPixels/GROUND_STYLE.referenceHeight),ground)
-    .mul(glow.mul(PROFILE_POINTER.sizeGain).add(1)).mul(visibility).mul(groundFade.sqrt()).mul(u.cloudVisibility.sqrt());
+    .mul(grains.w.mul(field.w.lessThan(.65).select(float(-.22),float(.24))).add(1))
+    .mul(visibility).mul(groundFade.sqrt()).mul(u.cloudVisibility.sqrt());
   // Reveal the opaque cloud by area while preserving each point's light level.
   // Dimming opaque RGB can write black points over the page during handoff.
-  mat.colorNode=vec3(varying(brightness));
+  mat.colorNode=varying(vec3(brightness).add(vec3(.16,.37,.36).mul(grains.w).mul(brightness)));
   mat.opacityNode=smoothstep(float(.30),float(.5),uv().sub(vec2(.5)).length()).oneMinus().mul(mix(float(.45),float(1),u.availableA))
     .mul(mix(float(1),control.y,ground)).mul(varying(visibility));
   // Hidden auxiliary points and portal rejects must discard even on a single-sample surface.

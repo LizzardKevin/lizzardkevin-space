@@ -59,7 +59,7 @@
     "test:dependency-security": "node --test apps/web/tests/release/dependency-security.contract-test.mjs",
     "test:webgpu-browser-contract": "node --test apps/web/tests/rendering/webgpu-browser-harness.contract-test.mjs",
     "minimap:generate": "node scripts/generate-space-minimap-glb.mjs",
-    "test:profile-particles": "node --test apps/web/tests/particles/profile-timeline.test.mjs apps/web/tests/particles/profile-cache.test.mjs apps/web/tests/particles/profile-camera.test.mjs apps/web/tests/particles/profile-layout.contract-test.mjs apps/web/tests/particles/profile-loading.test.mjs apps/web/tests/particles/profile-pointer.test.mjs apps/web/tests/particles/profile-decorations.test.mjs apps/web/tests/particles/profile-columns.test.mjs apps/web/tests/particles/profile-wheel-snap.test.mjs apps/web/tests/particles/profile-cultural.test.mjs"
+    "test:profile-particles": "node --test apps/web/tests/particles/particle-brush.test.mjs apps/web/tests/particles/profile-timeline.test.mjs apps/web/tests/particles/profile-cache.test.mjs apps/web/tests/particles/profile-camera.test.mjs apps/web/tests/particles/profile-layout.contract-test.mjs apps/web/tests/particles/profile-loading.test.mjs apps/web/tests/particles/profile-pointer.test.mjs apps/web/tests/particles/profile-decorations.test.mjs apps/web/tests/particles/profile-columns.test.mjs apps/web/tests/particles/profile-wheel-snap.test.mjs apps/web/tests/particles/profile-cultural.test.mjs"
   },
   "devDependencies": {
     "ffmpeg-static": "^5.3.0",

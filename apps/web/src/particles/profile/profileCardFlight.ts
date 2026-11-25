@@ -3,7 +3,6 @@ import type { ProfileShot } from './profileCache.ts';
 import type { ProfileParticleArrays } from './profileParticleArrays.ts';
 import { profileSceneCamera } from './profileCamera.ts';
 
-export const PROFILE_CARD_POINTER={radius:.20,gain:.94} as const;
 export function profileFlightHandoff(flight:number){
   const t=Math.max(0,Math.min(1,(flight-.72)/.28));
   return t*t*(3-2*t);

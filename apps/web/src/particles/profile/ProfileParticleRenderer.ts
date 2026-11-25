@@ -1,4 +1,4 @@
-import { Box3, PerspectiveCamera, Scene, Sprite, Vector3 } from 'three';
+import { Box3, Matrix4, PerspectiveCamera, Scene, Sprite, Vector3 } from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
 import { createWebGPURenderer } from '../../rendering/createWebGPURenderer.ts';
 import type { RendererProfileId, RendererResolution } from '../../rendering/rendererProfile.ts';
@@ -7,7 +7,7 @@ import { buildProfileParticleArrays } from './profileParticleArrays.ts';
 import { createProfileParticleMaterial, createProfileUniforms } from './profileParticleMaterial.ts';
 import { resolveProfileTimeline, type ProfileTimeline } from './profileTimeline.ts';
 import { profileSceneCamera, extendProfileShots } from './profileCamera.ts';
-import { advanceProfilePointer, createProfilePointer, profileParallaxMatrix, profileCursorJitter } from './profilePointer.ts';
+import { advanceProfilePointer, createProfilePointer, profileParallaxMatrix } from './profilePointer.ts';
 import { profileColumnHeight, profileColumnGrowing } from './profileColumnMotion.ts';
 import { profileBreathingOffset } from './profileSceneDecorations.ts';
 import type { ColumnAnchor } from './profileColumnLabels.ts';
@@ -17,6 +17,7 @@ import { ProfileCardField } from './ProfileCardField.ts';
 import { ProfileDiffusion } from './ProfileDiffusion.ts';
 import { profileCardMix, PROFILE_DIFFUSION } from './profileAtmosphere.ts';
 import { profileFlightHandoff } from './profileCardFlight.ts';
+import { ParticleBrush } from '../ParticleBrush.ts';
 
 export class ProfileParticleRenderer {
   readonly uniforms=createProfileUniforms();
@@ -33,6 +34,11 @@ export class ProfileParticleRenderer {
   private columnBounds=new Map<number,Box3>();
   private state=resolveProfileTimeline(0,[]);
   private readonly pointer=createProfilePointer();
+  private readonly brush=new ParticleBrush();
+  private readonly renderFromAnchor=new Matrix4();
+  private readonly anchorFromRender=new Matrix4();
+  private cardAnchors=true;
+  reducedMotion=false;
   private disposed=false;
   resolution: RendererResolution | null=null;
 
@@ -40,14 +46,15 @@ export class ProfileParticleRenderer {
     const renderer=await createWebGPURenderer({canvas,alpha:true,requestedProfile,onResolved:r=>{this.resolution=r;}});
     if(this.disposed){renderer.dispose();return;}
     this.renderer=renderer;
-    this.card=new ProfileCardField(this.uniforms);this.scene.add(this.card.points);
+    this.card=new ProfileCardField(this.uniforms,this.brush.uniforms);this.scene.add(this.card.points);
     this.diffusion=new ProfileDiffusion(renderer,this.scene,this.camera);
     this.replacePoints();
   }
   private replacePoints() {
     if(this.disposed)return;
     const arrays=buildProfileParticleArrays(this.data,this.exterior);
-    const material=createProfileParticleMaterial(arrays,this.uniforms);
+    this.brush.reset(true);
+    const material=createProfileParticleMaterial(arrays,this.uniforms,this.brush.uniforms);
     const points=new Sprite(material);points.geometry=points.geometry.clone();points.count=arrays.count;points.frustumCulled=false;
     if(this.points){this.scene.remove(this.points);this.points.geometry.dispose();this.points.material.dispose();}
     this.points=points;this.scene.add(points);
@@ -67,7 +74,6 @@ export class ProfileParticleRenderer {
         if(!bounds){bounds=new Box3();this.columnBounds.set(group,bounds);}
         bounds.expandByPoint(point.fromArray(model.cache.positions,i*3));
       }
-      this.uniforms.jitterA.value=profileCursorJitter(model.model,model.cache.groupIndices.length);
     }
     if(exterior){const p=exterior.exterior.portal;this.uniforms.portalRect.value.set(p.xMin,p.xMax,p.yMin,p.yMax);this.uniforms.portalZ.value=p.z;}
     const boxes=exterior?.exterior.occluders;
@@ -84,6 +90,7 @@ export class ProfileParticleRenderer {
     this.state=state;
     const u=this.uniforms;u.offset.value=state.viewOffset;u.flow.value=state.motionTime;
     const cardMix=profileCardMix(state);
+    if((cardMix>.5)!==this.cardAnchors){this.cardAnchors=cardMix>.5;this.brush.reset(true);}
     u.cloudVisibility.value=profileFlightHandoff(1-cardMix);
     this.card?.setVisibility(cardMix,state.from==='experiments'||state.from==='links'||state.to==='links');
     if(this.points)this.points.visible=u.cloudVisibility.value>0;
@@ -101,6 +108,7 @@ export class ProfileParticleRenderer {
   }
   resize(width:number,height:number,dpr:number){
     const w=Math.max(1,width),h=Math.max(1,height);
+    if(w/h!==this.camera.aspect||h!==this.uniforms.height.value)this.resetCursor();
     this.camera.aspect=w/h;this.camera.updateProjectionMatrix();
     this.uniforms.fixedProjection.value.set(this.camera.projectionMatrix.elements[0],this.camera.projectionMatrix.elements[5]);
     this.uniforms.aspect.value=w/h;this.uniforms.height.value=h;
@@ -108,12 +116,19 @@ export class ProfileParticleRenderer {
     this.renderer?.setSize(w,h,false);this.setTimeline(this.state);
     this.card?.resize(w,h);
   }
-  setCursor(x:number,y:number){this.pointer.targetX=x;this.pointer.targetY=y;}
+  setCursor(x:number,y:number,time=performance.now()){
+    if(this.reducedMotion)return;
+    this.pointer.targetX=x;this.pointer.targetY=y;this.brush.move(x,y,time,this.camera.aspect);
+  }
+  leaveCursor(){this.pointer.targetX=10;this.pointer.targetY=10;this.brush.leave();}
+  resetCursor(){this.leaveCursor();this.brush.reset();}
+  getBrushState(){return this.brush.getState();}
   getPointerPose(){return {azimuth:this.pointer.azimuth,elevation:this.pointer.elevation};}
   setCultural(scenes:CulturalScene[]){
     if(this.disposed)return;
+    this.brush.reset(true);
     if(this.cultural){this.scene.remove(this.cultural.points);this.cultural.dispose();}
-    this.cultural=new ProfileCulturalCloud(scenes,this.uniforms);this.scene.add(this.cultural.points);
+    this.cultural=new ProfileCulturalCloud(scenes,this.uniforms,this.brush.uniforms);this.scene.add(this.cultural.points);
   }
   getCulturalState(){return this.cultural?.getState();}
   getAtmosphereState(){return {card:profileCardMix(this.state),flight:1-profileCardMix(this.state),particles:this.uniforms.cloudVisibility.value,cursor:this.uniforms.cursor.value.toArray(),diffusion:PROFILE_DIFFUSION};}
@@ -144,10 +159,28 @@ export class ProfileParticleRenderer {
     this.uniforms.cursor.value.set(this.pointer.x,this.pointer.y);
     this.uniforms.time.value+=step;
     this.cultural?.update(step,this.state.cameraProgress);
+    const u=this.uniforms,projection=u.projectionA.value,fixed=u.fixedProjection.value;
+    const [bx,by]=profileBreathingOffset(u.time.value);
+    // Profile's authored camera is applied to the point anchors by the material.
+    // Rebase stored scene contacts through that same pose as the chapter camera moves.
+    if(this.cardAnchors){
+      this.renderFromAnchor.identity();
+    }else if(u.availableA.value){
+      this.renderFromAnchor.set(projection.x/fixed.x,0,(projection.z-u.offset.value-bx)/fixed.x,0,
+        0,projection.y/fixed.y,(projection.w-by)/fixed.y,0,0,0,1,0,0,0,0,1).multiply(u.viewA.value);
+    }else{
+      this.renderFromAnchor.set(1,0,-u.offset.value/fixed.x,0,0,1,0,0,0,0,1,0,0,0,0,1).multiply(u.fieldView.value);
+    }
+    this.brush.advance(step,this.renderFromAnchor);
     this.diffusion?.render();
+    if(this.diffusion&&this.brush.active){
+      this.anchorFromRender.copy(this.renderFromAnchor).invert();
+      this.diffusion.picker.sample(this.renderer,this.camera,this.brush,u.height.value*this.camera.aspect,u.height.value,this.anchorFromRender);
+    }
   }
   dispose(){
     if(this.disposed)return;this.disposed=true;
+    this.brush.reset();
     if(this.points){this.scene.remove(this.points);this.points.geometry.dispose();this.points.material.dispose();this.points=null;}
     if(this.cultural){this.scene.remove(this.cultural.points);this.cultural.dispose();this.cultural=undefined;}
     if(this.card){this.scene.remove(this.card.points);this.card.dispose();this.card=undefined;}

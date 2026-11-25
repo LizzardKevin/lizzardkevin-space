@@ -186,13 +186,13 @@ test("intro wiring: uniforms in material, reveal driven by morph-后 depth+heigh
   const material = readSource(resolve(particlesDir, "particlePointsMaterial.ts"));
   assert.match(material, /introProgress:\s*uniform\(1\)/, "introProgress defaults to 1 (revealed)");
   assert.match(material, /introColor:\s*uniform\(new Color\(0xe8d44d\)\)/, "accent yellow intro color");
-  // reveal 深度基于 morph 后位置(finalPos),高度取 finalPos.y 按 introYMin/Max 归一化,
-  // 每点 rand 参与阈值,深度/高度双轴按 INTRO_HEIGHT_WEIGHT 混合。
-  assert.match(material, /modelViewMatrix\.mul\(vec4\(finalPos,\s*1\.0\)\)/);
+  // The scroll-morphed anchor drives the reveal so brushing cannot reorder the wave.
+  assert.match(material, /anchor\s*=\s*mix\([^\n]+uniforms\.morphProgress\)/);
+  assert.match(material, /modelViewMatrix\.mul\(vec4\(anchor,\s*1\.0\)\)/);
   assert.match(material, /introYMin:\s*uniform\(/, "introYMin uniform must exist");
   assert.match(material, /introYMax:\s*uniform\(/, "introYMax uniform must exist");
-  assert.match(material, /finalPos\.y[\s\S]*?uniforms\.introYMin[\s\S]*?uniforms\.introYMax/,
-    "height norm must consume finalPos.y and the introY bounds");
+  assert.match(material, /anchor\.y[\s\S]*?uniforms\.introYMin[\s\S]*?uniforms\.introYMax/,
+    "height norm must consume the morph anchor and the introY bounds");
   assert.match(material, /INTRO_HEIGHT_WEIGHT/, "height weight must flow from introReveal.ts");
   assert.match(material, /instanceRand\.mul\(float\(INTRO_RAND_JITTER\)\)/);
   // 单点 reveal 经 varying 进 fragment,透明度与颜色都消费它。
