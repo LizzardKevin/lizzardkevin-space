@@ -288,8 +288,9 @@ export function createParticlePointsMaterial(
   );
 
   const material = new PointsNodeMaterial();
+  const finalClipPosition = cameraProjectionMatrix.mul(introViewPosition);
   material.positionNode = wake
-    ? finalPos.add(particleWakeNode(wake)(finalPos, mix(float(1), float(.6), groundWeight)))
+    ? finalPos.add(particleWakeNode(wake)(finalPos, finalClipPosition.xy.div(finalClipPosition.w), mix(float(1), float(.6), groundWeight)))
     : finalPos;
   // 世界单位直径 × 标定补偿;内建链再乘 screenDPR 并按 (0.5 × 视口高 / -viewZ) 做透视衰减。
   // 光标附近额外微放大(默认最多 1.15×),只改尺寸、不动位置。

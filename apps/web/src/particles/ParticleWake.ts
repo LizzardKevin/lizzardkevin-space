@@ -18,6 +18,7 @@ export class ParticleWake {
     centers: uniformArray<'vec4'>(this.centers, 'vec4'),
     impulses: uniformArray<'vec4'>(this.impulses, 'vec4'),
     count: uniform(0),
+    cursor: uniform(new Vector2(10, 10)),
   };
   private readonly wakes: Wake[] = Array.from({ length: WAKE_COUNT }, () => ({
     center: new Vector3(), direction: new Vector3(), radius: 1, strength: 0, age: 0,
@@ -48,6 +49,7 @@ export class ParticleWake {
       this.dirty = true;
     }
     this.pointer.set(x, y);
+    this.uniforms.cursor.value.set(x, y);
     this.inside = true;
     this.aspect = aspect;
     this.lastAt = at;

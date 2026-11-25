@@ -1,10 +1,10 @@
 import type { Node } from 'three/webgpu';
-import { Fn, If, Loop, cameraViewMatrix, cos, exp, float, int, smoothstep, vec3, vec4 } from 'three/tsl';
+import { Fn, If, Loop, cameraViewMatrix, cos, exp, float, int, screenSize, smoothstep, vec2, vec3, vec4 } from 'three/tsl';
 import type { ParticleWakeUniforms } from './ParticleWake.ts';
 
 /** Distort each moving anchor along the sampled stroke, with a gentle travelling wave. */
 export function particleWakeNode(wake: ParticleWakeUniforms) {
-  return Fn(([anchor, strength]: [Node<'vec3'>, Node<'float'>]) => {
+  return Fn(([anchor, screenPosition, strength]: [Node<'vec3'>, Node<'vec2'>, Node<'float'>]) => {
     const displacement = vec3(0).toVar();
     const total = float(0).toVar();
     const view = cameraViewMatrix.mul(vec4(anchor, 1)).xyz;
@@ -22,6 +22,9 @@ export function particleWakeNode(wake: ParticleWakeUniforms) {
         total.addAssign(falloff);
       });
     });
-    return displacement.div(total.max(1)).mul(strength);
+    // Preserve the existing pull close to the pointer and soften its long trail.
+    const cursorDistance = screenPosition.sub(wake.cursor).mul(vec2(screenSize.x.div(screenSize.y), 1)).length();
+    const proximity = float(1).sub(smoothstep(float(.10), float(.48), cursorDistance).mul(.7));
+    return displacement.div(total.max(1)).mul(strength).mul(proximity);
   });
 }

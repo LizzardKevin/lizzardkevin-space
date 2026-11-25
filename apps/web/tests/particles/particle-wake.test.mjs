@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+import * as THREE from 'three';
 import { Matrix4, Vector3 } from 'three';
 import { ParticleWake } from '../../src/particles/ParticleWake.ts';
 import { ParticlePixelReadback } from '../../src/particles/ParticlePixelReadback.ts';
+import { createProfileUniforms } from '../../src/particles/profile/profileParticleMaterial.ts';
+import { resolveProfileTimeline } from '../../src/particles/profile/profileTimeline.ts';
+import { createProfilePointer, profileParallaxMatrix } from '../../src/particles/profile/profilePointer.ts';
+import { profileCardMix } from '../../src/particles/profile/profileAtmosphere.ts';
+import { profileFlightHandoff } from '../../src/particles/profile/profileCardFlight.ts';
 
 test('cursor movement is sampled along its path, and an idle cursor emits no strokes', () => {
   const wake = new ParticleWake();
@@ -21,6 +30,42 @@ test('cursor movement is sampled along its path, and an idle cursor emits no str
   assert.equal(wake.active, false);
   assert.equal(wake.pending, true);
   assert.equal(wake.samplePath(), true, 'the final stroke survives a fast exit');
+  assert.deepEqual(wake.uniforms.cursor.value.toArray(), [.7, 0], 'the fading trail keeps the last pointer position');
+});
+
+test('Profile enables waves in its six chapters and disables them on both bookends', () => {
+  const source = readFileSync(new URL('../../src/particles/profile/ProfileParticleRenderer.ts', import.meta.url), 'utf8');
+  const parsed = ts.createSourceFile('ProfileParticleRenderer.ts', source, ts.ScriptTarget.Latest, true);
+  const declaration = parsed.statements.find(statement => ts.isClassDeclaration(statement) && statement.name?.text === 'ProfileParticleRenderer');
+  const javascript = ts.transpileModule(declaration.getText(parsed).replace('export class', 'class'), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const Renderer = vm.runInNewContext(`${javascript}; ProfileParticleRenderer;`, {
+    ...THREE, ParticleWake, createProfileUniforms, resolveProfileTimeline, createProfilePointer,
+    profileParallaxMatrix, profileCardMix, profileFlightHandoff,
+  });
+  const renderer = new Renderer();
+  const timeline = (from, to = from, progress = 0) => ({ from, to, progress, cameraProgress: 0, viewOffset: 0, motionTime: 0 });
+  const move = () => { renderer.moveWake(0, 0, 0); renderer.moveWake(.2, 0, 20); };
+  renderer.setTimeline(timeline('hero'));
+  move();
+  assert.deepEqual(renderer.getWakeState().velocity, [0, 0]);
+  renderer.setTimeline(timeline('hero', 'student', .5));
+  move();
+  assert.deepEqual(renderer.getWakeState().velocity, [0, 0]);
+  for (const stage of ['student', 'career', 'photo', 'band', 'culture', 'experiments']) {
+    renderer.setTimeline(timeline(stage));
+    renderer.resetWake();
+    move();
+    assert.ok(renderer.getWakeState().velocity[0] > 0, stage);
+  }
+  renderer.setTimeline(timeline('experiments', 'links', .9));
+  move();
+  assert.deepEqual(renderer.getWakeState().velocity, [0, 0]);
+  renderer.setTimeline(timeline('links'));
+  move();
+  assert.deepEqual(renderer.getWakeState().velocity, [0, 0]);
+  renderer.dispose();
 });
 
 test('surface strokes retain direction, fade after leaving, and follow the camera transform', () => {

@@ -49,7 +49,7 @@ export class ProfileCulturalCloud {
     const glow=exp(d.mul(d).mul(-4.5)).mul(smoothstep(float(.65),float(1),d).oneMinus());
     const material=new PointsNodeMaterial();
     const hovered=position.add(noise.mul(glow).mul(.005));
-    material.positionNode=hovered.add(particleWakeNode(wake)(hovered,float(.8)));
+    material.positionNode=hovered.add(particleWakeNode(wake)(hovered,ndc,float(.8)));
     const color=mix(ca,cb,this.phase);
     const screenFeather=smoothstep(float(.68),float(1),ndc.x.abs()).oneMinus()
       .mul(smoothstep(float(.68),float(1),ndc.y.abs()).oneMinus());

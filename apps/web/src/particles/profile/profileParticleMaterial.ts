@@ -81,7 +81,7 @@ export function createProfileParticleMaterial(arrays: ProfileParticleArrays, u: 
   const aperture=u.eyeB.z.greaterThan(u.portalZ).select(float(1),portalMask);
   const visibility=mix(float(1),aperture.mul(exteriorClear),exterior);
   const mat=new PointsNodeMaterial();
-  mat.positionNode=jittered.add(particleWakeNode(wake)(jittered,mix(float(1),float(.55),ground)));
+  mat.positionNode=jittered.add(particleWakeNode(wake)(jittered,ndc,mix(float(1),float(.55),ground)));
   mat.sizeNode=mix(depth.mul(2*1.65).div(u.height),depth.mul(2*GROUND_STYLE.diameterPixels/GROUND_STYLE.referenceHeight),ground)
     .mul(glow.mul(PROFILE_POINTER.sizeGain).add(1)).mul(visibility).mul(groundFade.sqrt()).mul(u.cloudVisibility.sqrt());
   // Reveal the opaque cloud by area while preserving each point's light level.
