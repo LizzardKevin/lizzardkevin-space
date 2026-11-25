@@ -138,10 +138,10 @@ export function SpaceProjectorInstallation({
         if (!image.current || !projection.current) return;
         image.current.needsUpdate = image.current.map === null;
         image.current.map = texture;
-        const decoded = texture.image as HTMLImageElement;
+        const decoded = texture.image as HTMLImageElement | HTMLCanvasElement;
         fittedSize.current = fitProjectorImageToScreen({
-          imageWidth: decoded.naturalWidth,
-          imageHeight: decoded.naturalHeight,
+          imageWidth: decoded.width,
+          imageHeight: decoded.height,
           screenWidth: layout.screenSize[0],
           screenHeight: layout.screenSize[1],
         });

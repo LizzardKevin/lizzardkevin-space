@@ -1522,15 +1522,14 @@ button {
 .projector-readout__caption::before {
   content: "";
   position: absolute;
-  inset: -3px -8px;
+  inset: 0 2px;
   z-index: -1;
   border-radius: 12px;
   background: radial-gradient(ellipse at center,
-    rgb(12 38 30 / 0.9) 24%,
-    rgb(12 38 30 / 0.72) 59%,
-    rgb(12 38 30 / 0.26) 83%,
-    transparent 100%);
-  filter: blur(3px);
+    rgb(12 38 30 / 0.17) 20%,
+    rgb(12 38 30 / 0.08) 55%,
+    transparent 83%);
+  filter: blur(4px);
 }
 
 .projector-controls-hint {
