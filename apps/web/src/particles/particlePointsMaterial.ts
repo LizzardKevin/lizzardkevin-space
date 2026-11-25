@@ -2,6 +2,8 @@ import { Color, InstancedBufferAttribute, Vector2, Vector3 } from "three";
 import { PointsNodeMaterial } from "three/webgpu";
 import { INTRO_HEIGHT_WEIGHT, INTRO_RAND_JITTER, INTRO_REVEAL_WINDOW } from "./introReveal.ts";
 import { GROUND_STYLE } from "./groundPointField.ts";
+import { particleWakeNode } from "./particleWakeNode.ts";
+import type { ParticleWakeUniforms } from "./ParticleWake.ts";
 import {
   cameraProjectionMatrix,
   clamp,
@@ -138,6 +140,7 @@ export type ParticleAttributeArrays = {
 export function createParticlePointsMaterial(
   uniforms: ParticleUniforms,
   arrays: ParticleAttributeArrays,
+  wake?: ParticleWakeUniforms,
 ): PointsNodeMaterial {
   // 必须包成 InstancedBufferAttribute:BufferAttributeNode 的 instanced 标记取自
   // value.isInstancedBufferAttribute(BufferAttributeNode.js:153);直接传裸 TypedArray 时
@@ -285,7 +288,9 @@ export function createParticlePointsMaterial(
   );
 
   const material = new PointsNodeMaterial();
-  material.positionNode = finalPos;
+  material.positionNode = wake
+    ? finalPos.add(particleWakeNode(wake)(finalPos, mix(float(1), float(.6), groundWeight)))
+    : finalPos;
   // 世界单位直径 × 标定补偿;内建链再乘 screenDPR 并按 (0.5 × 视口高 / -viewZ) 做透视衰减。
   // 光标附近额外微放大(默认最多 1.15×),只改尺寸、不动位置。
   // Floor dots keep the same projected diameter even as model scale/depth varies.
@@ -302,6 +307,7 @@ export function createParticlePointsMaterial(
   // 圆形点:alphaToCoverage + MSAA(createWebGPURenderer antialias:true);无 MSAA 时退化为方点。
   // 注意 three Material 的 alphaToCoverage 默认是 false,必须显式开启。
   material.alphaToCoverage = true;
+  if (wake) material.alphaTest = .001;
   // mask 与整体透明度分开乘:圆 mask(边缘) × 散开态透明度(成形 1 → 散开 0.5,
   // 中间值经 MSAA 覆盖抖动呈现半透明)× 入场淡入(未生成前不可见)。
   material.opacityNode = smoothstep(float(0.32), float(0.5), uv().sub(vec2(0.5)).length())

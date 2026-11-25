@@ -16,6 +16,8 @@ import { INTRO_DURATION_SEC } from "./introReveal.ts";
 import type { PointsNodeMaterial } from "three/webgpu";
 import { particleDeadline } from "./particleDeadline.ts";
 import { createGroundPointField, groundFrameTransform, GROUND_STYLE } from "./groundPointField.ts";
+import { ParticleWake } from "./ParticleWake.ts";
+import { ParticleSurfacePass } from "./ParticleSurfacePass.ts";
 
 const CAMERA_FOV = 45;
 const FRAME_PADDING = 1.15;
@@ -45,6 +47,7 @@ export class ParticlePointsRenderer {
     material: PointsNodeMaterial; uniforms: ParticleUniforms;
     radius: number; distance: number;
     groundY: number; groundReferenceDistance: number;
+    wake: ParticleWake | null;
   } | null = null;
   private preparing = false;
   private transitionSec = 0;
@@ -57,6 +60,10 @@ export class ParticlePointsRenderer {
   get unavailable(): boolean { return this.disposed; }
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(CAMERA_FOV, 1, 0.1, 1000);
+  private wake: ParticleWake | null = null;
+  private surfacePass: ParticleSurfacePass | null = null;
+  private width = 1;
+  private height = 1;
   private points: Sprite | null = null;
   private material: PointsNodeMaterial | null = null;
   private elapsedSec = 0;
@@ -83,6 +90,10 @@ export class ParticlePointsRenderer {
   /** 视差角上限(rad):方位默认 30°,俯仰 15°。 */
   parallaxMaxAzimuth = MathUtils.degToRad(30);
   parallaxMaxElevation = MathUtils.degToRad(15);
+
+  constructor(enableWake = false) {
+    if (enableWake) this.wake = new ParticleWake();
+  }
   /**
    * 视觉中心水平偏移(占包围球半径的比例):>0 时点云在画面中向右移,
    * 给左侧标题栏让位(WorkDetail 用);默认 0 = 居中(标定页)。
@@ -124,6 +135,7 @@ export class ParticlePointsRenderer {
     }
     this.renderer = candidateRenderer;
     this.resolution = resolved;
+    if (this.wake) this.surfacePass = new ParticleSurfacePass(candidateRenderer, this.scene, this.camera);
     onResolved?.(resolved);
     return resolved;
   }
@@ -134,6 +146,7 @@ export class ParticlePointsRenderer {
    * 只在数据到达时调用一次,此后不再触碰任何缓冲。
    */
   setParticleData(data: ParticleCacheData): void {
+    this.wake?.reset(true);
     if (this.points) {
       this.scene.remove(this.points);
       this.points.geometry.dispose();
@@ -192,7 +205,7 @@ export class ParticlePointsRenderer {
       fades: merged.fades,
       alts: merged.alts,
       groundWeights: merged.groundWeights,
-    });
+    }, this.wake?.uniforms);
     const points = new Sprite(material);
     // Three associates node attribute buffer cleanup with geometry disposal.
     // Each live layer owns a small quad clone; never dispose the shared Sprite quad.
@@ -248,6 +261,7 @@ export class ParticlePointsRenderer {
       points: this.points?.count ?? 0,
       morphProgress: this.uniforms.morphProgress.value,
       backend: this.resolution?.backend,
+      wake: this.wake?.getState(),
     };
   }
 
@@ -260,7 +274,9 @@ export class ParticlePointsRenderer {
     if (this.points && this.material) {
       const scene = new Scene();
       scene.add(this.points);
-      this.outgoing = { scene, camera: this.camera.clone(), points: this.points, material: this.material, uniforms: this.uniforms, radius: this.baseRadius, distance: this.baseDistance, groundY: this.groundY, groundReferenceDistance: this.groundReferenceDistance };
+      this.wake?.leave();
+      this.outgoing = { scene, camera: this.camera.clone(), points: this.points, material: this.material, uniforms: this.uniforms, radius: this.baseRadius, distance: this.baseDistance, groundY: this.groundY, groundReferenceDistance: this.groundReferenceDistance, wake: this.wake };
+      if (this.wake) this.wake = new ParticleWake();
       this.points = null; this.material = null;
       this.uniforms = createParticleUniforms();
     }
@@ -291,6 +307,7 @@ export class ParticlePointsRenderer {
 
   private releaseOutgoing(): void {
     if (this.outgoing) {
+      this.outgoing.wake?.reset();
       this.outgoing.scene.remove(this.outgoing.points);
       this.outgoing.points.geometry.dispose();
       this.outgoing.material.dispose();
@@ -408,12 +425,20 @@ export class ParticlePointsRenderer {
       const t = this.reducedMotion ? 1 : MathUtils.clamp(this.transitionSec / .8, 0, 1);
       old.uniforms.layerOpacity.value = 1 - t * t * (3 - 2 * t);
       renderer.autoClear = true;
-      renderer.render(old.scene, old.camera);
+      old.wake?.advance(dt);
+      if (this.surfacePass) this.surfacePass.render(old.scene, old.camera);
+      else renderer.render(old.scene, old.camera);
       // This is the only draw for this frame, including the zero-opacity final
       // frame. The incoming layer cannot render until this layer is released.
       if (t === 1) this.releaseOutgoing();
     } else if (!this.preparing) {
-      renderer.render(this.scene, this.camera);
+      this.wake?.advance(dt);
+      if (this.surfacePass && this.wake) {
+        this.surfacePass.render(this.scene, this.camera);
+        this.surfacePass.picker.sample(renderer, this.camera, this.wake, this.width, this.height);
+      } else {
+        renderer.render(this.scene, this.camera);
+      }
     }
   }
 
@@ -462,6 +487,17 @@ export class ParticlePointsRenderer {
     this.cursorTarget.y = ny;
   }
 
+  moveWake(nx: number, ny: number, at: number): void {
+    if (!this.reducedMotion && !this.preparing && !this.outgoing) this.wake?.move(nx, ny, at, this.camera.aspect);
+  }
+
+  leaveWake(): void { this.wake?.leave(); }
+
+  resetWake(): void {
+    this.wake?.reset();
+    this.outgoing?.wake?.reset();
+  }
+
   /** 测试钩子:把光标增亮与视差直接快照到目标位,不经过平滑(供无头截图等单帧场景)。 */
   snapCursorToTarget(): void {
     this.uniforms.cursorNdc.value.set(this.cursorTarget.x, this.cursorTarget.y);
@@ -477,6 +513,9 @@ export class ParticlePointsRenderer {
     if (!this.renderer) return;
     const w = Math.max(Math.round(width), 1);
     const h = Math.max(Math.round(height), 1);
+    if (w !== this.width || h !== this.height) this.resetWake();
+    this.width = w;
+    this.height = h;
     const maxDpr = this.resolution?.profile === "simplified" ? 1 : 2;
     this.renderer.setPixelRatio(Math.min(dpr || 1, maxDpr));
     this.renderer.setSize(w, h, false);
@@ -521,6 +560,9 @@ export class ParticlePointsRenderer {
     // Only owned quad clones, layer materials and this renderer are released.
     this.material?.dispose();
     this.material = null;
+    this.wake?.reset();
+    this.surfacePass?.dispose();
+    this.surfacePass = null;
     this.renderer?.dispose();
     this.renderer = null;
   }

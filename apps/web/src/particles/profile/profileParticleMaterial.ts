@@ -6,6 +6,8 @@ import { PROFILE_POINTER } from './profilePointer.ts';
 import { GROUND_STYLE } from '../groundPointField.ts';
 import { PROFILE_BREATH } from './profileSceneDecorations.ts';
 import { profileParticleMotionNode } from './profileParticleMotionNode.ts';
+import { particleWakeNode } from '../particleWakeNode.ts';
+import type { ParticleWakeUniforms } from '../ParticleWake.ts';
 
 export function createProfileUniforms() {
   return {
@@ -22,7 +24,7 @@ export function createProfileUniforms() {
 }
 export type ProfileUniforms = ReturnType<typeof createProfileUniforms>;
 
-export function createProfileParticleMaterial(arrays: ProfileParticleArrays, u: ProfileUniforms) {
+export function createProfileParticleMaterial(arrays: ProfileParticleArrays, u: ProfileUniforms, wake: ParticleWakeUniforms) {
   const attr=(a:Float32Array)=>instancedBufferAttribute<'vec4'>(new InstancedBufferAttribute(a,4),'vec4');
   const a=attr(arrays.a),ma=attr(arrays.motionA),mb=attr(arrays.motionB),control=attr(arrays.control),field=attr(arrays.ambient);
   const ground=control.w.equal(1).select(float(1),float(0));
@@ -79,7 +81,7 @@ export function createProfileParticleMaterial(arrays: ProfileParticleArrays, u: 
   const aperture=u.eyeB.z.greaterThan(u.portalZ).select(float(1),portalMask);
   const visibility=mix(float(1),aperture.mul(exteriorClear),exterior);
   const mat=new PointsNodeMaterial();
-  mat.positionNode=jittered;
+  mat.positionNode=jittered.add(particleWakeNode(wake)(jittered,mix(float(1),float(.55),ground)));
   mat.sizeNode=mix(depth.mul(2*1.65).div(u.height),depth.mul(2*GROUND_STYLE.diameterPixels/GROUND_STYLE.referenceHeight),ground)
     .mul(glow.mul(PROFILE_POINTER.sizeGain).add(1)).mul(visibility).mul(groundFade.sqrt()).mul(u.cloudVisibility.sqrt());
   // Reveal the opaque cloud by area while preserving each point's light level.

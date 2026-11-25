@@ -4,6 +4,8 @@ import { cos, exp, float, instancedBufferAttribute, mix, sin, smoothstep, unifor
 import type { ProfileUniforms } from './profileParticleMaterial.ts';
 import { CULTURAL, culturalAngle, culturalCycle, culturalExtent, culturalFit, culturalVerticalOffset, type CulturalScene } from './profileCultural.ts';
 import { mulberry32 } from '../seededRandom.ts';
+import { particleWakeNode } from '../particleWakeNode.ts';
+import type { ParticleWakeUniforms } from '../ParticleWake.ts';
 
 export class ProfileCulturalCloud {
   readonly points:Sprite;
@@ -24,7 +26,7 @@ export class ProfileCulturalCloud {
   private readonly extents:[number,number][];
   private readonly uniforms:ProfileUniforms;
   private readonly scenes:CulturalScene[];
-  constructor(scenes:CulturalScene[],u:ProfileUniforms){
+  constructor(scenes:CulturalScene[],u:ProfileUniforms,wake:ParticleWakeUniforms){
     this.scenes=scenes;
     this.uniforms=u;this.extents=scenes.map(culturalExtent);
     const a=instancedBufferAttribute<'vec3'>(this.from,'vec3'),b=instancedBufferAttribute<'vec3'>(this.to,'vec3');
@@ -46,7 +48,8 @@ export class ProfileCulturalCloud {
     const d=ndc.sub(u.cursor).mul(vec2(u.aspect,1)).length().div(.45);
     const glow=exp(d.mul(d).mul(-4.5)).mul(smoothstep(float(.65),float(1),d).oneMinus());
     const material=new PointsNodeMaterial();
-    material.positionNode=position.add(noise.mul(glow).mul(.005));
+    const hovered=position.add(noise.mul(glow).mul(.005));
+    material.positionNode=hovered.add(particleWakeNode(wake)(hovered,float(.8)));
     const color=mix(ca,cb,this.phase);
     const screenFeather=smoothstep(float(.68),float(1),ndc.x.abs()).oneMinus()
       .mul(smoothstep(float(.68),float(1),ndc.y.abs()).oneMinus());

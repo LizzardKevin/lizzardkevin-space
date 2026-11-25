@@ -1,4 +1,4 @@
-import { Box3, PerspectiveCamera, Scene, Sprite, Vector3 } from 'three';
+import { Box3, Matrix4, PerspectiveCamera, Scene, Sprite, Vector3 } from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
 import { createWebGPURenderer } from '../../rendering/createWebGPURenderer.ts';
 import type { RendererProfileId, RendererResolution } from '../../rendering/rendererProfile.ts';
@@ -17,6 +17,7 @@ import { ProfileCardField } from './ProfileCardField.ts';
 import { ProfileDiffusion } from './ProfileDiffusion.ts';
 import { profileCardMix, PROFILE_DIFFUSION } from './profileAtmosphere.ts';
 import { profileFlightHandoff } from './profileCardFlight.ts';
+import { ParticleWake } from '../ParticleWake.ts';
 
 export class ProfileParticleRenderer {
   readonly uniforms=createProfileUniforms();
@@ -33,6 +34,11 @@ export class ProfileParticleRenderer {
   private columnBounds=new Map<number,Box3>();
   private state=resolveProfileTimeline(0,[]);
   private readonly pointer=createProfilePointer();
+  private readonly wake=new ParticleWake();
+  private readonly renderFromAnchor=new Matrix4();
+  private readonly anchorFromRender=new Matrix4();
+  private cardAnchors=true;
+  private reducedMotion=false;
   private disposed=false;
   resolution: RendererResolution | null=null;
 
@@ -40,14 +46,15 @@ export class ProfileParticleRenderer {
     const renderer=await createWebGPURenderer({canvas,alpha:true,requestedProfile,onResolved:r=>{this.resolution=r;}});
     if(this.disposed){renderer.dispose();return;}
     this.renderer=renderer;
-    this.card=new ProfileCardField(this.uniforms);this.scene.add(this.card.points);
+    this.card=new ProfileCardField(this.uniforms,this.wake.uniforms);this.scene.add(this.card.points);
     this.diffusion=new ProfileDiffusion(renderer,this.scene,this.camera);
     this.replacePoints();
   }
   private replacePoints() {
     if(this.disposed)return;
+    this.wake.reset(true);
     const arrays=buildProfileParticleArrays(this.data,this.exterior);
-    const material=createProfileParticleMaterial(arrays,this.uniforms);
+    const material=createProfileParticleMaterial(arrays,this.uniforms,this.wake.uniforms);
     const points=new Sprite(material);points.geometry=points.geometry.clone();points.count=arrays.count;points.frustumCulled=false;
     if(this.points){this.scene.remove(this.points);this.points.geometry.dispose();this.points.material.dispose();}
     this.points=points;this.scene.add(points);
@@ -84,6 +91,7 @@ export class ProfileParticleRenderer {
     this.state=state;
     const u=this.uniforms;u.offset.value=state.viewOffset;u.flow.value=state.motionTime;
     const cardMix=profileCardMix(state);
+    if((cardMix>.5)!==this.cardAnchors){this.cardAnchors=cardMix>.5;this.wake.reset(true);}
     u.cloudVisibility.value=profileFlightHandoff(1-cardMix);
     this.card?.setVisibility(cardMix,state.from==='experiments'||state.from==='links'||state.to==='links');
     if(this.points)this.points.visible=u.cloudVisibility.value>0;
@@ -101,6 +109,7 @@ export class ProfileParticleRenderer {
   }
   resize(width:number,height:number,dpr:number){
     const w=Math.max(1,width),h=Math.max(1,height);
+    if(w/h!==this.camera.aspect||h!==this.uniforms.height.value)this.wake.reset();
     this.camera.aspect=w/h;this.camera.updateProjectionMatrix();
     this.uniforms.fixedProjection.value.set(this.camera.projectionMatrix.elements[0],this.camera.projectionMatrix.elements[5]);
     this.uniforms.aspect.value=w/h;this.uniforms.height.value=h;
@@ -109,11 +118,16 @@ export class ProfileParticleRenderer {
     this.card?.resize(w,h);
   }
   setCursor(x:number,y:number){this.pointer.targetX=x;this.pointer.targetY=y;}
+  moveWake(x:number,y:number,at:number){if(!this.reducedMotion)this.wake.move(x,y,at,this.camera.aspect);}
+  leaveWake(){this.wake.leave();}
+  resetWake(){this.wake.reset();}
+  setReducedMotion(value:boolean){this.reducedMotion=value;if(value)this.wake.reset();}
+  getWakeState(){return this.wake.getState();}
   getPointerPose(){return {azimuth:this.pointer.azimuth,elevation:this.pointer.elevation};}
   setCultural(scenes:CulturalScene[]){
     if(this.disposed)return;
     if(this.cultural){this.scene.remove(this.cultural.points);this.cultural.dispose();}
-    this.cultural=new ProfileCulturalCloud(scenes,this.uniforms);this.scene.add(this.cultural.points);
+    this.cultural=new ProfileCulturalCloud(scenes,this.uniforms,this.wake.uniforms);this.scene.add(this.cultural.points);
   }
   getCulturalState(){return this.cultural?.getState();}
   getAtmosphereState(){return {card:profileCardMix(this.state),flight:1-profileCardMix(this.state),particles:this.uniforms.cloudVisibility.value,cursor:this.uniforms.cursor.value.toArray(),diffusion:PROFILE_DIFFUSION};}
@@ -144,10 +158,27 @@ export class ProfileParticleRenderer {
     this.uniforms.cursor.value.set(this.pointer.x,this.pointer.y);
     this.uniforms.time.value+=step;
     this.cultural?.update(step,this.state.cameraProgress);
+    const u=this.uniforms,projection=u.projectionA.value,fixed=u.fixedProjection.value;
+    const [bx,by]=profileBreathingOffset(u.time.value);
+    // Reproject saved surface contacts as the authored camera and parallax move.
+    if(this.cardAnchors){
+      this.renderFromAnchor.identity();
+    }else if(u.availableA.value){
+      this.renderFromAnchor.set(projection.x/fixed.x,0,(projection.z-u.offset.value-bx)/fixed.x,0,
+        0,projection.y/fixed.y,(projection.w-by)/fixed.y,0,0,0,1,0,0,0,0,1).multiply(u.viewA.value);
+    }else{
+      this.renderFromAnchor.set(1,0,-u.offset.value/fixed.x,0,0,1,0,0,0,0,1,0,0,0,0,1).multiply(u.fieldView.value);
+    }
+    this.wake.advance(step,this.renderFromAnchor);
     this.diffusion?.render();
+    if(this.diffusion&&(this.wake.active||this.wake.pending)){
+      this.anchorFromRender.copy(this.renderFromAnchor).invert();
+      this.diffusion.picker.sample(this.renderer,this.camera,this.wake,u.height.value*this.camera.aspect,u.height.value,this.anchorFromRender);
+    }
   }
   dispose(){
     if(this.disposed)return;this.disposed=true;
+    this.wake.reset();
     if(this.points){this.scene.remove(this.points);this.points.geometry.dispose();this.points.material.dispose();this.points=null;}
     if(this.cultural){this.scene.remove(this.cultural.points);this.cultural.dispose();this.cultural=undefined;}
     if(this.card){this.scene.remove(this.card.points);this.card.dispose();this.card=undefined;}

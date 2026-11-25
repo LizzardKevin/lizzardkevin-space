@@ -26,7 +26,7 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
     canvas.setAttribute("aria-hidden", "true");
     Object.assign(canvas.style, { width: "100%", height: "100%", display: "block" });
     host.appendChild(canvas);
-    const renderer = new ParticlePointsRenderer();
+    const renderer = new ParticlePointsRenderer(true);
     renderer.viewOffsetFactor = .33;
     renderer.reducedMotion = prefersReducedMotion();
     let disposed = false, running = false, hasFrame = false;
@@ -53,14 +53,24 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
       if (document.hidden || !hasFrame || disposed) {
         cancelAnimationFrame(raf); running = false; lastAt = 0;
         perfFrames = 0; perfMs = 0;
+        if (document.hidden) renderer.resetWake();
       } else if (!running) {
         running = true; lastAt = 0; raf = requestAnimationFrame(frame);
       }
     };
     const resize = () => renderer.resize(window.innerWidth, window.innerHeight, devicePixelRatio || 1);
-    const pointer = (event: PointerEvent) => renderer.setCursor(
-      event.clientX / window.innerWidth * 2 - 1, -(event.clientY / window.innerHeight) * 2 + 1,
-    );
+    const pointer = (event: PointerEvent) => {
+      const x = event.clientX / window.innerWidth * 2 - 1;
+      const y = 1 - event.clientY / window.innerHeight * 2;
+      renderer.setCursor(x, y);
+      if (event.pointerType === "mouse" || (event.pointerType === "pen" && event.buttons === 0)) renderer.moveWake(x, y, event.timeStamp);
+      else renderer.leaveWake();
+    };
+    const leave = () => { renderer.setCursor(10, 10); renderer.leaveWake(); };
+    const blur = () => { renderer.setCursor(10, 10); renderer.resetWake(); };
+    const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const motionChanged = () => { renderer.reducedMotion = motion?.matches ?? false; if (renderer.reducedMotion) renderer.resetWake(); };
+    motion?.addEventListener("change", motionChanged);
     const bindMorph = () => {
       morphTrigger?.kill(); morphTrigger = null;
       const scroller = document.querySelector<HTMLElement>(".ark-scroll");
@@ -116,6 +126,9 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
     document.addEventListener("visibilitychange", resume);
     window.addEventListener("resize", resize);
     window.addEventListener("pointermove", pointer, { passive: true });
+    document.documentElement?.addEventListener("pointerleave", leave);
+    window.addEventListener("pointercancel", leave);
+    window.addEventListener("blur", blur);
     const teardown = () => {
       if (disposed) return;
       disposed = true; session.dispose(); sessionRef.current = null;
@@ -123,6 +136,10 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", pointer);
+      document.documentElement?.removeEventListener("pointerleave", leave);
+      window.removeEventListener("pointercancel", leave);
+      window.removeEventListener("blur", blur);
+      motion?.removeEventListener("change", motionChanged);
       renderer.dispose();
       canvas.remove();
     };

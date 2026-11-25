@@ -1,4 +1,4 @@
-import { InstancedBufferAttribute, InstancedInterleavedBuffer, Sprite } from 'three';
+import { AlwaysDepth, InstancedBufferAttribute, InstancedInterleavedBuffer, Sprite } from 'three';
 import { PointsNodeMaterial } from 'three/webgpu';
 import { Fn, Loop, cos, exp, exp2, float, instancedBufferAttribute, mix, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import type { ProfileUniforms } from './profileParticleMaterial.ts';
@@ -8,6 +8,8 @@ import { profileParticleMotionNode } from './profileParticleMotionNode.ts';
 import type { ProfileParticleArrays } from './profileParticleArrays.ts';
 import type { ProfileShot } from './profileCache.ts';
 import { PROFILE_BREATH } from './profileSceneDecorations.ts';
+import { particleWakeNode } from '../particleWakeNode.ts';
+import type { ParticleWakeUniforms } from '../ParticleWake.ts';
 
 /** @lizzardkevin / OpenShaders, https://openshaders.com/@lizzardkevin
  * Port of the user's supplied WGSL field. Same 81 folds, warps and OKLCH palette.
@@ -29,7 +31,7 @@ export class ProfileCardField {
   private width=0;
   private height=0;
 
-  constructor(u:ProfileUniforms){
+  constructor(u:ProfileUniforms,wake:ParticleWakeUniforms){
     const grid=instancedBufferAttribute<'vec2'>(this.coordinates,'vec2');
     const attributes=Array.from({length:2},(_,end)=>Array.from({length:5},(_,channel)=>instancedBufferAttribute<'vec4'>(this.targetBuffer,'vec4',40,end*20+channel*4)));
     const [target,ma,mb,control,seed]=attributes[0].map((value,i)=>mix(value,attributes[1][i],this.endpoint));
@@ -97,7 +99,8 @@ export class ProfileCardField {
     const targetBrightness=target.w.mul(.7).add(.16).div(targetDepth.mul(.16).add(1))
       .add(sin(u.time.mul(1.4).add(seed.w.mul(Math.PI*2))).mul(.055)).clamp(.08,1);
     const material=new PointsNodeMaterial();
-    material.positionNode=vec3(ndc.mul(depth).div(u.fixedProjection),depth.negate());
+    const position=vec3(ndc.mul(depth).div(u.fixedProjection),depth.negate());
+    material.positionNode=position.add(particleWakeNode(wake)(position,float(.8)));
     const cardSize=depth.mul(2*1.2).mul(this.spacing).div(u.height.mul(u.fixedProjection.y)).mul(dotScale);
     material.sizeNode=mix(cardSize,depth.mul(2*1.65).div(u.height),localFlight);
     material.colorNode=varying(mix(field,vec3(targetBrightness),localFlight));
@@ -108,7 +111,8 @@ export class ProfileCardField {
     // The transparent queue renders after the model. Fade coverage, not RGB:
     // a nearly black, still-opaque arriving dot would cover the bright model.
     material.transparent=true;
-    material.alphaTest=.001;material.alphaToCoverage=true;material.depthWrite=false;material.depthTest=false;
+    // Visible phosphor cells participate in depth picking while remaining an overlay.
+    material.alphaTest=.001;material.alphaToCoverage=true;material.depthWrite=true;material.depthTest=true;material.depthFunc=AlwaysDepth;
     this.points=new Sprite(material);this.points.geometry=this.points.geometry.clone();this.points.frustumCulled=false;this.points.renderOrder=-10;
   }
   resize(width:number,height:number){
