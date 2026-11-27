@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Build the editable, full-bleed Lunar Station diagram sources.
+"""Full-bleed architectural boards based on the exported Lunar Station model.
 
-The plan and section paths come from the exported Unreal static-mesh slices in
-docs/assets/lunar-station/geometry-slices.npz. The axonometrics are explanatory
-diagrams of the same four-sector/core arrangement, with expanded floor spacing.
+Plan and section paths are exact triangle-plane intersections. The axonometric
+line images are rendered from the focus GLB; phasing and interface assemblies
+are explanatory interpretations of the same model, rather than construction
+documents. Outputs are editable, self-contained HTML/SVG files.
 """
 from __future__ import annotations
 
@@ -20,26 +21,31 @@ OUT = ROOT / "docs/design/lunar-station"
 OUT.mkdir(parents=True, exist_ok=True)
 MESH = np.load(DATA / "geometry-slices.npz")
 
-PAPER = "#f5f5f0"
-INK = "#182c30"
-MUTED = "#596b6a"
-RULE = "#c5cfca"
-SECTORS = {
-    "RSD": ("居住", "Residence", "#4f87b2", "#d2e3ed", 0, 90),
-    "MFT": ("制造", "Manufacture", "#c67648", "#efd7c5", 90, 180),
-    "SCN": ("科研", "Science", "#a98f27", "#ece3bb", 180, 270),
-    "ECO": ("生态", "Ecology", "#5d936b", "#d5e5d4", 270, 360),
-}
-SERIF = "Georgia, 'Microsoft YaHei', serif"
+PAPER = "#ffffff"
+INK = "#202423"
+TEXT = "#4b5451"
+SOFT = "#8b9691"
+RULE = "#d7dedb"
+LIGHT = "#edf0ee"
+ACCENT = "#667d72"
 SANS = "'Segoe UI', 'Microsoft YaHei', sans-serif"
+MONO = "'Consolas', 'Microsoft YaHei', monospace"
+SECTORS = {
+    "RSD": ("居住", "RESIDENCE", "#718896", 0, 90),
+    "MFT": ("制造", "MANUFACTURE", "#a47c70", 90, 180),
+    "SCN": ("科研", "SCIENCE", "#a49470", 180, 270),
+    "ECO": ("生态", "ECOLOGY", "#7c907c", 270, 360),
+}
 
 
-def text(x, y, content, size=28, fill=INK, weight=400, family=SANS, anchor="start"):
+def text(x, y, content, size=24, fill=INK, weight=400, family=SANS, anchor="start", spacing=None):
+    letter = f' letter-spacing="{spacing}"' if spacing is not None else ""
     return (f'<text x="{x:.1f}" y="{y:.1f}" fill="{fill}" font-family="{family}" '
-            f'font-size="{size}" font-weight="{weight}" text-anchor="{anchor}">{html.escape(str(content))}</text>')
+            f'font-size="{size}" font-weight="{weight}" text-anchor="{anchor}"{letter}>'
+            f'{html.escape(str(content))}</text>')
 
 
-def paragraph(x, y, lines, size=25, fill=MUTED, leading=38):
+def paragraph(x, y, lines, size=22, fill=TEXT, leading=34):
     return "".join(text(x, y + i * leading, line, size, fill) for i, line in enumerate(lines))
 
 
@@ -49,48 +55,48 @@ def path(points, close=False):
     return "M " + " L ".join(f"{x:.1f},{y:.1f}" for x, y in points) + (" Z" if close else "")
 
 
-def header(title, subtitle=""):
-    return text(100, 115, title, 56, INK, 600, SERIF) + (text(102, 164, subtitle, 25, MUTED) if subtitle else "")
+def line(x1, y1, x2, y2, color=RULE, width=1, extra=""):
+    return f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{color}" stroke-width="{width}" {extra}/>'
+
+
+def header(title, subtitle):
+    return text(96, 105, title, 48, INK, 600) + text(98, 150, subtitle, 21, TEXT)
+
+
+def image(name, x, y, width, height):
+    encoded = base64.b64encode((DATA / name).read_bytes()).decode("ascii")
+    return (f'<image href="data:image/png;base64,{encoded}" x="{x}" y="{y}" '
+            f'width="{width}" height="{height}" preserveAspectRatio="xMidYMid meet"/>')
 
 
 def line_paths(arr, transform):
-    if not len(arr):
-        return ""
     return " ".join(path([transform(*seg[0]), transform(*seg[1])]) for seg in arr)
 
 
-def sector_disk(cx, cy, radius, a0, a1, color, opacity=.14):
-    pts = [(cx, cy)]
-    for a in np.linspace(a0, a1, 48):
-        t = math.radians(a)
-        pts.append((cx + radius * math.cos(t), cy - radius * math.sin(t)))
-    return f'<path d="{path(pts, True)}" fill="{color}" fill-opacity="{opacity}"/>'
+def arc(cx, cy, radius, a0, a1, color, width=5, opacity=.8):
+    points = [(cx + radius * math.cos(math.radians(a)), cy - radius * math.sin(math.radians(a)))
+              for a in np.linspace(a0, a1, 42)]
+    return (f'<path d="{path(points)}" fill="none" stroke="{color}" '
+            f'stroke-opacity="{opacity}" stroke-width="{width}"/>')
 
 
-def plan(key, cx, cy, radius, labels=False, sections=False):
-    out = []
-    for _, (_, _, color, _, a, b) in SECTORS.items():
-        out.append(sector_disk(cx, cy, radius * .91, a, b, color, .10))
+def plan(key, cx, cy, radius, sector_marks=False, cut_lines=False):
     scale = radius / 112
     def project(x, y):
         return cx + (x + 30) * scale, cy - (y + 30) * scale
     seg = MESH[key].reshape(-1, 2, 2)
     cats = MESH[key + "_cat"]
-    for cat, color, width in [(0, INK, 1.35), (1, "#549897", 1.0), (2, "#5e706e", 1.0)]:
-        out.append(f'<path d="{line_paths(seg[cats == cat], project)}" fill="none" stroke="{color}" stroke-width="{width}"/>')
-    if sections:
+    out = []
+    if cut_lines:
         for sign in (1, -1):
-            a = project(-105, -30 + sign * -75)
-            b = project(45, -30 + sign * 75)
-            out.append(f'<path d="{path([a,b])}" fill="none" stroke="{MUTED}" stroke-width="1.2" stroke-dasharray="8 8"/>')
-    if labels:
-        for code, (zh, en, color, _, a0, a1) in SECTORS.items():
-            angle = math.radians((a0 + a1) / 2)
-            x = cx + radius * .62 * math.cos(angle)
-            y = cy - radius * .62 * math.sin(angle)
-            out.append(f'<rect x="{x-72:.1f}" y="{y-42:.1f}" width="144" height="66" rx="4" fill="{PAPER}" fill-opacity=".92"/>')
-            out.append(text(x, y - 12, zh, 26, color, 700, SANS, "middle"))
-            out.append(text(x, y + 13, en.upper(), 15, color, 600, SANS, "middle"))
+            start = project(-111, -30 + sign * -81)
+            end = project(51, -30 + sign * 81)
+            out.append(f'<path d="{path([start, end])}" fill="none" stroke="{SOFT}" stroke-width="1.15" stroke-dasharray="9 9"/>')
+    for cat, color, width, opacity in [(0, INK, 1.3, .78), (1, "#9da7a3", 1.0, .7), (2, "#626d69", .9, .68)]:
+        out.append(f'<path d="{line_paths(seg[cats == cat], project)}" fill="none" stroke="{color}" stroke-width="{width}" stroke-opacity="{opacity}"/>')
+    if sector_marks:
+        for _, (_, _, color, a0, a1) in SECTORS.items():
+            out.append(arc(cx, cy, radius * .83, a0 + 3, a1 - 3, color, 5, .75))
     return "".join(out)
 
 
@@ -109,277 +115,263 @@ def floor_intervals(key, level):
     return [(a, b) for a, b in merged if b - a > .6]
 
 
-def section(key, base_y, left_code, right_code):
-    scale = 6.8
+def section(key, base_y, center=960, scale=6.4, dimensions=True, left_code=None, right_code=None):
     def project(x, z):
-        return 960 + x * scale, base_y - z * scale
+        return center + x * scale, base_y - z * scale
     out = []
+    for level in (1.5, 6.5, 11.5, 16.5):
+        x0, y = project(-100, level)
+        x1, _ = project(100, level)
+        out.append(line(x0, y, x1, y, LIGHT, 1, 'stroke-dasharray="6 8"'))
     segments = MESH[key].reshape(-1, 2, 2)
     cats = MESH[key + "_cat"]
-    for cat, color, width in [(0, INK, 1.7), (1, "#6f9e9b", 1.0), (2, "#586a68", 1.25)]:
-        out.append(f'<path d="{line_paths(segments[cats == cat], project)}" fill="none" stroke="{color}" stroke-width="{width}"/>')
+    for cat, color, width, opacity in [(0, INK, 1.8, .9), (1, "#99a39f", 1.15, .8), (2, "#555f5b", 1.3, .8)]:
+        out.append(f'<path d="{line_paths(segments[cats == cat], project)}" fill="none" stroke="{color}" stroke-width="{width}" stroke-opacity="{opacity}"/>')
     for level in (1.5, 6.5, 11.5, 16.5):
-        x0, y = project(-92, level)
-        x1, _ = project(92, level)
-        out.append(f'<line x1="{x0:.1f}" y1="{y:.1f}" x2="{x1:.1f}" y2="{y:.1f}" stroke="{RULE}" stroke-width="1" stroke-dasharray="6 9"/>')
         for lo, hi in floor_intervals(key, level):
             xlo, yy = project(lo, level)
             xhi, _ = project(hi, level)
-            color = SECTORS[left_code if (lo + hi) < 0 else right_code][2]
-            out.append(f'<rect x="{xlo:.1f}" y="{yy-5:.1f}" width="{max(1,xhi-xlo):.1f}" height="10" fill="{color}"/>')
-        out.append(text(1610, y + 7, f"+{level:g} m", 20, MUTED))
+            out.append(f'<rect x="{xlo:.1f}" y="{yy-3.2:.1f}" width="{max(1,xhi-xlo):.1f}" height="6.4" fill="{INK}"/>')
+            code = left_code if (lo + hi) < 0 else right_code
+            if code:
+                out.append(line(xlo, yy-4, xhi, yy-4, SECTORS[code][2], 2.2))
+        if dimensions:
+            _, y = project(0, level)
+            out.append(text(center + 105*scale, y + 6, f"+{level:g} m", 18, TEXT, 400, MONO))
     return "".join(out)
 
 
-def iso(x, y, z, ox, oy, scale):
-    return ox + (x - y) * scale, oy + (x + y) * scale * .5 - z * scale
+def sector_label(x, y, code, detail=""):
+    zh, en, color, _, _ = SECTORS[code]
+    return (f'<circle cx="{x}" cy="{y-7}" r="5" fill="{color}"/>'
+            + text(x+19, y, zh, 25, INK, 600)
+            + text(x+91, y, en, 15, TEXT, 500, MONO, spacing=".03em")
+            + (text(x+19, y+30, detail, 19, TEXT) if detail else ""))
 
 
-def circle3(r, z, ox, oy, scale, dx=0, dy=0, steps=72):
-    return [iso(dx + r * math.cos(a), dy + r * math.sin(a), z, ox, oy, scale)
-            for a in np.linspace(0, math.tau, steps, endpoint=False)]
-
-
-def wedge3(a0, a1, inner, outer, z, ox, oy, scale, dx=0, dy=0):
-    angles = np.linspace(math.radians(a0), math.radians(a1), 30)
-    outer_pts = [iso(dx + outer * math.cos(a), dy + outer * math.sin(a), z, ox, oy, scale) for a in angles]
-    inner_pts = [iso(dx + inner * math.cos(a), dy + inner * math.sin(a), z, ox, oy, scale) for a in angles[::-1]]
-    return outer_pts + inner_pts
-
-
-def cylinder(r, bottom, top, ox, oy, scale, fill="#e6ece7", opacity=1):
-    outer = circle3(r, bottom, ox, oy, scale)
-    upper = circle3(r, top, ox, oy, scale)
-    # The lower half of a projected ellipse is the visible cylindrical face.
-    face = upper[:37] + outer[:37][::-1]
-    return (f'<path d="{path(face, True)}" fill="{fill}" fill-opacity="{opacity}" stroke="{INK}" stroke-width="1.4"/>'
-            f'<path d="{path(upper, True)}" fill="{fill}" fill-opacity="{opacity}" stroke="{INK}" stroke-width="1.4"/>')
-
-
-def station(ox, oy, scale, active, exploded=True, detail=True):
-    out = []
-    # The conduit is a grounded element; its paired strokes convey a tube.
-    tube = [iso(x, 0, -6, ox, oy, scale) for x in (0, 35, 70, 108, 145)]
-    out.append(f'<path d="{path(tube)}" fill="none" stroke="{INK}" stroke-width="{scale*5.2:.1f}" stroke-linecap="round"/>')
-    out.append(f'<path d="{path(tube)}" fill="none" stroke="#c9d5d0" stroke-width="{scale*3.4:.1f}" stroke-linecap="round"/>')
-    # Core and four stackable sector floors use the same 2:1 projection.
-    out.append(cylinder(27, -8, 4, ox, oy, scale, "#dbe1dc"))
-    order = ["SCN", "MFT", "ECO", "RSD"]
-    floor_heights = (7, 20, 33, 46) if exploded else (5, 12, 19, 26)
-    for code in order:
-        if code not in active:
-            continue
-        zh, en, color, pale, a0, a1 = SECTORS[code]
-        mid = math.radians((a0 + a1) / 2)
-        shift = 6 if exploded else 1.5
-        dx, dy = shift * math.cos(mid), shift * math.sin(mid)
-        for idx, height in enumerate(floor_heights):
-            top = wedge3(a0 + 2, a1 - 2, 44, 84, height, ox, oy, scale, dx, dy)
-            low = wedge3(a0 + 2, a1 - 2, 44, 84, height - 2.4, ox, oy, scale, dx, dy)
-            outer = top[:30] + low[:30][::-1]
-            out.append(f'<path d="{path(outer, True)}" fill="{color}" fill-opacity=".42" stroke="{INK}" stroke-width="1.0"/>')
-            out.append(f'<path d="{path(top, True)}" fill="{pale}" stroke="{color}" stroke-width="1.3"/>')
-            if detail:
-                seg = MESH[f"plan{idx}"].reshape(-1, 2, 2)
-                midpoints = seg.mean(axis=1) + 30
-                angles = np.degrees(np.arctan2(midpoints[:, 1], midpoints[:, 0])) % 360
-                radii = np.linalg.norm(midpoints, axis=1)
-                chosen = seg[(angles >= a0 + 2) & (angles <= a1 - 2) & (radii >= 44) & (radii <= 90)]
-                # Skip sub-pixel fragments while retaining the extracted room edges.
-                chosen = chosen[np.linalg.norm(chosen[:, 1] - chosen[:, 0], axis=1) > .35]
-                def pr(x, y):
-                    return iso(x + 30 + dx, y + 30 + dy, height + .15, ox, oy, scale)
-                out.append(f'<path d="{line_paths(chosen, pr)}" fill="none" stroke="{INK}" stroke-opacity=".48" stroke-width=".65"/>')
-    out.append(cylinder(20, 4, 65 if exploded else 45, ox, oy, scale, "#edf0e9", .93))
-    top = 69 if exploded else 49
-    out.append(cylinder(30, top, top + 7, ox, oy, scale, "#dce9e4", .95))
-    cap = circle3(25, top + 8, ox, oy, scale)
-    out.append(f'<path d="{path(cap, True)}" fill="white" stroke="{INK}" stroke-width="1.5"/>')
-    # The paired vertical lift shafts are represented as visible lines.
-    for x in (-8, 8):
-        a = iso(x, 0, 0, ox, oy, scale); b = iso(x, 0, top, ox, oy, scale)
-        out.append(f'<path d="{path([a,b])}" fill="none" stroke="#4d807d" stroke-width="{max(2,scale*.75):.1f}"/>')
+def callout(x, y, title, detail, points, anchor="start"):
+    out = [f'<path d="{path(points)}" fill="none" stroke="{SOFT}" stroke-width="1.3"/>']
+    px, py = points[-1]
+    out.append(f'<circle cx="{px}" cy="{py}" r="3.5" fill="{INK}"/>')
+    out.append(text(x, y, title, 26, INK, 600, SANS, anchor))
+    for i, row in enumerate(detail):
+        out.append(text(x, y + 32 + i*29, row, 19, TEXT, 400, SANS, anchor))
     return "".join(out)
 
 
 def board_organization():
-    out = [header("四个区域，共享一个中枢", "一套围绕到达、生活、生产和观察组织的月面空间")]
-    out.append(plan("plan0", 1250, 605, 445, labels=True, sections=True))
-    out.append(text(100, 310, "中心与环", 38, INK, 650, SERIF))
-    out.append(paragraph(100, 365, ["中央筒体连接入口与指挥塔；", "四个功能区沿环形主体展开，", "通过径向节点接入共同中枢。"], 26, MUTED, 44))
-    y = 600
-    for code in ("RSD", "ECO", "SCN", "MFT"):
-        zh, en, color, _, _, _ = SECTORS[code]
-        out.append(f'<rect x="100" y="{y-24}" width="13" height="32" fill="{color}"/>')
-        out.append(text(133, y, f"{zh}  {en}", 26, INK, 600))
-        y += 63
-    out.append(text(100, 942, "+X  →      +Y  ↑", 21, MUTED))
+    out = [header("四个区域，共享一个中枢", "空间组织  /  A shared core for life and work")]
+    out.append(text(102, 278, "中央与环形主体", 28, INK, 600))
+    out.append(paragraph(102, 324, ["入口与垂直交通汇聚于中央；", "四个功能区沿环形主体分布。"], 21, TEXT, 35))
+    for y, code, detail in [(493, "RSD", "日常生活与休憩"), (600, "ECO", "植物与生态空间"),
+                            (707, "SCN", "观测与研究"), (814, "MFT", "制造与维护")]:
+        out.append(sector_label(106, y, code, detail))
+    out.append(plan("plan1", 1265, 610, 455, sector_marks=True, cut_lines=True))
+    out.append(text(112, 970, "+X  →     +Y  ↑", 16, TEXT, 400, MONO))
     return "".join(out)
 
 
 def board_floors():
-    out = [header("四层平面", "同一尺度观察环廊、居住单元与各层连接")]
-    for i, cx in enumerate((250, 720, 1190, 1660)):
-        out.append(plan(f"plan{i}", cx, 582, 218))
-        out.append(text(cx, 850, f"楼面  +{1.5 + i*5:.1f} m", 27, INK, 600, SANS, "middle"))
-        out.append(text(cx, 891, f"剖切  +{3 + i*5:.1f} m", 21, MUTED, 400, SANS, "middle"))
+    out = [header("四层平面", "同一尺度下的环形空间与楼层连接  /  Floor plans")]
+    for i, cx in enumerate((260, 725, 1190, 1655)):
+        out.append(plan(f"plan{i}", cx, 540, 212, sector_marks=True))
+        out.append(line(cx-175, 813, cx+175, 813, RULE, 1))
+        out.append(text(cx-170, 860, f"楼面  +{1.5+i*5:.1f} m", 24, INK, 600))
+        out.append(text(cx-170, 896, f"CUT  +{3+i*5:.1f} m", 17, TEXT, 400, MONO))
     return "".join(out)
 
 
 def board_elevations():
-    out = [header("外立面", "沿两个正交方向观察建筑轮廓、结构与中央塔")]
-    for name, y, label in [("elevation-y.png", 208, "沿 +Y 观察"), ("elevation-x.png", 618, "沿 +X 观察")]:
-        encoded = base64.b64encode((DATA / name).read_bytes()).decode("ascii")
-        out.append(text(115, y + 72, label, 27, INK, 600))
-        out.append(f'<image href="data:image/png;base64,{encoded}" x="350" y="{y-20}" width="1400" height="480" preserveAspectRatio="xMidYMid meet"/>')
+    out = [header("建筑立面", "两个正交方向的空间轮廓  /  Orthographic elevations")]
+    for name, y, zh, en in [("elevation-y-mono.png", 185, "沿 +Y 观察", "VIEW ALONG +Y"), ("elevation-x-mono.png", 595, "沿 +X 观察", "VIEW ALONG +X")]:
+        out.append(text(115, y+69, zh, 25, INK, 600))
+        out.append(text(115, y+102, en, 15, TEXT, 400, MONO))
+        out.append(image(name, 340, y-8, 1450, 410))
+    out.append(line(100, 575, 1820, 575, LIGHT, 1))
     return "".join(out)
 
 
 def board_sections():
-    out = [header("剖面中的楼层与功能", "颜色对应剖面两侧的功能区；实色楼板强调各层的真实切片")]
-    out.append(text(160, 225, "科研  Science", 30, SECTORS["SCN"][2], 650))
-    out.append(text(1515, 225, "居住  Residence", 30, SECTORS["RSD"][2], 650, SANS, "end"))
-    out.append(section("diagonal_a", 503, "SCN", "RSD"))
-    out.append(text(160, 655, "制造  Manufacture", 30, SECTORS["MFT"][2], 650))
-    out.append(text(1515, 655, "生态  Ecology", 30, SECTORS["ECO"][2], 650, SANS, "end"))
-    out.append(section("diagonal_b", 933, "MFT", "ECO"))
+    out = [header("剖面中的楼层与功能", "沿对角线剖开四个区域  /  Sections through the sectors")]
+    out.append(sector_label(170, 238, "SCN"))
+    out.append(sector_label(1395, 238, "RSD"))
+    out.append(section("diagonal_a", 514, left_code="SCN", right_code="RSD"))
+    out.append(line(105, 566, 1815, 566, LIGHT, 1))
+    out.append(sector_label(170, 665, "MFT"))
+    out.append(sector_label(1395, 665, "ECO"))
+    out.append(section("diagonal_b", 941, left_code="MFT", right_code="ECO"))
     return "".join(out)
 
 
 def board_axon():
-    out = [header("由中枢生长的空间站", "中央筒体提供到达、垂直交通和指挥；四个功能模块接入同一结构")]
-    out.append(station(955, 740, 2.75, set(SECTORS), True, True))
-    out.append(text(115, 316, "指挥塔", 32, INK, 650))
-    out.append(paragraph(115, 360, ["最上层提供环向视野，", "集中观察月面与站内运行。"], 23, MUTED, 34))
-    out.append(text(115, 625, "中央筒体", 32, INK, 650))
-    out.append(paragraph(115, 669, ["入口、共享设施和垂直电梯", "构成可先行建设的核心。"], 23, MUTED, 34))
-    out.append(text(1420, 320, "四个功能模块", 32, INK, 650))
-    y = 378
-    for code in ("RSD", "ECO", "SCN", "MFT"):
-        zh, en, color, _, _, _ = SECTORS[code]
-        out.append(f'<circle cx="1428" cy="{y-8}" r="8" fill="{color}"/>')
-        out.append(text(1450, y, f"{zh}  {en}", 25, INK, 550))
-        y += 49
-    out.append(text(1420, 695, "到达与连接", 32, INK, 650))
-    out.append(paragraph(1420, 739, ["底层停靠月球车；管道连接", "运载火箭发射基地。"], 23, MUTED, 34))
+    out = [header("由中枢生长的空间站", "建筑轴测  /  Core, sectors and shared circulation")]
+    out.append(image("axon-full.png", 340, 220, 1130, 737))
+    out.append(callout(100, 310, "中央环形中庭", ["围合的共享空间", "组织各区域之间的联系"], [(285, 320), (420, 320), (865, 535)]))
+    out.append(callout(100, 683, "入口与垂直交通", ["月球车停靠在底层；", "电梯连接各层与指挥塔"], [(285, 694), (440, 694), (908, 642)]))
+    out.append(callout(1515, 310, "指挥塔", ["最高处的环向视野", "用于观察与协调"], [(1495, 320), (1405, 320), (1030, 410)]))
+    out.append(callout(1515, 690, "外部连接", ["管道通向运载火箭", "发射基地"], [(1495, 699), (1430, 699), (1370, 854)]))
+    for i, code in enumerate(("RSD", "ECO", "SCN", "MFT")):
+        zh, en, color, _, _ = SECTORS[code]
+        x = 1518 + (i % 2)*154
+        y = 500 + (i // 2)*58
+        out.append(f'<circle cx="{x}" cy="{y-6}" r="4.5" fill="{color}"/>')
+        out.append(text(x+15, y, zh, 21, INK, 600))
+        out.append(text(x+15, y+20, en, 12, TEXT, 400, MONO))
     return "".join(out)
 
 
 def board_phasing():
-    out = [header("分期建设，持续生长", "以共用接口为基础，先建立可运行的核心，再按需求接入模块")]
+    out = [header("分期建设，持续生长", "由共享骨架逐步接入功能模块  /  Phased construction")]
     configs = [
-        (340, set(), "中枢先行", ["建设入口、管道与垂直交通，", "预留共用设施和模块接口。"]),
-        (960, {"RSD", "ECO"}, "形成生活单元", ["居住与生态模块接入核心，", "配合生命保障形成生活单元。"]),
-        (1580, set(SECTORS), "扩展工作能力", ["科研与制造模块继续接入，", "共享交通、能源和维护系统。"]),
+        (55, "core", "中枢先行", "入口、交通骨架与连接节点", "为基础设施与后续接入预留空间。"),
+        (690, "life", "形成生活单元", "居住和生态区域接入中枢", "配合生命保障组织日常使用。"),
+        (1325, "full", "扩展工作能力", "科研与制造区域继续接入", "共享交通、能源和维护系统。"),
     ]
-    for cx, active, title, lines in configs:
-        out.append(station(cx, 570, 1.65, active, False, False))
-        out.append(text(cx, 805, title, 32, INK, 650, SANS, "middle"))
-        for i, line in enumerate(lines):
-            out.append(text(cx, 854 + i * 37, line, 23, MUTED, 400, SANS, "middle"))
-    out.append(f'<line x1="585" y1="620" x2="705" y2="620" stroke="{RULE}" stroke-width="2" marker-end="url(#arrow)"/>')
-    out.append(f'<line x1="1205" y1="620" x2="1325" y2="620" stroke="{RULE}" stroke-width="2" marker-end="url(#arrow)"/>')
+    for i, (x, mode, title, line1, line2) in enumerate(configs):
+        out.append(image(f"axon-{mode}.png", x, 270, 540, 352))
+        out.append(line(x+15, 685, x+525, 685, RULE, 1))
+        out.append(text(x+15, 741, title, 29, INK, 600))
+        out.append(text(x+15, 784, line1, 21, TEXT))
+        out.append(text(x+15, 818, line2, 21, TEXT))
+        if i < 2:
+            out.append(f'<path d="M {x+558},478 h 35" fill="none" stroke="{SOFT}" stroke-width="1.4" marker-end="url(#arrow)"/>')
     return "".join(out)
 
 
 def board_circulation():
-    out = [header("从月面到指挥塔", "把到达、分区转换与垂直移动组织在同一个清晰的剖面中")]
-    out.append(section("diagonal_b", 790, "MFT", "ECO"))
-    out.append(text(245, 380, "制造区", 28, SECTORS["MFT"][2], 650))
-    out.append(text(1570, 380, "生态区", 28, SECTORS["ECO"][2], 650, SANS, "end"))
-    # Diagrammatic route: launch connector -> entrance -> lift -> observation.
-    out.append(f'<path d="M 285,900 H 690 V 865 H 960 V 325" fill="none" stroke="#3f7771" stroke-width="8" stroke-linejoin="round" marker-end="url(#arrow-teal)"/>')
-    for x,y,title,sub in [(285,940,"发射基地管道","车辆与物资抵达"),(690,910,"入口层","月球车停靠与转换"),(1000,585,"垂直电梯","连接各层与模块"),(1000,300,"指挥塔","环向观察与调度")]:
-        out.append(f'<circle cx="{x}" cy="{y}" r="8" fill="#3f7771"/>')
-        out.append(text(x+20,y-10,title,25,INK,650))
-        out.append(text(x+20,y+21,sub,19,MUTED))
-    # Small vehicle silhouette makes the entrance use legible at a glance.
-    out.append(f'<path d="M 493,855 h 65 l 16,17 h 19 v 12 h -107 v -12 z" fill="#e3ece7" stroke="{INK}" stroke-width="2"/>')
-    out.append(f'<path d="M 520,858 h 28 l 11,12 h -39 z" fill="#a9c8c4" stroke="{INK}" stroke-width="1.5"/>')
-    out.append(f'<circle cx="508" cy="885" r="8" fill="{INK}"/><circle cx="575" cy="885" r="8" fill="{INK}"/>')
+    out = [header("从月面到指挥塔", "到达、换乘与纵向联系  /  Arrival and circulation")]
+    out.append(f'<g opacity=".63">{image("axon-ghost.png", 65, 245, 1040, 678)}</g>')
+    out.append(f'<path d="M 986,850 L 790,750 L 630,700 L 630,392" fill="none" stroke="{ACCENT}" stroke-width="3.5" stroke-linejoin="round" marker-end="url(#arrow-accent)"/>')
+    for x, y in [(986,850), (790,750), (630,700), (630,392)]:
+        out.append(f'<circle cx="{x}" cy="{y}" r="6" fill="{ACCENT}" stroke="white" stroke-width="2"/>')
+    out.append(line(1280, 310, 1280, 875, RULE, 2))
+    items = [
+        (330, "指挥塔", "环向观察与调度"),
+        (493, "垂直电梯", "连接各层与环形主体"),
+        (656, "入口层", "月球车停靠与舱内外转换"),
+        (819, "外部管道", "通往运载火箭发射基地"),
+    ]
+    for y, title, desc in items:
+        out.append(f'<circle cx="1280" cy="{y-9}" r="7" fill="{ACCENT}"/>')
+        out.append(text(1310, y, title, 27, INK, 600))
+        out.append(text(1310, y+36, desc, 20, TEXT))
     return "".join(out)
 
 
 def board_research():
-    out = [header("从集中观察到共享中枢", "历史研究关注视线与动线的组织；月面站将中心节点转向协作与调度")]
-    centers = (360, 960, 1560); cy = 505
-    # Bentham's circular inspection house.
+    out = [header("从集中观察到共享中枢", "历史先例与空间组织  /  Observation and circulation")]
+    centers, cy = (365, 960, 1555), 510
     x = centers[0]
-    out.append(f'<circle cx="{x}" cy="{cy}" r="200" fill="#e9ebe5" stroke="{INK}" stroke-width="3"/><circle cx="{x}" cy="{cy}" r="142" fill="{PAPER}" stroke="{INK}" stroke-width="2"/>')
+    out.append(f'<circle cx="{x}" cy="{cy}" r="194" fill="none" stroke="{INK}" stroke-width="2.5"/>')
+    out.append(f'<circle cx="{x}" cy="{cy}" r="139" fill="none" stroke="{INK}" stroke-width="1.8"/>')
     for a in np.linspace(0, math.tau, 24, endpoint=False):
-        out.append(f'<line x1="{x+142*math.cos(a):.1f}" y1="{cy+142*math.sin(a):.1f}" x2="{x+200*math.cos(a):.1f}" y2="{cy+200*math.sin(a):.1f}" stroke="{INK}" stroke-width="1.5"/>')
-    out.append(f'<circle cx="{x}" cy="{cy}" r="43" fill="#d5ded8" stroke="{INK}" stroke-width="2"/>')
-    # Eastern State's seven radiating wings.
+        out.append(line(x+139*math.cos(a), cy+139*math.sin(a), x+194*math.cos(a), cy+194*math.sin(a), INK, 1.2))
+        if int(round(a*24/math.tau)) % 3 == 0:
+            out.append(line(x+34*math.cos(a), cy+34*math.sin(a), x+136*math.cos(a), cy+136*math.sin(a), RULE, 1))
+    out.append(f'<circle cx="{x}" cy="{cy}" r="37" fill="#edf1ee" stroke="{ACCENT}" stroke-width="2"/>')
     x = centers[1]
     for a in np.linspace(0, math.tau, 7, endpoint=False):
         dx, dy = math.cos(a), math.sin(a); px, py = -dy, dx
-        points=[(x+dx*r+px*w,cy+dy*r+py*w) for r,w in [(48,-22),(200,-22),(200,22),(48,22)]]
-        out.append(f'<path d="{path(points,True)}" fill="#dce4df" stroke="{INK}" stroke-width="2"/>')
-    out.append(f'<circle cx="{x}" cy="{cy}" r="50" fill="#f7f7f2" stroke="{INK}" stroke-width="2"/>')
-    # This station's four colored sectors around the core.
-    x = centers[2]
-    for _, (_, _, color, _, a, b) in SECTORS.items():
-        out.append(sector_disk(x, cy, 198, a, b, color, .48))
-    out.append(f'<circle cx="{x}" cy="{cy}" r="118" fill="{PAPER}" stroke="{INK}" stroke-width="2"/><circle cx="{x}" cy="{cy}" r="50" fill="#d4dfd8" stroke="{INK}" stroke-width="2"/>')
-    labels=[("Bentham 的 Panopticon", "1791 · 圆环与中心观察", "UCL Bentham Project"), ("Eastern State", "1829 · 七翼与中心节点", "Eastern State Penitentiary"), ("Lunar Station", "环形联系 · 四区协作", "中心到达与垂直交通")]
-    for x,(title,sub,source) in zip(centers,labels):
-        out.append(text(x, 785, title, 30, INK, 650, SANS, "middle"))
-        out.append(text(x, 832, sub, 22, MUTED, 400, SANS, "middle"))
-        out.append(text(x, 880, source, 19, MUTED, 400, SANS, "middle"))
+        points = [(x+dx*r+px*w,cy+dy*r+py*w) for r,w in [(45,-23),(195,-23),(195,23),(45,23)]]
+        out.append(f'<path d="{path(points, True)}" fill="#f6f7f6" stroke="{INK}" stroke-width="2"/>')
+        for r in (76, 112, 148, 184):
+            out.append(line(x+dx*r-px*23, cy+dy*r-py*23, x+dx*r+px*23, cy+dy*r+py*23, RULE, 1))
+    out.append(f'<circle cx="{x}" cy="{cy}" r="44" fill="#edf1ee" stroke="{ACCENT}" stroke-width="2"/>')
+    out.append(plan("plan1", centers[2], cy, 242, sector_marks=True))
+    labels = [
+        ("Bentham · Panopticon", "圆环、外围单元与中心观察", "UCL BENTHAM PROJECT"),
+        ("Eastern State", "七翼围绕中心节点展开", "EASTERN STATE PENITENTIARY"),
+        ("Lunar Station", "环形联系与四区协作", "ARRIVAL · CIRCULATION · OBSERVATION"),
+    ]
+    for x, (title, desc, source) in zip(centers, labels):
+        out.append(line(x-225, 780, x+225, 780, RULE, 1))
+        out.append(text(x-225, 830, title, 26, INK, 600))
+        out.append(text(x-225, 870, desc, 20, TEXT))
+        out.append(text(x-225, 913, source, 14, TEXT, 400, MONO))
     return "".join(out)
 
 
 def board_moon():
-    out = [header("月面环境中的空间策略", "以中枢和模块化接口组织到达、运行与后续扩展")]
-    out.append(station(650, 775, 2.75, set(SECTORS), False, False))
+    out = [header("月面环境中的空间策略", "空间形态、交通与长期使用  /  Lunar operations")]
+    out.append(image("axon-full.png", 70, 250, 1050, 685))
     items = [
-        ("受控到达", ["月球车与外部管道通向入口层；", "气闸和除尘缓冲组织舱内外转换。"]),
-        ("共享交通", ["电梯连接入口、环廊与指挥塔；", "径向节点让各模块接入共同路径。"]),
-        ("环境与维护", ["真空、月尘、辐射和温差要求", "气密、遮蔽与生命保障系统协同。"]),
+        ("受控到达", ["月球车与外部管道汇入入口层；", "规划气闸与除尘缓冲。"]),
+        ("共享骨架", ["电梯连接入口、环廊与指挥塔；", "各功能区接入共同交通。"]),
+        ("环境与维护", ["气密、遮蔽、热控与生命保障", "共同支持月面长期使用。"]),
     ]
     for i, (title, lines) in enumerate(items):
-        y = 340 + i * 190
-        out.append(f'<line x1="1180" y1="{y-45}" x2="1770" y2="{y-45}" stroke="{RULE}" stroke-width="2"/>')
-        out.append(text(1180, y, title, 32, INK, 650))
-        out.append(paragraph(1180, y+45, lines, 23, MUTED, 36))
-    out.append(text(1180, 925, "Research: NASA Moon Base Systems · NASA NTRS", 19, MUTED))
+        y = 315 + i*205
+        out.append(line(1180, y-34, 1800, y-34, RULE, 1))
+        out.append(text(1180, y+12, title, 29, INK, 600))
+        out.append(paragraph(1180, y+57, lines, 21, TEXT, 34))
     return "".join(out)
 
 
+def iso(x, y, z, ox, oy, scale):
+    return ox + (x-y)*scale, oy + (x+y)*scale*.5 - z*scale
+
+
+def wedge(a0, a1, inner, outer, z, ox, oy, scale):
+    angles = np.linspace(math.radians(a0), math.radians(a1), 40)
+    p1 = [iso(outer*math.cos(a), outer*math.sin(a), z, ox, oy, scale) for a in angles]
+    p2 = [iso(inner*math.cos(a), inner*math.sin(a), z, ox, oy, scale) for a in angles[::-1]]
+    return p1+p2
+
+
 def board_interfaces():
-    out = [header("一个接口，多次扩展", "共用的连接节点让四个区域能够分期建设、独立维护并持续使用")]
-    out.append(text(180, 310, "中央中枢", 30, INK, 650))
-    out.append(text(790, 310, "标准连接节点", 30, INK, 650))
-    out.append(text(1450, 310, "功能模块", 30, INK, 650))
-    # An exploded connection: core, sealed service node, and one sector slab.
-    out.append(cylinder(55, 0, 55, 340, 700, 3.2, "#dce7e0"))
-    out.append(f'<path d="M 570,650 L 730,570 L 910,660 L 750,740 Z" fill="#e3eae2" stroke="{INK}" stroke-width="2"/>')
-    out.append(f'<path d="M 600,645 L 750,570 L 875,632 L 725,708 Z" fill="none" stroke="#51817a" stroke-width="6" stroke-dasharray="13 8"/>')
-    out.append(f'<path d="M 1030,625 L 1320,480 L 1640,640 L 1350,785 Z" fill="{SECTORS["RSD"][3]}" stroke="{SECTORS["RSD"][2]}" stroke-width="3"/>')
-    out.append(f'<path d="M 1030,625 L 1030,655 L 1350,815 L 1350,785 Z" fill="{SECTORS["RSD"][2]}" fill-opacity=".5" stroke="{INK}" stroke-width="1.5"/>')
-    out.append(f'<path d="M 1350,785 L 1350,815 L 1640,670 L 1640,640 Z" fill="{SECTORS["RSD"][2]}" fill-opacity=".35" stroke="{INK}" stroke-width="1.5"/>')
-    out.append(f'<path d="M 490,650 H 575 M 905,650 H 1015" fill="none" stroke="{RULE}" stroke-width="3" stroke-dasharray="9 10" marker-end="url(#arrow)"/>')
-    out.append(text(180, 915, "到达 · 垂直交通", 25, MUTED, 500))
-    out.append(text(790, 915, "结构 · 密封 · 机电", 25, MUTED, 500))
-    out.append(text(1450, 915, "居住 · 生态 · 科研 · 制造", 25, MUTED, 500))
-    out.append(paragraph(180, 985, ["预留气密转换、能源与数据连接，并允许单个区域隔离检修。"], 24, MUTED))
+    out = [header("一个接口，多次扩展", "结构、密封与设备连接  /  Modular interface")]
+    out.append(f'<g opacity=".72">{image("axon-ghost.png", 65, 235, 760, 496)}</g>')
+    out.append(text(100, 786, "共享中枢", 28, INK, 600))
+    out.append(paragraph(100, 826, ["中央交通与共同设施", "为各区域提供连接基础。"], 21, TEXT))
+    # A core, a sealed service connection and a curved sector are separated
+    # along one axis; the outlines retain the architectural vocabulary.
+    out.append(f'<path d="M 842,402 V 604 C 842,623 976,623 976,604 V 402" fill="#f6f7f6" stroke="{INK}" stroke-width="1.8"/>')
+    out.append(f'<ellipse cx="909" cy="402" rx="67" ry="24" fill="white" stroke="{INK}" stroke-width="1.8"/>')
+    out.append(f'<path d="M 842,477 C 842,497 976,497 976,477 M 842,548 C 842,568 976,568 976,548" fill="none" stroke="{RULE}" stroke-width="1.3"/>')
+    out.append(f'<path d="M 925,505 v 73 l 37,5 v -72 z" fill="white" stroke="{INK}" stroke-width="1.4"/>')
+    # Paired, vertical flanges show a connector that can actually join levels;
+    # the offset and service lines distinguish the interface from a floor plate.
+    out.append(f'<path d="M 1060,454 L 1124,422 L 1124,572 L 1060,604 Z" fill="white" stroke="{INK}" stroke-width="1.7"/>')
+    out.append(f'<path d="M 1105,472 L 1169,440 L 1169,590 L 1105,622 Z" fill="white" fill-opacity=".72" stroke="{ACCENT}" stroke-width="2"/>')
+    out.append(f'<path d="M 1074,463 L 1110,445 L 1110,559 L 1074,577 Z M 1119,481 L 1155,463 L 1155,577 L 1119,595 Z" fill="none" stroke="{SOFT}" stroke-width="1.2"/>')
+    for x1,y1,x2,y2 in [(1060,454,1105,472),(1124,422,1169,440),(1124,572,1169,590),(1060,604,1105,622)]:
+        out.append(line(x1,y1,x2,y2,SOFT,1.2))
+    out.append(f'<path d="M 1082,496 l 45,18 M 1082,521 l 45,18 M 1082,546 l 45,18" fill="none" stroke="{ACCENT}" stroke-width="1.2"/>')
+    for z in (0, 16, 32):
+        out.append(f'<path d="{path(wedge(-18, 27, 23, 73, z, 1500, 558, 2.4), True)}" fill="#fafbfa" stroke="{INK}" stroke-width="1.4"/>')
+        for degrees in (-4, 12):
+            angle = math.radians(degrees)
+            a = iso(23*math.cos(angle), 23*math.sin(angle), z, 1500, 558, 2.4)
+            b = iso(73*math.cos(angle), 73*math.sin(angle), z, 1500, 558, 2.4)
+            out.append(line(*a, *b, RULE, 1))
+    for degrees in (-18, -4, 12, 27):
+        angle = math.radians(degrees)
+        for radius in (23, 73):
+            a = iso(radius*math.cos(angle), radius*math.sin(angle), 0, 1500, 558, 2.4)
+            b = iso(radius*math.cos(angle), radius*math.sin(angle), 32, 1500, 558, 2.4)
+            out.append(line(*a, *b, SOFT, 1.1))
+    out.append(f'<path d="M 984,610 H 1042 M 1192,610 H 1325" fill="none" stroke="{SOFT}" stroke-width="1.4" stroke-dasharray="6 8" marker-end="url(#arrow)"/>')
+    for x, title, sub in [(820,"核心节点","交通与基础设施"),(1065,"连接接口","结构 · 密封 · 机电"),(1390,"功能模块","分期接入与隔离检修")]:
+        out.append(line(x, 760, x+260, 760, RULE, 1))
+        out.append(text(x, 808, title, 26, INK, 600))
+        out.append(text(x, 846, sub, 20, TEXT))
     return "".join(out)
 
 
 def board_sources():
-    out = [header("研究与参考", "从历史空间组织到月面基础设施")]
+    out = [header("研究与参考", "从历史空间组织到月面基础设施  /  References")]
     sources = [
         ("Jeremy Bentham · Panopticon", "圆形布局与中央观察的历史方案", "ucl.ac.uk/laws/research/research-projects/bentham-project/about-jeremy-bentham/panopticon"),
         ("Eastern State Penitentiary", "七翼围绕中心节点的放射式布局", "easternstate.org/about/history-of-eastern-state-penitentiary"),
         ("NASA · Moon Base Systems", "分期栖居、气闸与模块聚合节点", "nasa.gov/moonbase-systems/"),
         ("NASA · Pressurized Rover", "月面车辆与长期活动", "nasa.gov/moonbase/pressurized-rover/"),
     ]
-    for i, (title, description, url) in enumerate(sources):
-        y = 275 + i * 175
-        out.append(f'<line x1="105" y1="{y-36}" x2="1810" y2="{y-36}" stroke="{RULE}" stroke-width="2"/>')
-        out.append(text(105, y, title, 29, INK, 650))
-        out.append(text(105, y+42, description, 23, MUTED))
-        out.append(text(105, y+78, url, 20, MUTED))
+    for i, (title, desc, url) in enumerate(sources):
+        y = 275 + i*175
+        out.append(line(105, y-36, 1810, y-36, RULE, 1))
+        out.append(text(105, y, title, 28, INK, 600))
+        out.append(text(105, y+42, desc, 21, TEXT))
+        out.append(text(105, y+78, url, 17, TEXT, 400, MONO))
     return "".join(out)
 
 
@@ -390,7 +382,7 @@ BOARDS = [
     ("04-sections", "按功能区标识的剖面", board_sections),
     ("05-axon", "四区与中央中枢轴测", board_axon),
     ("06-phasing", "空间站分期建设", board_phasing),
-    ("07-circulation", "入口至指挥塔的剖面流线", board_circulation),
+    ("07-circulation", "入口至指挥塔的空间流线", board_circulation),
     ("08-research", "集中观察建筑与月面站", board_research),
     ("09-moon-operations", "月面空间与运营策略", board_moon),
     ("10-interfaces", "分期建设的模块连接节点", board_interfaces),
@@ -400,9 +392,9 @@ BOARDS = [
 
 def write_board(slug, title, build):
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="{slug}-title {slug}-desc">'
-           f'<title id="{slug}-title">{title}</title><desc id="{slug}-desc">{title}，由月球站空间结构与研究资料整理。</desc>'
-           f'<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="{RULE}"/></marker>'
-           '<marker id="arrow-teal" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#3f7771"/></marker></defs>'
+           f'<title id="{slug}-title">{title}</title><desc id="{slug}-desc">{title}，由月球站模型与研究资料整理。</desc>'
+           f'<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="{SOFT}"/></marker>'
+           f'<marker id="arrow-accent" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" markerWidth="16" markerHeight="16" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="{ACCENT}"/></marker></defs>'
            f'<rect width="1920" height="1080" fill="{PAPER}"/>{build()}</svg>')
     document = ('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
                 f'<title>{title}</title><style>html,body{{margin:0;background:{PAPER}}}svg{{display:block;width:100%;height:auto}}</style></head><body>{svg}</body></html>')
