@@ -183,6 +183,7 @@ export default function WorkDetailPage({
 
   const title = resolveWorkTitle(exhibitId, content, language);
   const subtitle = content?.subtitle;
+  const heroMetadata = (content?.metadata ?? []).filter(item => ["Year", "Role", "年份", "角色"].includes(item.label));
 
   const prevWork = works.length > 1 ? works[(index - 1 + works.length) % works.length] : null;
   const nextWork = works.length > 1 ? works[(index + 1) % works.length] : null;
@@ -214,7 +215,7 @@ export default function WorkDetailPage({
         style={{ display: "contents" }}
       >
       <section className="ark-hero" id="work-hero" data-work-id={exhibitId} lang={language}>
-        <div className="ark-reading-zone ark-work-reading">
+        <div className="ark-work-reading">
           <p className="ark-hero__eyebrow">
             <AsciiText text={copy.work.eyebrow} />
           </p>
@@ -222,11 +223,12 @@ export default function WorkDetailPage({
             <MosaicTitle key={exhibitId} text={title} className="ark-hero__title" as="h1" />
           </div>
           {subtitle ? <p className="ark-hero__subtitle">{subtitle}</p> : null}
-          <DataStrip
-            className="ark-hero__meta"
-            items={(content?.metadata ?? []).filter(item => ["Year", "Role", "年份", "角色"].includes(item.label))}
-          />
-          {content?.overview ? <p className="ark-work-summary">{content.overview}</p> : null}
+          {heroMetadata.length || content?.overview ? (
+            <div className="ark-reading-zone ark-work-details">
+              <DataStrip className="ark-hero__meta" items={heroMetadata} />
+              {content?.overview ? <p className="ark-work-summary">{content.overview}</p> : null}
+            </div>
+          ) : null}
         </div>
         <span className="ark-hero__scrollHint"><AsciiText text={copy.scrollHint} /></span>
       </section>

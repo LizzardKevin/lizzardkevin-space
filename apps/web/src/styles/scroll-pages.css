@@ -1236,6 +1236,18 @@ video.ark-wvideo__player {
   pointer-events: none;
 }
 
+.ark-work-details:has(.ark-hero__meta) {
+  margin-top: 4vh;
+}
+
+.ark-work-details::before {
+  top: 0;
+}
+
+.ark-work-details .ark-hero__meta {
+  margin-top: 0;
+}
+
 .ark-work-page .ark-hero__subtitle {
   max-width: min(40vw, 62ch);
 }
