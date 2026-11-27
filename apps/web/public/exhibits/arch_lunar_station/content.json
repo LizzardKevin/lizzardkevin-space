@@ -1,0 +1,54 @@
+{
+  "title": {
+    "en": "Lunar Station",
+    "zh": "月面空间站"
+  },
+  "subtitle": {
+    "en": "A shared core for life and work on the Moon",
+    "zh": "以共享中枢组织月面的生活与工作"
+  },
+  "overview": {
+    "en": "A lunar station organised around a central arrival and observation core. Residence, ecology, science and manufacture connect to the core as four sectors, with circulation and services planned to support phased growth.",
+    "zh": "空间站围绕到达与观察中枢展开：居住、生态、科研和制造四个区域接入共同的交通与设施系统，并以分期建设组织长期扩展。"
+  },
+  "storyHtml": {
+    "en": "<p>Vehicles and supplies arrive at the base of the central core. A vertical lift links the entrance, the surrounding ring and the command tower, where the station opens to a panoramic view of the lunar surface.</p><p>The station grows from a shared core to a living unit and then to research and manufacturing sectors. A common interface anticipates structural, environmental, energy and data connections, allowing sectors to be added and maintained over time.</p><p>Plans, sections, historical references and views from the Unreal environment trace the relationship between the four programmes, the central void and everyday movement.</p>",
+    "zh": "<p>人员与物资从中央中枢底层抵达，垂直电梯连接入口、环形主体与顶部指挥塔，塔楼面向月面展开环向视野。</p><p>空间站从共享中枢出发，逐步接入生活单元、科研与制造区域。共用接口预留结构、环境、能源和数据连接，为后续扩展与分区维护提供基础。</p><p>平面、剖面、历史研究与 Unreal 场景视角共同呈现四种功能、中央中庭和日常动线之间的关系。</p>"
+  },
+  "tags": {
+    "en": [
+      "lunar architecture",
+      "modularity",
+      "circulation",
+      "space habitat"
+    ],
+    "zh": [
+      "月面建筑",
+      "模块化",
+      "空间流线",
+      "太空栖居"
+    ]
+  },
+  "metadata": {
+    "en": [
+      {
+        "label": "Type",
+        "value": "Lunar architecture"
+      },
+      {
+        "label": "Medium",
+        "value": "Unreal environment, drawings, point cloud"
+      }
+    ],
+    "zh": [
+      {
+        "label": "类型",
+        "value": "月面建筑"
+      },
+      {
+        "label": "媒介",
+        "value": "Unreal 场景、建筑图纸、点云"
+      }
+    ]
+  }
+}

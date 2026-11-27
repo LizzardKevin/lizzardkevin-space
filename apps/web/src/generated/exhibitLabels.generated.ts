@@ -12,5 +12,9 @@ export const generatedExhibitLabels = {
   "arch_3d_printing_architecture": {
     "en": "3D Printing Architecture",
     "zh": "3D Printing Architecture"
+  },
+  "arch_lunar_station": {
+    "en": "Lunar Station",
+    "zh": "月面空间站"
   }
 };

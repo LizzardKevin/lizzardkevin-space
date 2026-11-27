@@ -110,6 +110,34 @@
           "unloadDistance": 60
         }
       }
+    },
+    {
+      "exhibitId": "arch_lunar_station",
+      "focusGlbUrl": "/exhibits/arch_lunar_station/focus_arch_lunar_station.glb",
+      "type": "model3d",
+      "media": {
+        "imageUrls": [
+          "/exhibits/arch_lunar_station/img/01-overview.webp",
+          "/exhibits/arch_lunar_station/img/02-ecology-garden.webp",
+          "/exhibits/arch_lunar_station/img/03-ecology-promenade.webp",
+          "/exhibits/arch_lunar_station/img/04-residence-ecology-link.webp",
+          "/exhibits/arch_lunar_station/img/05-manufacture-science-link.webp",
+          "/exhibits/arch_lunar_station/img/06-command-tower.webp",
+          "/exhibits/arch_lunar_station/img/07-command-view.webp",
+          "/exhibits/arch_lunar_station/img/08-central-void.webp",
+          "/exhibits/arch_lunar_station/analysis/01-organization.webp",
+          "/exhibits/arch_lunar_station/analysis/02-floors.webp",
+          "/exhibits/arch_lunar_station/analysis/03-elevations.webp",
+          "/exhibits/arch_lunar_station/analysis/04-sections.webp",
+          "/exhibits/arch_lunar_station/analysis/05-axon.webp",
+          "/exhibits/arch_lunar_station/analysis/06-phasing.webp",
+          "/exhibits/arch_lunar_station/analysis/07-circulation.webp",
+          "/exhibits/arch_lunar_station/analysis/08-research.webp",
+          "/exhibits/arch_lunar_station/analysis/09-moon-operations.webp",
+          "/exhibits/arch_lunar_station/analysis/10-interfaces.webp",
+          "/exhibits/arch_lunar_station/analysis/11-sources.webp"
+        ]
+      }
     }
   ]
 }

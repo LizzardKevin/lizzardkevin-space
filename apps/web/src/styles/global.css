@@ -1227,6 +1227,31 @@ button {
   scroll-snap-align: start;
 }
 
+.mobile-project-detail__media--lunar {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: #f5f5f0;
+}
+
+.mobile-project-detail__media--lunar .mobile-project-detail__imageRail {
+  display: block;
+  margin: 0;
+  overflow: visible;
+}
+
+.mobile-project-detail__media--lunar .mobile-project-detail__imageRail a,
+.mobile-project-detail__media--lunar .mobile-project-detail__imageRail img {
+  display: block;
+  width: 100%;
+}
+
+.mobile-project-detail__media--lunar .mobile-project-detail__imageRail img {
+  aspect-ratio: 16 / 9;
+  border: 0;
+  object-fit: contain;
+}
+
 .mobile-project-detail__notes {
   display: grid;
   gap: 18px;

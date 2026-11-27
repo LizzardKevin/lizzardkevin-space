@@ -25,6 +25,7 @@ import { useWorkDetail } from "./useWorkDetail";
 import { useGalleryAutoFlow } from "./useGalleryAutoFlow";
 import { WorkParticleHost } from "./WorkParticleHost";
 import { WorkEdgeNav } from "./WorkEdgeNav";
+import { LunarStationStory } from "./LunarStationStory";
 
 /**
  * /works/:exhibitId 作品详情页:两段式结构——
@@ -122,7 +123,8 @@ export default function WorkDetailPage({
 
   const ready = state.status === "ready" && !state.pending;
   const galleryImageCount =
-    state.status === "ready" ? (state.exhibit.media?.imageUrls ?? []).length : 0;
+    state.status === "ready" && state.exhibit.exhibitId !== "arch_lunar_station"
+      ? (state.exhibit.media?.imageUrls ?? []).length : 0;
   const { galleryRef, galleryCopies, looping } = useGalleryAutoFlow({
     itemCount: galleryImageCount,
     paused: galleryPaused || selectedImage !== null,
@@ -199,15 +201,15 @@ export default function WorkDetailPage({
       scrollReady={ready}
       background="none"
       footerMeta={[title, `${index + 1} / ${works.length}`]}
-      miniTitle={title}
-      miniTitleAfterId="work-hero"
+      miniTitle={exhibitId === "arch_lunar_station" ? undefined : title}
+      miniTitleAfterId={exhibitId === "arch_lunar_station" ? undefined : "work-hero"}
       blankDoubleClickToSpace
       onNavigateToSpace={onNavigateToSpace}
     >
       {showParticles ? (
         <WorkParticleHost exhibitId={exhibitId} onReady={handleParticleReady} onError={handleParticleError} />
       ) : null}
-      <WorkEdgeNav prev={prevTarget} next={nextTarget} />
+      {exhibitId !== "arch_lunar_station" ? <WorkEdgeNav prev={prevTarget} next={nextTarget} /> : null}
       {/* 粒子背景下的去框体样式作用域(display:contents 不改变布局) */}
       <AsciiContext.Provider value={{ phase: "enter", epoch: `${exhibitId}|${language}` }}>
       <div
@@ -248,7 +250,13 @@ export default function WorkDetailPage({
 
       {/* b 段:项目多媒体材料(视频 + 图集合并为一个 #work-media 分节);
           无多媒体数据的作品隐藏该段,粒子宿主的解构 morph 锚点退化为页尾。 */}
-      {hasMedia ? (
+      {hasMedia && exhibitId === "arch_lunar_station" ? (
+        <LunarStationStory
+          images={images}
+          language={language}
+          onOpenImage={(src, alt) => setSelectedImage({ exhibitId, src, alt })}
+        />
+      ) : hasMedia ? (
         <section className="ark-wmedia" id="work-media">
           {videoUrl ? (
             <section className="ark-section" id="work-video">

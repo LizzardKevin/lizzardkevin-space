@@ -878,18 +878,21 @@ function ProjectDetailView({
           ) : null}
           <p>{project.summary[language]}</p>
         </header>
-        {project.imageUrls?.length ? <div className="mobile-project-detail__media" aria-label={`${project.title} ${copy.projectDetails.media}`}>
+        {project.imageUrls?.length ? <div className={`mobile-project-detail__media${project.id === "arch_lunar_station" ? " mobile-project-detail__media--lunar" : ""}`} aria-label={`${project.title} ${copy.projectDetails.media}`}>
           {project.imageUrls?.length ? (
             <div className="mobile-project-detail__imageRail">
-              {project.imageUrls?.map((url, index) => (
-                <img
+              {project.imageUrls?.map((url, index) => {
+                const image = <img
                   key={url}
                   src={publicAssetUrl(url)}
                   alt={`${project.title} ${copy.projectDetails.imageAlt} ${index + 1}`}
                   loading="lazy"
                   decoding="async"
-                />
-              ))}
+                />;
+                return project.id === "arch_lunar_station"
+                  ? <a key={url} href={publicAssetUrl(url)} target="_blank" rel="noreferrer">{image}</a>
+                  : image;
+              })}
             </div>
           ) : null}
         </div> : null}
