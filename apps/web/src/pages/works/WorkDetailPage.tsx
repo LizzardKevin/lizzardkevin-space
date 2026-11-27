@@ -123,9 +123,8 @@ export default function WorkDetailPage({
 
   const ready = state.status === "ready" && !state.pending;
   const galleryImageCount =
-    state.status === "ready" && state.exhibit.exhibitId !== "arch_lunar_station"
-      ? (state.exhibit.media?.imageUrls ?? []).length : 0;
-  const { galleryRef, galleryCopies, looping } = useGalleryAutoFlow({
+    state.status === "ready" ? (state.exhibit.media?.imageUrls ?? []).length : 0;
+  const { galleryRef, galleryCopies, looping, edges } = useGalleryAutoFlow({
     itemCount: galleryImageCount,
     paused: galleryPaused || selectedImage !== null,
     identity: state.status === "ready" ? state.exhibit.exhibitId : undefined,
@@ -254,6 +253,12 @@ export default function WorkDetailPage({
         <LunarStationStory
           images={images}
           language={language}
+          galleryRef={galleryRef}
+          galleryCopies={galleryCopies}
+          edges={edges}
+          looping={looping}
+          paused={galleryPaused}
+          onTogglePause={() => setPausedGalleryId(galleryPaused ? null : exhibitId)}
           onOpenImage={(src, alt) => setSelectedImage({ exhibitId, src, alt })}
         />
       ) : hasMedia ? (
@@ -305,7 +310,7 @@ export default function WorkDetailPage({
                     ) : null}
                   </div>
                 </div>
-                <div className="ark-wgallery__track" ref={galleryRef}>
+                <div className="ark-wgallery__track" ref={galleryRef} data-gallery-edges data-fade-left={edges.left} data-fade-right={edges.right}>
                   {/* 自动流:内容按份复制实现无缝循环,复制份仅视觉用(aria-hidden) */}
                   {Array.from({ length: galleryCopies }, (_, copyIndex) =>
                     images.map((url, i) => (

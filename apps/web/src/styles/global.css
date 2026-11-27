@@ -1235,15 +1235,29 @@ button {
 }
 
 .mobile-project-detail__media--lunar .mobile-project-detail__imageRail {
-  display: block;
+  display: grid;
+  grid-auto-columns: 88%;
   margin: 0;
-  overflow: visible;
+  overflow-x: auto;
+  scroll-snap-type: none;
+  scrollbar-width: none;
+  touch-action: pan-y;
 }
+
+.mobile-project-detail__media--lunar .mobile-project-detail__imageRail::-webkit-scrollbar { display: none; }
 
 .mobile-project-detail__media--lunar .mobile-project-detail__imageRail a,
 .mobile-project-detail__media--lunar .mobile-project-detail__imageRail img {
   display: block;
   width: 100%;
+}
+
+.mobile-project-detail__galleryPause {
+  display: block;
+  margin: 10px 0 0 auto;
+  color: var(--terminal-muted);
+  font: inherit;
+  font-size: 11px;
 }
 
 .mobile-project-detail__media--lunar .mobile-project-detail__imageRail img {

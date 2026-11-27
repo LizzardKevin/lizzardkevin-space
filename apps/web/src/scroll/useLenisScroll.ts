@@ -2,13 +2,9 @@ import { useEffect, useRef } from "react";
 import { gsap, ScrollTrigger } from "./scrollGsap";
 import Lenis from "lenis";
 import { registerScrollBusLenis } from "./scrollBus";
+import { prefersReducedMotion } from "./prefersReducedMotion";
 
-export function prefersReducedMotion() {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
+export { prefersReducedMotion } from "./prefersReducedMotion";
 
 /**
  * 页面级 Lenis 平滑滚动：挂在壳层滚动容器上，与 ScrollTrigger 联动。

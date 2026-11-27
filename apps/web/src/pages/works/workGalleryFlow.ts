@@ -8,6 +8,16 @@
 /** 自动流速度:线性恒定,~24-40px/s 取中档 */
 export const WORK_GALLERY_FLOW_SPEED_PX_S = 32;
 
+/** Show a fade only where the track can reveal more content. */
+export function galleryOverflowEdges(scrollLeft: number, scrollWidth: number, clientWidth: number, looping: boolean) {
+  const maxScroll = Math.max(0, scrollWidth - clientWidth);
+  const overflow = maxScroll > 1;
+  return {
+    left: overflow && (looping || scrollLeft > 1),
+    right: overflow && (looping || scrollLeft < maxScroll - 1),
+  };
+}
+
 /** Exact exponential integration: drag release and flow share one continuous velocity. */
 export function advanceGalleryMotion(velocity: number, seconds: number, target: number) {
   const tau = 0.8;

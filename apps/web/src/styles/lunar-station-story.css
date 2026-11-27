@@ -1,12 +1,17 @@
 .lunar-story {
   position: relative;
   width: 100%;
-  background: #f5f5f0;
+}
+
+.lunar-story__track {
+  gap: 16px;
+  padding: 0;
 }
 
 .lunar-story__frame {
   position: relative;
-  width: 100%;
+  flex: 0 0 min(82vw, 1200px);
+  width: min(82vw, 1200px);
   margin: 0;
   aspect-ratio: 16 / 9;
 }
@@ -37,4 +42,10 @@
 .lunar-story__open:focus-visible {
   outline: 3px solid #3f7771;
   outline-offset: -3px;
+}
+
+.lunar-story__tools {
+  display: flex;
+  justify-content: flex-end;
+  padding: 16px var(--ark-gutter);
 }

@@ -1,0 +1,18 @@
+[data-gallery-edges] {
+  --gallery-edge-width: clamp(28px, 5vw, 72px);
+}
+
+[data-gallery-edges][data-fade-left="true"] {
+  mask-image: linear-gradient(to right, transparent, #000 var(--gallery-edge-width));
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--gallery-edge-width));
+}
+
+[data-gallery-edges][data-fade-right="true"] {
+  mask-image: linear-gradient(to left, transparent, #000 var(--gallery-edge-width));
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 var(--gallery-edge-width));
+}
+
+[data-gallery-edges][data-fade-left="true"][data-fade-right="true"] {
+  mask-image: linear-gradient(to right, transparent, #000 var(--gallery-edge-width), #000 calc(100% - var(--gallery-edge-width)), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--gallery-edge-width), #000 calc(100% - var(--gallery-edge-width)), transparent);
+}

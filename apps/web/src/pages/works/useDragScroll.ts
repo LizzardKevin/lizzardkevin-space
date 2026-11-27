@@ -1,4 +1,4 @@
-import { advanceGalleryMotion, resolveGalleryCopyCount, wrapGalleryScrollLeft, WORK_GALLERY_FLOW_SPEED_PX_S } from "./workGalleryFlow.ts";
+import { advanceGalleryMotion, galleryOverflowEdges, resolveGalleryCopyCount, wrapGalleryScrollLeft, WORK_GALLERY_FLOW_SPEED_PX_S } from "./workGalleryFlow.ts";
 import { observeGalleryVisibility } from "../../scroll/useGalleryEntrance.ts";
 
 export function measureGallerySetWidth(track: HTMLElement, itemCount: number): number {
@@ -8,14 +8,22 @@ export function measureGallerySetWidth(track: HTMLElement, itemCount: number): n
 }
 
 /** The former independent drag hook is now the single DOM motion owner. */
-export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, reduced, isPaused, onCopyCount, onMotionChange }: {
+export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, reduced, isPaused, onCopyCount, onMotionChange, onEdgesChange }: {
   itemCount: number; looping: boolean; reduced: boolean;
   isPaused: () => boolean; onCopyCount: (count: number) => void; onMotionChange: () => void;
+  onEdgesChange: (edges: { left: boolean; right: boolean }) => void;
 }): () => void {
   let period = 0, position = 0, written = 0, velocity = looping ? WORK_GALLERY_FLOW_SPEED_PX_S : 0;
   let pointer: number | null = null, startX = 0, lastX = 0, lastMove = 0, moved = false;
   let mouseHover = false;
   let suppressClickUntil = 0, raf = 0, lastAt = 0, visible = true;
+  let lastLeft: boolean | null = null, lastRight: boolean | null = null;
+  const reportEdges = () => {
+    const edges = galleryOverflowEdges(track.scrollLeft, track.scrollWidth, track.clientWidth, looping);
+    if (edges.left === lastLeft && edges.right === lastRight) return;
+    lastLeft = edges.left; lastRight = edges.right;
+    onEdgesChange(edges);
+  };
   track.scrollLeft = 0;
   const write = () => {
     position = looping ? wrapGalleryScrollLeft(position, period) : Math.max(0, Math.min(position, track.scrollWidth - track.clientWidth));
@@ -31,6 +39,7 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
       write();
     }
     track.dataset.flowPeriod = String(period);
+    reportEdges();
   };
   const tick = (now: number) => {
     raf = 0;
@@ -97,6 +106,7 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
   track.addEventListener("pointerleave", onLeave);
   track.addEventListener("pointerdown", onDown);
   track.addEventListener("pointermove", onMove);
+  track.addEventListener("scroll", reportEdges, { passive: true });
   window.addEventListener("pointerup", end);
   window.addEventListener("pointercancel", end);
   track.addEventListener("click", click, true);
@@ -107,6 +117,7 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
     track.removeEventListener("pointerenter", onEnter);
     track.removeEventListener("pointerleave", onLeave);
     track.removeEventListener("pointerdown", onDown); track.removeEventListener("pointermove", onMove);
+    track.removeEventListener("scroll", reportEdges);
     window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end);
     track.removeEventListener("click", click, true);
   };

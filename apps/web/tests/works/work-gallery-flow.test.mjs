@@ -5,10 +5,19 @@ import vm from "node:vm";
 import ts from "typescript";
 import {
   WORK_GALLERY_FLOW_SPEED_PX_S,
+  galleryOverflowEdges,
   resolveGalleryCopyCount,
   wrapGalleryScrollLeft,
 } from "../../src/pages/works/workGalleryFlow.ts";
 import * as flow from "../../src/pages/works/workGalleryFlow.ts";
+
+test("edge fades reflect reachable content at each end and in a looping gallery", () => {
+  assert.deepEqual(galleryOverflowEdges(0, 800, 800, false), { left: false, right: false });
+  assert.deepEqual(galleryOverflowEdges(0, 2400, 800, false), { left: false, right: true });
+  assert.deepEqual(galleryOverflowEdges(800, 2400, 800, false), { left: true, right: true });
+  assert.deepEqual(galleryOverflowEdges(1600, 2400, 800, false), { left: true, right: false });
+  assert.deepEqual(galleryOverflowEdges(0, 2400, 800, true), { left: true, right: true });
+});
 
 test("release velocity converges continuously in either direction with frame-independent travel", () => {
   assert.equal(typeof flow.advanceGalleryMotion, "function");
