@@ -24,6 +24,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:5197")
     parser.add_argument("--browser", help="optional path to a Chromium-compatible browser")
+    parser.add_argument("--model", help="optional Vite URL to a candidate GLB")
+    parser.add_argument("--output-dir", type=Path, default=OUTPUT)
+    parser.add_argument("--layer", help="optional model layer name to inspect in isolation")
+    parser.add_argument("--source-material", action="store_true", help="inspect original GLB materials")
+    parser.add_argument("--modes", nargs="+", default=("full", "full-cut", "core", "life", "ghost", "interface-core",
+                        "interface-connection", "interface-sector", "elevation-x", "elevation-y"))
     args = parser.parse_args()
     script = WEB / ".lunar-diagram-render.js"
     document = WEB / ".lunar-diagram-render.html"
@@ -47,13 +53,21 @@ def main() -> None:
                 options["args"] = ["--use-angle=d3d11"]
             browser = playwright.chromium.launch(**options)
             try:
-                page = browser.new_page(viewport={"width": 1800, "height": 1300}, device_scale_factor=1)
-                for mode in ("full", "core", "life", "ghost"):
-                    page.goto(f"{args.url.rstrip('/')}/.lunar-diagram-render.html?mode={mode}",
+                page = browser.new_page(viewport={"width": 2000, "height": 1300}, device_scale_factor=1)
+                args.output_dir.mkdir(parents=True, exist_ok=True)
+                for mode in args.modes:
+                    from urllib.parse import urlencode
+                    query = urlencode({"mode": mode, **({"model": args.model} if args.model else {}),
+                                       **({"layer": args.layer} if args.layer else {}),
+                                       **({"sourceMaterial": "1"} if args.source_material else {})})
+                    page.goto(f"{args.url.rstrip('/')}/.lunar-diagram-render.html?{query}",
                               wait_until="domcontentloaded")
                     page.wait_for_function("window.__LUNAR_READY__ === true", timeout=60000)
-                    with Image.open(BytesIO(page.screenshot(omit_background=True))) as captured:
-                        captured.crop((280, 215, 1530, 1030)).save(OUTPUT / f"axon-{mode}.png")
+                    with Image.open(BytesIO(page.locator('canvas').screenshot(omit_background=True))) as captured:
+                        if mode.startswith('elevation-'):
+                            captured.save(args.output_dir / f"{mode}-mono.png")
+                        else:
+                            captured.crop((280, 215, 1530, 1030)).save(args.output_dir / f"axon-{mode}.png")
                     print(mode, flush=True)
             finally:
                 browser.close()

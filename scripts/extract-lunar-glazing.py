@@ -1,8 +1,9 @@
-"""Project nearby glass from the exported Unreal mesh behind two section cuts.
+"""Project nearby glass behind two section cuts.
 
-Input is the geometry NPZ produced during the station export, containing
-triangles in Unreal centimetres and the corresponding material categories.
-The result keeps only glazing within a shallow band behind each cut.
+Input is a geometry NPZ containing triangles in the legacy Unreal-centimetre
+coordinate convention and their material categories. The Rhino slicing script
+can generate this input from the new source. The result keeps glazing within a
+shallow band behind each cut.
 """
 
 from __future__ import annotations
@@ -39,7 +40,7 @@ def project(triangles, diagonal, depth):
     distances = ((triangles[:, :, 0] - triangles[:, :, 1]) if diagonal == "a"
                  else (triangles[:, :, 0] + triangles[:, :, 1] + 6000)) / (100*root2)
     mask = ((distances.max(axis=1) >= 0) & (distances.min(axis=1) <= depth)
-            & (triangles[:, :, 2].max(axis=1) > 0) & (triangles[:, :, 2].min(axis=1) < 4300))
+            & (triangles[:, :, 2].max(axis=1) > -1000) & (triangles[:, :, 2].min(axis=1) < 4300))
     projected = []
     for triangle, distance in zip(triangles[mask], distances[mask]):
         points, d = clip(list(triangle), list(distance), 0, True)
@@ -106,7 +107,7 @@ def project_edges(edges, diagonal, depth):
          else (clipped[:, :, 0] - clipped[:, :, 1])) / (100*root2)
     projected = np.stack((u, clipped[:, :, 2]/100), axis=2)
     length = np.linalg.norm(projected[:, 1]-projected[:, 0], axis=1)
-    relevant = ((length > 0.5) & (projected[:, :, 1].max(axis=1) > 0)
+    relevant = ((length > 0.5) & (projected[:, :, 1].max(axis=1) > -10)
                 & (projected[:, :, 1].min(axis=1) < 43))
     return projected[relevant].astype(np.float32)
 
@@ -115,6 +116,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("--depth", type=float, default=25, help="metres behind the cut")
+    parser.add_argument("--output", type=Path, default=OUTPUT)
     args = parser.parse_args()
     with np.load(args.source) as source:
         glass = source["triangles"][source["triangle_categories"] == 1]
@@ -123,7 +125,7 @@ def main():
     for diagonal in ("a", "b"):
         context[f"diagonal_{diagonal}"] = project(glass, diagonal, args.depth)
         context[f"diagonal_{diagonal}_edges"] = project_edges(edges, diagonal, args.depth)
-    np.savez_compressed(OUTPUT, **context)
+    np.savez_compressed(args.output, **context)
     print({name: len(triangles) for name, triangles in context.items()})
 
 

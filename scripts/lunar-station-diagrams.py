@@ -11,13 +11,14 @@ from __future__ import annotations
 import base64
 import html
 import math
+import os
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs/assets/lunar-station"
-OUT = ROOT / "docs/design/lunar-station"
+DATA = Path(os.environ.get("LUNAR_DATA_DIR", ROOT / "docs/assets/lunar-station"))
+OUT = Path(os.environ.get("LUNAR_OUTPUT_DIR", ROOT / "docs/design/lunar-station"))
 OUT.mkdir(parents=True, exist_ok=True)
 MESH = np.load(DATA / "geometry-slices.npz")
 GLAZING = np.load(DATA / "glazing-context.npz")
@@ -32,10 +33,10 @@ ACCENT = "#667d72"
 SANS = "'Helvetica Neue', 'Helvetica', 'Arial', sans-serif"
 MONO = SANS
 SECTORS = {
-    "RSD": ("Residence", "RESIDENCE", "#5c7f94", 0, 90),
-    "MFT": ("Manufacture", "MANUFACTURE", "#a06b5e", 90, 180),
-    "SCN": ("Science", "SCIENCE", "#a18854", 180, 270),
-    "ECO": ("Ecology", "ECOLOGY", "#718d70", 270, 360),
+    "RSD": ("Residence", "RESIDENCE", "#5c7f94", 270, 360),
+    "MFT": ("Manufacture", "MANUFACTURE", "#a06b5e", 180, 270),
+    "SCN": ("Science", "SCIENCE", "#a18854", 90, 180),
+    "ECO": ("Ecology", "ECOLOGY", "#718d70", 0, 90),
 }
 
 
@@ -91,16 +92,18 @@ def arc(cx, cy, radius, a0, a1, color, width=5, opacity=.8):
 def plan(key, cx, cy, radius, sector_marks=False, cut_lines=False):
     scale = radius / 112
     def project(x, y):
-        return cx + (x + 30) * scale, cy - (y + 30) * scale
+        return cx + x * scale, cy - y * scale
     seg = MESH[key].reshape(-1, 2, 2)
     cats = MESH[key + "_cat"]
     out = []
     if cut_lines:
         for sign in (1, -1):
-            start = project(-111, -30 + sign * -81)
-            end = project(51, -30 + sign * 81)
+            start = project(-81, sign * -81)
+            end = project(81, sign * 81)
             out.append(f'<path d="{path([start, end])}" fill="none" stroke="{SOFT}" stroke-width="1.15" stroke-dasharray="9 9"/>')
-    for cat, color, width, opacity in [(0, INK, 1.3, .78), (1, "#9da7a3", 1.0, .7), (2, "#626d69", .9, .68)]:
+    for cat, color, width, opacity in [(0, INK, 1.3, .78), (1, "#668894", 1.35, .88), (2, "#626d69", .9, .68)]:
+        if cat == 1:
+            out.append(f'<path d="{line_paths(seg[cats == cat], project)}" fill="none" stroke="#b8d1d8" stroke-width="3" stroke-opacity=".55"/>')
         out.append(f'<path d="{line_paths(seg[cats == cat], project)}" fill="none" stroke="{color}" stroke-width="{width}" stroke-opacity="{opacity}"/>')
     if sector_marks:
         for _, (_, _, color, a0, a1) in SECTORS.items():
@@ -125,7 +128,7 @@ def floor_intervals(key, level):
 
 def section(key, base_y, center=960, scale=6.4, dimensions=True, left_code=None, right_code=None):
     def project(x, z):
-        return center + x * scale, base_y - z * scale
+        return center + x * scale, base_y - (z + 10) * scale
     out = []
     for level in (1.5, 6.5, 11.5, 16.5):
         x0, y = project(-100, level)
@@ -136,7 +139,7 @@ def section(key, base_y, center=960, scale=6.4, dimensions=True, left_code=None,
     glass_context = " ".join(path([project(*point) for point in triangle], True)
                              for triangle in GLAZING[key])
     clip_id = f"glazing-{key}-{base_y}"
-    out.append(f'<clipPath id="{clip_id}"><rect x="{center-100*scale}" y="{base_y-43*scale}" width="{200*scale}" height="{43*scale}"/></clipPath>')
+    out.append(f'<clipPath id="{clip_id}"><rect x="{center-100*scale}" y="{base_y-53*scale}" width="{200*scale}" height="{53*scale}"/></clipPath>')
     out.append(f'<path d="{glass_context}" fill="#9ebfc9" fill-opacity=".33" clip-path="url(#{clip_id})"/>')
     glass_edges = line_paths(GLAZING[key + "_edges"], project)
     out.append(f'<path d="{glass_edges}" fill="none" stroke="#7895a0" stroke-width=".85" stroke-opacity=".85" clip-path="url(#{clip_id})"/>')
@@ -200,6 +203,8 @@ def board_organization():
                             (707, "SCN", "Research and observation"), (814, "MFT", "Production and maintenance")]:
         out.append(sector_label(106, y, code, detail))
     out.append(plan("plan1", 1265, 610, 455, sector_marks=True, cut_lines=True))
+    out.append(f'<rect x="1660" y="169" width="24" height="12" fill="#b8d1d8"/>')
+    out.append(text(1695, 181, "Glazing", 19, TEXT))
     out.append(text(112, 970, "+X  →     +Y  ↑", 16, TEXT, 400, MONO))
     return "".join(out)
 
@@ -220,7 +225,7 @@ def board_elevations():
         out.append(text(115, y+69, label, 25, INK, 600))
         out.append(image(name, 340, y-8, 1450, 410))
         # Align the ground line with the feet of the model in both views.
-        out.append(line(445, y+370, 1685, y+370, INK, 4))
+        out.append(line(385, y+370, 1760, y+370, INK, 4))
     out.append(line(100, 575, 1820, 575, LIGHT, 1))
     return "".join(out)
 
@@ -234,32 +239,32 @@ def board_sections():
     # The soft washes sit behind the cut outlines; the matching floor edges
     # and labels keep each side identifiable at gallery scale.
     for code, points in [
-        ("SCN", [(384,382),(546,354),(672,354),(672,512),(560,512),(384,450)]),
-        ("RSD", [(1248,354),(1374,354),(1536,384),(1536,450),(1408,512),(1248,512)]),
-        ("MFT", [(384,809),(546,781),(672,781),(672,939),(560,939),(384,875)]),
-        ("ECO", [(1248,781),(1312,781),(1312,828),(1374,828),(1374,940),(1248,940)]),
+        ("MFT", [(384,382),(546,354),(672,354),(672,512),(560,512),(384,450)]),
+        ("ECO", [(1248,354),(1374,354),(1536,384),(1536,450),(1408,512),(1248,512)]),
+        ("SCN", [(384,809),(546,781),(672,781),(672,939),(560,939),(384,875)]),
+        ("RSD", [(1248,781),(1312,781),(1312,828),(1374,828),(1374,940),(1248,940)]),
     ]:
         out.append(f'<path d="{path(points, True)}" fill="{SECTORS[code][2]}" fill-opacity=".15"/>')
-    out.append(sector_label(170, 238, "SCN"))
-    out.append(sector_label(1395, 238, "RSD"))
-    out.append(section("diagonal_a", 514, left_code="SCN", right_code="RSD"))
+    out.append(sector_label(170, 238, "MFT"))
+    out.append(sector_label(1395, 238, "ECO"))
+    out.append(section("diagonal_a", 514, left_code="MFT", right_code="ECO"))
     out.append(line(105, 566, 1815, 566, LIGHT, 1))
-    out.append(sector_label(170, 665, "MFT"))
-    out.append(sector_label(1395, 665, "ECO"))
-    out.append(section("diagonal_b", 941, left_code="MFT", right_code="ECO"))
+    out.append(sector_label(170, 665, "SCN"))
+    out.append(sector_label(1395, 665, "RSD"))
+    out.append(section("diagonal_b", 941, left_code="SCN", right_code="RSD"))
     return "".join(out)
 
 
 def board_axon():
-    out = [header("Station axonometric", "Four sectors connect to the central core.")]
-    out.append(image("axon-full.png", 340, 220, 1130, 737))
+    out = [header("Station axonometric", "Four sectors connect to the central core; the roof is removed to reveal the glazing.")]
+    out.append(image("axon-full-cut.png", 340, 220, 1130, 737))
     out.append(callout(100, 310, "Central void", ["A shared space connects", "the four sectors."], [(285, 320), (420, 320), (865, 535)]))
     out.append(callout(100, 683, "Arrival and lifts", ["Rovers park at the entrance;", "lifts connect the floors."], [(285, 694), (440, 694), (908, 642)]))
-    out.append(callout(1515, 310, "Command tower", ["A 360-degree view for", "observation and coordination."], [(1495, 320), (1405, 320), (1030, 410)]))
-    out.append(callout(1515, 690, "Launch-base link", ["A tube connects the station", "to the launch base."], [(1495, 699), (1430, 699), (1370, 854)]))
-    # Coordinates are projected from the centre of each named UE quadrant
+    out.append(callout(1515, 310, "Command tower", ["A 360-degree view for", "observation and coordination."], [(1495, 320), (1405, 320), (940, 449)]))
+    out.append(callout(1515, 690, "Launch-base link", ["A tube connects the station", "to the launch base."], [(1495, 699), (1430, 699), (1210, 804)]))
+    # Coordinates are projected from the centres of the named Rhino layers
     # through the same orthographic camera used for axon-full.png.
-    for code, x, y in [("MFT", 886, 295), ("RSD", 1289, 532), ("SCN", 512, 546), ("ECO", 915, 735)]:
+    for code, x, y in [("SCN", 890, 350), ("ECO", 1250, 550), ("MFT", 570, 550), ("RSD", 911, 730)]:
         out.append(sector_tag(x, y, code))
     return "".join(out)
 
@@ -342,20 +347,17 @@ def board_moon():
 
 
 def board_interfaces():
-    out = [header("Connecting the sectors", "Concept assembly: core, connection and sector module.")]
-    out.append(cropped_image("interface-concept-ai.png", 70, 175, 1780, 690, "100 165 1480 630", 1672, 941))
-    # These leaders and all captions are editable SVG over the concept image.
-    for x, y in [(450, 812), (895, 758), (1435, 774)]:
-        out.append(line(x, y, x, 865, SOFT, 1.15))
-        out.append(f'<circle cx="{x}" cy="{y}" r="3" fill="{ACCENT}"/>')
-    for x, width, title, desc in [
-        (190, 440, "Shared core", "Arrival, lifts and common services."),
-        (770, 380, "Connection", "A point for structure and services."),
-        (1280, 440, "Sector module", "Floor plates can be added in stages."),
-    ]:
-        out.append(line(x, 881, x+width, 881, RULE, 1.3))
-        out.append(text(x, 926, title, 27, INK, 600))
-        out.append(text(x, 966, desc, 20, TEXT))
+    out = [header("Connecting the sectors", "Three views isolated from the station model.")]
+    entries = [
+        (90, "interface-core", "260 35 730 720", "Shared core", "Arrival, lifts and common services."),
+        (700, "interface-connection", "320 40 650 720", "Connection zone", "The ring links the core to each sector."),
+        (1310, "interface-sector", "320 35 650 720", "Sector module", "The ecology sector attaches to the ring."),
+    ]
+    for x, mode, viewbox, title, desc in entries:
+        out.append(cropped_image(f"axon-{mode}.png", x, 235, 520, 520, viewbox, 1250, 815))
+        out.append(line(x+10, 785, x+510, 785, RULE, 1))
+        out.append(text(x+10, 836, title, 28, INK, 600))
+        out.append(text(x+10, 879, desc, 20, TEXT))
     return "".join(out)
 
 
