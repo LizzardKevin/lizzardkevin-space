@@ -11,21 +11,21 @@
   },
   "totals": {
     "assets": {
-      "files": 219,
-      "bytes": 228334235
+      "files": 220,
+      "bytes": 231270135
     },
     "publicShipping": {
       "files": 205,
-      "bytes": 192611900
+      "bytes": 193992882
     },
     "sourceOnly": {
-      "files": 20,
-      "bytes": 74387114
+      "files": 21,
+      "bytes": 75942032
     },
     "imageDecodedExposure": {
-      "files": 159,
-      "pixels": 353120516,
-      "estimatedRgba8Bytes": 1412482064,
+      "files": 160,
+      "pixels": 354693868,
+      "estimatedRgba8Bytes": 1418775472,
       "qualification": "width*height*4 logical RGBA8 only; excludes mipmaps, GPU compression, alignment, and extra decoded/upload copies"
     },
     "imageDecodedExposureByPhase": {
@@ -45,9 +45,9 @@
         "estimatedRgba8Bytes": 205286400
       },
       "source-only": {
-        "files": 11,
-        "pixels": 12094008,
-        "estimatedRgba8Bytes": 48376032
+        "files": 12,
+        "pixels": 13667360,
+        "estimatedRgba8Bytes": 54669440
       }
     },
     "largestImages": [
@@ -149,11 +149,11 @@
       },
       "shared/other": {
         "files": 27,
-        "bytes": 27610360
+        "bytes": 28991342
       },
       "source-only": {
-        "files": 20,
-        "bytes": 74387114
+        "files": 21,
+        "bytes": 75942032
       }
     },
     "byType": {
@@ -187,11 +187,11 @@
       },
       "pdf": {
         "files": 1,
-        "bytes": 5438026
+        "bytes": 6687504
       },
       "texture/image": {
-        "files": 159,
-        "bytes": 31546849
+        "files": 160,
+        "bytes": 33233271
       },
       "video": {
         "files": 1,
@@ -552,8 +552,8 @@
       "path": "apps/web/public/exhibits/arch_lunar_station/analysis/01-organization.webp",
       "type": "texture/image",
       "phase": "shared/other",
-      "bytes": 125324,
-      "sha256": "88ff0a83103da32bef07f3b89fac24889438673ee5e5365dd684b9faea0c57fb",
+      "bytes": 136238,
+      "sha256": "1b036421d154969a5b76ac576dee1209fe23bb54aa58f5895f3b47c0beee7eb4",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -569,8 +569,8 @@
       "path": "apps/web/public/exhibits/arch_lunar_station/analysis/02-floors.webp",
       "type": "texture/image",
       "phase": "shared/other",
-      "bytes": 131676,
-      "sha256": "41c6c7732eb7687400d4196ffddcc67275307fe637d4c4edc080e4e41fbc0385",
+      "bytes": 136576,
+      "sha256": "5e6cb80e42e40b3d20355a61fdc6e237c9d581a23033ff3e88ceefc2df210125",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -586,8 +586,8 @@
       "path": "apps/web/public/exhibits/arch_lunar_station/analysis/03-elevations.webp",
       "type": "texture/image",
       "phase": "shared/other",
-      "bytes": 87572,
-      "sha256": "a7158c75ca63bc052635ec57d5d2f5216613ee57487e75494fc8d26f4b16044b",
+      "bytes": 81112,
+      "sha256": "3566b763eb250111b4490088f6f434686fd7d0ef3ec3d15dc5abe34da58f8694",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -603,8 +603,8 @@
       "path": "apps/web/public/exhibits/arch_lunar_station/analysis/04-sections.webp",
       "type": "texture/image",
       "phase": "shared/other",
-      "bytes": 77704,
-      "sha256": "0d35d3e0b2a1d44cf940764fb94a108ded347b473a917c1df944261d8def47cd",
+      "bytes": 99352,
+      "sha256": "0482cdda72745e86e21935c943e022fd94626c3737eb51bebf5e7dfa8a8a489b",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -620,8 +620,8 @@
       "path": "apps/web/public/exhibits/arch_lunar_station/analysis/05-axon.webp",
       "type": "texture/image",
       "phase": "shared/other",
-      "bytes": 244708,
-      "sha256": "98ca861add26ea7588fa4fb8755ae191cb1075828ef4de129621e7f1f539d23e",
+      "bytes": 240406,
+      "sha256": "9c80d420acf20c2cd2b181cbef65a906e551c9227377b6bde3c2371bcd641468",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -637,8 +637,8 @@
       "path": "apps/web/public/exhibits/arch_lunar_station/analysis/06-phasing.webp",
       "type": "texture/image",
       "phase": "shared/other",
-      "bytes": 204732,
-      "sha256": "2abff954a8d5686058352dab5a831db5fb0de2fe0727c7ff5ac9b939fb541222",
+      "bytes": 199528,
+      "sha256": "f1bbc668b5db43553122177b702e80e9a54438b9a30e3428ee5a823876107f38",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -654,8 +654,8 @@
       "path": "apps/web/public/exhibits/arch_lunar_station/analysis/07-circulation.webp",
       "type": "texture/image",
       "phase": "shared/other",
-      "bytes": 207766,
-      "sha256": "8ca64301f6abebf5455a7fb98b416980ad321a05016ee576b3eff6b6765c8895",
+      "bytes": 215598,
+      "sha256": "0b7ae5b1abdcde99fc119eb0d11ba02ae63b6d5ac7051abe605bca8e7f91ee36",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -671,8 +671,8 @@
       "path": "apps/web/public/exhibits/arch_lunar_station/analysis/08-research.webp",
       "type": "texture/image",
       "phase": "shared/other",
-      "bytes": 132008,
-      "sha256": "1cd54d3d468b673ed1d4f5b6d83d30f1cbf4ce0741fc4b8a2f870bb7ca459941",
+      "bytes": 143978,
+      "sha256": "bcdac288e248bdbf8e326b17f6248a9f9eca595241363cd4737027b338232612",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -688,8 +688,8 @@
       "path": "apps/web/public/exhibits/arch_lunar_station/analysis/09-moon-operations.webp",
       "type": "texture/image",
       "phase": "shared/other",
-      "bytes": 219872,
-      "sha256": "df07ba11d59f51a59391b01a0735522dbdca44c138a55098742d4a744ace2f6a",
+      "bytes": 237518,
+      "sha256": "32490f5057aa5d90ebb7694bed16a2a18e94b93363024bcb6e74aa56afe57fa5",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -705,8 +705,8 @@
       "path": "apps/web/public/exhibits/arch_lunar_station/analysis/10-interfaces.webp",
       "type": "texture/image",
       "phase": "shared/other",
-      "bytes": 187206,
-      "sha256": "6733d0fae10aaf24214aaaca8ec648400b517f53d1c48338d91b4dea8c894bfb",
+      "bytes": 257974,
+      "sha256": "2bd624fd9a6c43c4c72644fa8ca1d83016c293e546ea6afdd709c1d5bfc8080a",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -722,8 +722,8 @@
       "path": "apps/web/public/exhibits/arch_lunar_station/analysis/11-sources.webp",
       "type": "texture/image",
       "phase": "shared/other",
-      "bytes": 109484,
-      "sha256": "45f24e3728c3bc950fe2c31839adf38ba52e2ec5a3405817515856cbfb04fc5c",
+      "bytes": 111276,
+      "sha256": "ed8aac2cbbb55aa5bdeb745f41ed10f64ece91964f1ee238f0729ab9730bde12",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -922,8 +922,8 @@
       "path": "apps/web/public/exhibits/arch_lunar_station/lunar_station_analysis.pdf",
       "type": "pdf",
       "phase": "shared/other",
-      "bytes": 5438026,
-      "sha256": "ccf35199cbd5c3a697239812561132864eda52b51bd611e7880fd1f203f80672",
+      "bytes": 6687504,
+      "sha256": "739b0324ac1def93db4dcd745c58cf6c59cfd4f5c7f1dd30fa1e87966311591a",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -3882,6 +3882,23 @@
         "height": 685,
         "pixels": 1370000,
         "estimatedRgba8Bytes": 5480000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/interface-concept-ai.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 1554918,
+      "sha256": "22aaf98648320cd537c44e4c6ba6414aa4ebf4aaabdcdcbba606b8837c93b880",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1672,
+        "height": 941,
+        "pixels": 1573352,
+        "estimatedRgba8Bytes": 6293408
       }
     },
     {
