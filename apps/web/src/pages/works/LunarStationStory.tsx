@@ -1,29 +1,27 @@
 import "../../styles/lunar-station-story.css";
 
 const imageNames = [
-  "01-overview", "02-ecology-garden", "03-ecology-promenade", "04-residence-ecology-link", "05-manufacture-science-link",
-  "06-command-tower", "07-command-view", "08-central-void", "01-organization", "02-floors", "03-elevations", "04-sections",
+  "01-greenhouse", "02-inner-facade", "03-inner-ring", "04-ring-structure", "05-spaces-grid", "01-organization", "03-elevations",
   "05-axon", "06-phasing", "07-circulation", "08-research", "09-moon-operations", "10-interfaces", "11-sources",
 ];
 
 const labels = {
   zh: [
-    "月面空间站全景", "生态花园", "生态环廊", "居住与生态的连接", "制造与科研的连接",
-    "面向中央指挥塔", "从指挥塔眺望月面", "俯瞰中央环形中庭", "四区与共享中枢", "四层平面",
-    "两向外立面", "标识四个功能区与楼板的剖面", "四区与中央中枢轴测", "分期建设", "入口到指挥塔的流线",
-    "集中观察建筑研究", "月面环境中的空间策略", "模块连接接口", "研究与参考",
+    "生态区温室", "面向内环的玻璃立面", "内环结构", "环形结构", "空间视角九宫格", "四区与共享中枢",
+    "两向外立面", "四区与中央中枢轴测", "分期建设", "入口到指挥塔的流线",
+    "历史环形与放射状平面研究", "月面环境中的空间策略", "模块连接接口", "研究与参考",
   ],
   en: [
-    "Lunar station overview", "Ecology garden", "Ecology promenade", "Residence and ecology connection", "Manufacture and science connection",
-    "View towards the command tower", "Lunar view from the command tower", "View into the central void", "Four sectors and shared core", "Four floor plans",
-    "Two exterior elevations", "Sections showing sectors and floor slabs", "Axonometric of sectors and core", "Phased construction", "Circulation from entrance to command tower",
-    "Research into central observation", "Spatial strategies for the Moon", "Modular connection interface", "Research and references",
+    "Ecology sector greenhouse", "Glass facade facing the inner ring", "Inner ring structure", "Ring structures", "Nine station views", "Four sectors and shared core",
+    "Two exterior elevations", "Axonometric of sectors and core", "Phased construction", "Circulation from entrance to command tower",
+    "Research into historic circular and radial plans", "Spatial strategies for the Moon", "Modular connection interface", "Research and references",
   ],
 };
 
 const references = [
-  { title: "UCL Bentham Project · Panopticon", url: "https://www.ucl.ac.uk/laws/research/research-projects/bentham-project/about-jeremy-bentham/panopticon" },
-  { title: "Eastern State Penitentiary · History", url: "https://easternstate.org/about/history-of-eastern-state-penitentiary" },
+  { title: "Bentham's Panopticon · Willey Reveley", url: "https://commons.wikimedia.org/wiki/File:Reveley_Plan_of_Houses_of_Inspection_c._1791.png" },
+  { title: "Eastern State Penitentiary · John Haviland", url: "https://commons.wikimedia.org/wiki/File:Eastern_State_Penitentiary_Floor_Plan_1836.png" },
+  { title: "Arnhem Dome Prison · J. F. Metzelaar", url: "https://pure.tudelft.nl/ws/files/74381243/buildings_10_00117.pdf" },
   { title: "NASA · Moon Base Systems", url: "https://www.nasa.gov/moonbase-systems/" },
   { title: "NASA · Pressurized Rover", url: "https://www.nasa.gov/moonbase/pressurized-rover/" },
 ];
@@ -66,7 +64,7 @@ export function LunarStationStory({
                   <a
                     key={reference.url}
                     className="lunar-story__source"
-                    style={{ top: `${22 + referenceIndex * 16.2}%` }}
+                    style={{ top: `${19.35 + referenceIndex * 14.35}%` }}
                     href={reference.url}
                     target="_blank"
                     rel="noreferrer"

@@ -219,6 +219,8 @@ def board_elevations():
     for name, y, label in [("elevation-y-mono.png", 185, "View along +Y"), ("elevation-x-mono.png", 595, "View along +X")]:
         out.append(text(115, y+69, label, 25, INK, 600))
         out.append(image(name, 340, y-8, 1450, 410))
+        # Align the ground line with the feet of the model in both views.
+        out.append(line(445, y+370, 1685, y+370, INK, 4))
     out.append(line(100, 575, 1820, 575, LIGHT, 1))
     return "".join(out)
 
@@ -301,35 +303,25 @@ def board_circulation():
 
 
 def board_research():
-    out = [header("Radial plans and central observation", "Two prison precedents and the station plan.")]
-    centers, cy = (365, 960, 1555), 510
-    x = centers[0]
-    out.append(f'<circle cx="{x}" cy="{cy}" r="194" fill="none" stroke="{INK}" stroke-width="2.5"/>')
-    out.append(f'<circle cx="{x}" cy="{cy}" r="139" fill="none" stroke="{INK}" stroke-width="1.8"/>')
-    for a in np.linspace(0, math.tau, 24, endpoint=False):
-        out.append(line(x+139*math.cos(a), cy+139*math.sin(a), x+194*math.cos(a), cy+194*math.sin(a), INK, 1.2))
-        if int(round(a*24/math.tau)) % 3 == 0:
-            out.append(line(x+34*math.cos(a), cy+34*math.sin(a), x+136*math.cos(a), cy+136*math.sin(a), RULE, 1))
-    out.append(f'<circle cx="{x}" cy="{cy}" r="37" fill="#edf1ee" stroke="{ACCENT}" stroke-width="2"/>')
-    x = centers[1]
-    for a in np.linspace(0, math.tau, 7, endpoint=False):
-        dx, dy = math.cos(a), math.sin(a); px, py = -dy, dx
-        points = [(x+dx*r+px*w,cy+dy*r+py*w) for r,w in [(45,-23),(195,-23),(195,23),(45,23)]]
-        out.append(f'<path d="{path(points, True)}" fill="#f6f7f6" stroke="{INK}" stroke-width="2"/>')
-        for r in (76, 112, 148, 184):
-            out.append(line(x+dx*r-px*23, cy+dy*r-py*23, x+dx*r+px*23, cy+dy*r+py*23, RULE, 1))
-    out.append(f'<circle cx="{x}" cy="{cy}" r="44" fill="#edf1ee" stroke="{ACCENT}" stroke-width="2"/>')
-    out.append(plan("plan1", centers[2], cy, 242, sector_marks=True))
+    out = [header("Circular plans and central access", "Historic prison plans explored the relationship between a centre and its perimeter.")]
+    centers = (295, 738, 1182, 1625)
+    for name, x in zip(("historical-panopticon-redrawn.png", "historical-eastern-state-redrawn.png",
+                        "historical-arnhem-redrawn.png"), centers):
+        out.append(image(name, x-190, 300, 380, 380))
+    out.append(plan("plan1", centers[3], 490, 195, sector_marks=True))
     labels = [
-        ("Bentham's Panopticon", "A central point overlooks the perimeter.", "UCL BENTHAM PROJECT"),
-        ("Eastern State Penitentiary", "Seven cell wings meet at the centre.", "EASTERN STATE PENITENTIARY"),
-        ("Lunar Station", "Four sectors share a central route.", "ARRIVAL · CIRCULATION · OBSERVATION"),
+        ("Bentham's Panopticon", "England · c. 1791", "A circular cell ring faces", "a central observation point.", "Redrawn after Willey Reveley"),
+        ("Eastern State", "Philadelphia · 1836", "Seven radial cell wings meet", "at a central hall.", "Redrawn after John Haviland"),
+        ("Arnhem Dome Prison", "Netherlands · 1886", "A circular cell ring encloses", "a central hall.", "Redrawn after J. F. Metzelaar"),
+        ("Lunar Station", "Proposed", "Four sectors connect around", "the central void.", "Plan from the station model"),
     ]
-    for x, (title, desc, source) in zip(centers, labels):
-        out.append(line(x-225, 780, x+225, 780, RULE, 1))
-        out.append(text(x-225, 830, title, 26, INK, 600))
-        out.append(text(x-225, 870, desc, 20, TEXT))
-        out.append(text(x-225, 913, source, 14, TEXT, 400, MONO))
+    for x, (title, date, desc1, desc2, credit) in zip(centers, labels):
+        out.append(line(x-190, 720, x+190, 720, RULE, 1))
+        out.append(text(x-190, 765, title, 25, INK, 600))
+        out.append(text(x-190, 800, date, 18, SOFT))
+        out.append(text(x-190, 844, desc1, 20, TEXT))
+        out.append(text(x-190, 874, desc2, 20, TEXT))
+        out.append(text(x-190, 923, credit, 15, TEXT))
     return "".join(out)
 
 
@@ -370,13 +362,14 @@ def board_interfaces():
 def board_sources():
     out = [header("References", "Historical plans and lunar infrastructure.")]
     sources = [
-        ("Jeremy Bentham · Panopticon", "A circular plan for central observation.", "ucl.ac.uk/laws/research/research-projects/bentham-project/about-jeremy-bentham/panopticon"),
-        ("Eastern State Penitentiary", "Seven wings arranged around a central point.", "easternstate.org/about/history-of-eastern-state-penitentiary"),
+        ("Bentham's Panopticon · Willey Reveley", "Plan of the House of Inspection, c. 1791.", "commons.wikimedia.org/wiki/File:Reveley_Plan_of_Houses_of_Inspection_c._1791.png"),
+        ("Eastern State Penitentiary · John Haviland", "Ground plan showing seven radial wings, 1836.", "commons.wikimedia.org/wiki/File:Eastern_State_Penitentiary_Floor_Plan_1836.png"),
+        ("Arnhem Dome Prison · J. F. Metzelaar", "Ground plan of the circular prison, 1886; see figure 1.", "pure.tudelft.nl/ws/files/74381243/buildings_10_00117.pdf"),
         ("NASA · Moon Base Systems", "Habitats, airlocks and connections between modules.", "nasa.gov/moonbase-systems/"),
         ("NASA · Pressurized Rover", "A vehicle for extended travel on the Moon.", "nasa.gov/moonbase/pressurized-rover/"),
     ]
     for i, (title, desc, url) in enumerate(sources):
-        y = 275 + i*175
+        y = 245 + i*155
         out.append(line(105, y-36, 1810, y-36, RULE, 1))
         out.append(text(105, y, title, 28, INK, 600))
         out.append(text(105, y+42, desc, 21, TEXT))

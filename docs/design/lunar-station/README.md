@@ -19,14 +19,21 @@ The `axon-*.png` model views can be regenerated with a Vite server running
 from this worktree and `python scripts/render-lunar-station-models.py`
 (pass `--url` for another port and `--browser` to select a Chromium binary).
 Finally, `python scripts/export-lunar-station.py` exports the full-bleed
-2880 × 1620 WebP boards and the 19-page PDF. The PDF retains vector text and
-plan/section linework; the model views, elevations, Image Gen illustration and
+2880 × 1620 WebP pages and the 14-page PDF. Four full-page Unreal views and a
+nine-image montage are followed by nine analysis boards. The requested floor
+plan and section pages are omitted from this edition, but their editable HTML
+sources remain here. The PDF retains vector text and linework on analysis pages; model
+views, elevations, historical plan redrawings, Image Gen illustration and
 Unreal captures are raster images.
 The rendering and export scripts require Playwright with Chromium and Pillow;
 the PDF export also requires PyMuPDF.
 
-The SPACE exhibit contains eight Unreal views, the eleven full-bleed boards,
-an accessible source list, a 19-page PDF and a pre-baked 50,000-point cache.
+The SPACE exhibit contains the same fourteen full-bleed pages, an accessible
+source list, a 14-page PDF and a pre-baked 50,000-point cache. The ten newer
+Unreal captures are preserved in `docs/assets/lunar-station/photo-sources`;
+the three additional montage images are the former PDF's pages 4, 6 and 8.
+Images with Unreal's editor diagnostic are cropped slightly at the top in the
+composition. The originals in the screenshot folder are unchanged.
 The full building-only model is
 `apps/web/public/exhibits/arch_lunar_station/lunar_station_lowpoly.glb`: about
 209,664 triangles, with the long connection retained, Y up, base at zero and
@@ -38,7 +45,12 @@ in SPACE are reserved for a later placement decision.
 
 Historical and lunar-environment references:
 
-- [UCL Bentham Project — The Panopticon](https://www.ucl.ac.uk/laws/research/research-projects/bentham-project/about-jeremy-bentham/panopticon)
-- [Eastern State Penitentiary — History](https://easternstate.org/about/history-of-eastern-state-penitentiary)
+- [Willey Reveley — Plan of the House of Inspection, c. 1791](https://commons.wikimedia.org/wiki/File:Reveley_Plan_of_Houses_of_Inspection_c._1791.png)
+- [John Haviland — Eastern State Penitentiary plan, 1836](https://commons.wikimedia.org/wiki/File:Eastern_State_Penitentiary_Floor_Plan_1836.png)
+- [Arnhem Dome Prison, J. F. Metzelaar — plan, 1886, figure 1](https://pure.tudelft.nl/ws/files/74381243/buildings_10_00117.pdf)
 - [NASA — Moon Base Systems](https://www.nasa.gov/moonbase-systems/)
 - [NASA — Pressurized Rover](https://www.nasa.gov/moonbase/pressurized-rover/)
+
+The three historical drawings are Image Gen interpretations redrawn from the
+listed archival plans, not measured reproductions. See
+[historical plan sources and prompts](historical-plan-sources.md).
