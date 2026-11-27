@@ -277,7 +277,8 @@ def board_phasing():
         (1325, "full", "Add workspaces", "Connect science and manufacture.", "Share access, power and maintenance."),
     ]
     for i, (x, mode, title, line1, line2) in enumerate(configs):
-        out.append(image(f"axon-{mode}.png", x, 270, 540, 352))
+        # This page deliberately retains the previous approved model views.
+        out.append(image(f"previous-axon-{mode}.png", x, 270, 540, 352))
         out.append(line(x+15, 685, x+525, 685, RULE, 1))
         out.append(text(x+15, 741, title, 29, INK, 600))
         out.append(text(x+15, 784, line1, 21, TEXT))
@@ -347,17 +348,20 @@ def board_moon():
 
 
 def board_interfaces():
-    out = [header("Connecting the sectors", "Three views isolated from the station model.")]
-    entries = [
-        (90, "interface-core", "260 35 730 720", "Shared core", "Arrival, lifts and common services."),
-        (700, "interface-connection", "320 40 650 720", "Connection zone", "The ring links the core to each sector."),
-        (1310, "interface-sector", "320 35 650 720", "Sector module", "The ecology sector attaches to the ring."),
-    ]
-    for x, mode, viewbox, title, desc in entries:
-        out.append(cropped_image(f"axon-{mode}.png", x, 235, 520, 520, viewbox, 1250, 815))
-        out.append(line(x+10, 785, x+510, 785, RULE, 1))
-        out.append(text(x+10, 836, title, 28, INK, 600))
-        out.append(text(x+10, 879, desc, 20, TEXT))
+    out = [header("Connecting the sectors", "Concept assembly: core, connection and sector module.")]
+    out.append(cropped_image("interface-concept-ai.png", 70, 175, 1780, 690, "100 165 1480 630", 1672, 941))
+    # These leaders and all captions are editable SVG over the concept image.
+    for x, y in [(450, 812), (895, 758), (1435, 774)]:
+        out.append(line(x, y, x, 865, SOFT, 1.15))
+        out.append(f'<circle cx="{x}" cy="{y}" r="3" fill="{ACCENT}"/>')
+    for x, width, title, desc in [
+        (190, 440, "Shared core", "Arrival, lifts and common services."),
+        (770, 380, "Connection", "A point for structure and services."),
+        (1280, 440, "Sector module", "Floor plates can be added in stages."),
+    ]:
+        out.append(line(x, 881, x+width, 881, RULE, 1.3))
+        out.append(text(x, 926, title, 27, INK, 600))
+        out.append(text(x, 966, desc, 20, TEXT))
     return "".join(out)
 
 

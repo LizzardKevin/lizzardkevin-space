@@ -11,21 +11,21 @@
   },
   "totals": {
     "assets": {
-      "files": 241,
-      "bytes": 246947986
+      "files": 244,
+      "bytes": 249290878
     },
     "publicShipping": {
       "files": 208,
-      "bytes": 201437866
+      "bytes": 203098456
     },
     "sourceOnly": {
-      "files": 39,
-      "bytes": 84174899
+      "files": 42,
+      "bytes": 84857201
     },
     "imageDecodedExposure": {
-      "files": 180,
-      "pixels": 411819216,
-      "estimatedRgba8Bytes": 1647276864,
+      "files": 183,
+      "pixels": 414875466,
+      "estimatedRgba8Bytes": 1659501864,
       "qualification": "width*height*4 logical RGBA8 only; excludes mipmaps, GPU compression, alignment, and extra decoded/upload copies"
     },
     "imageDecodedExposureByPhase": {
@@ -45,9 +45,9 @@
         "estimatedRgba8Bytes": 261273600
       },
       "source-only": {
-        "files": 29,
-        "pixels": 56795908,
-        "estimatedRgba8Bytes": 227183632
+        "files": 32,
+        "pixels": 59852158,
+        "estimatedRgba8Bytes": 239408632
       }
     },
     "largestImages": [
@@ -149,11 +149,11 @@
       },
       "shared/other": {
         "files": 30,
-        "bytes": 35095770
+        "bytes": 36756360
       },
       "source-only": {
-        "files": 39,
-        "bytes": 84174899
+        "files": 42,
+        "bytes": 84857201
       }
     },
     "byType": {
@@ -187,11 +187,11 @@
       },
       "pdf": {
         "files": 1,
-        "bytes": 10426534
+        "bytes": 11957864
       },
       "texture/image": {
-        "files": 180,
-        "bytes": 42713482
+        "files": 183,
+        "bytes": 43525044
       },
       "video": {
         "files": 1,
@@ -603,8 +603,8 @@
       "path": "apps/web/public/exhibits/arch_lunar_station/analysis/06-phasing.webp",
       "type": "texture/image",
       "phase": "shared/other",
-      "bytes": 148996,
-      "sha256": "75f721715cfaa35aab66b938fd2ce904ac8d42df9dd60590152e998410e938d5",
+      "bytes": 199528,
+      "sha256": "f1bbc668b5db43553122177b702e80e9a54438b9a30e3428ee5a823876107f38",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -671,8 +671,8 @@
       "path": "apps/web/public/exhibits/arch_lunar_station/analysis/10-interfaces.webp",
       "type": "texture/image",
       "phase": "shared/other",
-      "bytes": 179246,
-      "sha256": "a525ac794c5ebb6876410ea1793688f75a639a74f924a02183c7b157a3faecb2",
+      "bytes": 257974,
+      "sha256": "2bd624fd9a6c43c4c72644fa8ca1d83016c293e546ea6afdd709c1d5bfc8080a",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -888,8 +888,8 @@
       "path": "apps/web/public/exhibits/arch_lunar_station/lunar_station_analysis.pdf",
       "type": "pdf",
       "phase": "shared/other",
-      "bytes": 10426534,
-      "sha256": "dccfacb103cd3d7624f5439ee0a449f4d6455c27762e74ac79451c522e701bdf",
+      "bytes": 11957864,
+      "sha256": "1dab5d1a7f879065324ba1748c91d544032fe6d1eea8183044f0b83806254de3",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -4273,6 +4273,57 @@
         "height": 768,
         "pixels": 1048320,
         "estimatedRgba8Bytes": 4193280
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/previous-axon-core.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 109901,
+      "sha256": "a0f0bd21bea6821571de70ca5389cdecd2a11b91e533827e41152e0e70fcef6f",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1250,
+        "height": 815,
+        "pixels": 1018750,
+        "estimatedRgba8Bytes": 4075000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/previous-axon-full.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 314569,
+      "sha256": "e29b0cb93fba416e688a7e544290998c803b042e72c8704a4f91b4250b76cc8b",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1250,
+        "height": 815,
+        "pixels": 1018750,
+        "estimatedRgba8Bytes": 4075000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/previous-axon-life.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 257832,
+      "sha256": "862d40b3d3348f6362198562039022f6f527d4e09a0a1d3d4410d653e72858ba",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1250,
+        "height": 815,
+        "pixels": 1018750,
+        "estimatedRgba8Bytes": 4075000
       }
     },
     {
