@@ -181,9 +181,9 @@ test("partial content returns null on HTTP, network, and JSON decoding failures"
 });
 
 test("Tree Habitat uses its reader-facing exhibit title", async () => {
-  const { formatExhibitLabel } = await importSourceModule("exhibits/exhibitTarget.ts");
+  const { generatedExhibitLabels } = await importSourceModule("generated/exhibitLabels.generated.ts");
 
-  assert.equal(formatExhibitLabel("arch_treehabitat"), "Tree Habitat");
+  assert.equal(generatedExhibitLabels.arch_treehabitat.en, "Tree Habitat");
 });
 
 test("isExhibitWithinRange honors projector-specific interaction distance", async () => {

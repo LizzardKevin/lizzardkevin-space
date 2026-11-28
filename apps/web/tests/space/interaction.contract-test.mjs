@@ -10,20 +10,8 @@ assert(
   "projector targets must be able to keep cursor feedback without changing mesh emissive material",
 );
 assert(
-  files.spaceScene.includes('exhibitTarget?.interactionKind !== "projector"'),
-  "projector hover should not show the floating exhibit name tag over the screen",
-);
-assert(
-  files.exhibitTargetLabel.includes("resolveExhibitLabelUiPosition") &&
-    !files.exhibitTargetLabel.includes("computeExhibitLabelAnchor") &&
-    !files.exhibitTargetLabel.includes("requestAnimationFrame") &&
-    !files.exhibitTargetLabel.includes("exhibit-target-label--float") &&
-    !files.css.includes("exhibit-target-label--float") &&
-    files.css.includes(".exhibit-target-label") &&
-    files.css.includes("color: var(--space-paper)") &&
-    files.css.includes("0 1px 2px rgb(23 40 42 / 0.85)") &&
-    !/\.exhibit-target-label\s*\{[^}]*?rgba\(255, 255, 255, 0\.58\)/.test(files.css),
-  "exhibit hover name tag should render as cursor-adjacent canvas UI in the paper/ink HUD language (no glow)",
+  !files.spaceScene.includes("ExhibitTargetLabel") && !files.css.includes(".exhibit-target-label"),
+  "targeting an exhibit must not render a floating name over the scene",
 );
 assert(
   files.exhibitRaycast.includes("lastActiveKey") &&

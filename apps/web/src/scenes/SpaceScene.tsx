@@ -2,7 +2,6 @@ import { RigidBody } from "@react-three/rapier";
 import type { ExhibitTarget } from "../exhibits/exhibitTarget";
 import type { ExhibitManifestItem } from "../exhibits/manifest";
 import { ExhibitHoverHighlight } from "../exhibits/ExhibitHoverHighlight";
-import { ExhibitTargetLabel } from "../exhibits/ExhibitTargetLabel";
 import { ExhibitRaycast } from "./exhibits/ExhibitRaycast";
 import { ExhibitInteractionRegistryProvider } from "./exhibits/ExhibitInteractionRegistryProvider";
 import { GuardedPointerLockControls } from "./controls/GuardedPointerLockControls";
@@ -134,11 +133,6 @@ function SpaceSceneContent({
         onPoseSample={onPoseSample}
       />
 
-      <ExhibitTargetLabel
-        target={
-          controlsEnabled && exhibitTarget?.interactionKind !== "projector" ? exhibitTarget : null
-        }
-      />
       <ExhibitHoverHighlight target={controlsEnabled ? exhibitTarget : null} />
       <SpaceOnboarding
         enabled={onboardingEnabled}
