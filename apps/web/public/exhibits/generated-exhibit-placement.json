@@ -72,6 +72,29 @@
         "status": "runtime",
         "floorName": null
       }
+    },
+    {
+      "exhibitId": "arch_lunar_station",
+      "placementMode": "world",
+      "distanceCenter": [
+        -19.763264,
+        22.573544,
+        -8.542181
+      ],
+      "modelUrl": "/exhibits/arch_lunar_station/space_arch_lunar_station.glb",
+      "scale": 1,
+      "placement": {
+        "snap": "none",
+        "heightOffset": 0,
+        "yawOffsetDeg": 0
+      },
+      "load": {
+        "unloadDistance": 40
+      },
+      "snap": {
+        "status": "runtime",
+        "floorName": null
+      }
     }
   ]
 }

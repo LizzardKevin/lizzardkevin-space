@@ -11,16 +11,16 @@
   },
   "totals": {
     "assets": {
-      "files": 244,
-      "bytes": 249290878
+      "files": 245,
+      "bytes": 249893729
     },
     "publicShipping": {
-      "files": 208,
-      "bytes": 203098456
+      "files": 209,
+      "bytes": 203701220
     },
     "sourceOnly": {
       "files": 42,
-      "bytes": 84857201
+      "bytes": 84857288
     },
     "imageDecodedExposure": {
       "files": 183,
@@ -128,8 +128,8 @@
         "bytes": 4973916
       },
       "boot/world": {
-        "files": 7,
-        "bytes": 20982604
+        "files": 8,
+        "bytes": 21584448
       },
       "decoder": {
         "files": 3,
@@ -149,17 +149,17 @@
       },
       "shared/other": {
         "files": 30,
-        "bytes": 36756360
+        "bytes": 36757280
       },
       "source-only": {
         "files": 42,
-        "bytes": 84857201
+        "bytes": 84857288
       }
     },
     "byType": {
       "3d": {
-        "files": 23,
-        "bytes": 138917226
+        "files": 24,
+        "bytes": 139519070
       },
       "audio": {
         "files": 8,
@@ -167,7 +167,7 @@
       },
       "data/interface": {
         "files": 14,
-        "bytes": 302885
+        "bytes": 303805
       },
       "documentation/license": {
         "files": 4,
@@ -203,7 +203,7 @@
       },
       "workbook/data-source": {
         "files": 1,
-        "bytes": 122129
+        "bytes": 122216
       }
     }
   },
@@ -1014,6 +1014,42 @@
         "height": 1620,
         "pixels": 4665600,
         "estimatedRgba8Bytes": 18662400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/space_arch_lunar_station.glb",
+      "type": "3d",
+      "phase": "boot/world",
+      "bytes": 601844,
+      "sha256": "06dc5aa8f039afa635063b13700068092acc40994abf92872098d3e0bbfae464",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "glb": {
+        "valid": true,
+        "version": 2,
+        "declaredBytes": 601844,
+        "generator": "glTF-Transform v4.5.1",
+        "scenes": 1,
+        "nodes": 10,
+        "meshes": 9,
+        "primitives": 9,
+        "materials": 2,
+        "textures": 0,
+        "images": 0,
+        "imageBufferBytes": 0,
+        "bufferBytes": 595940,
+        "bufferViewBytes": 595940,
+        "accessors": 18,
+        "accessorLogicalBytes": 595938,
+        "collisionNamedNodes": 0,
+        "extensionsUsed": [],
+        "compression": {
+          "draco": false,
+          "meshopt": false,
+          "ktx2": false
+        }
       }
     },
     {
@@ -1870,8 +1906,8 @@
       "path": "apps/web/public/exhibits/generated-exhibit-placement.json",
       "type": "data/interface",
       "phase": "shared/other",
-      "bytes": 1697,
-      "sha256": "ac4d34e89fa6f36469a2838116922cafb24127ad9eca89c61c5ec3e6d509c830",
+      "bytes": 2212,
+      "sha256": "b11470fb6c92953851c6d0c1f03d8b8fe67e9791192473e78b42daf9020034c3",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -1881,8 +1917,8 @@
       "path": "apps/web/public/exhibits/manifest.json",
       "type": "data/interface",
       "phase": "shared/other",
-      "bytes": 5236,
-      "sha256": "ce38f06f92669f6d131b04e9d6643769cbf5f545822820e039261bf4aa3ec089",
+      "bytes": 5641,
+      "sha256": "f859c3b40bdab148891ea7eb251b5b44baa93322e54796aff08fbbd061ecb021",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -4358,8 +4394,8 @@
       "path": "docs/assets/space-exhibit-index.xlsx",
       "type": "workbook/data-source",
       "phase": "source-only",
-      "bytes": 122129,
-      "sha256": "02549d2f834294513adb2066634a7f03d6cf9e1db9c872d56887d27acbb7e5ce",
+      "bytes": 122216,
+      "sha256": "9f795710722b88ce3a1ce1e626205cc9291200efca406e6537be1cbf8096b1d3",
       "public": false,
       "sourceOnly": true,
       "shipping": false,

@@ -132,6 +132,23 @@
           "/exhibits/arch_lunar_station/analysis/10-interfaces.webp",
           "/exhibits/arch_lunar_station/analysis/11-sources.webp"
         ]
+      },
+      "scene": {
+        "distanceCenter": [
+          -19.763264,
+          22.573544,
+          -8.542181
+        ],
+        "modelUrl": "/exhibits/arch_lunar_station/space_arch_lunar_station.glb",
+        "scale": 1,
+        "placement": {
+          "snap": "none",
+          "heightOffset": 0,
+          "yawOffsetDeg": 0
+        },
+        "load": {
+          "unloadDistance": 40
+        }
       }
     }
   ]

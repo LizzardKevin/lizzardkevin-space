@@ -59,8 +59,20 @@ point ground at the model base, separately from the cache; the building-only
 GLB does not include terrain. `scripts/export-lunar-point-cloud.mjs` can also
 export a portable Z-up PLY with a flat point ground.
 
-The exhibit has no `scene` placement in the manifest. Position and orientation
-in SPACE are reserved for a later placement decision.
+The SPACE version `space_arch_lunar_station.glb` has 48,687 triangles and keeps
+the nine named groups, including transparent glazing. It is placed on the
+existing `ARCH_WALL_PLASTER_WHITE_004` plinth near Tree Habitat and UABB.
+The 2.62 m-square footprint is uniformly scaled and rotated to fill 99.8% of
+the plinth in each horizontal direction, with its base on the plinth top.
+World placement is baked into this SPACE-only GLB; the original building-scale
+model, focus model, and particle cache remain separate.
+The SPACE mesh was simplified from the building-scale GLB with glTF Transform
+4.5.1 / Meshopt, using a 0.003 error limit and locked borders. The retained
+ratios are 0.70 for shell, 0.42 for glazing, 0.07 for interior, 0.20 for other,
+and 0.35 for each remaining group. The baked parent transform uses a uniform
+scale of 0.013076631, a 34.111727-degree Y rotation, and translation
+`[-19.895440, 22.227049, -8.410006]`. The placement test compares the actual
+world-space geometry against the plinth, including the base height.
 
 Historical and lunar-environment references:
 
