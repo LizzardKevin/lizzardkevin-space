@@ -6,6 +6,7 @@ import { readSourceFile } from "../helpers/projectPaths.mjs";
 import vm from "node:vm";
 import ts from "typescript";
 import * as THREE from "three";
+const { centerAndTransformParticles, DEFAULT_PARTICLE_PRESENTATION } = await importSourceModule("particles/particlePresentation.ts");
 const deferred = () => { let resolve, reject; const promise = new Promise((a,b) => { resolve=a; reject=b; }); return {promise,resolve,reject}; };
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
@@ -36,6 +37,24 @@ test("cache and initialization failures never announce ready", async () => {
   const session=new WorkParticleSession({}, async () => { throw new Error("missing cache"); }, Promise.resolve(), (id,state,message)=>events.push({id,state,message}));
   session.request("a"); await flush();
   assert.equal(events.at(-1).state,"failed"); assert.equal(events.at(-1).message,"missing cache");
+  session.dispose();
+});
+
+test("UABB receives its own particle orientation and size without leaking to the next work", async () => {
+  const { WorkParticleSession } = await importSourceModule("pages/works/WorkParticleSession.ts");
+  const prepared = [];
+  const renderer = {
+    whenSettled: async () => {},
+    prepareTransition: async (data, presentation) => prepared.push({ data, presentation }),
+    cancelPreparedTransition() {}, startIntro() {}, update() {},
+  };
+  const session = new WorkParticleSession(renderer, async id => id, Promise.resolve(), () => {});
+  session.request("arch_uabb_exhibit"); await flush(); await flush();
+  session.request("arch_treehabitat"); await flush(); await flush();
+  assert.deepEqual(prepared.map(item => item.presentation), [
+    { scale: 1.5, rotationY: Math.PI },
+    { scale: 1, rotationY: 0 },
+  ]);
   session.dispose();
 });
 
@@ -74,10 +93,10 @@ function rendererFixture() {
   const cls=parsed.statements.find(s=>ts.isClassDeclaration(s));
   const js=ts.transpileModule(cls.getText(parsed).replace("export class","class"),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
   const Renderer=vm.runInNewContext(`${js}; ParticlePointsRenderer;`,{
-    ...THREE, CAMERA_FOV:45,BASE_ELEVATION:0,FRAME_PADDING:1.15,CURSOR_LERP_PER_SEC:8,PARALLAX_LERP_PER_SEC:3,PARALLAX_SETTLE_EPSILON:1e-6,INTRO_DURATION_SEC:1,
+    ...THREE, CAMERA_FOV:45,BASE_ELEVATION:0,FRAME_PADDING:1.15,CURSOR_LERP_PER_SEC:8,PARALLAX_LERP_PER_SEC:3,PARALLAX_SETTLE_EPSILON:1e-6,INTRO_DURATION_SEC:1,centerAndTransformParticles,DEFAULT_PARTICLE_PRESENTATION,
     particleDeadline:work=>work,
     createParticleUniforms:()=>new Proxy({cursorNdc:{value:new THREE.Vector2(10,10)},groundShift:{value:new THREE.Vector3()},groundScatterShift:{value:new THREE.Vector3()}},{get:(o,k)=>o[k]??=( {value:1} )}),
-    createAmbientPointField:()=>({}),createParticlePointsMaterial:()=>new THREE.SpriteMaterial(),
+    createAmbientPointField:()=>({}),createParticlePointsMaterial:(_uniforms,arrays)=>{const material=new THREE.SpriteMaterial();material.userData.arrays=arrays;return material;},
     buildModelParticleArrays:(a,n)=>({...a,totalCount:n}),
     createGroundPointField:()=>({}),
     modelProjectionBounds:()=>({}), GROUND_STYLE:{farClipFactor:160},
@@ -124,6 +143,30 @@ test("aspect changes reframe both live and outgoing layers without rebuilding pa
   const oldDistance=renderer.outgoing.distance;
   renderer.resize(1920,1080,1);
   assert.ok(renderer.outgoing.distance < oldDistance,'outgoing framing follows aspect changes too');
+  renderer.dispose();
+});
+
+test("transformed particle framing and cached samples survive resize and transitions",async()=>{
+  const {renderer,data}=rendererFixture();
+  data.positions.set([1,.5,.75,-1,-.5,-.75]);
+  data.normals.set([1,0,0,0,0,1]);
+  // A new cache object ensures the modified fixture is sampled again.
+  const source={...data};
+  renderer.resize(1920,1080,1);
+  renderer.setParticleData(source);
+  const originalDistance=renderer.baseDistance;
+  renderer.setParticleData(source,{scale:1.5,rotationY:Math.PI});
+  const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-5,`${actual} should equal ${expected}`);
+  [-1.5,.75,-1.125,1.5,-.75,1.125].forEach((value,i)=>close(renderer.material.userData.arrays.positions[i],value));
+  close(renderer.baseDistance,originalDistance);
+  close(renderer.modelRadius,renderer.baseRadius*1.5);
+  renderer.resize(2560,1440,1);
+  close(renderer.uniforms.depthFadeFar.value,renderer.baseDistance+renderer.modelRadius);
+  await renderer.prepareTransition(source);
+  close(renderer.outgoing.modelRadius,renderer.outgoing.radius*1.5);
+  renderer.resize(1600,900,1);
+  close(renderer.outgoing.uniforms.depthFadeFar.value,renderer.outgoing.distance+renderer.outgoing.modelRadius);
+  [1,.5,.75,-1,-.5,-.75].forEach((value,i)=>close(renderer.material.userData.arrays.positions[i],value));
   renderer.dispose();
 });
 

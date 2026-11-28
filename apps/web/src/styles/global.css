@@ -2413,3 +2413,55 @@ button {
   margin: 0 0 32px;
 }
 .space-public-route__actions { display: flex; gap: 16px 28px; flex-wrap: wrap; }
+
+/* Match the 1080p HUD's reading scale on larger desktop canvases. */
+@media (min-width: 1921px) {
+  .desktop-app { --topbar-cut: clamp(7px, 0.3646vw, 8.75px); }
+  .topbar {
+    top: clamp(8px, 0.4167vw, 10px);
+    gap: clamp(12px, 0.625vw, 15px);
+    height: clamp(36px, 1.875vw, 45px);
+  }
+  .topbar__cluster { padding-inline: clamp(7px, 0.3646vw, 8.75px); }
+  .topbar__button {
+    min-height: clamp(32px, 1.6667vw, 40px);
+    padding-inline: clamp(10px, 0.5208vw, 12.5px);
+    font-size: clamp(13px, 0.6771vw, 16.25px);
+  }
+  .topbar__settings {
+    --settings-width: clamp(210px, 10.9375vw, 262.5px);
+    --settings-height: clamp(144px, 7.5vw, 180px);
+    flex-basis: clamp(32px, 1.6667vw, 40px);
+    height: clamp(32px, 1.6667vw, 40px);
+    margin-left: clamp(10px, 0.5208vw, 12.5px);
+  }
+  .topbar__settings::before, .topbar__settingsButton {
+    inline-size: clamp(32px, 1.6667vw, 40px);
+    block-size: clamp(32px, 1.6667vw, 40px);
+  }
+  .topbar__settingsIcon { width: clamp(16px, 0.8333vw, 20px); gap: clamp(4px, 0.2083vw, 5px); }
+  .topbar__settingsPanel {
+    inset: clamp(36px, 1.875vw, 45px) auto auto 0;
+    gap: clamp(6px, 0.3125vw, 7.5px);
+    padding: 0 clamp(12px, 0.625vw, 15px) clamp(18px, 0.9375vw, 22.5px);
+    font-size: clamp(12px, 0.625vw, 15px);
+  }
+  .topbar__settingsRow { grid-template-columns: clamp(68px, 3.5417vw, 85px) minmax(0, 1fr); }
+  .topbar__settingsSegment button {
+    min-height: clamp(25px, 1.3021vw, 31.25px);
+    font-size: clamp(12px, 0.625vw, 15px);
+  }
+  .space-quests { top: clamp(68px, 3.5417vw, 85px); left: clamp(40px, 2.0833vw, 50px); }
+  .space-quests__frame { min-width: clamp(200px, 10.4167vw, 250px); max-width: clamp(340px, 17.7083vw, 425px); }
+  .space-quests__title { font-size: clamp(14px, 0.7292vw, 17.5px); }
+  .space-quests__list { gap: clamp(12px, 0.625vw, 15px); }
+  .space-quests__row { font-size: clamp(15px, 0.7813vw, 18.75px); }
+  .space-quests__check { width: clamp(8px, 0.4167vw, 10px); height: clamp(8px, 0.4167vw, 10px); }
+  .space-minimap {
+    top: clamp(42px, 2.1875vw, 52.5px);
+    right: clamp(40px, 2.0833vw, 50px);
+    width: min(25.6vw, clamp(376px, 19.5833vw, 470px));
+  }
+  .space-exhibit-hint__title { font-size: clamp(15px, 0.7813vw, 18.75px); }
+  .space-exhibit-hint__subtitle { font-size: clamp(12px, 0.625vw, 15px); }
+}

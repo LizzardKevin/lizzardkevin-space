@@ -49,3 +49,11 @@
   justify-content: flex-end;
   padding: 16px var(--ark-gutter);
 }
+
+@media (min-width: 1921px) {
+  .lunar-story__frame {
+    flex-basis: min(82vw, clamp(1200px, 62.5vw, 1500px));
+    width: min(82vw, clamp(1200px, 62.5vw, 1500px));
+  }
+  .lunar-story__track { gap: clamp(16px, 0.8333vw, 20px); }
+}

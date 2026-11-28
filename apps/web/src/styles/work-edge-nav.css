@@ -203,12 +203,17 @@
 
 .work-navigation-link:focus-visible { outline: 2px solid var(--ark-accent); outline-offset: 4px; }
 .work-navigation-link__direction { font: 600 12px/1.35 var(--ark-mono); color: var(--ark-accent); }
-.work-navigation-link__name { font-size: 14px; line-height: 1.35; }
+.work-navigation-link__name {
+  font: 700 14px/1.35 var(--ark-mono);
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
 
 .work-navigation--edge .work-navigation-link {
   position: absolute;
   top: 50%;
-  width: 98px;
+  width: 122px;
   padding: 8px;
   pointer-events: auto;
   transform: translateY(-50%);
@@ -233,4 +238,13 @@
 
 @media (max-width: 1000px) {
   .work-navigation--edge { display: none; }
+}
+
+@media (min-width: 1921px) {
+  .work-navigation--edge .work-navigation-link {
+    width: clamp(122px, 6.3542vw, 152.5px);
+    padding: clamp(8px, 0.4167vw, 10px);
+  }
+  .work-navigation-link__direction { font-size: clamp(12px, 0.625vw, 15px); }
+  .work-navigation-link__name { font-size: clamp(14px, 0.7292vw, 17.5px); }
 }

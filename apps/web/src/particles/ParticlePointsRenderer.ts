@@ -18,6 +18,7 @@ import { particleDeadline } from "./particleDeadline.ts";
 import { createGroundPointField, groundFrameTransform, GROUND_STYLE } from "./groundPointField.ts";
 import { ParticleWake } from "./ParticleWake.ts";
 import { ParticleSurfacePass } from "./ParticleSurfacePass.ts";
+import { centerAndTransformParticles, DEFAULT_PARTICLE_PRESENTATION, type ParticlePresentation } from "./particlePresentation.ts";
 
 const CAMERA_FOV = 45;
 const FRAME_PADDING = 1.15;
@@ -38,14 +39,14 @@ const FALLBACK_RAND_SEED = 0x5eed03;
  * 每帧只写 uniform `.value`;缓冲初始化后永不再写。
  */
 export class ParticlePointsRenderer {
-  private static densityCache = new WeakMap<ParticleCacheData, ReturnType<typeof sampleProjectedDensity>>();
+  private static densityCache = new WeakMap<ParticleCacheData, Map<string, ReturnType<typeof sampleProjectedDensity>>>();
   /** 标定参数集中在这里;外部只改 `.value`。 */
   uniforms: ParticleUniforms = createParticleUniforms();
 
   private outgoing: {
     scene: Scene; camera: PerspectiveCamera; points: Sprite;
     material: PointsNodeMaterial; uniforms: ParticleUniforms;
-    radius: number; distance: number;
+    radius: number; modelRadius: number; distance: number;
     groundY: number; groundReferenceDistance: number;
     wake: ParticleWake | null;
   } | null = null;
@@ -78,6 +79,7 @@ export class ParticlePointsRenderer {
   private parallaxElevation = BASE_ELEVATION;
   private baseDistance = 0;
   private baseRadius = 1;
+  private modelRadius = 1;
   private groundY = 0;
   private groundReferenceDistance = 1;
   private _viewOffsetFactor = 0;
@@ -145,7 +147,7 @@ export class ParticlePointsRenderer {
    * 位置一次性平移到包围盒中心(体积中心)为原点,相机看向原点;
    * 只在数据到达时调用一次,此后不再触碰任何缓冲。
    */
-  setParticleData(data: ParticleCacheData): void {
+  setParticleData(data: ParticleCacheData, presentation: ParticlePresentation = DEFAULT_PARTICLE_PRESENTATION): void {
     this.wake?.reset(true);
     if (this.points) {
       this.scene.remove(this.points);
@@ -161,12 +163,7 @@ export class ParticlePointsRenderer {
     const cx = (min[0] + max[0]) / 2;
     const cy = (min[1] + max[1]) / 2;
     const cz = (min[2] + max[2]) / 2;
-    const centeredPositions = new Float32Array(data.positions.length);
-    for (let i = 0; i < data.positions.length; i += 3) {
-      centeredPositions[i] = data.positions[i] - cx;
-      centeredPositions[i + 1] = data.positions[i + 1] - cy;
-      centeredPositions[i + 2] = data.positions[i + 2] - cz;
-    }
+    const transformed = centerAndTransformParticles(data, presentation);
 
     // 包围球取景,不改变源模型的几何与构图。
     // 半径 → 视距,看向原点。
@@ -175,19 +172,23 @@ export class ParticlePointsRenderer {
     const aspect = this.camera.aspect > 0.2 ? this.camera.aspect : 16 / 9;
     const distance = this.distanceForAspect(radius, aspect);
 
-    const sampled = ParticlePointsRenderer.densityCache.get(data) ?? sampleProjectedDensity(
-      { positions: centeredPositions, normals: data.normals, rands: data.rands },
+    const key = `${presentation.scale}:${presentation.rotationY}`;
+    let cached = ParticlePointsRenderer.densityCache.get(data);
+    if (!cached) { cached = new Map(); ParticlePointsRenderer.densityCache.set(data, cached); }
+    const sampled = cached.get(key) ?? sampleProjectedDensity(
+      { positions: transformed.positions, normals: transformed.normals, rands: data.rands },
       (radius * FRAME_PADDING) / Math.tan(vFov / 2),
     );
-    ParticlePointsRenderer.densityCache.set(data, sampled);
+    cached.set(key, sampled);
     const modelCount = sampled.pointCount;
     // 模型点的解构目标 = ambient 大范围散布(确定性,与数据一同只生成一次)。
     const ambient = createAmbientPointField(modelCount);
-    this.groundY = min[1] - cy - radius * .002;
+    const modelRadius = radius * presentation.scale;
+    this.groundY = (min[1] - cy) * presentation.scale - modelRadius * .002;
     this.groundReferenceDistance = distance;
     this.reframeGround(this.uniforms, this.groundY, distance, distance, this._viewOffsetFactor * radius);
     const ground = createGroundPointField(this.groundY, distance, this._viewOffsetFactor * radius, {
-      radius: radius * GROUND_STYLE.radiusFactor,
+      radius: modelRadius * GROUND_STYLE.radiusFactor,
       modelDensity: sampled.projectedDensity,
     });
     const merged = buildModelParticleArrays(
@@ -220,23 +221,24 @@ export class ParticlePointsRenderer {
     // 取景参数落地:视距驱动相机与深度明暗区间。
     this.baseDistance = distance;
     this.baseRadius = radius;
+    this.modelRadius = modelRadius;
     this.updateCameraPose();
     this.camera.near = Math.max(distance / 100, 0.05);
     this.camera.far = distance * GROUND_STYLE.farClipFactor;
     this.camera.updateProjectionMatrix();
 
     // 深度明暗区间:模型近端面 ≈ 视距 - 半径,远端面 ≈ 视距 + 半径。
-    this.uniforms.depthFadeNear.value = Math.max(distance - radius, 0.01);
-    this.uniforms.depthFadeFar.value = distance + radius;
+    this.uniforms.depthFadeNear.value = Math.max(distance - modelRadius, 0.01);
+    this.uniforms.depthFadeFar.value = distance + modelRadius;
 
     // 入场高度归一化区间(局部 y):模型最低点到模型顶,
     // intro reveal 的"从下往上"波浪按它归一化;区间过窄时撑开防除零。
-    const introYMin = min[1] - cy;
+    const introYMin = (min[1] - cy) * presentation.scale;
     this.uniforms.introYMin.value = introYMin;
-    this.uniforms.introYMax.value = Math.max(max[1] - cy, introYMin + 1e-3);
+    this.uniforms.introYMax.value = Math.max((max[1] - cy) * presentation.scale, introYMin + 1e-3);
 
     // 光标随机偏移上限:平均相邻粒子间距 ∛(体积/N) 去零头(截断到一位有效数)的 2 倍。
-    const volume = Math.max((max[0] - min[0]) * (max[1] - min[1]) * (max[2] - min[2]), 1e-6);
+    const volume = Math.max((max[0] - min[0]) * (max[1] - min[1]) * (max[2] - min[2]) * presentation.scale ** 3, 1e-6);
     const spacing = Math.cbrt(volume / Math.max(modelCount, 1));
     const order = 10 ** Math.floor(Math.log10(spacing));
     this.uniforms.cursorJitterAmp.value = 2 * ((Math.floor((spacing / order) * 10) / 10) * order);
@@ -266,7 +268,7 @@ export class ParticlePointsRenderer {
   }
 
   /** Keep rendering the old layer while the new material compiles on either backend. */
-  async prepareTransition(data: ParticleCacheData): Promise<void> {
+  async prepareTransition(data: ParticleCacheData, presentation: ParticlePresentation = DEFAULT_PARTICLE_PRESENTATION): Promise<void> {
     if (this.disposed) return;
     this.preparing = true;
     this.introElapsedSec = -1;
@@ -275,12 +277,12 @@ export class ParticlePointsRenderer {
       const scene = new Scene();
       scene.add(this.points);
       this.wake?.leave();
-      this.outgoing = { scene, camera: this.camera.clone(), points: this.points, material: this.material, uniforms: this.uniforms, radius: this.baseRadius, distance: this.baseDistance, groundY: this.groundY, groundReferenceDistance: this.groundReferenceDistance, wake: this.wake };
+      this.outgoing = { scene, camera: this.camera.clone(), points: this.points, material: this.material, uniforms: this.uniforms, radius: this.baseRadius, modelRadius: this.modelRadius, distance: this.baseDistance, groundY: this.groundY, groundReferenceDistance: this.groundReferenceDistance, wake: this.wake };
       if (this.wake) this.wake = new ParticleWake();
       this.points = null; this.material = null;
       this.uniforms = createParticleUniforms();
     }
-    this.setParticleData(data);
+    this.setParticleData(data, presentation);
     this.uniforms.introProgress.value = 0;
     try {
       await particleDeadline(this.renderer?.compileAsync(this.scene, this.camera) ?? Promise.resolve());
@@ -526,8 +528,8 @@ export class ParticlePointsRenderer {
       this.updateCameraPose();
       this.camera.near = Math.max(this.baseDistance / 100, .05);
       this.camera.far = this.baseDistance * GROUND_STYLE.farClipFactor;
-      this.uniforms.depthFadeNear.value = Math.max(this.baseDistance - this.baseRadius, .01);
-      this.uniforms.depthFadeFar.value = this.baseDistance + this.baseRadius;
+      this.uniforms.depthFadeNear.value = Math.max(this.baseDistance - this.modelRadius, .01);
+      this.uniforms.depthFadeFar.value = this.baseDistance + this.modelRadius;
     }
     this.camera.updateProjectionMatrix();
     if (this.outgoing) {
@@ -543,8 +545,8 @@ export class ParticlePointsRenderer {
       old.camera.aspect = w / h;
       old.camera.near = Math.max(distance / 100, .05);
       old.camera.far = distance * GROUND_STYLE.farClipFactor;
-      old.uniforms.depthFadeNear.value = Math.max(distance - old.radius, .01);
-      old.uniforms.depthFadeFar.value = distance + old.radius;
+      old.uniforms.depthFadeNear.value = Math.max(distance - old.modelRadius, .01);
+      old.uniforms.depthFadeFar.value = distance + old.modelRadius;
       old.camera.updateProjectionMatrix();
     }
   }
