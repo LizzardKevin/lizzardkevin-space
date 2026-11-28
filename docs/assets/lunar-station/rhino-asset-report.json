@@ -1,0 +1,418 @@
+{
+  "sourceFile": "LUNARBASE for SPACE.3dm",
+  "sourceSha256": "92c4337b16c6735cd1a0d1257e343f43cf5959503b6d408082f05be8d9fab15b",
+  "sourceBytes": 452576894,
+  "units": "metres",
+  "sourceAxes": "Rhino Z up",
+  "outputAxes": "glTF Y up; source Z -10 maps to Y 0",
+  "meshGroups": {
+    "shell": {
+      "objects": 59,
+      "parts": 2050,
+      "vertices": 52485,
+      "triangles": 55629,
+      "min": [
+        -89.96527099609375,
+        -89.96527099609375,
+        -10
+      ],
+      "max": [
+        123.23643493652344,
+        89.96527099609375,
+        43
+      ]
+    },
+    "glass": {
+      "objects": 470,
+      "parts": 4160,
+      "vertices": 123202,
+      "triangles": 120924,
+      "min": [
+        -89.71517181396484,
+        -89.72517395019531,
+        -9.5
+      ],
+      "max": [
+        123.23643493652344,
+        107.58136749267578,
+        42
+      ]
+    },
+    "interior": {
+      "objects": 1370,
+      "parts": 50922,
+      "vertices": 2007507,
+      "triangles": 1976275,
+      "min": [
+        -89.96527099609375,
+        -89.96527099609375,
+        -10
+      ],
+      "max": [
+        123.23643493652344,
+        89.96527099609375,
+        30.75
+      ]
+    },
+    "other": {
+      "objects": 14,
+      "parts": 368,
+      "vertices": 30529,
+      "triangles": 39565,
+      "min": [
+        -41.5,
+        -41.5,
+        -10
+      ],
+      "max": [
+        109.52387237548828,
+        109.52387237548828,
+        42.5
+      ]
+    },
+    "layer01": {
+      "objects": 50,
+      "parts": 475,
+      "vertices": 11086,
+      "triangles": 10524,
+      "min": [
+        -89.96527099609375,
+        -89.96527099609375,
+        -0.20000027120113373
+      ],
+      "max": [
+        109.72216796875,
+        109.72216796875,
+        38.20002365112305
+      ]
+    },
+    "ecology": {
+      "objects": 34,
+      "parts": 34,
+      "vertices": 9540,
+      "triangles": 8832,
+      "min": [
+        -54.442420959472656,
+        -54.442420959472656,
+        1.5
+      ],
+      "max": [
+        54.442420959472656,
+        54.442420959472656,
+        16.510000228881836
+      ]
+    },
+    "residence": {
+      "objects": 26,
+      "parts": 26,
+      "vertices": 9884,
+      "triangles": 9232,
+      "min": [
+        2.5,
+        -54.335655212402344,
+        1.5
+      ],
+      "max": [
+        54.336151123046875,
+        -2.5,
+        16.510000228881836
+      ]
+    },
+    "manufacture": {
+      "objects": 26,
+      "parts": 26,
+      "vertices": 7280,
+      "triangles": 6672,
+      "min": [
+        -54.33558654785156,
+        -54.336151123046875,
+        1.5
+      ],
+      "max": [
+        -2.5,
+        -2.5,
+        16.510000228881836
+      ]
+    },
+    "science": {
+      "objects": 26,
+      "parts": 26,
+      "vertices": 9696,
+      "triangles": 9136,
+      "min": [
+        -54.33750534057617,
+        2.5,
+        1.5
+      ],
+      "max": [
+        -2.5,
+        54.33558654785156,
+        16.510000228881836
+      ]
+    }
+  },
+  "optimization": {
+    "processing": {
+      "shell": {
+        "sourceVertices": 52485,
+        "sourceTriangles": 55629,
+        "omittedSmallObjects": 0,
+        "trianglesAfterDetailFilter": 55629,
+        "vertices": 16196,
+        "triangles": 31999,
+        "boundsMin": [
+          -89.96527099609375,
+          -0.0005054473876953125,
+          -89.98828887939453
+        ],
+        "boundsMax": [
+          123.23643493652344,
+          53.00004959106445,
+          89.98104858398438
+        ]
+      },
+      "glass": {
+        "sourceVertices": 123202,
+        "sourceTriangles": 120924,
+        "omittedSmallObjects": 0,
+        "trianglesAfterDetailFilter": 120924,
+        "vertices": 38441,
+        "triangles": 75000,
+        "boundsMin": [
+          -89.71517181396484,
+          0.5,
+          -107.58136749267578
+        ],
+        "boundsMax": [
+          123.23643493652344,
+          52,
+          89.72517395019531
+        ]
+      },
+      "interior": {
+        "sourceVertices": 2007507,
+        "sourceTriangles": 1976275,
+        "omittedSmallObjects": 400,
+        "trianglesAfterDetailFilter": 1435529,
+        "vertices": 175037,
+        "triangles": 369795,
+        "boundsMin": [
+          -89.96527099609375,
+          -0.005578041076660156,
+          -89.96527099609375
+        ],
+        "boundsMax": [
+          123.23643493652344,
+          40.75,
+          89.96527099609375
+        ]
+      },
+      "other": {
+        "sourceVertices": 30529,
+        "sourceTriangles": 39565,
+        "omittedSmallObjects": 0,
+        "trianglesAfterDetailFilter": 39565,
+        "vertices": 12288,
+        "triangles": 24999,
+        "boundsMin": [
+          -41.5,
+          0,
+          -109.52713012695312
+        ],
+        "boundsMax": [
+          109.52828979492188,
+          52.5,
+          41.5
+        ]
+      },
+      "layer01": {
+        "sourceVertices": 11086,
+        "sourceTriangles": 10524,
+        "omittedSmallObjects": 0,
+        "trianglesAfterDetailFilter": 10524,
+        "vertices": 4573,
+        "triangles": 9000,
+        "boundsMin": [
+          -89.96527099609375,
+          9.800000190734863,
+          -109.72216796875
+        ],
+        "boundsMax": [
+          109.72216796875,
+          48.20002365112305,
+          89.96527099609375
+        ]
+      },
+      "ecology": {
+        "sourceVertices": 9540,
+        "sourceTriangles": 8832,
+        "omittedSmallObjects": 0,
+        "trianglesAfterDetailFilter": 8832,
+        "vertices": 4056,
+        "triangles": 8000,
+        "boundsMin": [
+          -54.442420959472656,
+          11.5,
+          -54.442420959472656
+        ],
+        "boundsMax": [
+          54.442420959472656,
+          26.510000228881836,
+          54.442420959472656
+        ]
+      },
+      "residence": {
+        "sourceVertices": 9884,
+        "sourceTriangles": 9232,
+        "omittedSmallObjects": 0,
+        "trianglesAfterDetailFilter": 9232,
+        "vertices": 4036,
+        "triangles": 8000,
+        "boundsMin": [
+          2.5,
+          11.5,
+          2.5
+        ],
+        "boundsMax": [
+          54.336151123046875,
+          26.510000228881836,
+          54.335655212402344
+        ]
+      },
+      "manufacture": {
+        "sourceVertices": 7280,
+        "sourceTriangles": 6672,
+        "omittedSmallObjects": 0,
+        "trianglesAfterDetailFilter": 6672,
+        "vertices": 3294,
+        "triangles": 6500,
+        "boundsMin": [
+          -54.33558654785156,
+          11.5,
+          2.5
+        ],
+        "boundsMax": [
+          -2.5,
+          26.510000228881836,
+          54.336151123046875
+        ]
+      },
+      "science": {
+        "sourceVertices": 9696,
+        "sourceTriangles": 9136,
+        "omittedSmallObjects": 0,
+        "trianglesAfterDetailFilter": 9136,
+        "vertices": 4044,
+        "triangles": 8000,
+        "boundsMin": [
+          -54.33750534057617,
+          11.5,
+          -54.33558654785156
+        ],
+        "boundsMax": [
+          -2.5,
+          26.510000228881836,
+          -2.5
+        ]
+      }
+    },
+    "full": {
+      "shell": {
+        "vertices": 16196,
+        "triangles": 31999
+      },
+      "glass": {
+        "vertices": 38441,
+        "triangles": 75000
+      },
+      "interior": {
+        "vertices": 175037,
+        "triangles": 369795
+      },
+      "other": {
+        "vertices": 12288,
+        "triangles": 24999
+      },
+      "layer01": {
+        "vertices": 4573,
+        "triangles": 9000
+      },
+      "ecology": {
+        "vertices": 4056,
+        "triangles": 8000
+      },
+      "residence": {
+        "vertices": 4036,
+        "triangles": 8000
+      },
+      "manufacture": {
+        "vertices": 3294,
+        "triangles": 6500
+      },
+      "science": {
+        "vertices": 4044,
+        "triangles": 8000
+      }
+    },
+    "focus": {
+      "shell": {
+        "vertices": 15596,
+        "triangles": 30750
+      },
+      "glass": {
+        "vertices": 38332,
+        "triangles": 74774
+      },
+      "interior": {
+        "vertices": 175022,
+        "triangles": 369767
+      },
+      "other": {
+        "vertices": 12288,
+        "triangles": 24999
+      },
+      "layer01": {
+        "vertices": 4573,
+        "triangles": 9000
+      },
+      "ecology": {
+        "vertices": 4056,
+        "triangles": 8000
+      },
+      "residence": {
+        "vertices": 4036,
+        "triangles": 8000
+      },
+      "manufacture": {
+        "vertices": 3294,
+        "triangles": 6500
+      },
+      "science": {
+        "vertices": 4044,
+        "triangles": 8000
+      }
+    }
+  },
+  "detailFilter": "Omit separate interior objects with longest dimension below 1 metre from GLB; full source meshes remain the basis of diagram slices.",
+  "pointCloud": "50,000 source-model samples; SPACE adds an adaptive ground at the model base.",
+  "extraDefaultLayer": "All visible Rhino layers retained, including the large default-layer volume.",
+  "finalOptimization": {
+    "tool": "glTF Transform 4.5.1 meshoptimizer",
+    "targetRatio": 0.5,
+    "maxErrorFraction": 0.001,
+    "lockBorders": true,
+    "followedBy": "remove degenerate triangles",
+    "models": {
+      "full": {
+        "bytes": 4788196,
+        "nodes": 9,
+        "triangles": 270033
+      },
+      "focus": {
+        "bytes": 4772992,
+        "nodes": 9,
+        "triangles": 269110
+      }
+    }
+  }
+}

@@ -25,6 +25,7 @@ import { useWorkDetail } from "./useWorkDetail";
 import { useGalleryAutoFlow } from "./useGalleryAutoFlow";
 import { WorkParticleHost } from "./WorkParticleHost";
 import { WorkEdgeNav } from "./WorkEdgeNav";
+import { LunarStationStory } from "./LunarStationStory";
 
 /**
  * /works/:exhibitId 作品详情页:两段式结构——
@@ -123,7 +124,7 @@ export default function WorkDetailPage({
   const ready = state.status === "ready" && !state.pending;
   const galleryImageCount =
     state.status === "ready" ? (state.exhibit.media?.imageUrls ?? []).length : 0;
-  const { galleryRef, galleryCopies, looping } = useGalleryAutoFlow({
+  const { galleryRef, galleryCopies, looping, edges } = useGalleryAutoFlow({
     itemCount: galleryImageCount,
     paused: galleryPaused || selectedImage !== null,
     identity: state.status === "ready" ? state.exhibit.exhibitId : undefined,
@@ -183,6 +184,7 @@ export default function WorkDetailPage({
 
   const title = resolveWorkTitle(exhibitId, content, language);
   const subtitle = content?.subtitle;
+  const heroMetadata = (content?.metadata ?? []).filter(item => ["Year", "Role", "年份", "角色"].includes(item.label));
 
   const prevWork = works.length > 1 ? works[(index - 1 + works.length) % works.length] : null;
   const nextWork = works.length > 1 ? works[(index + 1) % works.length] : null;
@@ -198,15 +200,15 @@ export default function WorkDetailPage({
       scrollReady={ready}
       background="none"
       footerMeta={[title, `${index + 1} / ${works.length}`]}
-      miniTitle={title}
-      miniTitleAfterId="work-hero"
+      miniTitle={exhibitId === "arch_lunar_station" ? undefined : title}
+      miniTitleAfterId={exhibitId === "arch_lunar_station" ? undefined : "work-hero"}
       blankDoubleClickToSpace
       onNavigateToSpace={onNavigateToSpace}
     >
       {showParticles ? (
         <WorkParticleHost exhibitId={exhibitId} onReady={handleParticleReady} onError={handleParticleError} />
       ) : null}
-      <WorkEdgeNav prev={prevTarget} next={nextTarget} />
+      {exhibitId !== "arch_lunar_station" ? <WorkEdgeNav prev={prevTarget} next={nextTarget} /> : null}
       {/* 粒子背景下的去框体样式作用域(display:contents 不改变布局) */}
       <AsciiContext.Provider value={{ phase: "enter", epoch: `${exhibitId}|${language}` }}>
       <div
@@ -214,7 +216,7 @@ export default function WorkDetailPage({
         style={{ display: "contents" }}
       >
       <section className="ark-hero" id="work-hero" data-work-id={exhibitId} lang={language}>
-        <div className="ark-reading-zone ark-work-reading">
+        <div className="ark-work-reading">
           <p className="ark-hero__eyebrow">
             <AsciiText text={copy.work.eyebrow} />
           </p>
@@ -222,11 +224,12 @@ export default function WorkDetailPage({
             <MosaicTitle key={exhibitId} text={title} className="ark-hero__title" as="h1" />
           </div>
           {subtitle ? <p className="ark-hero__subtitle">{subtitle}</p> : null}
-          <DataStrip
-            className="ark-hero__meta"
-            items={(content?.metadata ?? []).filter(item => ["Year", "Role", "年份", "角色"].includes(item.label))}
-          />
-          {content?.overview ? <p className="ark-work-summary">{content.overview}</p> : null}
+          {heroMetadata.length || content?.overview ? (
+            <div className="ark-reading-zone ark-work-details">
+              <DataStrip className="ark-hero__meta" items={heroMetadata} />
+              {content?.overview ? <p className="ark-work-summary">{content.overview}</p> : null}
+            </div>
+          ) : null}
         </div>
         <span className="ark-hero__scrollHint"><AsciiText text={copy.scrollHint} /></span>
       </section>
@@ -246,7 +249,19 @@ export default function WorkDetailPage({
 
       {/* b 段:项目多媒体材料(视频 + 图集合并为一个 #work-media 分节);
           无多媒体数据的作品隐藏该段,粒子宿主的解构 morph 锚点退化为页尾。 */}
-      {hasMedia ? (
+      {hasMedia && exhibitId === "arch_lunar_station" ? (
+        <LunarStationStory
+          images={images}
+          language={language}
+          galleryRef={galleryRef}
+          galleryCopies={galleryCopies}
+          edges={edges}
+          looping={looping}
+          paused={galleryPaused}
+          onTogglePause={() => setPausedGalleryId(galleryPaused ? null : exhibitId)}
+          onOpenImage={(src, alt) => setSelectedImage({ exhibitId, src, alt })}
+        />
+      ) : hasMedia ? (
         <section className="ark-wmedia" id="work-media">
           {videoUrl ? (
             <section className="ark-section" id="work-video">
@@ -295,7 +310,7 @@ export default function WorkDetailPage({
                     ) : null}
                   </div>
                 </div>
-                <div className="ark-wgallery__track" ref={galleryRef}>
+                <div className="ark-wgallery__track" ref={galleryRef} data-gallery-edges data-fade-left={edges.left} data-fade-right={edges.right}>
                   {/* 自动流:内容按份复制实现无缝循环,复制份仅视觉用(aria-hidden) */}
                   {Array.from({ length: galleryCopies }, (_, copyIndex) =>
                     images.map((url, i) => (

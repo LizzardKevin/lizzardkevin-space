@@ -1,7 +1,5 @@
 import * as THREE from "three";
-import { generatedExhibitLabels } from "../generated/exhibitLabels.generated.ts";
 import { EXHIBIT_TARGET } from "../scenes/gallery/galleryConfig.ts";
-import type { SupportedLanguage } from "../i18n/resolveInitialLanguage";
 
 export type WorkExhibitTarget = {
   exhibitId: string;
@@ -14,14 +12,6 @@ export type ExhibitTarget = WorkExhibitTarget | {
   interactionKind: "projector";
   object: THREE.Object3D;
 };
-
-const EXHIBIT_LABELS = generatedExhibitLabels as Record<string, Record<SupportedLanguage, string>>;
-
-export function formatExhibitLabel(exhibitId: string, language: SupportedLanguage = "en"): string {
-  const label = EXHIBIT_LABELS[exhibitId];
-  if (label) return label[language] ?? label.en;
-  return exhibitId.replace(/_/g, " ");
-}
 
 const _center = new THREE.Vector3();
 const _box = new THREE.Box3();

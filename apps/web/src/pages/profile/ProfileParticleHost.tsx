@@ -65,6 +65,7 @@ export function ProfileParticleHost({active}:{active:boolean}) {
           if(frames%12===0)canvas.dataset.profilePointer=JSON.stringify(renderer.getPointerPose());
           if(frames%12===0)canvas.dataset.profileCultural=JSON.stringify(renderer.getCulturalState());
           if(frames%12===0)canvas.dataset.profileAtmosphere=JSON.stringify(renderer.getAtmosphereState());
+          if(frames%4===0)canvas.dataset.profileWake=JSON.stringify(renderer.getWakeState());
         }
         raf=requestAnimationFrame(frame);
       } catch(error) {
@@ -76,17 +77,27 @@ export function ProfileParticleHost({active}:{active:boolean}) {
     const synchronize=()=>{
       cancelAnimationFrame(raf);raf=0;last=0;
       if(activeRef.current && !document.hidden && ready){measure();raf=requestAnimationFrame(frame);}
+      else renderer.resetWake();
     };
     controllerRef.current={synchronize};
     const pointer=(event:PointerEvent)=>{
       if(!activeRef.current)return;
-      const rect=host.getBoundingClientRect();renderer.setCursor((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
+      const rect=host.getBoundingClientRect();
+      const x=(event.clientX-rect.left)/rect.width*2-1,y=1-(event.clientY-rect.top)/rect.height*2;
+      renderer.setCursor(x,y);
+      if(event.pointerType==='mouse'||(event.pointerType==='pen'&&event.buttons===0))renderer.moveWake(x,y,event.timeStamp);
+      else renderer.leaveWake();
     };
-    const leave=()=>renderer.setCursor(10,10);
+    const leave=()=>{renderer.setCursor(10,10);renderer.leaveWake();};
+    const blur=()=>{renderer.setCursor(10,10);renderer.resetWake();};
+    const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    const motionChanged=()=>renderer.setReducedMotion(motion.matches);
+    motionChanged();motion.addEventListener('change',motionChanged);
     const resize=new ResizeObserver(measure);resize.observe(scroller);
     const content=scroller.querySelector('.ark-scroll__content');if(content)resize.observe(content);
     scroller.addEventListener('scroll',sample,{passive:true});
     window.addEventListener('pointermove',pointer,{passive:true});document.documentElement.addEventListener('pointerleave',leave);
+    window.addEventListener('pointercancel',leave);window.addEventListener('blur',blur);
     document.addEventListener('visibilitychange',synchronize);
     const requested=import.meta.env.DEV && new URLSearchParams(location.search).get('ppBackend')==='webgl2'?'simplified':undefined;
     void renderer.init(canvas,requested).then(()=>{
@@ -120,6 +131,7 @@ export function ProfileParticleHost({active}:{active:boolean}) {
     return()=>{
       disposed=true;abort.abort();controllerRef.current=null;cancelAnimationFrame(raf);resize.disconnect();
       scroller.removeEventListener('scroll',sample);window.removeEventListener('pointermove',pointer);document.documentElement.removeEventListener('pointerleave',leave);document.removeEventListener('visibilitychange',synchronize);
+      window.removeEventListener('pointercancel',leave);window.removeEventListener('blur',blur);motion.removeEventListener('change',motionChanged);
       renderer.dispose();canvas.remove();labelNodes.forEach(span=>span.remove());
     };
   },[scroller]);

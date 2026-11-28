@@ -110,6 +110,46 @@
           "unloadDistance": 60
         }
       }
+    },
+    {
+      "exhibitId": "arch_lunar_station",
+      "focusGlbUrl": "/exhibits/arch_lunar_station/focus_arch_lunar_station.glb",
+      "type": "model3d",
+      "media": {
+        "imageUrls": [
+          "/exhibits/arch_lunar_station/pages/01-greenhouse.webp",
+          "/exhibits/arch_lunar_station/pages/02-inner-facade.webp",
+          "/exhibits/arch_lunar_station/pages/03-inner-ring.webp",
+          "/exhibits/arch_lunar_station/pages/04-ring-structure.webp",
+          "/exhibits/arch_lunar_station/pages/05-spaces-grid.webp",
+          "/exhibits/arch_lunar_station/analysis/01-organization.webp",
+          "/exhibits/arch_lunar_station/analysis/03-elevations.webp",
+          "/exhibits/arch_lunar_station/analysis/05-axon.webp",
+          "/exhibits/arch_lunar_station/analysis/06-phasing.webp",
+          "/exhibits/arch_lunar_station/analysis/07-circulation.webp",
+          "/exhibits/arch_lunar_station/analysis/08-research.webp",
+          "/exhibits/arch_lunar_station/analysis/09-moon-operations.webp",
+          "/exhibits/arch_lunar_station/analysis/10-interfaces.webp",
+          "/exhibits/arch_lunar_station/analysis/11-sources.webp"
+        ]
+      },
+      "scene": {
+        "distanceCenter": [
+          -19.763264,
+          22.573544,
+          -8.542181
+        ],
+        "modelUrl": "/exhibits/arch_lunar_station/space_arch_lunar_station.glb",
+        "scale": 1,
+        "placement": {
+          "snap": "none",
+          "heightOffset": 0,
+          "yawOffsetDeg": 0
+        },
+        "load": {
+          "unloadDistance": 40
+        }
+      }
     }
   ]
 }

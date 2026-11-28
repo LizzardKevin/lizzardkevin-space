@@ -1,8 +1,15 @@
 import type { ParticleCacheData } from "../../particles/particleCacheLoader.ts";
+import { DEFAULT_PARTICLE_PRESENTATION, type ParticlePresentation } from "../../particles/particlePresentation.ts";
+
+const UABB_PRESENTATION: ParticlePresentation = { scale: 1.5, rotationY: Math.PI };
+
+function presentationForWork(id: string): ParticlePresentation {
+  return id === "arch_uabb_exhibit" ? UABB_PRESENTATION : DEFAULT_PARTICLE_PRESENTATION;
+}
 
 type TransitionRenderer = {
   whenSettled(): Promise<void>;
-  prepareTransition(data: ParticleCacheData): Promise<void>;
+  prepareTransition(data: ParticleCacheData, presentation: ParticlePresentation): Promise<void>;
   cancelPreparedTransition(): void;
   startIntro(): void;
   update(dt: number): void;
@@ -38,7 +45,7 @@ export class WorkParticleSession {
       this.commits = this.commits.then(async () => {
         await this.renderer.whenSettled();
         if (!current()) return;
-        await this.renderer.prepareTransition(data);
+        await this.renderer.prepareTransition(data, presentationForWork(id));
         if (!current()) { this.renderer.cancelPreparedTransition(); return; }
         // Compilation and the last outgoing zero-opacity frame are independent
         // conditions. No duration timer can stand in for either completion.

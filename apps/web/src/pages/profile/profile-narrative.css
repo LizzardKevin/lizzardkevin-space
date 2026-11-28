@@ -233,3 +233,28 @@
   .profile-narrative__identity { width: 100%; }
   .profile-narrative[lang="en"] [data-profile-stage="experiments"] .profile-narrative__title { font-size: clamp(32px, 7vw, 48px); }
 }
+
+@media (min-width: 1921px) {
+  .profile-narrative__identity { width: min(76%, clamp(1050px, 54.6875vw, 1312.5px)); }
+  .profile-narrative__name { font-size: clamp(144px, 7.5vw, 180px); }
+  .profile-narrative__title { font-size: clamp(112px, 5.8333vw, 140px); }
+  .profile-narrative[lang="zh"] .profile-narrative__title,
+  .profile-narrative[lang="zh"] .profile-narrative__name { font-size: clamp(88px, 4.5833vw, 110px); }
+  .profile-narrative[lang="en"] [data-profile-stage="experiments"] .profile-narrative__title { font-size: clamp(78px, 4.0625vw, 97.5px); }
+  .profile-narrative .profile-narrative__kicker,
+  .profile-narrative .profile-narrative__subtitle,
+  .profile-narrative__identityMeta { font-size: clamp(12px, 0.625vw, 15px); }
+  .profile-narrative .profile-narrative__kicker { margin-bottom: clamp(56px, 2.9167vw, 70px); }
+  .profile-narrative .profile-narrative__summary { font-size: clamp(21px, 1.0938vw, 26.25px); }
+  .profile-narrative__details { font-size: clamp(15px, 0.7813vw, 18.75px); }
+  .profile-narrative .profile-narrative__roles { font-size: clamp(19px, 0.9896vw, 23.75px); }
+  .profile-narrative .profile-narrative__bio { font-size: clamp(18px, 0.9375vw, 22.5px); }
+  .profile-narrative .profile-narrative__scrollHint,
+  .profile-contact-panel__meta,
+  .profile-contact-panel__github { font-size: clamp(13px, 0.6771vw, 16.25px); }
+  .profile-narrative .profile-socials__link {
+    width: clamp(48px, 2.5vw, 60px);
+    height: clamp(48px, 2.5vw, 60px);
+  }
+  .profile-contact-panel__email { font-size: clamp(38px, 1.9792vw, 47.5px); }
+}

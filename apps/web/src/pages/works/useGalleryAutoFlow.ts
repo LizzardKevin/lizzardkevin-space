@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { prefersReducedMotion } from "../../scroll/useLenisScroll";
+import { prefersReducedMotion } from "../../scroll/prefersReducedMotion";
 import { bindGalleryMotion } from "./useDragScroll";
+import "../../styles/gallery-edge-fade.css";
 
 
 /** One owner for drag, momentum, native scroll reconciliation and automatic flow. */
@@ -14,6 +15,7 @@ export function useGalleryAutoFlow({ itemCount, paused, identity }: {
     setMountVersion(version => version + 1);
   }, []);
   const [copies, setCopies] = useState(2);
+  const [edges, setEdges] = useState({ left: false, right: false });
   const [, refreshMotion] = useState(0);
   const pausedRef = useRef(paused);
   useLayoutEffect(() => { pausedRef.current = paused; }, [paused]);
@@ -28,7 +30,8 @@ export function useGalleryAutoFlow({ itemCount, paused, identity }: {
       isPaused: () => pausedRef.current,
       onCopyCount: setCopies,
       onMotionChange: () => refreshMotion(current => current + 1),
+      onEdgesChange: setEdges,
     });
   }, [mountVersion, itemCount, identity, looping, reduced]);
-  return { galleryRef, galleryCopies: looping ? Math.max(2, copies) : 1, looping };
+  return { galleryRef, galleryCopies: looping ? Math.max(2, copies) : 1, looping, edges };
 }

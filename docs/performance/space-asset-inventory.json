@@ -11,105 +11,115 @@
   },
   "totals": {
     "assets": {
-      "files": 184,
-      "bytes": 209872276
+      "files": 245,
+      "bytes": 249893729
     },
     "publicShipping": {
-      "files": 181,
-      "bytes": 176106153
+      "files": 209,
+      "bytes": 203701220
     },
     "sourceOnly": {
-      "files": 9,
-      "bytes": 72430902
+      "files": 42,
+      "bytes": 84857288
     },
     "imageDecodedExposure": {
-      "files": 129,
-      "pixels": 273116108,
-      "estimatedRgba8Bytes": 1092464432,
+      "files": 183,
+      "pixels": 414875466,
+      "estimatedRgba8Bytes": 1659501864,
       "qualification": "width*height*4 logical RGBA8 only; excludes mipmaps, GPU compression, alignment, and extra decoded/upload copies"
     },
     "imageDecodedExposureByPhase": {
       "focus/work": {
-        "files": 35,
-        "pixels": 104996048,
-        "estimatedRgba8Bytes": 419984192
+        "files": 43,
+        "pixels": 121584848,
+        "estimatedRgba8Bytes": 486339392
       },
       "projector/on-demand": {
         "files": 94,
         "pixels": 168120060,
         "estimatedRgba8Bytes": 672480240
+      },
+      "shared/other": {
+        "files": 14,
+        "pixels": 65318400,
+        "estimatedRgba8Bytes": 261273600
+      },
+      "source-only": {
+        "files": 32,
+        "pixels": 59852158,
+        "estimatedRgba8Bytes": 239408632
       }
     },
     "largestImages": [
       {
-        "path": "apps/web/public/exhibits/arch_treehabitat/img/FL-1.webp",
-        "width": 2200,
-        "height": 1424,
-        "pixels": 3132800,
-        "estimatedRgba8Bytes": 12531200
+        "path": "apps/web/public/exhibits/arch_lunar_station/analysis/01-organization.webp",
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
       },
       {
-        "path": "apps/web/public/exhibits/arch_treehabitat/img/FL-10.webp",
-        "width": 2200,
-        "height": 1424,
-        "pixels": 3132800,
-        "estimatedRgba8Bytes": 12531200
+        "path": "apps/web/public/exhibits/arch_lunar_station/analysis/03-elevations.webp",
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
       },
       {
-        "path": "apps/web/public/exhibits/arch_treehabitat/img/FL-11.webp",
-        "width": 2200,
-        "height": 1424,
-        "pixels": 3132800,
-        "estimatedRgba8Bytes": 12531200
+        "path": "apps/web/public/exhibits/arch_lunar_station/analysis/05-axon.webp",
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
       },
       {
-        "path": "apps/web/public/exhibits/arch_treehabitat/img/FL-12.webp",
-        "width": 2200,
-        "height": 1424,
-        "pixels": 3132800,
-        "estimatedRgba8Bytes": 12531200
+        "path": "apps/web/public/exhibits/arch_lunar_station/analysis/06-phasing.webp",
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
       },
       {
-        "path": "apps/web/public/exhibits/arch_treehabitat/img/FL-13.webp",
-        "width": 2200,
-        "height": 1424,
-        "pixels": 3132800,
-        "estimatedRgba8Bytes": 12531200
+        "path": "apps/web/public/exhibits/arch_lunar_station/analysis/07-circulation.webp",
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
       },
       {
-        "path": "apps/web/public/exhibits/arch_treehabitat/img/FL-14.webp",
-        "width": 2200,
-        "height": 1424,
-        "pixels": 3132800,
-        "estimatedRgba8Bytes": 12531200
+        "path": "apps/web/public/exhibits/arch_lunar_station/analysis/08-research.webp",
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
       },
       {
-        "path": "apps/web/public/exhibits/arch_treehabitat/img/FL-15.webp",
-        "width": 2200,
-        "height": 1424,
-        "pixels": 3132800,
-        "estimatedRgba8Bytes": 12531200
+        "path": "apps/web/public/exhibits/arch_lunar_station/analysis/09-moon-operations.webp",
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
       },
       {
-        "path": "apps/web/public/exhibits/arch_treehabitat/img/FL-16.webp",
-        "width": 2200,
-        "height": 1424,
-        "pixels": 3132800,
-        "estimatedRgba8Bytes": 12531200
+        "path": "apps/web/public/exhibits/arch_lunar_station/analysis/10-interfaces.webp",
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
       },
       {
-        "path": "apps/web/public/exhibits/arch_treehabitat/img/FL-17.webp",
-        "width": 2200,
-        "height": 1424,
-        "pixels": 3132800,
-        "estimatedRgba8Bytes": 12531200
+        "path": "apps/web/public/exhibits/arch_lunar_station/analysis/11-sources.webp",
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
       },
       {
-        "path": "apps/web/public/exhibits/arch_treehabitat/img/FL-18.webp",
-        "width": 2200,
-        "height": 1424,
-        "pixels": 3132800,
-        "estimatedRgba8Bytes": 12531200
+        "path": "apps/web/public/exhibits/arch_lunar_station/pages/01-greenhouse.webp",
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
       }
     ],
     "byPhase": {
@@ -118,16 +128,16 @@
         "bytes": 4973916
       },
       "boot/world": {
-        "files": 7,
-        "bytes": 20982604
+        "files": 8,
+        "bytes": 21584448
       },
       "decoder": {
         "files": 3,
         "bytes": 1063920
       },
       "focus/work": {
-        "files": 42,
-        "bytes": 73703399
+        "files": 52,
+        "bytes": 79299882
       },
       "mobile/cold": {
         "files": 5,
@@ -138,26 +148,26 @@
         "bytes": 21314037
       },
       "shared/other": {
-        "files": 13,
-        "bytes": 15360540
+        "files": 30,
+        "bytes": 36757280
       },
       "source-only": {
-        "files": 9,
-        "bytes": 72430902
+        "files": 42,
+        "bytes": 84857288
       }
     },
     "byType": {
       "3d": {
-        "files": 20,
-        "bytes": 127956002
+        "files": 24,
+        "bytes": 139519070
       },
       "audio": {
         "files": 8,
         "bytes": 4972994
       },
       "data/interface": {
-        "files": 12,
-        "bytes": 289937
+        "files": 14,
+        "bytes": 303805
       },
       "documentation/license": {
         "files": 4,
@@ -175,9 +185,13 @@
         "files": 4,
         "bytes": 24
       },
+      "pdf": {
+        "files": 1,
+        "bytes": 11957864
+      },
       "texture/image": {
-        "files": 129,
-        "bytes": 27039946
+        "files": 183,
+        "bytes": 43525044
       },
       "video": {
         "files": 1,
@@ -189,7 +203,7 @@
       },
       "workbook/data-source": {
         "files": 1,
-        "bytes": 120661
+        "bytes": 122216
       }
     }
   },
@@ -532,6 +546,510 @@
         "height": 630,
         "pixels": 705600,
         "estimatedRgba8Bytes": 2822400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/analysis/01-organization.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 148776,
+      "sha256": "9283f5108a658f0bcd89dd7b1cb4d2bd62968d3661a47c9b502b0b445bd8ef6c",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/analysis/03-elevations.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 113916,
+      "sha256": "449331ddb1a8f04a47ca2f563e042ceb15253860e3ba935c35e10aab0780bba2",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/analysis/05-axon.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 170626,
+      "sha256": "cb90323a1af429f0403a6dbef17c5101663b36e4f303950010bc72234c85d21a",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/analysis/06-phasing.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 199528,
+      "sha256": "f1bbc668b5db43553122177b702e80e9a54438b9a30e3428ee5a823876107f38",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/analysis/07-circulation.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 166494,
+      "sha256": "1178b0de09c4912024f77b5886e81609ba8d9f44b1327e26ca06bc84f847bfc4",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/analysis/08-research.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 273878,
+      "sha256": "eefaf94140ec1799cb0c279e3db89c0630010c1386d796a00006539cd6b823fc",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/analysis/09-moon-operations.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 161352,
+      "sha256": "e3254718e121b2767883be0069630cae1aaa1826aee8b2febc5965522618990e",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/analysis/10-interfaces.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 257974,
+      "sha256": "2bd624fd9a6c43c4c72644fa8ca1d83016c293e546ea6afdd709c1d5bfc8080a",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/analysis/11-sources.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 144874,
+      "sha256": "65990f29b4c8a635e94812d0b40c44cff9355fcde43869e2ccbec688f473caab",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/content.json",
+      "type": "data/interface",
+      "phase": "focus/work",
+      "bytes": 2459,
+      "sha256": "9d5627510cd18ff13be5636ef0022b98b3a645e85cd40d0e1837c17340e89284",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/focus_arch_lunar_station.glb",
+      "type": "3d",
+      "phase": "focus/work",
+      "bytes": 4772992,
+      "sha256": "2808cf42023d49654ae1598c644c250d0d4f50b906aaaf9c023891b5d1b40a02",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "glb": {
+        "valid": true,
+        "version": 2,
+        "declaredBytes": 4772992,
+        "generator": "https://github.com/mikedh/trimesh",
+        "scenes": 1,
+        "nodes": 9,
+        "meshes": 9,
+        "primitives": 9,
+        "materials": 2,
+        "textures": 0,
+        "images": 0,
+        "imageBufferBytes": 0,
+        "bufferBytes": 4767132,
+        "bufferViewBytes": 4767132,
+        "accessors": 18,
+        "accessorLogicalBytes": 4767132,
+        "collisionNamedNodes": 0,
+        "extensionsUsed": [],
+        "compression": {
+          "draco": false,
+          "meshopt": false,
+          "ktx2": false
+        }
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/img/01-overview.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 171104,
+      "sha256": "3781823e83d94fa2e94aa52ee55070c75dc650361f53c404b6d58e0e0b20ea6e",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1920,
+        "height": 1080,
+        "pixels": 2073600,
+        "estimatedRgba8Bytes": 8294400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/img/02-ecology-garden.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 212368,
+      "sha256": "74c817b3aebfb90c28c698da683478e1166e77b07c9525eaa0c4f23b625409bd",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1920,
+        "height": 1080,
+        "pixels": 2073600,
+        "estimatedRgba8Bytes": 8294400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/img/03-ecology-promenade.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 169102,
+      "sha256": "0aaf1a15f341157b574eac5da0fe2d989f9a14a8cabfc6f4b46daf5d259eb615",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1920,
+        "height": 1080,
+        "pixels": 2073600,
+        "estimatedRgba8Bytes": 8294400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/img/04-residence-ecology-link.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 57058,
+      "sha256": "2ddff5f92e20b43c63b750d30217684116766a5faf2e221c2ab68dc6b18fd8f5",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1920,
+        "height": 1080,
+        "pixels": 2073600,
+        "estimatedRgba8Bytes": 8294400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/img/05-manufacture-science-link.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 33772,
+      "sha256": "15cf620dd0dc09ee6b7a53a8c0237af050ea7bc073ccf2ba8654f70beddaffad",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1920,
+        "height": 1080,
+        "pixels": 2073600,
+        "estimatedRgba8Bytes": 8294400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/img/06-command-tower.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 107056,
+      "sha256": "de405f2df67c75fd3616bb1e6170fe33d86f2e17c82002146a728ae15a79bef2",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1920,
+        "height": 1080,
+        "pixels": 2073600,
+        "estimatedRgba8Bytes": 8294400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/img/07-command-view.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 39948,
+      "sha256": "843021446832c2fc10f632f56c1235acf1ddfe8cce9f21e4ec524efbb4541d1a",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1920,
+        "height": 1080,
+        "pixels": 2073600,
+        "estimatedRgba8Bytes": 8294400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/img/08-central-void.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 30624,
+      "sha256": "d3cf34bd7dd519abdaab0daabb8a8c9b4d218cbafe6b7166d6418e99cebc0777",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1920,
+        "height": 1080,
+        "pixels": 2073600,
+        "estimatedRgba8Bytes": 8294400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/lunar_station_analysis.pdf",
+      "type": "pdf",
+      "phase": "shared/other",
+      "bytes": 11957864,
+      "sha256": "1dab5d1a7f879065324ba1748c91d544032fe6d1eea8183044f0b83806254de3",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/lunar_station_lowpoly.glb",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 4788196,
+      "sha256": "b9aac01b2b63a911a1afd8cf59fc73540499d7a4d81a86e7fe6a94feea3fc335",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "glb": {
+        "valid": true,
+        "version": 2,
+        "declaredBytes": 4788196,
+        "generator": "https://github.com/mikedh/trimesh",
+        "scenes": 1,
+        "nodes": 9,
+        "meshes": 9,
+        "primitives": 9,
+        "materials": 2,
+        "textures": 0,
+        "images": 0,
+        "imageBufferBytes": 0,
+        "bufferBytes": 4782336,
+        "bufferViewBytes": 4782336,
+        "accessors": 18,
+        "accessorLogicalBytes": 4782336,
+        "collisionNamedNodes": 0,
+        "extensionsUsed": [],
+        "compression": {
+          "draco": false,
+          "meshopt": false,
+          "ktx2": false
+        }
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/pages/01-greenhouse.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 589200,
+      "sha256": "9e7632b27ec032eabfe5626e8f40eef19c45c202727bc7ef37211a42a4bc6f44",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/pages/02-inner-facade.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 258364,
+      "sha256": "8804d6a98cf952b7693c6a11f47ba5dca2410b9b384c0895800c8ba35bb3209b",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/pages/03-inner-ring.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 166618,
+      "sha256": "53a0d6fca6d013f4fa844bb9ba8e0eda8dce53daa6ee3c037076cbb395587654",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/pages/04-ring-structure.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 208996,
+      "sha256": "76347849544a09a70904ec253062ed0ecca23f78f7ca0e05b1412023e2bd8855",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/pages/05-spaces-grid.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 387944,
+      "sha256": "748cf76a92bfee44a393967a64a2b29e9721c52ead36121a4119c469dca33f82",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2880,
+        "height": 1620,
+        "pixels": 4665600,
+        "estimatedRgba8Bytes": 18662400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_lunar_station/space_arch_lunar_station.glb",
+      "type": "3d",
+      "phase": "boot/world",
+      "bytes": 601844,
+      "sha256": "06dc5aa8f039afa635063b13700068092acc40994abf92872098d3e0bbfae464",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "glb": {
+        "valid": true,
+        "version": 2,
+        "declaredBytes": 601844,
+        "generator": "glTF-Transform v4.5.1",
+        "scenes": 1,
+        "nodes": 10,
+        "meshes": 9,
+        "primitives": 9,
+        "materials": 2,
+        "textures": 0,
+        "images": 0,
+        "imageBufferBytes": 0,
+        "bufferBytes": 595940,
+        "bufferViewBytes": 595940,
+        "accessors": 18,
+        "accessorLogicalBytes": 595938,
+        "collisionNamedNodes": 0,
+        "extensionsUsed": [],
+        "compression": {
+          "draco": false,
+          "meshopt": false,
+          "ktx2": false
+        }
       }
     },
     {
@@ -1388,8 +1906,8 @@
       "path": "apps/web/public/exhibits/generated-exhibit-placement.json",
       "type": "data/interface",
       "phase": "shared/other",
-      "bytes": 1697,
-      "sha256": "ac4d34e89fa6f36469a2838116922cafb24127ad9eca89c61c5ec3e6d509c830",
+      "bytes": 2212,
+      "sha256": "b11470fb6c92953851c6d0c1f03d8b8fe67e9791192473e78b42daf9020034c3",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -1399,8 +1917,8 @@
       "path": "apps/web/public/exhibits/manifest.json",
       "type": "data/interface",
       "phase": "shared/other",
-      "bytes": 4052,
-      "sha256": "15cfc96f4cfb028e445c2aaf5224bacdf12d96c7448a60c2506f31151bd70449",
+      "bytes": 5641,
+      "sha256": "f859c3b40bdab148891ea7eb251b5b44baa93322e54796aff08fbbd061ecb021",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -3230,6 +3748,17 @@
       "exclusionCandidate": false
     },
     {
+      "path": "apps/web/public/particles/arch_lunar_station.particles.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 1400036,
+      "sha256": "0cd5e3be70efbfac5bb26f706d58f354939654211a0463e87282aa452bfbf362",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
       "path": "apps/web/public/particles/arch_treehabitat.particles.bin",
       "type": "3d",
       "phase": "shared/other",
@@ -3307,11 +3836,566 @@
       "exclusionCandidate": false
     },
     {
+      "path": "docs/assets/lunar-station/axon-core.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 87699,
+      "sha256": "2f2129cf1cb5cf143e0935c9f47bf48fb86365d06ba42560a243ec05ef88ee9d",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1250,
+        "height": 815,
+        "pixels": 1018750,
+        "estimatedRgba8Bytes": 4075000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/axon-full-cut.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 130370,
+      "sha256": "c8aaa73d639db8c6115366930d8ef5458b9e62d9c1d4fefb299dd0c025009d9c",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1250,
+        "height": 815,
+        "pixels": 1018750,
+        "estimatedRgba8Bytes": 4075000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/axon-full.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 119650,
+      "sha256": "3a75c16b3c5bf1ac1eacc062446fda6ce12e6604680b74de1bfddb1ff2bae98b",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1250,
+        "height": 815,
+        "pixels": 1018750,
+        "estimatedRgba8Bytes": 4075000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/axon-ghost.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 619471,
+      "sha256": "d3e8b9662ca28d60592473c5f6a63f7741508b8c06c505f75bf73b1f029f4511",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1250,
+        "height": 815,
+        "pixels": 1018750,
+        "estimatedRgba8Bytes": 4075000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/axon-interface-connection.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 142879,
+      "sha256": "67a0fe13cb99edfec98630820cf3ad56b32f93dbb54a9b8bd6cb1311cb222647",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1250,
+        "height": 815,
+        "pixels": 1018750,
+        "estimatedRgba8Bytes": 4075000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/axon-interface-core.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 110238,
+      "sha256": "b88c1099920fbf23d22ccad99f701ad1afe0e0618c7c93f108d6f5242aa2d6b0",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1250,
+        "height": 815,
+        "pixels": 1018750,
+        "estimatedRgba8Bytes": 4075000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/axon-interface-sector.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 74614,
+      "sha256": "5f598fd6385ae3361215adbc9303a7db6f6d96d9e715112e4364367092072a1c",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1250,
+        "height": 815,
+        "pixels": 1018750,
+        "estimatedRgba8Bytes": 4075000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/axon-life.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 97266,
+      "sha256": "b38d04092c469b6529866416894f155ec7e1507b80d007bf1d594a81c9551deb",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1250,
+        "height": 815,
+        "pixels": 1018750,
+        "estimatedRgba8Bytes": 4075000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/elevation-x-mono.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 70204,
+      "sha256": "f3e4764799f9ab164654f940dcf68d45c7aeb783e5c94b85846e19adeaf2ed3c",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2000,
+        "height": 565,
+        "pixels": 1130000,
+        "estimatedRgba8Bytes": 4520000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/elevation-x.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 24125,
+      "sha256": "0235618803eb66a6e7874fcbfd9fa4ff57954493d205c59c575f0c14c4b19f41",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2000,
+        "height": 685,
+        "pixels": 1370000,
+        "estimatedRgba8Bytes": 5480000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/elevation-y-mono.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 76497,
+      "sha256": "7a3b9394f1af92d6f5d6ff55c6a2d43b97a5b131f74a94c78b938e4757283dd2",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2000,
+        "height": 565,
+        "pixels": 1130000,
+        "estimatedRgba8Bytes": 4520000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/elevation-y.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 31160,
+      "sha256": "584273a16636a8c3591aedce12447f00583bab8e48cce520d26e7cabf09de39f",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2000,
+        "height": 685,
+        "pixels": 1370000,
+        "estimatedRgba8Bytes": 5480000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/historical-arnhem-redrawn.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 1213658,
+      "sha256": "8c144ed1569950da33c74060cdd8c905b10d7104f11b1606023325360b99b32e",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1254,
+        "height": 1254,
+        "pixels": 1572516,
+        "estimatedRgba8Bytes": 6290064
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/historical-eastern-state-redrawn.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 1864294,
+      "sha256": "32a65d219b1583e9ca80d7ee484e4a0a02c1936536b2232a85f7600c3114cdc1",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1254,
+        "height": 1254,
+        "pixels": 1572516,
+        "estimatedRgba8Bytes": 6290064
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/historical-panopticon-redrawn.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 2491001,
+      "sha256": "934344d40079977b4d3bc63c2dea940f0b17d3229e60494dd6727df8ee06a28d",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1254,
+        "height": 1254,
+        "pixels": 1572516,
+        "estimatedRgba8Bytes": 6290064
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/interface-concept-ai.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 1554918,
+      "sha256": "22aaf98648320cd537c44e4c6ba6414aa4ebf4aaabdcdcbba606b8837c93b880",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1672,
+        "height": 941,
+        "pixels": 1573352,
+        "estimatedRgba8Bytes": 6293408
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/photo-sources/connector-eco-residence.webp",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 178476,
+      "sha256": "7e676fb72349e46db6445faa0259e0ba17046d445e78622f90ca627c6f326512",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2560,
+        "height": 1360,
+        "pixels": 3481600,
+        "estimatedRgba8Bytes": 13926400
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/photo-sources/control-room.webp",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 166870,
+      "sha256": "3d90275b8acb86d561c38e969bb4f9eb59ed3441b088b3f67baa8ce2c588bf7c",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2560,
+        "height": 1360,
+        "pixels": 3481600,
+        "estimatedRgba8Bytes": 13926400
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/photo-sources/core.webp",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 90854,
+      "sha256": "90123d64b078d1736ad81c73be5da5a10d3ae05527171ebe4d5d926116a0f352",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2560,
+        "height": 1360,
+        "pixels": 3481600,
+        "estimatedRgba8Bytes": 13926400
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/photo-sources/greenhouse.webp",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 673846,
+      "sha256": "2800cdb0770e5660a2f42e15f63d2b1036e3b86568f9da1a2804692fc2c15771",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2560,
+        "height": 1360,
+        "pixels": 3481600,
+        "estimatedRgba8Bytes": 13926400
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/photo-sources/hibernation-cabins.webp",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 162064,
+      "sha256": "713e5ab97ee0066f5d1a15d2aac2f728b7c0199575fc5b49ec5936fd3e833eb3",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2560,
+        "height": 1360,
+        "pixels": 3481600,
+        "estimatedRgba8Bytes": 13926400
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/photo-sources/inner-facade.webp",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 312542,
+      "sha256": "01ef6e985e137a57672372ac2115e4fdf09ba7b155f5d485abd3dddb6c9e8548",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2560,
+        "height": 1360,
+        "pixels": 3481600,
+        "estimatedRgba8Bytes": 13926400
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/photo-sources/inner-ring.webp",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 192584,
+      "sha256": "9870baae2259ccb72f4510576e6c56b74c1f8f2a3c84bf07ba593b55e005917a",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2560,
+        "height": 1360,
+        "pixels": 3481600,
+        "estimatedRgba8Bytes": 13926400
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/photo-sources/lunar-base-architecture.webp",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 678660,
+      "sha256": "2dee2fe9f5b6338e113e0487b4e1048ebd4d5d03ffdae1229b53aa5f93cae985",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2560,
+        "height": 1360,
+        "pixels": 3481600,
+        "estimatedRgba8Bytes": 13926400
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/photo-sources/medical-room.webp",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 125166,
+      "sha256": "3c1d740009832c0d72afa6b1c61e900f4c53a8daeb966b84f9bd90d21bda0993",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2560,
+        "height": 1360,
+        "pixels": 3481600,
+        "estimatedRgba8Bytes": 13926400
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/photo-sources/ring-structure.webp",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 223972,
+      "sha256": "a609962c706b0228a1a61ff2b1939da81688851cf2e2468e568bda2cec565353",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2560,
+        "height": 1360,
+        "pixels": 3481600,
+        "estimatedRgba8Bytes": 13926400
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/preview-work-axon.webp",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 59614,
+      "sha256": "ff102779e2d8fd722a6041062251a5841b1565c740ffe5c7d815813975b6d154",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1365,
+        "height": 768,
+        "pixels": 1048320,
+        "estimatedRgba8Bytes": 4193280
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/preview-work-hero.webp",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 112840,
+      "sha256": "4a11bef2618c1d5ce27415e732daf3f542be82b5aa3cdade1e01437681b5db82",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1365,
+        "height": 768,
+        "pixels": 1048320,
+        "estimatedRgba8Bytes": 4193280
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/previous-axon-core.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 109901,
+      "sha256": "a0f0bd21bea6821571de70ca5389cdecd2a11b91e533827e41152e0e70fcef6f",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1250,
+        "height": 815,
+        "pixels": 1018750,
+        "estimatedRgba8Bytes": 4075000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/previous-axon-full.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 314569,
+      "sha256": "e29b0cb93fba416e688a7e544290998c803b042e72c8704a4f91b4250b76cc8b",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1250,
+        "height": 815,
+        "pixels": 1018750,
+        "estimatedRgba8Bytes": 4075000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/previous-axon-life.png",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 257832,
+      "sha256": "862d40b3d3348f6362198562039022f6f527d4e09a0a1d3d4410d653e72858ba",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1250,
+        "height": 815,
+        "pixels": 1018750,
+        "estimatedRgba8Bytes": 4075000
+      }
+    },
+    {
+      "path": "docs/assets/lunar-station/rhino-asset-report.json",
+      "type": "data/interface",
+      "phase": "source-only",
+      "bytes": 9305,
+      "sha256": "bf01295fa4268eb6777be5bd913fc423692ab9ba760b1099f6bca1ff49c1ea29",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "docs/assets/lunar-station/wake-sequence.webp",
+      "type": "texture/image",
+      "phase": "source-only",
+      "bytes": 47692,
+      "sha256": "7d139b142d176fb4a89b82c6421c629b032cd1442b520ae6c8a899c057fe5b8b",
+      "public": false,
+      "sourceOnly": true,
+      "shipping": false,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1536,
+        "height": 288,
+        "pixels": 442368,
+        "estimatedRgba8Bytes": 1769472
+      }
+    },
+    {
       "path": "docs/assets/space-exhibit-index.xlsx",
       "type": "workbook/data-source",
       "phase": "source-only",
-      "bytes": 120661,
-      "sha256": "0d76080bde3fab8b909ee10665188f770ab633735e5b00049f4414a3f527e4ab",
+      "bytes": 122216,
+      "sha256": "9f795710722b88ce3a1ce1e626205cc9291200efca406e6537be1cbf8096b1d3",
       "public": false,
       "sourceOnly": true,
       "shipping": false,
@@ -3322,49 +4406,41 @@
     "available": true,
     "manifest": null,
     "entrypoints": [
-      "apps/web/dist/assets/index-C3sct2-5.js",
-      "apps/web/dist/assets/index-CdUXKWDd.css"
+      "apps/web/dist/assets/index-CEjdQ2nW.css",
+      "apps/web/dist/assets/index-DFoESb53.js"
     ],
     "files": [
       {
-        "path": "apps/web/dist/assets/ArchiveHub-BWLNXWF3.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 60592,
-        "gzipBytes": 24871,
-        "sha256": "04a5525153ba0eb60be0e215f9383cf8ab1a8f4ba7f357b81a0898dc3eeabf17"
-      },
-      {
-        "path": "apps/web/dist/assets/ArchiveHub-D3WNKSIg.css",
+        "path": "apps/web/dist/assets/ArchiveHub-BvXRsdMS.css",
         "type": "stylesheet",
         "phase": "shared/other",
-        "bytes": 11344,
-        "gzipBytes": 2305,
-        "sha256": "c7b96d69f304232c8f5c9d4997c744f69e62bc5f0770ed04dd8144e0017ca56d"
+        "bytes": 12717,
+        "gzipBytes": 2559,
+        "sha256": "353b20d83311b86729cf9d7285a93b5ffdfc68844d568a5676162c0262cc6cc4"
       },
       {
-        "path": "apps/web/dist/assets/DesktopApp-DF6w9HGC.js",
+        "path": "apps/web/dist/assets/ArchiveHub-GDDQaJqg.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 60645,
+        "gzipBytes": 24890,
+        "sha256": "0e1dd905e858ddc7acbab7fe3287e8e295dd561ff9e81362c4972eb2d8566271"
+      },
+      {
+        "path": "apps/web/dist/assets/DesktopApp-B0QZ27hs.js",
         "type": "javascript",
         "phase": "shared/app-shell",
-        "bytes": 12261,
-        "gzipBytes": 4126,
-        "sha256": "d369c1b8888232d742dab875f78836f5095ae8ea780be068564ee0b6af4b5f75"
+        "bytes": 12299,
+        "gzipBytes": 4148,
+        "sha256": "4e7425911ca6d28dbaee4c1a302b794cf7696a8b4e84b14a052514da6688f8c2"
       },
       {
-        "path": "apps/web/dist/assets/DesktopTopBar-DJJfHfFt.js",
+        "path": "apps/web/dist/assets/DesktopTopBar-DQNQ-q5I.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 4167,
         "gzipBytes": 1448,
-        "sha256": "5528a695aa2feb076f49176472d75738b7f0492e2a7d9cb51dc320f1d4c12df6"
-      },
-      {
-        "path": "apps/web/dist/assets/MobileApp-B_5q08n7.js",
-        "type": "javascript",
-        "phase": "mobile/cold",
-        "bytes": 47707,
-        "gzipBytes": 15853,
-        "sha256": "76a45dadd0f1d07e58192e2b64c64092aa4318a1bb2c176c15623002b5b6e210"
+        "sha256": "0faee5e0d2f6c94082cc148d9f39002f4e16a081a1c330c05b34042ba9baa91d"
       },
       {
         "path": "apps/web/dist/assets/MobileApp-Cii-SrYT.css",
@@ -3375,6 +4451,30 @@
         "sha256": "7a9d8dc80390e823743d4dcc380fcaf70781a1554fc963b425835f167ba534fe"
       },
       {
+        "path": "apps/web/dist/assets/MobileApp-D9E3RG_4.js",
+        "type": "javascript",
+        "phase": "mobile/cold",
+        "bytes": 50263,
+        "gzipBytes": 16666,
+        "sha256": "909dbd12c4121c75664cde086e8f2d41199fe921b5c27ca4a499a3b17aa6ac9d"
+      },
+      {
+        "path": "apps/web/dist/assets/ParticleDepthPicker-BmFyzyXM.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 9549,
+        "gzipBytes": 3990,
+        "sha256": "c5061eef05e4fd26b1404230b97fdbad9a3102c3f7c7b9ba1e3fd9de525fba5f"
+      },
+      {
+        "path": "apps/web/dist/assets/ProfileParticleHost-BBQWZD5R.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 38230,
+        "gzipBytes": 13527,
+        "sha256": "6f8f6e5e8785db20f5cf63524202198584bc5dd610a69f6b6f4b663da42f243e"
+      },
+      {
         "path": "apps/web/dist/assets/ProfileParticleHost-BmCcwR2F.css",
         "type": "stylesheet",
         "phase": "shared/other",
@@ -3383,28 +4483,20 @@
         "sha256": "23c0cb72dba554c9cce0b71a9282a6cff1dfddbe9b28c5bb25774155a23071bb"
       },
       {
-        "path": "apps/web/dist/assets/ProfileParticleHost-wjXEyH6-.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 36236,
-        "gzipBytes": 12937,
-        "sha256": "e81d5c0ae1f253ecd995e5fd0b1ba1e6a6cb8329fd4bfb4466cf8383ba80d864"
-      },
-      {
-        "path": "apps/web/dist/assets/SpaceHost-CqxeL4Nn.js",
+        "path": "apps/web/dist/assets/SpaceHost-DDm9eMMx.js",
         "type": "javascript",
         "phase": "boot/world",
-        "bytes": 102772,
-        "gzipBytes": 35614,
-        "sha256": "110609569b2f2097eeab4d792eb7680c9ec85d9af382d29c124376d65df5b721"
+        "bytes": 102011,
+        "gzipBytes": 35293,
+        "sha256": "b0db392e4a1c204b2d7c8b6fb4ce1f3645551478623f120c34f235051e40a753"
       },
       {
-        "path": "apps/web/dist/assets/SpacePage-8U1GBzDc.js",
+        "path": "apps/web/dist/assets/SpacePage-BZAWnvwa.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 22005,
-        "gzipBytes": 8606,
-        "sha256": "b971be9aceb9613ce1ba371339d9a37a34c3adb36203f934f050548ae7666c98"
+        "bytes": 22343,
+        "gzipBytes": 8734,
+        "sha256": "d98734cf5d2b6b90e53c48531d3fea2951668d7497ef8cb7187a36497dc362a9"
       },
       {
         "path": "apps/web/dist/assets/SpacePage-C-O_vwH8.css",
@@ -3415,44 +4507,36 @@
         "sha256": "a8e33ca5dead0f4641f246b1e0a8b0e81d7ef3c8911f4c8c40b8d633a4d28af4"
       },
       {
-        "path": "apps/web/dist/assets/WorkDetailPage-28ZoMyJ7.css",
+        "path": "apps/web/dist/assets/WorkDetailPage-DETLAzzl.css",
         "type": "stylesheet",
         "phase": "shared/other",
-        "bytes": 1402,
-        "gzipBytes": 678,
-        "sha256": "b2448639dc66a76c1744a300cb845d5834ac52dc9d7690c474797bf389620306"
+        "bytes": 2212,
+        "gzipBytes": 903,
+        "sha256": "946e57e4331cebc547380ce9b924f43b5e699638e66b6056fe9a34db696db7cf"
       },
       {
-        "path": "apps/web/dist/assets/WorkDetailPage-BgkOD3Ey.js",
+        "path": "apps/web/dist/assets/WorkDetailPage-GW5ss1Y3.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 37559,
-        "gzipBytes": 13152,
-        "sha256": "af7c014f71261a9803add995b983ea2ab5e4362df76fa48b7344ac7147546e31"
+        "bytes": 40772,
+        "gzipBytes": 14558,
+        "sha256": "4b354521c60e08c1149f563e4ec8b765a83c00c080a52915cf93e93e2b03b9e8"
       },
       {
-        "path": "apps/web/dist/assets/appRoutes-CTRh7UrF.js",
+        "path": "apps/web/dist/assets/appRoutes-DSqsJMOI.js",
         "type": "javascript",
         "phase": "shared/app-shell",
         "bytes": 858,
-        "gzipBytes": 470,
-        "sha256": "e0d6cd15cc360118d24918b67334d65bd2061243e687f44d6e35ebd312ffc2ea"
+        "gzipBytes": 471,
+        "sha256": "20594593607967e25b03f3334ea3a028b9030976b4d47103e6422acfa444e5ba"
       },
       {
-        "path": "apps/web/dist/assets/createWebGPURenderer-BYKe8xcJ.js",
+        "path": "apps/web/dist/assets/createWebGPURenderer-BP8GEuYf.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 4381,
-        "gzipBytes": 2120,
-        "sha256": "7ffc6f12a275e4ecb408ee907a7afec74d9db206ad762c63bf2e6c0b1481d6d9"
-      },
-      {
-        "path": "apps/web/dist/assets/groundPointField-HCs2K4NI.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 1553,
-        "gzipBytes": 866,
-        "sha256": "c739695ce433db5e4ffd9fdcd38b036ad3b7a70c507ca4f41b0ca892831781e0"
+        "bytes": 4336,
+        "gzipBytes": 2087,
+        "sha256": "f5c1dff8946110bd88a3fab51821031f9a2f4827c983de8731565875f4d7b23f"
       },
       {
         "path": "apps/web/dist/assets/helvetiker_bold.typeface-DtA4BcQz.json",
@@ -3463,20 +4547,20 @@
         "sha256": "bd68159ee0b8d10fe24b9daa2e32f19686f9d8269a79dc8d44203a66298bfa2f"
       },
       {
-        "path": "apps/web/dist/assets/index-C3sct2-5.js",
-        "type": "javascript",
-        "phase": "shared/app-shell",
-        "bytes": 150743,
-        "gzipBytes": 46825,
-        "sha256": "bfb43722b2c98bab67ef7c66bc61c7dd6b8fad8f6f5a19ed38c404613aa5b26e"
-      },
-      {
-        "path": "apps/web/dist/assets/index-CdUXKWDd.css",
+        "path": "apps/web/dist/assets/index-CEjdQ2nW.css",
         "type": "stylesheet",
         "phase": "shared/app-shell",
-        "bytes": 65852,
-        "gzipBytes": 12931,
-        "sha256": "4d02c10c1433d2c694bb1bdbf82945c15f92a2b2df6842fd5915cd247c0219fe"
+        "bytes": 70785,
+        "gzipBytes": 13964,
+        "sha256": "fb8f6242ee22ada45b9f96e28ba756738b82d38ddce627e6f3d57d40ce271c2d"
+      },
+      {
+        "path": "apps/web/dist/assets/index-DFoESb53.js",
+        "type": "javascript",
+        "phase": "shared/app-shell",
+        "bytes": 150781,
+        "gzipBytes": 46856,
+        "sha256": "fc2e7eec7e52304e63bb493ced5825df630f7ea207d22947595d8b8af3754896"
       },
       {
         "path": "apps/web/dist/assets/lizzardKevinProfile-D118VcmD.js",
@@ -3487,28 +4571,36 @@
         "sha256": "1417725d9a40b0623bccceded8dc346d2429382a29b729a916a3bf0d08337eab"
       },
       {
-        "path": "apps/web/dist/assets/manifest-NkRoCRzc.js",
+        "path": "apps/web/dist/assets/manifest-phs_eH0u.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 1205,
-        "gzipBytes": 625,
-        "sha256": "729e53e5ac46ae9e1d744f62951407ae322ba761be9e4436baef52f636441496"
+        "bytes": 991,
+        "gzipBytes": 538,
+        "sha256": "88b9d4a2d67a799509d31811ef8f7244ac468cee14d5b7ecf25ac947a0db97b5"
       },
       {
-        "path": "apps/web/dist/assets/primitives-DgI9hpP0.css",
+        "path": "apps/web/dist/assets/prefersReducedMotion-BuOfD9bb.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 116,
+        "gzipBytes": 116,
+        "sha256": "46f0f11c04128e9578f077c3290d4af13e711c48ccefaf4fe78e704a98f36862"
+      },
+      {
+        "path": "apps/web/dist/assets/primitives-BNalf1l0.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 155311,
+        "gzipBytes": 57489,
+        "sha256": "00c9821290eece3426a6b06a515b497815a543f72da3315bbcf4741b719edc43"
+      },
+      {
+        "path": "apps/web/dist/assets/primitives-b-9n4C-E.css",
         "type": "stylesheet",
         "phase": "shared/other",
-        "bytes": 6078,
-        "gzipBytes": 1623,
-        "sha256": "05ef6c0c6774983820679ff93beb91ae365a5b92d569c252c074f61602dd25ce"
-      },
-      {
-        "path": "apps/web/dist/assets/primitives-DiF9KAgW.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 155386,
-        "gzipBytes": 57462,
-        "sha256": "72d7b11348dc91ee5f1a9287fc2c963ebca83601f0280ebf17a3eebe44f28e3e"
+        "bytes": 6424,
+        "gzipBytes": 1734,
+        "sha256": "c9e7499bfe2d340982dd0b0f6ed0946053fe6c6b8682fc9026844d8fa7e0b877"
       },
       {
         "path": "apps/web/dist/assets/rapier-vendor-D4dnSEhk.js",
@@ -3599,6 +4691,14 @@
         "sha256": "16f7c55d349d14bf44b4cca55adb0bb1facb34936128d5375adbdd71da7634ed"
       },
       {
+        "path": "apps/web/dist/assets/three-core-vendor-CCycZHiM.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 15996,
+        "gzipBytes": 5155,
+        "sha256": "4047ac472c01ba1d5f1068e5f244b083f5c6ba8ff7d8090dea274780f6e45748"
+      },
+      {
         "path": "apps/web/dist/assets/three-core-vendor-CLYvgztf.js",
         "type": "javascript",
         "phase": "shared/other",
@@ -3607,20 +4707,12 @@
         "sha256": "17b15602ef77c3f244a7802cf84e1c323338250d7f10009b0232db3cdbba7bdf"
       },
       {
-        "path": "apps/web/dist/assets/three-core-vendor-Cbq_QDUa.js",
+        "path": "apps/web/dist/assets/three-core-vendor-CO0knL6g.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 15996,
-        "gzipBytes": 5160,
-        "sha256": "2ad2ca019f8e837d2f54020deaea8f598fad5e6ebd1b290ad9ac795c97e1f08c"
-      },
-      {
-        "path": "apps/web/dist/assets/three-core-vendor-D6HlG7bL.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 9790,
-        "gzipBytes": 3418,
-        "sha256": "6e80f3a82b9e99a77c39e3c6751c3d3cab8518b52d0e6daa33f814b873fab6ce"
+        "bytes": 9806,
+        "gzipBytes": 3432,
+        "sha256": "f6c9939d47335a5ac76d6ee9c845699aaa153aeb94313af7189b9615377ccabc"
       },
       {
         "path": "apps/web/dist/assets/three-core-vendor-D8I0ZXP8.js",
@@ -3687,12 +4779,28 @@
         "sha256": "1b2fcca9a4773ffccf89d0dd806dc9a5451db6e7fc800c56f5b4823fd75872c0"
       },
       {
-        "path": "apps/web/dist/assets/useTranslation-BwfMom38.js",
+        "path": "apps/web/dist/assets/useGalleryAutoFlow-BzgqyCGi.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 4225,
+        "gzipBytes": 1833,
+        "sha256": "5d60c63f1712274be6c56d1bf65ea41639bc8432fc875a017e193d329b4e3dbb"
+      },
+      {
+        "path": "apps/web/dist/assets/useGalleryAutoFlow-COMuSMhK.css",
+        "type": "stylesheet",
+        "phase": "shared/other",
+        "bytes": 1172,
+        "gzipBytes": 215,
+        "sha256": "8592457ad306e39d22d1c47b7a845b5fbff827cc032331323e1bbba762dcb05a"
+      },
+      {
+        "path": "apps/web/dist/assets/useTranslation-D3lOAsdG.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 3929,
-        "gzipBytes": 1680,
-        "sha256": "431a4e84203c3049cd461bb9a48d7b67e537a846984d7f726fd38d35e83409f0"
+        "gzipBytes": 1681,
+        "sha256": "494f54e22bfb2e62067794f90c776b1989d4d0df724d09517d36cfe9cc6ab0a1"
       },
       {
         "path": "apps/web/dist/assets/vite-preload-helper-CwQZjUKM.js",
@@ -3707,22 +4815,22 @@
         "type": "html",
         "phase": "shared/other",
         "bytes": 992,
-        "gzipBytes": 566,
-        "sha256": "92d5c87a35fb8406b4e4e25792f421434669d0dd4f0ce603e44548d7c933f55a"
+        "gzipBytes": 569,
+        "sha256": "baa1feb07bfcb7738fa7b2f7fb6b9a037491e8372b2857830846f9eeebe40f9b"
       }
     ],
     "totals": {
-      "files": 48,
-      "bytes": 4861133,
-      "gzipBytes": 1609581,
+      "files": 51,
+      "bytes": 4889255,
+      "gzipBytes": 1619101,
       "byPhase": {
         "boot/world": {
           "files": 2,
-          "bytes": 181539
+          "bytes": 180778
         },
         "mobile/cold": {
           "files": 2,
-          "bytes": 50456
+          "bytes": 53012
         },
         "rapier/build-chunk": {
           "files": 1,
@@ -3730,11 +4838,11 @@
         },
         "shared/app-shell": {
           "files": 5,
-          "bytes": 419360
+          "bytes": 424369
         },
         "shared/other": {
-          "files": 38,
-          "bytes": 1948904
+          "files": 41,
+          "bytes": 1970222
         }
       }
     }

@@ -10,6 +10,7 @@ import { buildProfileParticleArrays } from '../../src/particles/profile/profileP
 import { extendProfileShots } from '../../src/particles/profile/profileCamera.ts';
 import { ProfileCardField } from '../../src/particles/profile/ProfileCardField.ts';
 import { createProfileParticleMaterial, createProfileUniforms } from '../../src/particles/profile/profileParticleMaterial.ts';
+import { ParticleWake } from '../../src/particles/ParticleWake.ts';
 const manifest=JSON.parse(readFileSync(new URL('../../public/particles/profile/manifest.json',import.meta.url),'utf8'));
 
 test('handoff fades coverage instead of leaving opaque black points over the model',()=>{
@@ -24,7 +25,7 @@ test('handoff fades coverage instead of leaving opaque black points over the mod
   assert.equal(nodes(material.colorNode).has(fade),false,'fading dots retain their light colour');
   card.setVisibility(0);assert.equal(fade.value,0);assert.equal(card.points.visible,false);
   card.setVisibility(1);assert.equal(fade.value,1);assert.equal(card.points.visible,true);
-  const cloud=createProfileParticleMaterial(buildProfileParticleArrays(),uniforms);
+  const cloud=createProfileParticleMaterial(buildProfileParticleArrays(),uniforms,new ParticleWake().uniforms);
   assert.equal(nodes(cloud.colorNode).has(uniforms.cloudVisibility),false,'opaque cloud does not darken during takeover');
   assert.equal(nodes(cloud.sizeNode).has(uniforms.cloudVisibility),true,'cloud fades by covered area');
   cloud.dispose();card.dispose();

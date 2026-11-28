@@ -31,6 +31,16 @@ export const generatedStartLobbyExhibitText = {
       "exhibitId": "arch_3d_printing_architecture",
       "kind": "subtitle",
       "text": "Architecture prototype study pairing a printed spatial model with process animation"
+    },
+    {
+      "exhibitId": "arch_lunar_station",
+      "kind": "title",
+      "text": "Lunar Station"
+    },
+    {
+      "exhibitId": "arch_lunar_station",
+      "kind": "subtitle",
+      "text": "A shared core for life and work on the Moon"
     }
   ],
   "zh": [
@@ -63,6 +73,16 @@ export const generatedStartLobbyExhibitText = {
       "exhibitId": "arch_3d_printing_architecture",
       "kind": "subtitle",
       "text": "结合 3D 打印空间模型与过程动画的建筑原型研究"
+    },
+    {
+      "exhibitId": "arch_lunar_station",
+      "kind": "title",
+      "text": "月面空间站"
+    },
+    {
+      "exhibitId": "arch_lunar_station",
+      "kind": "subtitle",
+      "text": "以共享中枢组织月面的生活与工作"
     }
   ]
 };

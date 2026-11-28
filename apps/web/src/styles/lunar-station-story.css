@@ -1,0 +1,59 @@
+.lunar-story {
+  position: relative;
+  width: 100%;
+}
+
+.lunar-story__track {
+  gap: 16px;
+  padding: 0;
+}
+
+.lunar-story__frame {
+  position: relative;
+  flex: 0 0 min(82vw, 1200px);
+  width: min(82vw, 1200px);
+  margin: 0;
+  aspect-ratio: 16 / 9;
+}
+
+.lunar-story__open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.lunar-story__frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lunar-story__source {
+  position: absolute;
+  left: 5.4%;
+  width: 89%;
+  height: 13.4%;
+}
+
+.lunar-story__source:focus-visible,
+.lunar-story__open:focus-visible {
+  outline: 3px solid #3f7771;
+  outline-offset: -3px;
+}
+
+.lunar-story__tools {
+  display: flex;
+  justify-content: flex-end;
+  padding: 16px var(--ark-gutter);
+}
+
+@media (min-width: 1921px) {
+  .lunar-story__frame {
+    flex-basis: min(82vw, clamp(1200px, 62.5vw, 1500px));
+    width: min(82vw, clamp(1200px, 62.5vw, 1500px));
+  }
+  .lunar-story__track { gap: clamp(16px, 0.8333vw, 20px); }
+}

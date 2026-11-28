@@ -199,17 +199,12 @@ export const GALLERY_LIGHT_HALO = {
   maxCount: 0,
 };
 
-/** Exhibit raycast label + hover highlight tuning. */
+/** Exhibit raycast and hover highlight tuning. */
 export const EXHIBIT_TARGET = {
   emissiveColor: SPACE_VISUAL_TOKENS.colors.paper,
   emissiveIntensity: 0.35,
-  /** Max camera-to-exhibit distance (m) for hover label, highlight, and crosshair feedback. */
+  /** Max camera-to-exhibit distance (m) for highlight and crosshair feedback. */
   maxDistance: 5,
-  /** Canvas UI label shown below the center cursor while hovering an exhibit. */
-  labelHtml: {
-    fontSizePx: 18,
-    cursorOffsetYPx: 30,
-  },
 };
 
 /** Fallback infinite safety floor Y (center of cuboid). Gallery load may refine this. */

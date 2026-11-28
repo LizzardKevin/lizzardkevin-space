@@ -134,7 +134,7 @@
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   font-family: var(--ark-mono);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -217,7 +217,7 @@
 .ark-top__lang button:hover { color: var(--ark-bright); }
 .ark-top__lang button[aria-pressed="true"] { color: var(--ark-accent); }
 
-.ark-top__back {
+.ark-page .ark-top__back {
   display: flex;
   align-items: center;
   gap: var(--ark-gap-1);
@@ -225,6 +225,9 @@
   border-left: 1px solid var(--ark-line);
   color: var(--ark-bright);
   background: var(--ark-panel);
+  font-family: var(--ark-mono);
+  font-size: inherit;
+  font-weight: 700;
   transition: background 160ms ease, color 160ms ease;
   white-space: nowrap;
 }
@@ -338,7 +341,8 @@
   align-items: center;
   gap: var(--ark-gap-2);
   font-family: var(--ark-mono);
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: 0.3em;
   color: var(--ark-faint);
   writing-mode: vertical-rl;
@@ -1236,6 +1240,19 @@ video.ark-wvideo__player {
   pointer-events: none;
 }
 
+.ark-work-details:has(.ark-hero__meta) {
+  margin-top: 4vh;
+}
+
+.ark-work-details::before {
+  top: 0;
+  background: color-mix(in srgb, var(--ark-bg) 76%, transparent);
+}
+
+.ark-work-details .ark-hero__meta {
+  margin-top: 0;
+}
+
 .ark-work-page .ark-hero__subtitle {
   max-width: min(40vw, 62ch);
 }
@@ -1432,3 +1449,54 @@ video.ark-wvideo__player {
 .ark-chapter-index__number { font: 12px/1.4 var(--ark-mono); }
 
 .ark-chapter-index__label { grid-column: 1 / -1; }
+
+/* Keep the desktop composition readable on a 2K canvas without changing its
+   1080p baseline or the compact layout used by smaller browser windows. */
+@media (min-width: 1921px) {
+  .ark-page {
+    --ark-topbar-h: clamp(56px, 2.9167vw, 70px);
+    --ark-content-max: clamp(1700px, 88.5417vw, 2200px);
+    --ark-gutter: clamp(72px, 3.75vw, 90px);
+    --ark-gap-1: clamp(8px, 0.4167vw, 10px);
+    --ark-gap-2: clamp(12px, 0.625vw, 15px);
+    --ark-gap-3: clamp(20px, 1.0417vw, 25px);
+    --ark-gap-4: clamp(32px, 1.6667vw, 40px);
+    --ark-gap-5: clamp(56px, 2.9167vw, 70px);
+    --ark-gap-6: clamp(88px, 4.5833vw, 110px);
+  }
+
+  .ark-top, .ark-top__currentSection { font-size: clamp(13px, 0.6771vw, 16.25px); }
+  .ark-chapter-index summary { padding-inline: clamp(16px, 0.8333vw, 20px); }
+  .ark-chapter-index nav { width: clamp(304px, 15.8333vw, 380px); max-height: min(67vh, 40rem); }
+  .ark-chapter-index button {
+    min-height: clamp(44px, 2.2917vw, 55px);
+    padding: clamp(10px, 0.5208vw, 12.5px) clamp(16px, 0.8333vw, 20px);
+    font-size: clamp(14px, 0.7292vw, 17.5px);
+  }
+  .ark-chapter-index__number { font-size: clamp(12px, 0.625vw, 15px); }
+  .ark-hero__eyebrow, .ark-hero__scrollHint, .ark-footer__meta, .ark-datastrip__item dt {
+    font-size: clamp(12px, 0.625vw, 15px);
+  }
+  .ark-hero__title { font-size: clamp(44px, 7.5vw, 192px); }
+  .ark-hero__subtitle { font-size: clamp(19px, 0.9896vw, 23.75px); }
+  .ark-datastrip__item dd { font-size: clamp(15px, 0.7813vw, 18.75px); }
+  .ark-section-head__title { font-size: clamp(56px, 2.9167vw, 70px); }
+  .ark-dentry__index { flex-basis: clamp(280px, 14.5833vw, 350px); }
+  .ark-dentry__number { font-size: clamp(60px, 3.125vw, 75px); }
+  .ark-dentry__period, .ark-dentry__panelLabel { font-size: clamp(12px, 0.625vw, 15px); }
+  .ark-dentry__title { font-size: clamp(52px, 2.7083vw, 65px); }
+  .ark-dentry__summary { font-size: clamp(17px, 0.8854vw, 21.25px); }
+  .ark-dentry__panel p { font-size: clamp(14px, 0.7292vw, 17.5px); }
+  .ark-linelist li, .ark-dentry__panel li, .ark-work-summary { font-size: clamp(16px, 0.8333vw, 20px); }
+  .ark-work-reading { width: min(100%, 43vw, clamp(650px, 33.8542vw, 812.5px)); }
+  .ark-work-page .ark-hero__title { font-size: var(--work-display-size, clamp(88px, 4.5833vw, 110px)); }
+  #work-hero[data-work-id="arch_uabb_exhibit"] { --work-display-size: clamp(60px, 3.125vw, 75px); }
+  #work-hero[data-work-id="arch_3d_printing_architecture"] { --work-display-size: clamp(74px, 3.8542vw, 92.5px); }
+  .ark-work-page .ark-hero__meta { max-width: clamp(640px, 33.3333vw, 800px); }
+  .ark-wgallery__item {
+    width: min(68vw, clamp(880px, 45.8333vw, 1100px));
+    height: min(64vh, clamp(620px, 32.2917vw, 775px));
+  }
+  .ark-wgallery__pause, .ark-footer__cta { font-size: clamp(14px, 0.7292vw, 17.5px); }
+  [data-gallery-edges] { --gallery-edge-width: clamp(72px, 3.75vw, 90px); }
+}

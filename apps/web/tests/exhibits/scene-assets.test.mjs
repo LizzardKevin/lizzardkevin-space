@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { publicPath } from "../helpers/projectPaths.mjs";
 import { readGlbJson } from "../helpers/glb.mjs";
 
@@ -210,6 +212,36 @@ test("scene and focus exhibit models stay within triangle budgets", () => {
       `${exhibitId} Focus model must be <= ${FOCUS_TRIANGLE_BUDGET} triangles`,
     );
   }
+});
+
+test("Lunar Station fits its plinth, preserves glazing, and meets the SPACE triangle budget", async () => {
+  const modelPath = path.join(publicDir, "exhibits/arch_lunar_station/space_arch_lunar_station.glb");
+  const manifest = JSON.parse(fs.readFileSync(path.join(publicDir, "exhibits/manifest.json"), "utf8"));
+  const exhibit = manifest.exhibits.find((item) => item.exhibitId === "arch_lunar_station");
+  assert.equal(exhibit?.scene?.modelUrl, "/exhibits/arch_lunar_station/space_arch_lunar_station.glb");
+  assert.equal(exhibit.scene.placement.snap, "none");
+  assert.ok(countGlbTriangles(modelPath) <= SPACE_TRIANGLE_BUDGET);
+
+  const loadScene = async (file) => {
+    const bytes = fs.readFileSync(file);
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    return (await new Promise((resolve, reject) => new GLTFLoader().parse(buffer, "", resolve, reject))).scene;
+  };
+  const [station, gallery] = await Promise.all([
+    loadScene(modelPath),
+    loadScene(path.join(publicDir, "models/space_main.glb")),
+  ]);
+  const plinth = gallery.getObjectByName("ARCH_WALL_PLASTER_WHITE_004");
+  assert.ok(plinth, "the intended gallery plinth should exist");
+  const bounds = new THREE.Box3().setFromObject(station, true);
+  const base = new THREE.Box3().setFromObject(plinth, true);
+  for (const axis of ["x", "z"]) {
+    assert.ok(bounds.min[axis] >= base.min[axis] && bounds.max[axis] <= base.max[axis], `${axis} must remain on the plinth`);
+    assert.ok((bounds.max[axis] - bounds.min[axis]) / (base.max[axis] - base.min[axis]) > 0.997, `${axis} should fill the plinth`);
+  }
+  assert.ok(Math.abs(bounds.min.y - base.max.y) < 0.001, "station base should sit on the plinth");
+  const glass = station.getObjectByName("LunarStation_glass");
+  assert.ok(glass?.material?.transparent && glass.material.opacity > 0 && glass.material.opacity < 1, "glazing should remain transparent");
 });
 
 test("active exhibit content samples have portfolio metadata and no pipeline copy", () => {

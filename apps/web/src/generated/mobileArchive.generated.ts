@@ -485,6 +485,61 @@ export const generatedMobileProjectItems = [
     ]
   },
   {
+    "id": "arch_lunar_station",
+    "title": "Lunar Station",
+    "indexLabel": "Student Room / Lunar Station",
+    "category": "Architecture",
+    "stageId": "stage-student",
+    "stageLabel": "Education",
+    "summary": {
+      "en": "Four sectors for residence, ecology, science and manufacture grow from a shared lunar arrival and observation core.",
+      "zh": "居住、生态、科研和制造四个区域从共同的月面到达与观察中枢生长。"
+    },
+    "signal": {
+      "en": "Plans, sections, circulation and phased construction",
+      "zh": "平面、剖面、流线与分期建设"
+    },
+    "spaceLayer": {
+      "en": "Lunar architecture",
+      "zh": "月面建筑"
+    },
+    "archiveNote": {
+      "en": "Environment views and architectural analysis",
+      "zh": "场景视角与建筑分析"
+    },
+    "mediaKind": "image",
+    "mediaStatus": {
+      "en": "Image sequence",
+      "zh": "图像序列"
+    },
+    "subtitle": {
+      "en": "A shared core for life and work on the Moon",
+      "zh": "以共享中枢组织月面的生活与工作"
+    },
+    "tags": [
+      "lunar architecture",
+      "modularity",
+      "circulation",
+      "space habitat"
+    ],
+    "imageUrls": [
+      "/exhibits/arch_lunar_station/pages/01-greenhouse.webp",
+      "/exhibits/arch_lunar_station/pages/02-inner-facade.webp",
+      "/exhibits/arch_lunar_station/pages/03-inner-ring.webp",
+      "/exhibits/arch_lunar_station/pages/04-ring-structure.webp",
+      "/exhibits/arch_lunar_station/pages/05-spaces-grid.webp",
+      "/exhibits/arch_lunar_station/analysis/01-organization.webp",
+      "/exhibits/arch_lunar_station/analysis/03-elevations.webp",
+      "/exhibits/arch_lunar_station/analysis/05-axon.webp",
+      "/exhibits/arch_lunar_station/analysis/06-phasing.webp",
+      "/exhibits/arch_lunar_station/analysis/07-circulation.webp",
+      "/exhibits/arch_lunar_station/analysis/08-research.webp",
+      "/exhibits/arch_lunar_station/analysis/09-moon-operations.webp",
+      "/exhibits/arch_lunar_station/analysis/10-interfaces.webp",
+      "/exhibits/arch_lunar_station/analysis/11-sources.webp"
+    ]
+  },
+  {
     "id": "sovereignty-of-voices",
     "title": "Sovereignty of Voices",
     "indexLabel": "2022 · Manhattan, New York",
