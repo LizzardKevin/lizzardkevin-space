@@ -1,12 +1,15 @@
 import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import * as THREE from "three";
 import { isTempBlockerMeshName } from "./prepareGalleryScene";
 import { spaceExplorationStore } from "../../space/quests/spaceQuests";
 
 export const TEMP_BLOCKER_NOTICE_DISTANCE_M = 3;
+// Keep depth occlusion through the CSS opacity transition and its first paint.
+const TEMP_BLOCKER_NOTICE_FADE_MS = 260;
+const TEMP_BLOCKER_NOTICE_FADE_PAINT_GRACE_MS = 50;
 
 const TEMP_BLOCKER_NOTICE_SURFACE_OFFSET_M = 0.04;
 const TEMP_BLOCKER_NOTICE_MIN_HEIGHT_M = 1.25;
@@ -80,17 +83,46 @@ export function TempBlockerNotices({ root }: { root: THREE.Object3D }) {
   const noticeLanguage = i18n.resolvedLanguage ?? i18n.language;
   const camera = useThree((state) => state.camera);
   const specs = useMemo(() => collectTempBlockerNoticeSpecs(root), [root]);
-  const [activeKey, setActiveKey] = useState("");
+  const [visibility, setVisibility] = useState({ activeKey: "", occludingKey: "" });
+  const committedActiveNamesRef = useRef(new Set<string>());
+  const fadeUntilRef = useRef(new Map<string, number>());
 
   useFrame(() => {
-    const nextKey = specs
+    const now = performance.now();
+    const nextActiveNames = new Set(specs
       .filter((spec) => spec.box.distanceToPoint(camera.position) <= TEMP_BLOCKER_NOTICE_DISTANCE_M)
-      .map((spec) => spec.name)
-      .join("|");
-    setActiveKey((currentKey) => (currentKey === nextKey ? currentKey : nextKey));
+      .map((spec) => spec.name));
+
+    const occludingNames = specs
+      .filter((spec) => nextActiveNames.has(spec.name)
+        || committedActiveNamesRef.current.has(spec.name)
+        || (fadeUntilRef.current.get(spec.name) ?? 0) > now)
+      .map((spec) => spec.name);
+    for (const [name, until] of fadeUntilRef.current) {
+      if (until <= now) fadeUntilRef.current.delete(name);
+    }
+
+    const activeKey = [...nextActiveNames].join("|");
+    const occludingKey = occludingNames.join("|");
+    setVisibility((current) => current.activeKey === activeKey && current.occludingKey === occludingKey
+      ? current
+      : { activeKey, occludingKey });
   });
 
+  const { activeKey, occludingKey } = visibility;
   const activeNames = useMemo(() => new Set(activeKey ? activeKey.split("|") : []), [activeKey]);
+  const occludingNames = useMemo(() => new Set(occludingKey ? occludingKey.split("|") : []), [occludingKey]);
+
+  useLayoutEffect(() => {
+    // Only committed visibility changes start fades. Frames batched before a
+    // commit must not leave an invisible notice occluding indefinitely.
+    const deadline = performance.now() + TEMP_BLOCKER_NOTICE_FADE_MS + TEMP_BLOCKER_NOTICE_FADE_PAINT_GRACE_MS;
+    for (const name of committedActiveNamesRef.current) {
+      if (!activeNames.has(name)) fadeUntilRef.current.set(name, deadline);
+    }
+    for (const name of activeNames) fadeUntilRef.current.delete(name);
+    committedActiveNamesRef.current = activeNames;
+  }, [activeNames]);
 
   // 探索提示:提示由隐藏变为可见(距离触发激活)时投递一次;离开再靠近会重新激活。
   useEffect(() => {
@@ -112,7 +144,7 @@ export function TempBlockerNotices({ root }: { root: THREE.Object3D }) {
             <Html
               key={noticeLanguage}
               transform
-              occlude
+              occlude={occludingNames.has(spec.name)}
               center
               distanceFactor={7}
               style={{ pointerEvents: "none", userSelect: "none" }}

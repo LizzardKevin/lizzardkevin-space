@@ -269,6 +269,29 @@ export const generatedDevStoriesByLanguage = {
         "Photo archive",
         "Interface"
       ]
+    },
+    {
+      "id": "devlog-11",
+      "number": "11",
+      "period": "2026.11.28–29",
+      "title": "Making the gallery feel fluid again",
+      "summary": "The gallery fell to about 20 FPS in front of Lunar Station. I traced the cost to two recurring raycasts and reworked them without lowering visual quality.",
+      "built": [
+        "Construction notices now check occlusion only while visible or fading, preserving the original transition and depth occlusion.",
+        "Static exhibit meshes use an exact spatial acceleration structure; unsupported or changing geometry keeps the original raycast.",
+        "At the matched Full / WebGPU viewpoint on an RTX 4080, three eight-second samples rose from 21.2–21.6 to 239.1–239.5 FPS.",
+        "I checked matched views, notice occlusion, projector controls and repeated trips to the Lunar Station page and back."
+      ],
+      "trouble": [
+        "The measured frame rate approaches this machine’s refresh limit and is not a promise for other devices.",
+        "Browser node and listener counts still rose after repeated work-page visits in both the baseline and the fix; the cause remains open."
+      ],
+      "next": "Repeat the measurement on the exhibition device and investigate the retained objects after page visits.",
+      "tags": [
+        "Performance",
+        "Raycasting",
+        "Gallery"
+      ]
     }
   ],
   "zh": [
@@ -538,6 +561,29 @@ export const generatedDevStoriesByLanguage = {
         "投影",
         "个人照片",
         "界面"
+      ]
+    },
+    {
+      "id": "devlog-11",
+      "number": "11",
+      "period": "2026.11.28–29",
+      "title": "让展厅重新流畅起来",
+      "summary": "站在 Lunar Station 前，展厅一度只有约 20 FPS。我追到两组反复执行的射线检测，在不降低画质的前提下重做了它们。",
+      "built": [
+        "施工提示只在显示和淡出时检测遮挡，保留原来的过渡和深度遮挡。",
+        "静态展品使用精确的空间加速结构；动态或不适用的几何体仍走原有求交。",
+        "在 RTX 4080 的相同 Full / WebGPU 机位，三次八秒采样从 21.2–21.6 提高到 239.1–239.5 FPS。",
+        "复检了同机位画面、施工提示、投影控制，以及进入 Lunar Station 后返回 SPACE。"
+      ],
+      "trouble": [
+        "测得的帧率接近本机刷新上限，不能代表其他设备。",
+        "反复往返作品页后，原版和修复版的浏览器节点与监听器计数都增长；原因仍待查清。"
+      ],
+      "next": "在实际展出设备上复测，并单独追踪往返后对象增长的来源。",
+      "tags": [
+        "性能",
+        "射线检测",
+        "展厅"
       ]
     }
   ]

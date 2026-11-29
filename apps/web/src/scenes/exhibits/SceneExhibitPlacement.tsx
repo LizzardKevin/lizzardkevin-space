@@ -13,6 +13,7 @@ import { addExhibitInkOutline, disposeExhibitInkOutline } from "../gallery/galle
 import { refreshStaticShadowMap } from "../gallery/galleryShadow.ts";
 import { applyTreeHabitatSharedMaterials } from "./exhibitMaterialOverrides.ts";
 import { configureSceneExhibitShadows } from "./sceneExhibitShadows.ts";
+import { accelerateExhibitRaycasts } from "./accelerateExhibitRaycasts.ts";
 import { useRegisterExhibitInteractionTarget } from "./exhibitInteractionRegistry";
 import {
   bindSceneExhibitId,
@@ -160,6 +161,7 @@ function SceneExhibitModel({
   }, [exhibit.exhibitId, onReady, placed.floorName]);
 
   useLayoutEffect(() => {
+    const releaseRaycasts = accelerateExhibitRaycasts(placed.object);
     // Setup must be replayable: React StrictMode rehearses effect cleanup/setup
     // without rerunning useMemo, so render-time shell creation would disappear.
     if (ENABLE_GALLERY_INK_OUTLINES && ENABLE_EXHIBIT_INK_OUTLINES) {
@@ -168,6 +170,7 @@ function SceneExhibitModel({
     // 展品 LOD 挂载/卸载会改变投影体集合：按需重渲一次静态阴影贴图。
     refreshStaticShadowMap(scene);
     return () => {
+      releaseRaycasts();
       // Dispose the ink shell first so the shared ink material is never
       // collected by disposeSceneExhibitMaterials below.
       disposeExhibitInkOutline(placed.object);

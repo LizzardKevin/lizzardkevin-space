@@ -27,7 +27,7 @@ export function DevStoriesContent({ titleEpoch = "initial" }: { titleEpoch?: str
       <section className="ark-hero" id="devstories-hero">
         <p className="ark-hero__eyebrow"><AsciiText text={copy.devStories.eyebrow} /></p>
         <MosaicTitle key={titleEpoch} accent="#e8d44d" text="Dev Stories" className="ark-hero__title" as="h1" />
-        <p className="ark-hero__subtitle"><AsciiText text={language === "zh" ? "这些手记记录了 SPACE 的早期开发与架构取舍，内容截至 2026 年 7 月 15 日。" : "Notes on the early development and architecture of SPACE, recorded through July 15, 2026."} /></p>
+        <p className="ark-hero__subtitle"><AsciiText text={language === "zh" ? "这些手记记录了 SPACE 的开发过程，以及一路做出的选择。" : "Notes on the making of SPACE and the choices made along the way."} /></p>
         <DataStrip
           className="ark-hero__meta"
           items={[

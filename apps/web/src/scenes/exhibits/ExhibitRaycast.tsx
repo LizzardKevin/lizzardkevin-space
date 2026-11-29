@@ -53,6 +53,8 @@ export function ExhibitRaycast({
     const caster = new THREE.Raycaster();
     caster.near = 0;
     caster.far = EXHIBIT_INTERACTION_RAYCAST_FAR;
+    // Only the nearest hit is used; accelerated exhibit meshes can stop there.
+    caster.firstHitOnly = true;
     return caster;
   }, []);
   const center = useMemo(() => new THREE.Vector2(0, 0), []);
