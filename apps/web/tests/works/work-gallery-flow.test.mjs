@@ -73,9 +73,13 @@ test("auto-flow speed stays slow, constant and inside the 24-40px/s budget", () 
   assert.ok(WORK_GALLERY_FLOW_SPEED_PX_S <= 40);
 });
 
-test("work gallery contract keeps semantic images and supports pausing automatic motion", () => {
+test("work galleries keep semantic images without an auto-scroll pause control", () => {
   const page = readFileSync(new URL("../../src/pages/works/WorkDetailPage.tsx", import.meta.url), "utf8");
-  assert.match(page, /paused: galleryPaused \|\| selectedImage !== null/);
+  const lunar = readFileSync(new URL("../../src/pages/works/LunarStationStory.tsx", import.meta.url), "utf8");
+  const mobile = readFileSync(new URL("../../src/pages/MobileExperience.tsx", import.meta.url), "utf8");
+  for (const source of [page, lunar, mobile]) {
+    assert.doesNotMatch(source, /暂停自动滚动|继续自动滚动|Pause auto-scroll|Resume auto-scroll/);
+  }
   assert.match(page, /Array\.from\(\{ length: galleryCopies \}/);
   assert.match(page, /aria-hidden=\{copyIndex > 0 \|\| undefined\}/);
   assert.match(page, /tabIndex=\{copyIndex > 0 \? -1 : 0\}/);
@@ -84,7 +88,7 @@ test("work gallery contract keeps semantic images and supports pausing automatic
   assert.match(css, /\.ark-wgallery__item img\s*\{[^}]*object-fit: cover/);
 });
 
-test("the actual gallery owner pauses, wraps reverse drags, resumes momentum and cancels every RAF", () => {
+test("the gallery keeps flowing on hover and keyboard focus, carries reverse drag momentum, and cleans up", () => {
   const source = readFileSync(new URL("../../src/pages/works/useGalleryAutoFlow.ts", import.meta.url), "utf8");
   const parsed = ts.createSourceFile("flow.ts", source, ts.ScriptTarget.Latest, true);
   const fn = parsed.statements.find(s => ts.isFunctionDeclaration(s) && s.name?.text === "useGalleryAutoFlow");
@@ -110,18 +114,26 @@ test("the actual gallery owner pauses, wraps reverse drags, resumes momentum and
     IntersectionObserver:class {observe(){}disconnect(){}},
     window:{addEventListener:(t,f)=>globalEvents.set(t,f),removeEventListener:t=>globalEvents.delete(t)},
   });
-  const result=hook({itemCount:2,paused:false,identity:"tree"});
+  const result=hook({itemCount:2,identity:"tree"});
   assert.equal(result.galleryCopies,2);result.galleryRef(track);const cleanup=effects.map(fn=>fn());
   const step=()=>{now+=16;const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(now));assert.ok(frames.size<=1,"only one RAF owns motion");};
   for(let i=0;i<60;i++)step();assert.ok(track.scrollLeft>20);
-  refs[1].current=true;const frozen=track.scrollLeft;for(let i=0;i<10;i++)step();assert.equal(track.scrollLeft,frozen);
-  refs[1].current=false;keyboard=true;step();assert.equal(track.scrollLeft,frozen);keyboard=false;
+  trackEvents.get("pointerenter")?.({pointerType:"mouse"});
+  const hovered=track.scrollLeft;for(let i=0;i<10;i++)step();
+  assert.ok(track.scrollLeft>hovered, "hover must not stop the automatic flow");
+  keyboard=true;const focused=track.scrollLeft;for(let i=0;i<10;i++)step();
+  assert.ok(track.scrollLeft>focused, "keyboard focus must not stop the automatic flow");keyboard=false;
+  trackEvents.get("pointerdown")({pointerId:6,pointerType:"mouse",button:0,clientX:300,timeStamp:now});
+  globalEvents.get("pointerup")({pointerId:6,type:"pointerup",timeStamp:now+20});step();
+  assert.ok(+track.dataset.flowVelocity>31, "a click without dragging keeps the existing flow velocity");
   track.scrollLeft=10;
   trackEvents.get("pointerdown")({pointerId:7,pointerType:"mouse",button:0,clientX:300,timeStamp:now});
   trackEvents.get("pointermove")({pointerId:7,clientX:500,timeStamp:now+100});
   assert.equal(track.scrollLeft,810,"reverse drag crosses the seam without clamping");
-  globalEvents.get("pointerup")({pointerId:7,type:"pointerup",timeStamp:now+100});step();
+  globalEvents.get("pointerup")({pointerId:7,type:"pointerup",timeStamp:now+100});
+  const released=track.scrollLeft;step();
   assert.ok(+track.dataset.flowVelocity<0,"release retains reverse velocity");
+  assert.ok(track.scrollLeft<released,"drag momentum continues while the pointer remains over the gallery");
   for(let i=0;i<700;i++)step();assert.ok(Math.abs(+track.dataset.flowVelocity-32)<.01);
   const phase=track.scrollLeft/measure;measure=1200;resize();assert.ok(Math.abs(track.scrollLeft/measure-phase)<1e-8);
   document.hidden=true;docEvents.get("visibilitychange")();assert.equal(frames.size,0);

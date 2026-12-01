@@ -12,6 +12,8 @@ export const GALLERY_INK_OUTLINE_EXCLUDED_PREFIXES = [
   "ARCH_FLOOR_",
   "STRUCT_STAIR_",
   "ARCH_STAIR_",
+  // These pieces move independently and cannot share the static merged shell.
+  "ARCH_SELECTOR_",
 ];
 
 export type GalleryInkShellSource = {

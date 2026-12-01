@@ -135,11 +135,66 @@
       },
       "scene": {
         "distanceCenter": [
-          -19.763264,
+          -26.971402,
           22.573544,
-          -8.542181
+          -5.65893
         ],
         "modelUrl": "/exhibits/arch_lunar_station/space_arch_lunar_station.glb",
+        "scale": 1,
+        "placement": {
+          "snap": "none",
+          "heightOffset": 0,
+          "yawOffsetDeg": 0
+        },
+        "load": {
+          "unloadDistance": 40
+        }
+      }
+    },
+    {
+      "exhibitId": "photo_nyc_storybook",
+      "type": "image",
+      "media": {
+        "imageUrls": [
+          "/exhibits/photo_nyc_storybook/page-01.webp",
+          "/exhibits/photo_nyc_storybook/page-03.webp",
+          "/exhibits/photo_nyc_storybook/page-04.webp",
+          "/exhibits/photo_nyc_storybook/page-05.webp",
+          "/exhibits/photo_nyc_storybook/page-06.webp",
+          "/exhibits/photo_nyc_storybook/page-07.webp",
+          "/exhibits/photo_nyc_storybook/page-08.webp",
+          "/exhibits/photo_nyc_storybook/page-09.webp",
+          "/exhibits/photo_nyc_storybook/page-10.webp",
+          "/exhibits/photo_nyc_storybook/page-11.webp",
+          "/exhibits/photo_nyc_storybook/page-12.webp",
+          "/exhibits/photo_nyc_storybook/page-13.webp",
+          "/exhibits/photo_nyc_storybook/page-14.webp",
+          "/exhibits/photo_nyc_storybook/page-15.webp",
+          "/exhibits/photo_nyc_storybook/page-17.webp"
+        ]
+      }
+    },
+    {
+      "exhibitId": "arch_mongolia_new_city",
+      "type": "model3d",
+      "media": {
+        "imageUrls": [
+          "/exhibits/arch_mongolia_new_city/img/01.webp",
+          "/exhibits/arch_mongolia_new_city/img/02.webp",
+          "/exhibits/arch_mongolia_new_city/img/03.webp",
+          "/exhibits/arch_mongolia_new_city/img/04.webp",
+          "/exhibits/arch_mongolia_new_city/img/05.webp",
+          "/exhibits/arch_mongolia_new_city/img/06.webp",
+          "/exhibits/arch_mongolia_new_city/img/07.webp"
+        ]
+      },
+      "scene": {
+        "distanceCenter": [
+          -19.763264,
+          22.951427,
+          -9.197892
+        ],
+        "modelUrl": "/exhibits/arch_mongolia_new_city/space_arch_mongolia_new_city.glb",
         "scale": 1,
         "placement": {
           "snap": "none",

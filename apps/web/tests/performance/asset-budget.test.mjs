@@ -258,15 +258,16 @@ test("release scripts build before checking the report without recursive build",
   assert.equal(scripts["test:asset-readonly"], "node --test apps/web/tests/performance/asset-readonly.integration-test.mjs");
 });
 
-test("semantic source assets remain inventoried and current public shipping is reported truthfully", async () => {
+test("semantic source assets remain inventoried but are excluded from the website build", async () => {
   const { createAssetInventory } = await import(pathToFileURL(auditScript).href);
   const inventory = await createAssetInventory({ repoRoot });
   const publicSource = inventory.assets.find((asset) => asset.path.endsWith(".source.glb"));
   assert(publicSource, "public .source.glb assets must be discovered");
   assert.equal(publicSource.sourceOnly, true);
   assert.equal(publicSource.public, true);
-  assert.equal(publicSource.shipping, true, "Vite currently copies semantic source assets from public");
-  assert.equal(publicSource.exclusionCandidate, true);
+  assert.equal(publicSource.shipping, false);
+  assert.equal(publicSource.exclusionCandidate, false);
+  assert(existsSync(resolve(repoRoot, publicSource.path)), "the authoring source remains available");
 
   const blend = inventory.assets.find((asset) => asset.path.endsWith("space_main.blend"));
   assert(blend, "Blender source files must remain inventoried");
@@ -275,7 +276,7 @@ test("semantic source assets remain inventoried and current public shipping is r
   assert.equal(blend.shipping, false);
 });
 
-test("every public file is reported because Vite ships public verbatim", async () => {
+test("every public file is inventoried and build output follows the shipping policy", async () => {
   const { createAssetInventory } = await import(pathToFileURL(auditScript).href);
   const inventory = await createAssetInventory({ repoRoot });
   const publicFiles = walk(resolve(repoRoot, "apps/web/public"));
@@ -283,6 +284,10 @@ test("every public file is reported because Vite ships public verbatim", async (
   assert.equal(reported.size, publicFiles.length);
   for (const path of publicFiles) {
     assert(reported.has(relative(repoRoot, path).replaceAll("\\", "/")), `${path} must be inventoried`);
+  }
+  for (const asset of inventory.assets.filter((item) => item.public)) {
+    const output = resolve(repoRoot, "apps/web/dist", asset.path.slice("apps/web/public/".length));
+    assert.equal(existsSync(output), asset.shipping, `${asset.path} shipping state must match the build`);
   }
   assert([...reported].some((path) => path.endsWith("draco_decoder.js")));
   assert([...reported].some((path) => path.endsWith("draco_wasm_wrapper.js")));

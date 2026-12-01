@@ -61,7 +61,7 @@ type BootOwnedSessionCallbacks =
 
 type SpaceCanvasSessionProps = Omit<
   SpaceSessionProps,
-  "profile" | "quality" | "motionBlurEnabled" | "initialPose" | BootOwnedSessionCallbacks
+  "profile" | "quality" | "motionBlurEnabled" | "initialPose" | "focusVignetteRef" | "suspended" | BootOwnedSessionCallbacks
 >;
 
 export function SpaceCanvasHost({
@@ -92,6 +92,11 @@ export function SpaceCanvasHost({
   } = boot;
   const attemptId = bootState.attemptId;
   const { quality, settings } = useSpaceVisualSettings();
+  const focusVignetteRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (paused && focusVignetteRef.current) focusVignetteRef.current.style.opacity = "0";
+  }, [paused]);
   const requestedProfile = bootState.forceWebGL ? "simplified" : settings.qualityPreset;
   const [rendererGeneration, setRendererGeneration] = useState(() =>
     createRendererGeneration(attemptId, requestedProfile),
@@ -319,6 +324,8 @@ export function SpaceCanvasHost({
                 {...session}
                 profile={resolvedProfile}
                 quality={quality}
+                focusVignetteRef={focusVignetteRef}
+                suspended={paused}
                 motionBlurEnabled={settings.motionBlur}
                 onAdaptiveDprChange={handleAdaptiveDprChange}
                 onPhysicsReady={handlePhysicsReady}
@@ -331,6 +338,7 @@ export function SpaceCanvasHost({
               />
             ) : null}
           </Canvas>
+          <div ref={focusVignetteRef} className="space-focus-vignette" aria-hidden="true" />
           </div>
         )}
       </BootAttemptErrorBoundary>

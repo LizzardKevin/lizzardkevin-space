@@ -8,8 +8,8 @@
     "zh": "以共享中枢组织月面的生活与工作"
   },
   "overview": {
-    "en": "A lunar station organised around a central arrival and observation core. Residence, ecology, science and manufacture connect to the core as four sectors, with circulation and services planned to support phased growth.",
-    "zh": "空间站围绕到达与观察中枢展开：居住、生态、科研和制造四个区域接入共同的交通与设施系统，并以分期建设组织长期扩展。"
+    "en": "A personal preliminary game level design developed in spare time after entering professional practice. A lunar station is organised around a central arrival and observation core. Residence, ecology, science and manufacture connect to the core as four sectors, with circulation and services planned to support phased growth.",
+    "zh": "工作后利用个人时间进行的游戏关卡初设。空间站围绕到达与观察中枢展开：居住、生态、科研和制造四个区域接入共同的交通与设施系统，并以分期建设组织长期扩展。"
   },
   "storyHtml": {
     "en": "<p>Vehicles and supplies arrive at the base of the central core. A vertical lift links the entrance, the surrounding ring and the command tower, where the station opens to a panoramic view of the lunar surface.</p><p>The station grows from a shared core to a living unit and then to research and manufacturing sectors. A common interface anticipates structural, environmental, energy and data connections, allowing sectors to be added and maintained over time.</p><p>Plans, sections, historical references and views from the Unreal environment trace the relationship between the four programmes, the central void and everyday movement.</p>",
@@ -17,12 +17,14 @@
   },
   "tags": {
     "en": [
+      "preliminary level design",
       "lunar architecture",
       "modularity",
       "circulation",
       "space habitat"
     ],
     "zh": [
+      "关卡初设",
       "月面建筑",
       "模块化",
       "空间流线",
@@ -33,7 +35,7 @@
     "en": [
       {
         "label": "Type",
-        "value": "Lunar architecture"
+        "value": "Preliminary level design"
       },
       {
         "label": "Medium",
@@ -43,7 +45,7 @@
     "zh": [
       {
         "label": "类型",
-        "value": "月面建筑"
+        "value": "关卡初设"
       },
       {
         "label": "媒介",

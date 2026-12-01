@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { ExhibitTarget } from "../exhibits/exhibitTarget";
 import { loadManifest } from "../exhibits/manifest";
@@ -8,6 +8,10 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { SpaceCanvasHost } from "../space/SpaceCanvasHost";
 import { SpaceHud } from "../space/SpaceHud";
+import { STORYBOOK_EXHIBIT_ID, STORYBOOK_INITIAL_PAGE, STORYBOOK_PAGE_COUNT, STORYBOOK_PAGE_EVENT } from "../storybook/storybookAssets";
+import {
+  exhibitSelector, LUNAR_SELECTOR_EXHIBIT_ID, SELECTOR_SLOT_NAMES, selectorOpeningOccupied,
+} from "../scenes/gallery/exhibitSelectorMotion";
 
 import { SPACE_POINTER_LOCK_FAILED_EVENT } from "../space/requestSpacePointerLock";
 import { isPermanentPointerLockFailure } from "../space/pointerLockFailure";
@@ -39,7 +43,7 @@ type SpacePointerLockFailedEvent = CustomEvent<{
   permanent?: boolean;
 }>;
 
-type SpaceToastKey = "space.pointerLockFailed" | "space.exhibitLoading" | "space.manifestMissing";
+type SpaceToastKey = "space.pointerLockFailed" | "space.exhibitLoading" | "space.manifestMissing" | "space.selector.occupied";
 type SpaceToastState = {
   key: SpaceToastKey;
   values?: Record<string, string>;
@@ -97,6 +101,7 @@ export function SpaceDesktopExperience({
   const [projectorSlideCommand, setProjectorSlideCommand] =
     useState<ProjectorSlideCommand | null>(null);
   const [projectorReadout, setProjectorReadout] = useState<ProjectorReadout | null>(null);
+  const selector = useSyncExternalStore(exhibitSelector.subscribe, exhibitSelector.getSnapshot, exhibitSelector.getSnapshot);
   const [pointerLocked, setPointerLocked] = useState(false);
   const [pointerLockUnavailable, setPointerLockUnavailable] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -300,6 +305,7 @@ export function SpaceDesktopExperience({
 
   const handleFocusExhibit = useCallback(
     (id: string) => {
+      if (id === LUNAR_SELECTOR_EXHIBIT_ID && exhibitSelector.getSnapshot().busy) return;
       if (manifest === null) {
         setToast({ key: "space.exhibitLoading" });
         return;
@@ -333,6 +339,20 @@ export function SpaceDesktopExperience({
     controlsEnabled &&
     !onboardingEnabled &&
     exhibitTarget?.interactionKind === "projector";
+  const storybookHintVisible = pointerLocked && controlsEnabled && !onboardingEnabled &&
+    exhibitTarget?.interactionKind === "exhibit" && exhibitTarget.exhibitId === STORYBOOK_EXHIBIT_ID;
+  const selectorTargeted = exhibitTarget?.interactionKind === "selector" ||
+    (exhibitTarget?.interactionKind === "exhibit" && exhibitTarget.exhibitId === LUNAR_SELECTOR_EXHIBIT_ID);
+  const selectorHintVisible = pointerLocked && controlsEnabled && !onboardingEnabled && (selector.busy || selectorTargeted);
+  const [storybookPage, setStorybookPage] = useState(STORYBOOK_INITIAL_PAGE);
+  useEffect(() => {
+    const onPage = (event: Event) => {
+      const index = (event as CustomEvent<number>).detail;
+      if (Number.isInteger(index) && index >= 0 && index < STORYBOOK_PAGE_COUNT) setStorybookPage(index);
+    };
+    window.addEventListener(STORYBOOK_PAGE_EVENT, onPage);
+    return () => window.removeEventListener(STORYBOOK_PAGE_EVENT, onPage);
+  }, []);
 
   const requestProjectorSlide = useCallback((direction: ProjectorSlideDirection) => {
     setProjectorSlideCommand({
@@ -340,6 +360,28 @@ export function SpaceDesktopExperience({
       direction,
     });
   }, []);
+
+  useEffect(() => {
+    if (!pointerLocked || !controlsEnabled || onboardingEnabled) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const direction = event.code === "KeyE" ? 1 : event.code === "KeyQ" ? -1 : 0;
+      if (!direction || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (exhibitSelector.getSnapshot().busy) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+      if (!selectorTargeted || event.defaultPrevented) return;
+      event.preventDefault();
+      if (selectorOpeningOccupied(latestSpacePoseRef.current?.position ?? null)) {
+        setToast({ key: "space.selector.occupied" });
+        return;
+      }
+      exhibitSelector.request(direction);
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [pointerLocked, controlsEnabled, onboardingEnabled, selectorTargeted]);
 
   useEffect(() => {
     if (!projectorHintVisible) return;
@@ -381,6 +423,7 @@ export function SpaceDesktopExperience({
           exhibits: manifest,
           pointerControlsEnabled,
           controlsEnabled,
+          focusEnabled: controlsEnabled && pointerLocked,
           projectorCommand: projectorSlideCommand,
           onProjectorReadout: setProjectorReadout,
           onFocusExhibit: handleFocusExhibit,
@@ -397,8 +440,16 @@ export function SpaceDesktopExperience({
               pointerLocked={pointerLocked}
               isHovering={isHovering}
               crosshairPulseNonce={crosshairPulseNonce}
-              projectorHintVisible={projectorHintVisible}
-              projectorReadout={projectorReadout}
+              projectorHintVisible={projectorHintVisible || storybookHintVisible || selectorHintVisible}
+              projectorReadout={selectorHintVisible ? {
+                caption: selector.busy
+                  ? { en: `${SELECTOR_SLOT_NAMES[selector.slot]} → ${SELECTOR_SLOT_NAMES[selector.target]}`, zh: `${SELECTOR_SLOT_NAMES[selector.slot]} → ${SELECTOR_SLOT_NAMES[selector.target]}` }
+                  : selector.slot === 0
+                    ? { en: "A · Lunar Station", zh: "A · 月面空间站" }
+                    : { en: `${SELECTOR_SLOT_NAMES[selector.slot]} · ${t("space.selector.pending")}`, zh: `${SELECTOR_SLOT_NAMES[selector.slot]} · ${t("space.selector.pending")}` },
+              } : storybookHintVisible ? { caption: { en: `${storybookPage + 1} / ${STORYBOOK_PAGE_COUNT}`, zh: `${storybookPage + 1} / ${STORYBOOK_PAGE_COUNT}` } } : projectorReadout}
+              selectorHint={selectorHintVisible}
+              selectorBusy={selector.busy}
               toastMessage={toastMessage}
               toastDurationMs={toast?.key === "space.pointerLockFailed" ? 5200 : 2200}
               onToastDone={() => setToast(null)}

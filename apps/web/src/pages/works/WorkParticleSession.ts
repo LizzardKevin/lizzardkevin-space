@@ -2,9 +2,12 @@ import type { ParticleCacheData } from "../../particles/particleCacheLoader.ts";
 import { DEFAULT_PARTICLE_PRESENTATION, type ParticlePresentation } from "../../particles/particlePresentation.ts";
 
 const UABB_PRESENTATION: ParticlePresentation = { scale: 1.5, rotationY: Math.PI };
+const MONGOLIA_PRESENTATION: ParticlePresentation = { scale: 1.25, rotationY: -Math.PI / 6 };
 
 function presentationForWork(id: string): ParticlePresentation {
-  return id === "arch_uabb_exhibit" ? UABB_PRESENTATION : DEFAULT_PARTICLE_PRESENTATION;
+  if (id === "arch_uabb_exhibit") return UABB_PRESENTATION;
+  if (id === "arch_mongolia_new_city") return MONGOLIA_PRESENTATION;
+  return DEFAULT_PARTICLE_PRESENTATION;
 }
 
 type TransitionRenderer = {

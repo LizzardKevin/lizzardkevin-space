@@ -487,25 +487,25 @@ export const generatedMobileProjectItems = [
   {
     "id": "arch_lunar_station",
     "title": "Lunar Station",
-    "indexLabel": "Student Room / Lunar Station",
+    "indexLabel": "Personal Archive / Preliminary Level Design",
     "category": "Architecture",
-    "stageId": "stage-student",
-    "stageLabel": "Education",
+    "stageId": "stage-explore",
+    "stageLabel": "Personal Archive",
     "summary": {
-      "en": "Four sectors for residence, ecology, science and manufacture grow from a shared lunar arrival and observation core.",
-      "zh": "居住、生态、科研和制造四个区域从共同的月面到达与观察中枢生长。"
+      "en": "A personal preliminary game level design developed in spare time after entering professional practice. Four sectors for residence, ecology, science and manufacture grow from a shared lunar arrival and observation core.",
+      "zh": "工作后利用个人时间进行的游戏关卡初设：居住、生态、科研和制造四个区域从共同的月面到达与观察中枢生长。"
     },
     "signal": {
       "en": "Plans, sections, circulation and phased construction",
       "zh": "平面、剖面、流线与分期建设"
     },
     "spaceLayer": {
-      "en": "Lunar architecture",
-      "zh": "月面建筑"
+      "en": "Preliminary level design",
+      "zh": "关卡初设"
     },
     "archiveNote": {
-      "en": "Environment views and architectural analysis",
-      "zh": "场景视角与建筑分析"
+      "en": "Personal project · environment views and architectural analysis",
+      "zh": "个人项目 · 场景视角与建筑分析"
     },
     "mediaKind": "image",
     "mediaStatus": {
@@ -517,6 +517,7 @@ export const generatedMobileProjectItems = [
       "zh": "以共享中枢组织月面的生活与工作"
     },
     "tags": [
+      "preliminary level design",
       "lunar architecture",
       "modularity",
       "circulation",
@@ -612,6 +613,108 @@ export const generatedMobileProjectItems = [
       "en": "Columbia GSAPP · Fall studio · Individual work. Site: McMurdo Station, Antarctica. Credits: Tianyi WANG.",
       "zh": "Columbia GSAPP · 秋季 studio · 个人作品。项目地点：南极麦克默多站。作者：Tianyi WANG。"
     }
+  },
+  {
+    "id": "photo_nyc_storybook",
+    "title": "Memory Capsule",
+    "indexLabel": "Photography / Storybook",
+    "category": "Culture",
+    "stageId": "stage-culture",
+    "stageLabel": "Personal Archive",
+    "summary": {
+      "en": "A photography storybook about memory, assembled from photographs and text in New York.",
+      "zh": "一册关于记忆的摄影故事书，以纽约的影像和文字串联不同的瞬间。"
+    },
+    "signal": {
+      "en": "Photography, writing and book design",
+      "zh": "摄影、文字与书籍设计"
+    },
+    "spaceLayer": {
+      "en": "Photography storybook",
+      "zh": "摄影故事书"
+    },
+    "archiveNote": {
+      "en": "Cover, paired spreads and back cover",
+      "zh": "封面、对页与封底"
+    },
+    "mediaKind": "image",
+    "mediaStatus": {
+      "en": "Book spreads",
+      "zh": "书籍对页"
+    },
+    "subtitle": {
+      "en": "A New York photography storybook",
+      "zh": "纽约摄影故事书"
+    },
+    "tags": [
+      "photography",
+      "New York",
+      "storybook"
+    ],
+    "imageUrls": [
+      "/exhibits/photo_nyc_storybook/page-01.webp",
+      "/exhibits/photo_nyc_storybook/page-03.webp",
+      "/exhibits/photo_nyc_storybook/page-04.webp",
+      "/exhibits/photo_nyc_storybook/page-05.webp",
+      "/exhibits/photo_nyc_storybook/page-06.webp",
+      "/exhibits/photo_nyc_storybook/page-07.webp",
+      "/exhibits/photo_nyc_storybook/page-08.webp",
+      "/exhibits/photo_nyc_storybook/page-09.webp",
+      "/exhibits/photo_nyc_storybook/page-10.webp",
+      "/exhibits/photo_nyc_storybook/page-11.webp",
+      "/exhibits/photo_nyc_storybook/page-12.webp",
+      "/exhibits/photo_nyc_storybook/page-13.webp",
+      "/exhibits/photo_nyc_storybook/page-14.webp",
+      "/exhibits/photo_nyc_storybook/page-15.webp",
+      "/exhibits/photo_nyc_storybook/page-17.webp"
+    ]
+  },
+  {
+    "id": "arch_mongolia_new_city",
+    "title": "Mongolia New City",
+    "indexLabel": "Architecture / Urban Design",
+    "category": "Architecture",
+    "stageId": "stage-explore",
+    "stageLabel": "Portfolio Archive",
+    "summary": {
+      "en": "An urban design study combining twin towers, residential districts, public buildings and open spaces.",
+      "zh": "一项结合双塔、住宅组团、公共建筑与开放空间的城市设计研究。"
+    },
+    "signal": {
+      "en": "Twin towers, residential districts and public spaces",
+      "zh": "双塔、住宅组团与公共空间"
+    },
+    "spaceLayer": {
+      "en": "City model",
+      "zh": "城市模型"
+    },
+    "archiveNote": {
+      "en": "Architectural model and views of the city",
+      "zh": "城市模型与建筑视角"
+    },
+    "mediaKind": "image",
+    "mediaStatus": {
+      "en": "Model and renderings",
+      "zh": "模型与效果图"
+    },
+    "subtitle": {
+      "en": "A city organised around twin towers and urban districts",
+      "zh": "以双塔与城市组团构建的新城"
+    },
+    "tags": [
+      "urban design",
+      "architecture",
+      "city planning"
+    ],
+    "imageUrls": [
+      "/exhibits/arch_mongolia_new_city/img/01.webp",
+      "/exhibits/arch_mongolia_new_city/img/02.webp",
+      "/exhibits/arch_mongolia_new_city/img/03.webp",
+      "/exhibits/arch_mongolia_new_city/img/04.webp",
+      "/exhibits/arch_mongolia_new_city/img/05.webp",
+      "/exhibits/arch_mongolia_new_city/img/06.webp",
+      "/exhibits/arch_mongolia_new_city/img/07.webp"
+    ]
   },
   {
     "id": "three-circles-in",

@@ -1,12 +1,47 @@
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig } from 'vite'
+import { readdirSync, rmSync } from 'node:fs'
+import { relative, resolve, sep } from 'node:path'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { isRuntimePublicAsset } from './vite.public-assets.ts'
 
 const KNOWN_LAZY_VENDOR_WARNING_LIMIT_KB = 3300
 
+// Vite copies public/ verbatim. Prune only known authoring files from the
+// generated distribution; the source exports remain available in public/.
+function pruneAuthoringAssets(): Plugin {
+  let publicRoot = ''
+  let outputRoot = ''
+  return {
+    name: 'prune-authoring-assets',
+    apply: 'build',
+    configResolved(config) {
+      publicRoot = config.publicDir
+      outputRoot = resolve(config.root, config.build.outDir)
+    },
+    closeBundle() {
+      if (!publicRoot) return
+      function visit(directory: string) {
+        for (const entry of readdirSync(directory, { withFileTypes: true })) {
+          const source = resolve(directory, entry.name)
+          if (entry.isDirectory()) visit(source)
+          else if (entry.isFile()) {
+            const name = relative(publicRoot, source)
+            if (isRuntimePublicAsset(name)) continue
+            const output = resolve(outputRoot, name)
+            if (!output.startsWith(outputRoot + sep)) throw new Error(`Invalid distribution asset: ${name}`)
+            rmSync(output, { force: true })
+          }
+        }
+      }
+      visit(publicRoot)
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), pruneAuthoringAssets()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

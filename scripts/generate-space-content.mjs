@@ -381,10 +381,17 @@ function buildOutputs(rows) {
     if (imageUrls.length) media.imageUrls = imageUrls;
     if (normalizeCell(row.video_url)) media.videoUrl = normalizeCell(row.video_url);
     if (normalizeCell(row.audio_url)) media.audioUrl = normalizeCell(row.audio_url);
+    const type = enumValue(row, "manifest_type", true);
+    const focusGlbUrl = normalizeCell(row.focus_glb_url);
+    if (type === "model3d" && !focusGlbUrl) {
+      const validId = /^[A-Za-z0-9_-]+$/.test(exhibitId);
+      const particleCache = path.join(repoRoot, "apps/web/public/particles", `${exhibitId}.particles.bin`);
+      if (!validId || !fs.existsSync(particleCache)) fail(`${exhibitId} needs a focus GLB or a baked particle cache`);
+    }
     const item = {
       exhibitId,
-      focusGlbUrl: required(row, "focus_glb_url"),
-      type: enumValue(row, "manifest_type", true),
+      ...(focusGlbUrl ? { focusGlbUrl } : {}),
+      type,
     };
     if (Object.keys(media).length > 0) item.media = media;
     if (normalizeCell(row.scene_model_url)) {

@@ -32,9 +32,6 @@ export function LunarStationStory({
   galleryRef,
   galleryCopies,
   edges,
-  looping,
-  paused,
-  onTogglePause,
   onOpenImage,
 }: {
   images: string[];
@@ -42,9 +39,6 @@ export function LunarStationStory({
   galleryRef: (node: HTMLDivElement | null) => void;
   galleryCopies: number;
   edges: { left: boolean; right: boolean };
-  looping: boolean;
-  paused: boolean;
-  onTogglePause: () => void;
   onOpenImage: (src: string, alt: string) => void;
 }) {
   return (
@@ -82,13 +76,6 @@ export function LunarStationStory({
         );
       }))}
       </div>
-      {looping ? (
-        <div className="lunar-story__tools">
-          <button type="button" className="ark-wgallery__pause" onClick={onTogglePause}>
-            {paused ? (language === "zh" ? "继续自动滚动" : "Resume auto-scroll") : (language === "zh" ? "暂停自动滚动" : "Pause auto-scroll")}
-          </button>
-        </div>
-      ) : null}
     </section>
   );
 }

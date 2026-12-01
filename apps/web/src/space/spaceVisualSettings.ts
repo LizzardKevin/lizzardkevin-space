@@ -5,6 +5,18 @@ export type SpaceQualityConfig = {
     targetFps: number;
   };
   post: {
+    exhibitFocus: {
+      enabled: boolean;
+      maxBlurPixels: number;
+    };
+    ambientOcclusion: {
+      enabled: boolean;
+      strength: number;
+      radius: number;
+      thickness: number;
+      resolutionScale: number;
+      samples: number;
+    };
     bloom: {
       enabled: boolean;
       strength: number;
@@ -32,6 +44,15 @@ export const DEFAULT_SPACE_VISUAL_SETTINGS: SpaceVisualSettings = {
 export const SPACE_QUALITY_CONFIG: SpaceQualityConfig = {
   performance: { targetFps: 30 },
   post: {
+    exhibitFocus: { enabled: true, maxBlurPixels: 6 },
+    ambientOcclusion: {
+      enabled: true,
+      strength: 0.45,
+      radius: 0.5,
+      thickness: 0.4,
+      resolutionScale: 0.5,
+      samples: 8,
+    },
     bloom: { enabled: true, strength: 0.06, radius: 0.06, threshold: 0.94 },
   },
   lighting: { lightEmissiveIntensity: 6.2, bulbIntensity: 12, bulbDistance: 9.75 },

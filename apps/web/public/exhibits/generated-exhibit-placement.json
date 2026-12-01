@@ -77,11 +77,34 @@
       "exhibitId": "arch_lunar_station",
       "placementMode": "world",
       "distanceCenter": [
-        -19.763264,
+        -26.971402,
         22.573544,
-        -8.542181
+        -5.65893
       ],
       "modelUrl": "/exhibits/arch_lunar_station/space_arch_lunar_station.glb",
+      "scale": 1,
+      "placement": {
+        "snap": "none",
+        "heightOffset": 0,
+        "yawOffsetDeg": 0
+      },
+      "load": {
+        "unloadDistance": 40
+      },
+      "snap": {
+        "status": "runtime",
+        "floorName": null
+      }
+    },
+    {
+      "exhibitId": "arch_mongolia_new_city",
+      "placementMode": "world",
+      "distanceCenter": [
+        -19.763264,
+        22.951427,
+        -9.197892
+      ],
+      "modelUrl": "/exhibits/arch_mongolia_new_city/space_arch_mongolia_new_city.glb",
       "scale": 1,
       "placement": {
         "snap": "none",

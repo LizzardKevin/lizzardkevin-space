@@ -33,7 +33,7 @@ test("particle failure keeps one video player in the work media section", () => 
   const states=[];
   let stateCursor=0;
   const render=vm.runInNewContext(component("pages/works/WorkDetailPage.tsx","WorkDetailPage"), {
-    React, useParams:()=>({exhibitId:exhibit.exhibitId}), usePageLanguage:()=>"en",
+    React, STORYBOOK_EXHIBIT_ID:"photo_nyc_storybook", useParams:()=>({exhibitId:exhibit.exhibitId}), usePageLanguage:()=>"en",
     getScrollPagesCopy:()=>({work:{},scrollHint:"Scroll"}),
     useWorkDetail:()=>({status:"ready",exhibit,content:{title:"Video work"},works:[exhibit],index:0}),
     useRef:()=>({current:null}), useState:initial=>{

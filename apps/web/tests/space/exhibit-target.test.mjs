@@ -13,3 +13,18 @@ test("exhibit targets retain their raycast identity without a label anchor", asy
   assert.equal(exhibitTarget.object, mesh);
   assert.equal("labelAnchor" in exhibitTarget, false);
 });
+
+test("detailed exhibits can use a bounded, gentler hover glow", async () => {
+  const THREE = await import("three");
+  const { resolveExhibitHoverIntensity } = await importSourceModule("exhibits/exhibitTarget.ts");
+  const parent = new THREE.Group();
+  const child = new THREE.Group();
+  parent.add(child);
+  assert.equal(resolveExhibitHoverIntensity(child), 0.35);
+  parent.userData.exhibitHoverIntensity = 0.08;
+  assert.equal(resolveExhibitHoverIntensity(child), 0.08);
+  child.userData.exhibitHoverIntensity = 3;
+  assert.equal(resolveExhibitHoverIntensity(child), 0.35);
+  child.userData.exhibitHoverIntensity = -1;
+  assert.equal(resolveExhibitHoverIntensity(child), 0);
+});

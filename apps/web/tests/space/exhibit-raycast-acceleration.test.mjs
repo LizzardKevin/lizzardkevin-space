@@ -78,9 +78,11 @@ test("dense static exhibit raycasts avoid scanning every triangle and restore cl
   mesh.material.dispose();
 });
 
-test("accelerated hits agree with native hits on the four shipped exhibit models", async () => {
+test("accelerated hits agree with native hits on shipped exhibit models", async () => {
   const manifest = JSON.parse(readFileSync(publicPath("exhibits/manifest.json"), "utf8"));
-  for (const item of manifest.exhibits) {
+  const sceneExhibits = manifest.exhibits.filter((item) => item.scene?.modelUrl);
+  assert.ok(sceneExhibits.length >= 5, "the gallery model exhibits must remain covered");
+  for (const item of sceneExhibits) {
     const file = readFileSync(publicPath(item.scene.modelUrl.replace(/^\//, "")));
     const data = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength);
     const gltf = await new Promise((resolve, reject) => new GLTFLoader().parse(data, "", resolve, reject));

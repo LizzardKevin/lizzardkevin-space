@@ -20,7 +20,8 @@ test("source/public inventory is build-independent and accounts for every public
   const source = createSourceAssetInventory({ repoRoot });
   const publicFiles = walk(resolve(repoRoot, "apps/web/public"));
   assert.equal(source.assets.filter((asset) => asset.public).length, publicFiles.length);
-  assert.equal(source.totals.publicShipping.files, publicFiles.length);
+  assert.equal(source.totals.publicShipping.files, source.assets.filter((asset) => asset.public && asset.shipping).length);
+  assert.ok(source.totals.publicShipping.files < publicFiles.length, "authoring files stay inventoried but do not ship");
   for (const path of publicFiles) {
     assert(source.assets.some((asset) => asset.path === relative(repoRoot, path).replaceAll("\\", "/")));
   }

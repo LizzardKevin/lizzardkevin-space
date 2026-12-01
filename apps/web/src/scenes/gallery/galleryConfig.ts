@@ -20,7 +20,7 @@ export const GALLERY_INITIAL_LOOK_DIRECTION: [number, number, number] = [0, 0, 1
 export const GALLERY_INITIAL_LOOK_DISTANCE = 10;
 
 /** Bump when replacing space_main.glb so dev/browser reloads geometry. */
-export const GALLERY_GLB_REVISION = "20260701-world-exhibits-no-anchors";
+export const GALLERY_GLB_REVISION = "20261201-selector";
 
 export const GALLERY_GLB_URL = publicAssetUrl(`/models/space_main.glb?v=${GALLERY_GLB_REVISION}`);
 

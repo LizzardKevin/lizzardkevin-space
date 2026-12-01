@@ -22,7 +22,11 @@ assert.match(canvasHost, /dpr=\{canvasDpr\}/);
 assert.match(canvasHost, /onAdaptiveDprChange=\{handleAdaptiveDprChange\}/);
 assert.match(canvasHost, /switchRendererProfileState\(/);
 assert.match(canvasHost, /resolvedProfile \? \(/, "scene must wait until the actual backend resolves");
-assert.match(session, /profile\.postProcessing \|\| motionBlurEnabled \? \([\s\S]*?<GalleryRenderPipeline/);
+assert.match(
+  session,
+  /profile\.postProcessing \|\| motionBlurEnabled \|\| quality\.post\.ambientOcclusion\.enabled \|\| quality\.post\.exhibitFocus\.enabled \? \([\s\S]*?<GalleryRenderPipeline/,
+  "ambient occlusion or exhibit focus also mounts the pipeline in the simplified profile",
+);
 assert.match(session, /<GalleryAtmosphere\s*\/>/);
 assert.doesNotMatch(session, /profile\.expensiveLeaves\.galleryAtmosphere/);
 assert.match(canvasHost, /resolvedProfile\.shadows && useShadows/);

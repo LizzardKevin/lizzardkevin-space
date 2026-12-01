@@ -26,6 +26,9 @@ import { useGalleryAutoFlow } from "./useGalleryAutoFlow";
 import { WorkParticleHost } from "./WorkParticleHost";
 import { WorkEdgeNav } from "./WorkEdgeNav";
 import { LunarStationStory } from "./LunarStationStory";
+import { StorybookCoverDots } from "./StorybookCoverDots";
+import { STORYBOOK_EXHIBIT_ID, storybookIsCover } from "../../storybook/storybookAssets";
+import "../../styles/storybook.css";
 
 /**
  * /works/:exhibitId 作品详情页:两段式结构——
@@ -92,13 +95,10 @@ export default function WorkDetailPage({
   const heroTitleRef = useRef<HTMLDivElement | null>(null);
   const [imageSelection, setSelectedImage] = useState<{ exhibitId: string; src: string; alt: string } | null>(null);
   const selectedImage = imageSelection?.exhibitId === exhibitId ? imageSelection : null;
-  const [pausedGalleryId, setPausedGalleryId] = useState<string | null>(null);
-  const galleryPaused = pausedGalleryId !== null && pausedGalleryId === exhibitId;
   const [galleryExhibitId, setGalleryExhibitId] = useState(exhibitId);
   if (galleryExhibitId !== exhibitId) {
     setGalleryExhibitId(exhibitId);
     setSelectedImage(null);
-    setPausedGalleryId(null);
   }
   // 粒子宿主失败按展品 id 记录：切到下一个展品（同路由换参数）时自动重置重试。
   const [particleFailedId, setParticleFailedId] = useState<string | null>(null);
@@ -113,7 +113,11 @@ export default function WorkDetailPage({
 
   const anchors: ScrollPageAnchor[] = useMemo(() => {
     if (state.status !== "ready") return [];
-    const label = state.exhibit.media?.videoUrl
+    const label = state.exhibit.exhibitId === "arch_mongolia_new_city"
+      ? (language === "zh" ? "效果图" : "Renderings")
+      : state.exhibit.exhibitId === STORYBOOK_EXHIBIT_ID
+      ? (language === "zh" ? "故事书" : "Storybook")
+      : state.exhibit.media?.videoUrl
       ? (language === "zh" ? "视频" : "Video")
       : (language === "zh" ? "图纸" : "Drawings");
     return state.exhibit.media?.videoUrl || state.exhibit.media?.imageUrls?.length
@@ -124,9 +128,8 @@ export default function WorkDetailPage({
   const ready = state.status === "ready" && !state.pending;
   const galleryImageCount =
     state.status === "ready" ? (state.exhibit.media?.imageUrls ?? []).length : 0;
-  const { galleryRef, galleryCopies, looping, edges } = useGalleryAutoFlow({
+  const { galleryRef, galleryCopies, edges } = useGalleryAutoFlow({
     itemCount: galleryImageCount,
-    paused: galleryPaused || selectedImage !== null,
     identity: state.status === "ready" ? state.exhibit.exhibitId : undefined,
   });
   useScrubSections(
@@ -181,6 +184,8 @@ export default function WorkDetailPage({
   // model3d 展品由全页粒子点云承担；失败时保留媒体区与无视频作品的静态图。
   const particleFailed = particleFailedId === exhibitId;
   const showParticles = exhibit.type === "model3d";
+  const isStorybook = exhibitId === STORYBOOK_EXHIBIT_ID;
+  const isMongolia = exhibitId === "arch_mongolia_new_city";
 
   const title = resolveWorkTitle(exhibitId, content, language);
   const subtitle = content?.subtitle;
@@ -216,6 +221,8 @@ export default function WorkDetailPage({
         style={{ display: "contents" }}
       >
       <section className="ark-hero" id="work-hero" data-work-id={exhibitId} lang={language}>
+        <AsciiContext.Provider value={{ phase: "enter", epoch: `${exhibitId}|${language}`, enterSeconds: 1, enterOpacityFloor: 0.8, maxFrameStepMs: 50 }}>
+        {isStorybook ? <StorybookCoverDots /> : null}
         <div className="ark-work-reading">
           <p className="ark-hero__eyebrow">
             <AsciiText text={copy.work.eyebrow} />
@@ -223,7 +230,7 @@ export default function WorkDetailPage({
           <div ref={heroTitleRef}>
             <MosaicTitle key={exhibitId} text={title} className="ark-hero__title" as="h1" />
           </div>
-          {subtitle ? <p className="ark-hero__subtitle">{subtitle}</p> : null}
+          {subtitle ? <p className="ark-hero__subtitle"><AsciiText text={subtitle} /></p> : null}
           {heroMetadata.length || content?.overview ? (
             <div className="ark-reading-zone ark-work-details">
               <DataStrip className="ark-hero__meta" items={heroMetadata} />
@@ -232,6 +239,7 @@ export default function WorkDetailPage({
           ) : null}
         </div>
         <span className="ark-hero__scrollHint"><AsciiText text={copy.scrollHint} /></span>
+        </AsciiContext.Provider>
       </section>
 
       {particleFailed ? (
@@ -256,9 +264,6 @@ export default function WorkDetailPage({
           galleryRef={galleryRef}
           galleryCopies={galleryCopies}
           edges={edges}
-          looping={looping}
-          paused={galleryPaused}
-          onTogglePause={() => setPausedGalleryId(galleryPaused ? null : exhibitId)}
           onOpenImage={(src, alt) => setSelectedImage({ exhibitId, src, alt })}
         />
       ) : hasMedia ? (
@@ -292,22 +297,11 @@ export default function WorkDetailPage({
             <div className="ark-wgallery-zone">
               <section className="ark-wgallery" id="work-gallery">
                 <div className="ark-wgallery__head">
-                  <SectionHeader number={sectionNo(Boolean(videoUrl), 1)} title={copy.work.galleryLabel} />
+                  <SectionHeader number={sectionNo(Boolean(videoUrl), 1)} title={isStorybook ? (language === "zh" ? "故事书" : "Storybook") : isMongolia ? (language === "zh" ? "效果图" : "Renderings") : copy.work.galleryLabel} />
                   <div className="ark-wgallery__tools">
                     <span className="ark-wgallery__hint">
-                      {images.length} {language === "zh" ? "张 · 拖动浏览 / 点击放大" : "images · Drag to explore / Select to enlarge"}
+                      {images.length} {isStorybook ? (language === "zh" ? "页组 · 拖动浏览 / 点击放大" : "pages and spreads · Drag / Select to enlarge") : (language === "zh" ? "张 · 拖动浏览 / 点击放大" : "images · Drag to explore / Select to enlarge")}
                     </span>
-                    {looping ? (
-                      <button
-                        type="button"
-                        className="ark-wgallery__pause"
-                        onClick={() => setPausedGalleryId(galleryPaused ? null : exhibitId)}
-                      >
-                        {galleryPaused
-                          ? (language === "zh" ? "继续自动滚动" : "Resume auto-scroll")
-                          : (language === "zh" ? "暂停自动滚动" : "Pause auto-scroll")}
-                      </button>
-                    ) : null}
                   </div>
                 </div>
                 <div className="ark-wgallery__track" ref={galleryRef} data-gallery-edges data-fade-left={edges.left} data-fade-right={edges.right}>
@@ -315,7 +309,8 @@ export default function WorkDetailPage({
                   {Array.from({ length: galleryCopies }, (_, copyIndex) =>
                     images.map((url, i) => (
                       <figure
-                        className="ark-wgallery__item"
+                        className={`ark-wgallery__item${isStorybook ? " storybook-gallery__item" : ""}`}
+                        data-book-cover={isStorybook && storybookIsCover(i) || undefined}
                         key={`${copyIndex}:${url}`}
                         aria-hidden={copyIndex > 0 || undefined}
                       >

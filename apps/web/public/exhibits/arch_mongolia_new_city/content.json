@@ -1,0 +1,52 @@
+{
+  "title": {
+    "en": "Mongolia New City",
+    "zh": "蒙古新城"
+  },
+  "subtitle": {
+    "en": "A city organised around twin towers and urban districts",
+    "zh": "以双塔与城市组团构建的新城"
+  },
+  "overview": {
+    "en": "An urban design study bringing together twin towers, residential districts, public buildings and a landscape of streets and open spaces.",
+    "zh": "一项城市设计研究，将双塔、住宅组团和公共建筑置于街道与开放空间构成的场地之中。"
+  },
+  "storyHtml": {
+    "en": "<p>Twin towers and their flowing podium form a focal point within the wider city. Residential clusters, public buildings and open spaces extend across the site.</p><p>Views of the overall model and public spaces trace the relationship between the landmark, the surrounding buildings and the landscape.</p>",
+    "zh": "<p>双塔及其流动的裙房构成城市的视觉中心，住宅组团、公共建筑与开放空间向周边展开。</p><p>整体模型与公共空间视角呈现地标、建筑群和场地景观之间的关系。</p>"
+  },
+  "tags": {
+    "en": [
+      "urban design",
+      "architecture",
+      "city planning"
+    ],
+    "zh": [
+      "城市设计",
+      "建筑",
+      "城市规划"
+    ]
+  },
+  "metadata": {
+    "en": [
+      {
+        "label": "Type",
+        "value": "Urban design"
+      },
+      {
+        "label": "Medium",
+        "value": "Architectural model and renderings"
+      }
+    ],
+    "zh": [
+      {
+        "label": "类型",
+        "value": "城市设计"
+      },
+      {
+        "label": "媒介",
+        "value": "建筑模型与效果图"
+      }
+    ]
+  }
+}

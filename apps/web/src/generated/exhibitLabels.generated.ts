@@ -16,5 +16,13 @@ export const generatedExhibitLabels = {
   "arch_lunar_station": {
     "en": "Lunar Station",
     "zh": "月面空间站"
+  },
+  "photo_nyc_storybook": {
+    "en": "Memory Capsule",
+    "zh": "Memory Capsule"
+  },
+  "arch_mongolia_new_city": {
+    "en": "Mongolia New City",
+    "zh": "蒙古新城"
   }
 };

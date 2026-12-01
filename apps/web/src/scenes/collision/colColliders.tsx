@@ -22,6 +22,9 @@ function collectColSpecs(root: THREE.Object3D): TrimeshSpec[] {
   root.traverse((obj) => {
     if (!isMesh(obj)) return;
     if (!obj.name || !obj.name.startsWith("COL_")) return;
+    // The selector swaps an active platform for a temporary opening barrier;
+    // its authoring colliders must not be baked into static world physics.
+    if (obj.name.startsWith("COL_SELECTOR_MOVING_")) return;
 
     obj.updateMatrixWorld(true);
 

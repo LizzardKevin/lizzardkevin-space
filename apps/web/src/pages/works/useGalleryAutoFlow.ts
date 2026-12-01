@@ -5,8 +5,8 @@ import "../../styles/gallery-edge-fade.css";
 
 
 /** One owner for drag, momentum, native scroll reconciliation and automatic flow. */
-export function useGalleryAutoFlow({ itemCount, paused, identity }: {
-  itemCount: number; paused: boolean; identity: string | undefined;
+export function useGalleryAutoFlow({ itemCount, identity }: {
+  itemCount: number; identity: string | undefined;
 }) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [mountVersion, setMountVersion] = useState(0);
@@ -17,8 +17,6 @@ export function useGalleryAutoFlow({ itemCount, paused, identity }: {
   const [copies, setCopies] = useState(2);
   const [edges, setEdges] = useState({ left: false, right: false });
   const [, refreshMotion] = useState(0);
-  const pausedRef = useRef(paused);
-  useLayoutEffect(() => { pausedRef.current = paused; }, [paused]);
   const reduced = prefersReducedMotion();
   const looping = itemCount >= 2 && !reduced && !(import.meta.env.DEV && new URLSearchParams(location.search).get("wpGalleryFlow") === "0");
 
@@ -27,7 +25,6 @@ export function useGalleryAutoFlow({ itemCount, paused, identity }: {
     if (!track || itemCount < 2) return;
     return bindGalleryMotion(track, {
       itemCount, looping, reduced,
-      isPaused: () => pausedRef.current,
       onCopyCount: setCopies,
       onMotionChange: () => refreshMotion(current => current + 1),
       onEdgesChange: setEdges,

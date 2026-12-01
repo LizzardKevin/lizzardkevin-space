@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { EXHIBIT_TARGET } from "../scenes/gallery/galleryConfig";
-import type { ExhibitTarget } from "./exhibitTarget";
+import { resolveExhibitHoverIntensity, type ExhibitTarget } from "./exhibitTarget";
 
 type MaterialSnapshot = {
   emissive: THREE.Color;
@@ -21,11 +21,11 @@ function snapshotMaterial(material: THREE.Material): MaterialSnapshot | null {
   };
 }
 
-function applyHover(material: THREE.Material) {
+function applyHover(material: THREE.Material, intensity: number) {
   const m = material as THREE.MeshStandardMaterial;
   if (!("emissive" in m) || !m.emissive) return;
   m.emissive.set(EXHIBIT_TARGET.emissiveColor);
-  m.emissiveIntensity = EXHIBIT_TARGET.emissiveIntensity;
+  m.emissiveIntensity = intensity;
 }
 
 function restoreMaterial(material: THREE.Material, snap: MaterialSnapshot) {
@@ -71,9 +71,10 @@ export function ExhibitHoverHighlight({ target }: { target: ExhibitTarget | null
     }
 
     restoreCurrentHover();
-    if (target.interactionKind === "projector" || target.suppressHoverHighlight) return;
+    if (target.interactionKind !== "exhibit" || target.suppressHoverHighlight) return;
 
     const meshes: THREE.Mesh[] = [];
+    const intensity = resolveExhibitHoverIntensity(target.object);
     target.object.traverse((obj) => {
       if (!isMesh(obj)) return;
       meshes.push(obj);
@@ -83,7 +84,7 @@ export function ExhibitHoverHighlight({ target }: { target: ExhibitTarget | null
         const snap = snapshotMaterial(mat);
         if (!snap) continue;
         snapshots.set(mat.uuid, snap);
-        applyHover(mat);
+        applyHover(mat, intensity);
       }
     });
     meshesRef.current = meshes;

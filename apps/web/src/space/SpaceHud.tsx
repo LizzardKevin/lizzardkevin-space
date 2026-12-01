@@ -20,6 +20,8 @@ type SpaceHudProps = {
   crosshairPulseNonce: number;
   projectorHintVisible: boolean;
   projectorReadout: ProjectorReadout | null;
+  selectorHint: boolean;
+  selectorBusy: boolean;
   toastMessage: string | null;
   toastDurationMs: number;
   onToastDone: () => void;
@@ -36,7 +38,7 @@ type SpaceHudProps = {
   exhibitHint: { exhibitId: string; title: string; subtitle: string } | null;
 };
 
-function ProjectorControlsHint({ visible, readout }: { visible: boolean; readout: ProjectorReadout | null }) {
+function ProjectorControlsHint({ visible, readout, selector, disabled }: { visible: boolean; readout: ProjectorReadout | null; selector: boolean; disabled: boolean }) {
   const { t, i18n } = useTranslation();
   const language = normalizeSupportedLanguage(i18n.resolvedLanguage);
   const caption = readout?.caption;
@@ -48,9 +50,9 @@ function ProjectorControlsHint({ visible, readout }: { visible: boolean; readout
           {[caption[language], caption.date].filter(Boolean).join(" · ")}
         </p>
       ) : null}
-      <div className="projector-controls-hint" aria-hidden>
-        <span>{t("space.projector.previous")}</span>
-        <span>{t("space.projector.next")}</span>
+      <div className="projector-controls-hint" data-disabled={disabled || undefined} data-selector-hint={selector || undefined} aria-hidden>
+        <span>{t(selector ? "space.selector.previous" : "space.projector.previous")}</span>
+        <span>{t(selector ? "space.selector.next" : "space.projector.next")}</span>
       </div>
     </div>
   );
@@ -76,6 +78,8 @@ export function SpaceHud({
   crosshairPulseNonce,
   projectorHintVisible,
   projectorReadout,
+  selectorHint,
+  selectorBusy,
   toastMessage,
   toastDurationMs,
   onToastDone,
@@ -108,7 +112,7 @@ export function SpaceHud({
       />
       <SpaceMovementDebugOverlay />
       <Toast message={toastMessage} durationMs={toastDurationMs} onDone={onToastDone} />
-      <ProjectorControlsHint visible={projectorHintVisible} readout={projectorReadout} />
+      <ProjectorControlsHint visible={projectorHintVisible} readout={projectorReadout} selector={selectorHint} disabled={selectorHint && selectorBusy} />
       <SpaceQuestHud visible={widgetsVisible} />
       <SpaceMinimap poseRef={poseRef} visible={widgetsVisible} />
       {pointerLocked ? (

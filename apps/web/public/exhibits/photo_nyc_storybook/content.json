@@ -1,0 +1,52 @@
+{
+  "title": {
+    "en": "Memory Capsule",
+    "zh": "Memory Capsule"
+  },
+  "subtitle": {
+    "en": "A New York photography storybook",
+    "zh": "纽约摄影故事书"
+  },
+  "overview": {
+    "en": "A photography storybook about memory, assembled from photographs and text in New York.",
+    "zh": "一册关于记忆的摄影故事书，以纽约的影像和文字串联不同的瞬间。"
+  },
+  "storyHtml": {
+    "en": "<p>Memory Capsule brings photographs and text together in a book about the way images hold and revive memories.</p>",
+    "zh": "<p>Memory Capsule 将照片与文字组合成册，记录影像如何承载和唤起记忆。</p>"
+  },
+  "tags": {
+    "en": [
+      "photography",
+      "New York",
+      "storybook"
+    ],
+    "zh": [
+      "摄影",
+      "纽约",
+      "故事书"
+    ]
+  },
+  "metadata": {
+    "en": [
+      {
+        "label": "Type",
+        "value": "Photography storybook"
+      },
+      {
+        "label": "Medium",
+        "value": "Photography and book design"
+      }
+    ],
+    "zh": [
+      {
+        "label": "类型",
+        "value": "摄影故事书"
+      },
+      {
+        "label": "媒介",
+        "value": "摄影与书籍设计"
+      }
+    ]
+  }
+}

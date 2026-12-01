@@ -80,9 +80,26 @@ test('surface strokes retain direction, fade after leaving, and follow the camer
     const first = Math.abs(wake.impulses[0].x);
     wake.advance(.3);
     assert.ok(Math.abs(wake.impulses[0].x) < first);
-    wake.advance(1);
+    wake.advance(2.3);
     assert.equal(wake.uniforms.count.value, 0);
   }
+});
+
+test('strongest strokes return in about 2.5 seconds while weaker strokes settle sooner', () => {
+  const strong = new ParticleWake();
+  const weak = new ParticleWake();
+  strong.add(new Vector3(), 1, new Vector3(1, 0, 0), 6);
+  weak.add(new Vector3(), 1, new Vector3(1, 0, 0), .5);
+  strong.advance(0);
+  assert.equal(strong.impulses[0].x, .9, 'the maximum initial displacement stays unchanged');
+  strong.advance(1);
+  assert.ok(strong.impulses[0].x > .12, 'the stroke remains visible after one second');
+  strong.advance(1.4);
+  weak.advance(2.4);
+  assert.equal(strong.uniforms.count.value, 1, 'the strongest stroke still exists just before 2.5 seconds');
+  assert.equal(weak.uniforms.count.value, 0, 'a weaker stroke settles sooner');
+  strong.advance(.2);
+  assert.equal(strong.uniforms.count.value, 0, 'the strongest stroke is gone shortly after 2.5 seconds');
 });
 
 test('reset invalidates pending picks and prevents a jump on re-entry', () => {

@@ -4,6 +4,7 @@ export type RendererBackend = "webgpu" | "webgl2";
 export type RendererProfile = Readonly<{
   id: RendererProfileId;
   maxDpr: 1 | 2;
+  /** Enables the full bloom/FXAA stack; shared scene occlusion has its own setting. */
   postProcessing: boolean;
   shadows: boolean;
   expensiveLeaves: Readonly<{ galleryPointLights: boolean }>;

@@ -3,7 +3,7 @@ import { useLayoutEffect } from "react";
 import * as THREE from "three";
 import { GALLERY_TOON } from "./galleryConfig";
 
-/** Scene fog + background tuned for Firewatch-style depth read without GTAO. */
+/** Scene fog and background preserve the gallery's cool atmospheric depth. */
 export function GalleryAtmosphere() {
   const scene = useThree((state) => state.scene);
 

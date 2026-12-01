@@ -1,6 +1,6 @@
 import { Physics, useRapier } from "@react-three/rapier";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, type RefObject } from "react";
 import type { ExhibitTarget } from "../exhibits/exhibitTarget";
 import type { ExhibitManifestItem } from "../exhibits/manifest";
 import { GalleryRenderPipeline } from "../rendering/GalleryRenderPipeline";
@@ -17,6 +17,7 @@ import { GALLERY_KEY_LIGHT_NAME } from "../scenes/gallery/galleryShadow.ts";
 import type { ProjectorReadout, ProjectorSlideCommand } from "../scenes/projector/projectorSlides";
 import type { SpacePlayerPose } from "./spaceDailyResume";
 import type { SpaceQualityConfig } from "./spaceVisualSettings";
+import type { ExhibitFocusSample } from "../rendering/exhibitFocusDepth";
 
 const SPACE_PHYSICS_TIME_STEP = 1 / 60;
 
@@ -32,6 +33,9 @@ export type SpaceSessionProps = {
   motionBlurEnabled: boolean;
   onAdaptiveDprChange: (dpr: number) => void;
   exhibitTarget: ExhibitTarget | null;
+  focusVignetteRef: RefObject<HTMLDivElement | null>;
+  suspended: boolean;
+  focusEnabled: boolean;
   onTargetChange: (target: ExhibitTarget | null) => void;
   loadExhibits: boolean;
   exhibits: ExhibitManifestItem[] | null;
@@ -102,10 +106,14 @@ export function SpaceSession({
   profile,
   quality,
   motionBlurEnabled,
+  focusVignetteRef,
+  suspended,
+  focusEnabled,
   onAdaptiveDprChange,
   onPhysicsReady,
   ...sceneProps
 }: SpaceSessionProps) {
+  const focusSampleRef = useRef<ExhibitFocusSample | null>(null);
   return (
     <>
       <TargetFrameRateController
@@ -161,11 +169,17 @@ export function SpaceSession({
       >
         <Physics gravity={[0, -9.81, 0]} timeStep={SPACE_PHYSICS_TIME_STEP}>
           <PhysicsBootBoundary onReady={onPhysicsReady} />
-          <SpaceScene {...sceneProps} quality={quality} profile={profile} />
+          <SpaceScene {...sceneProps} focusSampleRef={focusSampleRef} quality={quality} profile={profile} />
         </Physics>
-        {profile.postProcessing || motionBlurEnabled ? (
+        {profile.postProcessing || motionBlurEnabled || quality.post.ambientOcclusion.enabled || quality.post.exhibitFocus.enabled ? (
           <GalleryRenderPipeline
             bloom={quality.post.bloom}
+            ambientOcclusion={quality.post.ambientOcclusion}
+            exhibitFocus={quality.post.exhibitFocus}
+            focusSampleRef={focusSampleRef}
+            focusVignetteRef={focusVignetteRef}
+            suspended={suspended}
+            focusEnabled={focusEnabled}
             fullPostProcessing={profile.postProcessing}
             motionBlurEnabled={motionBlurEnabled}
           />

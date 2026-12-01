@@ -1,6 +1,6 @@
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import * as THREE from "three";
 import type { ExhibitManifestItem, ExhibitSceneConfig } from "../../exhibits/manifest.ts";
 import { publishSpaceExhibitPlacementDebug } from "../debug/spaceMovementDebug";
@@ -15,6 +15,8 @@ import { applyTreeHabitatSharedMaterials } from "./exhibitMaterialOverrides.ts";
 import { configureSceneExhibitShadows } from "./sceneExhibitShadows.ts";
 import { accelerateExhibitRaycasts } from "./accelerateExhibitRaycasts.ts";
 import { useRegisterExhibitInteractionTarget } from "./exhibitInteractionRegistry";
+import { exhibitSelector, LUNAR_SELECTOR_EXHIBIT_ID } from "../gallery/exhibitSelectorMotion";
+import { applyLunarSelectorFrame } from "../gallery/exhibitSelectorTransform";
 import {
   bindSceneExhibitId,
   EXHIBIT_SNAP_MAX_FLOOR_DROP_M,
@@ -121,6 +123,7 @@ function SceneExhibitModel({
     applySceneScale(object, sceneConfig.scale);
     applyWorldRotation(object, sceneConfig.placement.yawOffsetDeg);
     object.position.set(0, 0, 0);
+    if (exhibit.exhibitId === LUNAR_SELECTOR_EXHIBIT_ID) applyLunarSelectorFrame(object, exhibitSelector.getFrame());
     object.updateMatrixWorld(true);
 
     let floorName: string | null = null;
@@ -144,7 +147,12 @@ function SceneExhibitModel({
     object.updateMatrixWorld(true);
     return { object, floorName };
   }, [exhibit.exhibitId, gltf.scene, root, sceneConfig]);
-  useRegisterExhibitInteractionTarget(placed.object);
+  const selector = useSyncExternalStore(exhibitSelector.subscribe, exhibitSelector.getSnapshot, exhibitSelector.getSnapshot);
+  const isLunar = exhibit.exhibitId === LUNAR_SELECTOR_EXHIBIT_ID;
+  useRegisterExhibitInteractionTarget(placed.object, !isLunar || (!selector.busy && selector.slot === 0));
+  useFrame(() => {
+    if (isLunar) applyLunarSelectorFrame(placed.object, exhibitSelector.getFrame());
+  });
 
   const scene = useThree((state) => state.scene);
 

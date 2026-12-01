@@ -1,11 +1,12 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { buildExhibitTarget, isExhibitWithinRange, type ExhibitTarget } from "../../exhibits/exhibitTarget";
 import { isPendingEscapePointerLockRecovery } from "../../space/requestSpacePointerLock";
 import { findSceneExhibitRoot } from "./exhibitPlacement.ts";
 import { useExhibitInteractionTargets } from "./exhibitInteractionRegistry";
 import { publishSpaceRaycastDebug } from "../debug/spaceMovementDebug";
+import { updateExhibitFocusSample, type ExhibitFocusSample } from "../../rendering/exhibitFocusDepth";
 
 const EXHIBIT_INTERACTION_RAYCAST_FAR = 30;
 /** 遮挡判定的距离容差（米）：遮挡物须比展品命中更近这么多才算阻挡。 */
@@ -16,7 +17,7 @@ function collectCollisionMeshes(scene: THREE.Scene, cache: THREE.Mesh[] | null):
   if (cache && cache.length > 0) return cache;
   const meshes: THREE.Mesh[] = [];
   scene.traverse((obj) => {
-    if ((obj as THREE.Mesh).isMesh && obj.name.startsWith("COL_")) {
+    if ((obj as THREE.Mesh).isMesh && obj.name.startsWith("COL_") && !obj.name.startsWith("COL_SELECTOR_MOVING_")) {
       meshes.push(obj as THREE.Mesh);
     }
   });
@@ -27,11 +28,13 @@ export function ExhibitRaycast({
   onTargetChange,
   onFocusExhibit,
   onEmptyClick,
+  focusSampleRef,
   enabled,
 }: {
   onTargetChange: (target: ExhibitTarget | null) => void;
   onFocusExhibit: (exhibitId: string) => void;
   onEmptyClick: () => void;
+  focusSampleRef: RefObject<ExhibitFocusSample | null>;
   enabled: boolean;
 }) {
   const { camera, gl, scene } = useThree();
@@ -64,12 +67,16 @@ export function ExhibitRaycast({
     if (enabled) return;
     lastActiveKey.current = null;
     lastTarget.current = null;
+    focusSampleRef.current = null;
     onTargetChangeRef.current(null);
-  }, [enabled]);
+  }, [enabled, focusSampleRef]);
+
+  useEffect(() => () => { focusSampleRef.current = null; }, [focusSampleRef]);
 
   useFrame(() => {
     if (!enabled) return;
     if (interactionTargets.length === 0) {
+      focusSampleRef.current = null;
       if (lastActiveKey.current !== null) {
         lastActiveKey.current = null;
         lastTarget.current = null;
@@ -112,6 +119,10 @@ export function ExhibitRaycast({
     let hitObject: THREE.Object3D | null = frontHit ?? null;
     let target: ExhibitTarget | null = null;
     while (hitObject) {
+      if (hitObject.userData?.interactionKind === "selector") {
+        if (isExhibitWithinRange(camera, hitObject)) target = { interactionKind: "selector", object: hitObject };
+        break;
+      }
       if (hitObject.userData?.interactionKind === "projector") {
         if (isExhibitWithinRange(camera, hitObject)) {
           target = { interactionKind: "projector", object: hitObject };
@@ -127,6 +138,7 @@ export function ExhibitRaycast({
       hitObject = hitObject.parent;
     }
 
+    updateExhibitFocusSample(focusSampleRef, target, frontHit ? (hits[0]?.point ?? null) : null);
     lastTarget.current = target;
     const activeKey = target
       ? target.interactionKind + ":" + target.object.uuid +
@@ -167,7 +179,8 @@ export function ExhibitRaycast({
       if (isPendingEscapePointerLockRecovery()) return;
       const target = lastTarget.current;
       if (target?.interactionKind === "projector") return;
-      if (target) onFocusExhibitRef.current(target.exhibitId);
+      if (target?.interactionKind === "selector") return;
+      if (target?.interactionKind === "exhibit") onFocusExhibitRef.current(target.exhibitId);
       else onEmptyClickRef.current();
     };
 

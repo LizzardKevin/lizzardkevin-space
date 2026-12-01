@@ -9,7 +9,7 @@ export type WorkExhibitTarget = {
 };
 
 export type ExhibitTarget = WorkExhibitTarget | {
-  interactionKind: "projector";
+  interactionKind: "projector" | "selector";
   object: THREE.Object3D;
 };
 
@@ -28,6 +28,19 @@ export function exhibitDistanceFromCamera(camera: THREE.Camera, object: THREE.Ob
 
 export function isExhibitWithinRange(camera: THREE.Camera, object: THREE.Object3D): boolean {
   return exhibitDistanceFromCamera(camera, object) <= resolveExhibitTargetMaxDistance(object);
+}
+
+/** A detailed model can request a gentler glow to keep small surfaces readable. */
+export function resolveExhibitHoverIntensity(object: THREE.Object3D): number {
+  let current: THREE.Object3D | null = object;
+  while (current) {
+    const intensity = current.userData?.exhibitHoverIntensity;
+    if (typeof intensity === "number" && Number.isFinite(intensity)) {
+      return THREE.MathUtils.clamp(intensity, 0, EXHIBIT_TARGET.emissiveIntensity);
+    }
+    current = current.parent;
+  }
+  return EXHIBIT_TARGET.emissiveIntensity;
 }
 
 function resolveExhibitTargetMaxDistance(object: THREE.Object3D): number {

@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -134,6 +135,8 @@ export function ScrollPageShell({
   const { hash } = useLocation();
   const navigate = useNavigate();
   const pageRef = useRef<HTMLDivElement | null>(null);
+  const chapterIndexToggleRef = useRef<HTMLButtonElement | null>(null);
+  const chapterIndexId = useId();
   const leavingRef = useRef(false);
   const magnetOff = prefersReducedMotion();
 
@@ -144,6 +147,7 @@ export function ScrollPageShell({
   useRouteScrollPosition(scroller, rememberScroll && scrollReady);
   const [activeAnchor, setActiveAnchor] = useState<string | null>(null);
   const [miniTitleVisible, setMiniTitleVisible] = useState(false);
+  const [chapterIndexOpen, setChapterIndexOpen] = useState(false);
 
   useScrollTriggerRefresh(scroller);
 
@@ -298,20 +302,26 @@ export function ScrollPageShell({
           </div>
           <span className="ark-top__pageCode">{pageCode}</span>
           {switchTarget ? (
-            <details className="ark-chapter-index">
-              <summary>{copy.indexLabel}<span aria-hidden="true">⌄</span></summary>
-              <nav aria-label={copy.indexLabel}>
+            <div className="ark-chapter-index" data-expanded={chapterIndexOpen}>
+              <button
+                ref={chapterIndexToggleRef}
+                type="button"
+                className="ark-chapter-index__toggle"
+                aria-expanded={chapterIndexOpen}
+                aria-controls={chapterIndexId}
+                onClick={() => setChapterIndexOpen(open => !open)}
+              >
+                {copy.indexLabel}<span className="ark-chapter-index__chevron" aria-hidden="true">⌄</span>
+              </button>
+              <nav id={chapterIndexId} aria-label={copy.indexLabel} aria-hidden={!chapterIndexOpen} inert={!chapterIndexOpen}>
                 {anchors.map((anchor) => (
                   <button
                     key={anchor.id}
                     type="button"
                     aria-current={activeAnchor === anchor.id ? "location" : undefined}
-                    onClick={(event) => {
-                      const details = event.currentTarget.closest("details");
-                      if (details) {
-                        details.open = false;
-                        details.querySelector("summary")?.focus();
-                      }
+                    onClick={() => {
+                      setChapterIndexOpen(false);
+                      chapterIndexToggleRef.current?.focus({ preventScroll: true });
                       jumpToChapter(anchor.id);
                     }}
                   >
@@ -321,7 +331,7 @@ export function ScrollPageShell({
                   </button>
                 ))}
               </nav>
-            </details>
+            </div>
           ) : (
             <nav className="ark-top__anchors" aria-label={copy.indexLabel}>
               {anchors.map((anchor) => (

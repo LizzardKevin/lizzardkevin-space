@@ -10,6 +10,7 @@ import type { RendererProfile } from "../../rendering/rendererProfile";
 import { SpaceProjectorInstallation } from "../projector/SpaceProjectorInstallation";
 import type { ProjectorReadout, ProjectorSlideCommand } from "../projector/projectorSlides";
 import { TempBlockerNotices } from "./TempBlockerNotices";
+import { ExhibitSelector } from "./ExhibitSelector";
 import { useGallerySpawn } from "./useGallerySpawn";
 import {
   ENABLE_GALLERY_LIGHT_HALOS,
@@ -185,6 +186,7 @@ export function GalleryModel({
         onReadout={onProjectorReadout}
       />
       <TempBlockerNotices root={gltf.scene} />
+      <ExhibitSelector root={gltf.scene} />
       <ExhibitPlacement
         root={gltf.scene}
         enabled={loadExhibits}

@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { publicPath } from "../helpers/projectPaths.mjs";
+import { importSourceModule, publicPath } from "../helpers/projectPaths.mjs";
 import { readGlbJson } from "../helpers/glb.mjs";
 
 const publicDir = publicPath();
@@ -15,6 +15,48 @@ const SCENE_EXHIBIT_IDS = [
 ];
 const SPACE_TRIANGLE_BUDGET = 50_000;
 const FOCUS_TRIANGLE_BUDGET = 150_000;
+
+function readWebpDimensions(data) {
+  assert.equal(data.toString("ascii", 0, 4), "RIFF");
+  assert.equal(data.toString("ascii", 8, 12), "WEBP");
+  for (let offset = 12; offset + 8 <= data.length;) {
+    const type = data.toString("ascii", offset, offset + 4);
+    const size = data.readUInt32LE(offset + 4);
+    const payload = offset + 8;
+    if (type === "VP8X") return [1 + data.readUIntLE(payload + 4, 3), 1 + data.readUIntLE(payload + 7, 3)];
+    if (type === "VP8 ") return [data.readUInt16LE(payload + 6) & 0x3fff, data.readUInt16LE(payload + 8) & 0x3fff];
+    if (type === "VP8L") {
+      const b0 = data[payload + 1], b1 = data[payload + 2], b2 = data[payload + 3], b3 = data[payload + 4];
+      return [1 + (((b1 & 0x3f) << 8) | b0), 1 + (((b3 & 0x0f) << 10) | (b2 << 2) | ((b1 & 0xc0) >> 6))];
+    }
+    offset += 8 + size + size % 2;
+  }
+  throw new Error("Missing WebP image chunk");
+}
+
+test("storybook assets preserve cover and facing-page order without source documents", async () => {
+  const { STORYBOOK_EXHIBIT_ID, STORYBOOK_PAGES, STORYBOOK_PAGE_COUNT, storybookPageUrl, storybookIsCover } =
+    await importSourceModule("storybook/storybookAssets.ts");
+  const manifest = JSON.parse(fs.readFileSync(publicPath("exhibits", "manifest.json"), "utf8"));
+  const exhibit = manifest.exhibits.find(item => item.exhibitId === STORYBOOK_EXHIBIT_ID);
+  assert.equal(exhibit.type, "image");
+  assert.equal(exhibit.focusGlbUrl, undefined);
+  assert.deepEqual(STORYBOOK_PAGES, [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17]);
+  assert.deepEqual(exhibit.media.imageUrls, STORYBOOK_PAGES.map((_, i) => storybookPageUrl(i)));
+  assert.equal(STORYBOOK_PAGE_COUNT, 15);
+  const directory = publicPath("exhibits", STORYBOOK_EXHIBIT_ID);
+  assert.ok(fs.readdirSync(directory).every(name => !/\.(?:psd|pdf)$/i.test(name)));
+  let total = 0;
+  for (let i = 0; i < STORYBOOK_PAGE_COUNT; i += 1) {
+    const file = path.join(directory, `page-${String(STORYBOOK_PAGES[i]).padStart(2, "0")}.webp`);
+    const data = fs.readFileSync(file);
+    total += data.length;
+    const [width, height] = readWebpDimensions(data);
+    assert.equal(width, storybookIsCover(i) ? height : height * 2);
+    assert.equal(height, 1920);
+  }
+  assert.ok(total < 8_000_000, `storybook website images total ${total} bytes`);
+});
 
 function countGlbTriangles(filePath) {
   const json = readGlbJson(filePath);
@@ -231,7 +273,9 @@ test("Lunar Station fits its plinth, preserves glazing, and meets the SPACE tria
     loadScene(modelPath),
     loadScene(path.join(publicDir, "models/space_main.glb")),
   ]);
-  const plinth = gallery.getObjectByName("ARCH_WALL_PLASTER_WHITE_004");
+  const { applyLunarSelectorFrame } = await importSourceModule("scenes/gallery/exhibitSelectorTransform.ts");
+  applyLunarSelectorFrame(station, { angle: 0, extensions: [2, 0, 0, 0] });
+  const plinth = gallery.getObjectByName("ARCH_SELECTOR_PLATFORM_A_001");
   assert.ok(plinth, "the intended gallery plinth should exist");
   const bounds = new THREE.Box3().setFromObject(station, true);
   const base = new THREE.Box3().setFromObject(plinth, true);
@@ -242,6 +286,78 @@ test("Lunar Station fits its plinth, preserves glazing, and meets the SPACE tria
   assert.ok(Math.abs(bounds.min.y - base.max.y) < 0.001, "station base should sit on the plinth");
   const glass = station.getObjectByName("LunarStation_glass");
   assert.ok(glass?.material?.transparent && glass.material.opacity > 0 && glass.material.opacity < 1, "glazing should remain transparent");
+});
+
+test("selector geometry preserves the opening and separate named moving parts", async () => {
+  const bytes = fs.readFileSync(publicPath("models/space_main.glb"));
+  const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  const gallery = (await new Promise((resolve, reject) => new GLTFLoader().parse(buffer, "", resolve, reject))).scene;
+  for (const slot of ["A", "B", "C", "D"]) {
+    assert.ok(gallery.getObjectByName(`ARCH_SELECTOR_PLATFORM_${slot}_001`), `platform ${slot} is separate`);
+    assert.ok(gallery.getObjectByName(`COL_SELECTOR_MOVING_${slot}_001`), `platform ${slot} has an authored collider`);
+  }
+  assert.ok(gallery.getObjectByName("ARCH_SELECTOR_ROTOR_001"));
+  assert.ok(gallery.getObjectByName("COL_SELECTOR_MOVING_ROTOR_001"));
+  const floor = gallery.getObjectByName("COL_FLOOR_001");
+  assert.ok(floor?.isMesh);
+  floor.material.side = THREE.DoubleSide;
+  gallery.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(new THREE.Vector3(-26.971394, 25, -5.65893), new THREE.Vector3(0, -1, 0));
+  assert.equal(ray.intersectObject(floor).length, 0, "new floor collider leaves the authored opening clear");
+  ray.ray.origin.x = -29;
+  assert.ok(ray.intersectObject(floor).length > 0, "the surrounding floor remains walkable");
+});
+
+test("Mongolia New City rests on the plinth in its rotated orientation", async () => {
+  const id = "arch_mongolia_new_city";
+  const manifest = JSON.parse(fs.readFileSync(publicPath("exhibits/manifest.json"), "utf8"));
+  const exhibit = manifest.exhibits.find(item => item.exhibitId === id);
+  assert.equal(exhibit?.type, "model3d");
+  assert.equal(exhibit.scene.placement.snap, "none");
+  assert.equal(exhibit.focusGlbUrl, undefined, "the existing baked particle cache avoids a duplicate focus GLB");
+  const modelPath = publicPath("exhibits", id, "space_arch_mongolia_new_city.glb");
+  const triangles = countGlbTriangles(modelPath);
+  assert.ok(triangles >= 100_000 && triangles <= 150_000, `preserve city detail within its 150k budget: ${triangles}`);
+  const load = async (file) => {
+    const bytes = fs.readFileSync(file);
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    return (await new Promise((resolve, reject) => new GLTFLoader().parse(buffer, "", resolve, reject))).scene;
+  };
+  const [city, gallery] = await Promise.all([load(modelPath), load(publicPath("models/space_main.glb"))]);
+  const plinth = gallery.getObjectByName("ARCH_WALL_PLASTER_WHITE_003");
+  assert.ok(plinth);
+  const base = new THREE.Box3().setFromObject(plinth, true);
+  const bounds = new THREE.Box3().setFromObject(city, true);
+  for (const axis of ["x", "z"]) {
+    assert.ok(bounds.min[axis] >= base.min[axis] && bounds.max[axis] <= base.max[axis], `${axis} remains on the plinth`);
+  }
+  assert.ok((bounds.max.x - bounds.min.x) / (base.max.x - base.min.x) > .95, "the rotated city fills the plinth width");
+  assert.ok((bounds.max.z - bounds.min.z) / (base.max.z - base.min.z) > .60, "the city retains its depth");
+  assert.ok(Math.abs(bounds.min.y - base.max.y) < .001, "city base rests on the plinth");
+  assert.equal(city.userData.exhibitHoverIntensity, .08);
+  const materials = new Set();
+  const tall = [];
+  const v = new THREE.Vector3();
+  city.updateMatrixWorld(true);
+  city.traverse(object => {
+    if (!object.isMesh) return;
+    materials.add(object.material.name);
+    const positions = object.geometry.attributes.position;
+    for (let i = 0; i < positions.count; i += 1) {
+      v.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld);
+      if (v.y > base.max.y + 1.02) tall.push([v.x, v.z]);
+    }
+  });
+  assert.deepEqual([...materials].sort(), ["City_dark_details", "City_glazing", "City_ground", "City_shell"]);
+  assert.ok(tall.length > 100, "both tall towers need geometry");
+  const center = base.getCenter(new THREE.Vector3());
+  assert.ok(Math.max(...tall.map(p => p[0])) < center.x - .3, "towers keep the rotated position along the plinth");
+  assert.ok(Math.max(...tall.map(p => p[1])) < center.z - .5, "towers move to the expected side after rotation");
+  assert.ok(Math.max(...tall.map(p => p[0])) - Math.min(...tall.map(p => p[0])) > .5, "both towers remain separated");
+  const particle = fs.readFileSync(publicPath("particles", `${id}.particles.bin`));
+  assert.equal(particle.toString("ascii", 0, 4), "PVB1");
+  assert.equal(particle.readUInt32LE(8), 50_000);
+  assert.equal(particle.length, 36 + 50_000 * 7 * 4);
 });
 
 test("active exhibit content samples have portfolio metadata and no pipeline copy", () => {

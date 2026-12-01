@@ -31,7 +31,7 @@ import { publicAssetUrl } from "../../platform/publicAssets.ts";
 export const SPACE_MINIMAP_SOURCE: "strip" | "hologram" = "hologram";
 
 /** Bump when regenerating space_minimap_strip.glb so dev/browser reloads geometry. */
-export const SPACE_MINIMAP_GLB_REVISION = "20260806-strip1";
+export const SPACE_MINIMAP_GLB_REVISION = "20261201-selector";
 export const SPACE_MINIMAP_GLB_URL = publicAssetUrl(
   `/models/space_minimap_strip.glb?v=${SPACE_MINIMAP_GLB_REVISION}`,
 );
@@ -56,6 +56,7 @@ export const SPACE_MINIMAP_INCLUDE_PREFIXES = [
  */
 export const SPACE_MINIMAP_STRIP_EXCLUDE_PATTERNS = [
   /^(?:ARCH|STRUCT)_CEILING_/,
+  /^ARCH_SELECTOR_/,
   ...GALLERY_INK.exemptPatterns,
 ] as const;
 

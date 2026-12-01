@@ -1,0 +1,48 @@
+#work-hero[data-work-id="photo_nyc_storybook"] .ark-work-reading {
+  position: relative;
+  z-index: 1;
+}
+
+.storybook-cover-dots {
+  position: absolute;
+  right: max(8vw, 90px);
+  top: 50%;
+  width: min(41vw, 680px);
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.storybook-cover-dots canvas,
+.storybook-cover-dots img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ark-wgallery__item.storybook-gallery__item {
+  height: min(58vh, 600px);
+  width: min(116vh, 1200px);
+  border-radius: 0;
+  background: #000;
+}
+
+.ark-wgallery__item.storybook-gallery__item[data-book-cover="true"] {
+  width: min(58vh, 600px);
+}
+
+.storybook-gallery__item img {
+  max-height: none;
+  object-fit: contain;
+}
+
+@media (max-width: 900px) {
+  .storybook-cover-dots {
+    right: 4vw;
+    top: 54%;
+    width: 43vw;
+    opacity: 0.75;
+  }
+  .ark-wgallery__item.storybook-gallery__item { height: 38vh; width: 76vh; }
+  .ark-wgallery__item.storybook-gallery__item[data-book-cover="true"] { width: 38vh; }
+}

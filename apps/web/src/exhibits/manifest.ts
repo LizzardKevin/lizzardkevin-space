@@ -39,7 +39,7 @@ export type ExhibitButtonAction =
 
 export type ExhibitManifestItem = {
   exhibitId: string;
-  focusGlbUrl: string;
+  focusGlbUrl?: string;
   type: ExhibitType;
   scene?: ExhibitSceneConfig;
   media?: {
@@ -92,7 +92,7 @@ function resolveExhibitMedia(item: ExhibitManifestItem): ExhibitManifestItem {
   const hasMedia = media.audioUrl || media.videoUrl || (media.imageUrls?.length ?? 0) > 0;
   const resolved: ExhibitManifestItem = {
     ...item,
-    focusGlbUrl: publicAssetUrl(item.focusGlbUrl),
+    ...(item.focusGlbUrl ? { focusGlbUrl: publicAssetUrl(item.focusGlbUrl) } : {}),
     ...(hasMedia ? { media } : {}),
   };
   return item.scene

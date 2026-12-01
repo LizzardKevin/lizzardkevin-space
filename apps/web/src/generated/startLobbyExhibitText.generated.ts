@@ -41,6 +41,26 @@ export const generatedStartLobbyExhibitText = {
       "exhibitId": "arch_lunar_station",
       "kind": "subtitle",
       "text": "A shared core for life and work on the Moon"
+    },
+    {
+      "exhibitId": "photo_nyc_storybook",
+      "kind": "title",
+      "text": "Memory Capsule"
+    },
+    {
+      "exhibitId": "photo_nyc_storybook",
+      "kind": "subtitle",
+      "text": "A New York photography storybook"
+    },
+    {
+      "exhibitId": "arch_mongolia_new_city",
+      "kind": "title",
+      "text": "Mongolia New City"
+    },
+    {
+      "exhibitId": "arch_mongolia_new_city",
+      "kind": "subtitle",
+      "text": "A city organised around twin towers and urban districts"
     }
   ],
   "zh": [
@@ -83,6 +103,26 @@ export const generatedStartLobbyExhibitText = {
       "exhibitId": "arch_lunar_station",
       "kind": "subtitle",
       "text": "以共享中枢组织月面的生活与工作"
+    },
+    {
+      "exhibitId": "photo_nyc_storybook",
+      "kind": "title",
+      "text": "Memory Capsule"
+    },
+    {
+      "exhibitId": "photo_nyc_storybook",
+      "kind": "subtitle",
+      "text": "纽约摄影故事书"
+    },
+    {
+      "exhibitId": "arch_mongolia_new_city",
+      "kind": "title",
+      "text": "蒙古新城"
+    },
+    {
+      "exhibitId": "arch_mongolia_new_city",
+      "kind": "subtitle",
+      "text": "以双塔与城市组团构建的新城"
     }
   ]
 };

@@ -863,11 +863,9 @@ function ProjectDetailView({
   const subtitle = project.subtitle?.[language];
   const story = project.story?.[language];
   const lunar = project.id === "arch_lunar_station";
-  const [pausedLunarId, setPausedLunarId] = useState<string | null>(null);
-  const lunarPaused = pausedLunarId === project.id;
+  const storybook = project.id === "photo_nyc_storybook";
   const { galleryRef, galleryCopies, looping, edges } = useGalleryAutoFlow({
-    itemCount: lunar ? (project.imageUrls?.length ?? 0) : 0,
-    paused: lunarPaused,
+    itemCount: project.imageUrls?.length ?? 0,
     identity: project.id,
   });
 
@@ -887,20 +885,23 @@ function ProjectDetailView({
           ) : null}
           <p>{project.summary[language]}</p>
         </header>
-        {project.imageUrls?.length ? <div className={`mobile-project-detail__media${lunar ? " mobile-project-detail__media--lunar" : ""}`} aria-label={`${project.title} ${copy.projectDetails.media}`}>
+        {project.imageUrls?.length ? <div className={`mobile-project-detail__media${lunar ? " mobile-project-detail__media--lunar" : ""}${storybook ? " mobile-project-detail__media--storybook" : ""}`} aria-label={`${project.title} ${copy.projectDetails.media}`}>
           {project.imageUrls?.length ? (
             <div
               className="mobile-project-detail__imageRail"
-              ref={lunar ? galleryRef : undefined}
+              ref={galleryRef}
+              data-auto-flow={looping || undefined}
               data-gallery-edges={lunar || undefined}
               data-fade-left={lunar ? edges.left : undefined}
               data-fade-right={lunar ? edges.right : undefined}
             >
-              {Array.from({ length: lunar ? galleryCopies : 1 }, (_, copyIndex) => project.imageUrls?.map((url, index) => {
+              {Array.from({ length: galleryCopies }, (_, copyIndex) => project.imageUrls?.map((url, index) => {
                 const image = <img
-                  key={url}
+                  key={`${copyIndex}:${url}`}
                   src={publicAssetUrl(url)}
+                  data-book-cover={storybook && (index === 0 || index === (project.imageUrls?.length ?? 0) - 1) || undefined}
                   alt={`${project.title} ${copy.projectDetails.imageAlt} ${index + 1}`}
+                  aria-hidden={!lunar && copyIndex > 0 || undefined}
                   loading="lazy"
                   decoding="async"
                   draggable={false}
@@ -911,9 +912,6 @@ function ProjectDetailView({
               }))}
             </div>
           ) : null}
-          {lunar && looping ? <button className="mobile-project-detail__galleryPause" type="button" onClick={() => setPausedLunarId(lunarPaused ? null : project.id)}>
-            {lunarPaused ? (language === "zh" ? "继续自动滚动" : "Resume auto-scroll") : (language === "zh" ? "暂停自动滚动" : "Pause auto-scroll")}
-          </button> : null}
         </div> : null}
         {story ? <p className="mobile-project-detail__story">{project.story?.[language]}</p> : null}
         <dl className="mobile-project-detail__notes">

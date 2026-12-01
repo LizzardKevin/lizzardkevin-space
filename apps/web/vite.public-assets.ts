@@ -1,0 +1,7 @@
+/** Public files needed by the running website; authoring sources stay on disk. */
+export function isRuntimePublicAsset(path: string): boolean {
+  const normalized = path.replaceAll("\\", "/").replace(/^\/+/, "").toLowerCase();
+  return !normalized.endsWith(".source.glb") &&
+    !normalized.endsWith(".report.json") &&
+    normalized !== "exhibits/arch_lunar_station/lunar_station_analysis.pdf";
+}

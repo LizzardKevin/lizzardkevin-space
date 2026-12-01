@@ -58,6 +58,21 @@ test("UABB receives its own particle orientation and size without leaking to the
   session.dispose();
 });
 
+test("Mongolia's particle presentation follows the placed city orientation", async () => {
+  const { WorkParticleSession } = await importSourceModule("pages/works/WorkParticleSession.ts");
+  const prepared = [];
+  const renderer = {
+    whenSettled: async () => {},
+    prepareTransition: async (_data, presentation) => prepared.push(presentation),
+    cancelPreparedTransition() {}, startIntro() {}, update() {},
+  };
+  const session = new WorkParticleSession(renderer, async id => id, Promise.resolve(), () => {});
+  session.request("arch_mongolia_new_city"); await flush(); await flush();
+  session.request("arch_treehabitat"); await flush(); await flush();
+  assert.deepEqual(prepared, [{ scale: 1.25, rotationY: -Math.PI / 6 }, { scale: 1, rotationY: 0 }]);
+  session.dispose();
+});
+
 test("readiness needs outgoing completion even after compilation, and cancellation wins during exit", async () => {
   const { WorkParticleSession } = await importSourceModule("pages/works/WorkParticleSession.ts");
   const events=[], exit=deferred(); let preparing=false;

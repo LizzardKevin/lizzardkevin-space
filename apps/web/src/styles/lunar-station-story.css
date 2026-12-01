@@ -44,12 +44,6 @@
   outline-offset: -3px;
 }
 
-.lunar-story__tools {
-  display: flex;
-  justify-content: flex-end;
-  padding: 16px var(--ark-gutter);
-}
-
 @media (min-width: 1921px) {
   .lunar-story__frame {
     flex-basis: min(82vw, clamp(1200px, 62.5vw, 1500px));

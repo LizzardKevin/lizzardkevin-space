@@ -12,14 +12,19 @@ import { GallerySpawnProvider } from "./gallery/GallerySpawnProvider";
 import { useGallerySpawn } from "./gallery/useGallerySpawn";
 import { SafetyGround } from "./gallery/SafetyGround";
 import { WallPicture } from "./gallery/WallPicture";
+import { WallStorybook } from "./gallery/WallStorybook";
+import { STORYBOOK_EXHIBIT_ID } from "../storybook/storybookAssets";
 import { SpaceOnboarding } from "./onboarding/SpaceOnboarding";
 import type { SpacePlayerPose } from "../space/spaceDailyResume";
 import type { SpaceQualityConfig } from "../space/spaceVisualSettings";
 import type { RendererProfile } from "../rendering/rendererProfile";
 import type { ProjectorReadout, ProjectorSlideCommand } from "./projector/projectorSlides";
+import type { RefObject } from "react";
+import type { ExhibitFocusSample } from "../rendering/exhibitFocusDepth";
 
 type SpaceSceneProps = {
   exhibitTarget: ExhibitTarget | null;
+  focusSampleRef: RefObject<ExhibitFocusSample | null>;
   onTargetChange: (target: ExhibitTarget | null) => void;
   loadExhibits: boolean;
   exhibits: ExhibitManifestItem[] | null;
@@ -44,6 +49,7 @@ type SpaceSceneProps = {
 
 function SpaceSceneContent({
   exhibitTarget,
+  focusSampleRef,
   onTargetChange,
   loadExhibits,
   exhibits,
@@ -87,6 +93,10 @@ function SpaceSceneContent({
           projectorCommand={projectorCommand}
           onProjectorReadout={onProjectorReadout}
         />
+      ) : null}
+
+      {ENABLE_GALLERY_GLB && loadExhibits && exhibits?.some((exhibit) => exhibit.exhibitId === STORYBOOK_EXHIBIT_ID) ? (
+        <WallStorybook active={controlsEnabled && exhibitTarget?.interactionKind === "exhibit" && exhibitTarget.exhibitId === STORYBOOK_EXHIBIT_ID} />
       ) : null}
 
       {!ENABLE_GALLERY_GLB ? (
@@ -139,6 +149,7 @@ function SpaceSceneContent({
         onCompleted={onOnboardingCompleted}
       />
       <ExhibitRaycast
+        focusSampleRef={focusSampleRef}
         onTargetChange={onTargetChange}
         onFocusExhibit={onFocusExhibit}
         onEmptyClick={onEmptyClick}

@@ -2,6 +2,21 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { importSourceModule } from "../helpers/projectPaths.mjs";
 
+test("image-only exhibits load without a focus model", async () => {
+  const oldFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ exhibits: [{
+    exhibitId: "photobook", type: "image", media: { imageUrls: ["/exhibits/photobook/cover.webp"] },
+  }] }) });
+  try {
+    const { loadManifest } = await importSourceModule("exhibits/manifest.ts");
+    const { exhibits } = await loadManifest();
+    assert.equal(exhibits[0].focusGlbUrl, undefined);
+    assert.deepEqual(exhibits[0].media.imageUrls, ["/exhibits/photobook/cover.webp"]);
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});
+
 async function loadContentFixture(content, language = "en") {
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async () => ({

@@ -48,8 +48,12 @@
 - `space_main.glb` should no longer carry real exhibit geometry. Keep architecture, `COL_*`, `spawn_player_main`, and required light/zone markers there.
 - Each desktop scene exhibit keeps its authored world coordinates and lives in `apps/web/public/exhibits/<exhibitId>/`.
 - Source files use `<exhibitId>.source.glb`.
-- SPACE runtime models use `space_<exhibitId>.glb` and must stay under 50k triangles.
-- Focus models use `focus_<exhibitId>.glb` and must stay under 150k triangles.
+- SPACE runtime models use `space_<exhibitId>.glb` and normally stay under 50k triangles.
+- Mongolia New City is an intentional exception: its city blocks and public buildings need the supplied detailed geometry to remain legible, so its SPACE model is capped at 150k triangles and uses four shared materials. `scripts/build-mongolia-city-blender.py` rebuilds its placed model from the separately supplied, support-free detailed visual-source GLB; the 50,000-point work-page cache is shipped independently.
+- Focus source models use `focus_<exhibitId>.glb` and must stay under 150k triangles. An exhibit with a verified baked particle cache can omit a duplicate Focus GLB from the website manifest.
 - `apps/web/public/exhibits/manifest.json` uses `scene.distanceCenter` for load distance and `scene.modelUrl` for the SPACE model.
 - Runtime assigns `userData.exhibitId` to the loaded independent exhibit root and children, so raycast, hover label, and Focus continue to use the existing `exhibitId` contract.
+- The four-slot hall selector uses `ARCH_SELECTOR_CASING_001`, `ARCH_SELECTOR_ROTOR_001`, and `ARCH_SELECTOR_PLATFORM_A_001` through `_D_001`. Matching `COL_SELECTOR_*` meshes are preserved as authored collision references; the moving rotor/arms are excluded from static collision, and runtime supplies the active platform and the temporary opening barrier. The floor opening remains in `ARCH_FLOOR_PLASTER_WHITE_001` / `COL_FLOOR_001`.
+- Slot A carries `arch_lunar_station`, whose world-authored GLB is transformed with the platform at runtime. B–D are empty until their actual models and content are supplied; new slot attachments must follow the same animated assembly rather than becoming static architecture. Mongolia New City is on the separate central plinth `ARCH_WALL_PLASTER_WHITE_003` / `COL_WALL_003`.
+- `scripts/prepare-selector-rhino.py` was used as a one-time converter for the saved pre-conversion Rhino source; the approved result is now saved as `SPACE.3dm`. `scripts/apply-selector-to-space-blend.py` updates the corresponding Blender and GLB objects. Recheck object IDs and dimensions when preparing later source revisions.
 - Full workflow: [`exhibit-anchor-lod-pipeline.md`](exhibit-anchor-lod-pipeline.md).

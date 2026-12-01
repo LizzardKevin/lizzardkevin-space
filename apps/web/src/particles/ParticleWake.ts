@@ -3,7 +3,10 @@ import { uniform, uniformArray } from 'three/tsl';
 
 export const WAKE_SAMPLES = 5;
 const WAKE_COUNT = 6;
-const DECAY_RATE = 4;
+const WAKE_MAX_STRENGTH = .9;
+const WAKE_MIN_STRENGTH = .012;
+const WAKE_MAX_DURATION_SEC = 2.5;
+const DECAY_RATE = Math.log(WAKE_MAX_STRENGTH / WAKE_MIN_STRENGTH) / WAKE_MAX_DURATION_SEC;
 
 type Wake = { center: Vector3; direction: Vector3; radius: number; strength: number; age: number };
 
@@ -101,7 +104,7 @@ export class ParticleWake {
     wake.center.copy(center);
     wake.direction.copy(direction);
     wake.radius = radius;
-    wake.strength = Math.min(.9, speed * .32);
+    wake.strength = Math.min(WAKE_MAX_STRENGTH, speed * .32);
     wake.age = 0;
   }
 
@@ -111,7 +114,7 @@ export class ParticleWake {
       if (!wake.strength) continue;
       wake.age += Math.max(0, dt);
       const strength = wake.strength * Math.exp(-DECAY_RATE * wake.age);
-      if (strength < .012) { wake.strength = 0; continue; }
+      if (strength < WAKE_MIN_STRENGTH) { wake.strength = 0; continue; }
       this.transformed.copy(wake.center);
       if (renderFromAnchor) this.transformed.applyMatrix4(renderFromAnchor);
       this.centers[count].set(this.transformed.x, this.transformed.y, this.transformed.z, wake.radius);

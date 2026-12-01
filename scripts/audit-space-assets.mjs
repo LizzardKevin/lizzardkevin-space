@@ -16,6 +16,7 @@ import {
 import { dirname, extname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
+import { isRuntimePublicAsset } from "../apps/web/vite.public-assets.ts";
 
 const defaultRepoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const APPROVED_REPORT_PATH = "docs/performance/space-asset-inventory.json";
@@ -111,7 +112,7 @@ function inferPhase(path) {
   if (lower.includes("/projector-selection/")) return "projector/on-demand";
   if (lower.includes("rapier-vendor")) return "rapier/build-chunk";
   if (lower.includes("three-vendor") || lower.includes("spacehost")) return "boot/world";
-  if (lower.includes("focus") || /\/exhibits\/[^/]+\/(?:img|video)\//.test(lower) || /\/exhibits\/[^/]+\/content\.json$/.test(lower)) return "focus/work";
+  if (lower.includes("focus") || lower.includes("/exhibits/photo_nyc_storybook/") || /\/exhibits\/[^/]+\/(?:img|video)\//.test(lower) || /\/exhibits\/[^/]+\/content\.json$/.test(lower)) return "focus/work";
   if (lower.includes("/audio/") || /\/exhibits\/[^/]+\/[^/]+\.mp3$/.test(lower)) return "audio";
   if (lower.includes("/draco/")) return "decoder";
   if (lower.includes("/models/") || lower.includes("/onboarding/") || lower.includes("space_")) return "boot/world";
@@ -242,17 +243,18 @@ export function readGlbMetadata(path) {
 function inventoryAsset(repoRoot, path) {
   const repoPath = portablePath(repoRoot, path);
   const publicAsset = repoPath.startsWith("apps/web/public/");
-  const sourceOnly = isSemanticSourceOnly(repoPath);
+  const shipping = publicAsset && isRuntimePublicAsset(repoPath.slice("apps/web/public/".length));
+  const sourceOnly = isSemanticSourceOnly(repoPath) || (publicAsset && !shipping);
   const item = {
     path: repoPath,
     type: assetType(repoPath),
-    phase: inferPhase(repoPath),
+    phase: sourceOnly ? "source-only" : inferPhase(repoPath),
     bytes: statSync(path).size,
     sha256: sha256(path),
     public: publicAsset,
     sourceOnly,
-    shipping: publicAsset,
-    exclusionCandidate: publicAsset && sourceOnly,
+    shipping,
+    exclusionCandidate: publicAsset && sourceOnly && shipping,
   };
   const extension = extname(path).toLowerCase();
   if (extension === ".glb") item.glb = readGlbMetadata(path);
@@ -401,7 +403,7 @@ export async function createAssetInventory({ repoRoot = defaultRepoRoot, distRoo
     schemaVersion: 2,
     scope: {
       discoveryRoots: source.discoveryRoots,
-      publicDirectoryShipsVerbatim: true,
+      publicDirectoryShipsVerbatim: false,
       browserMeasurements: "docs/performance/space-browser-baseline.json",
     },
     totals: source.totals,
