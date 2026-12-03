@@ -24,5 +24,9 @@ export const generatedExhibitLabels = {
   "arch_mongolia_new_city": {
     "en": "Mongolia New City",
     "zh": "蒙古新城"
+  },
+  "arch_the_home_alive": {
+    "en": "The Home Alive",
+    "zh": "可变住宅"
   }
 };

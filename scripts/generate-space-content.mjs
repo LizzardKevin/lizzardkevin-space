@@ -89,6 +89,8 @@ const headers = [
   "focus_glb_url",
   "manifest_type",
   "image_urls",
+  "image_captions_en",
+  "image_captions_zh",
   "video_url",
   "audio_url",
   "scene_model_url",
@@ -152,6 +154,15 @@ function splitList(value) {
     .split("\n")
     .map((item) => item.trim())
     .filter(Boolean);
+}
+
+function imageCaptions(row) {
+  const en = splitList(row.image_captions_en);
+  const zh = splitList(row.image_captions_zh);
+  if (!en.length && !zh.length) return undefined;
+  const count = splitList(row.image_urls).length;
+  if (en.length !== count || zh.length !== count) fail(`${row.id} needs one caption per image in each language`);
+  return { en, zh };
 }
 
 function splitUnique(value) {
@@ -425,6 +436,7 @@ function buildOutputs(rows) {
       subtitle,
       overview,
       storyHtml,
+      imageCaptions: imageCaptions(row),
       tags,
       metadata: {
         en: metadataItems(row, "en"),
@@ -488,7 +500,10 @@ function buildOutputs(rows) {
     const tags = splitUnique(row.tags_en);
     if (tags.length) project.tags = tags;
     const imageUrls = splitList(row.image_urls);
-    if (imageUrls.length) project.imageUrls = imageUrls;
+    if (imageUrls.length) {
+      project.imageUrls = imageUrls;
+      project.imageCaptions = imageCaptions(row);
+    }
     return project;
   });
 
@@ -767,6 +782,8 @@ async function buildWorkbookFromCurrent() {
       focus_glb_url: manifestItem?.focusGlbUrl ?? "",
       manifest_type: manifestItem?.type ?? "",
       image_urls: (manifestItem?.media?.imageUrls ?? project.imageUrls ?? []).join("\n"),
+      image_captions_en: content?.imageCaptions?.en?.join("\n") ?? "",
+      image_captions_zh: content?.imageCaptions?.zh?.join("\n") ?? "",
       video_url: manifestItem?.media?.videoUrl ?? "",
       audio_url: manifestItem?.media?.audioUrl ?? "",
       scene_model_url: manifestItem?.scene?.modelUrl ?? "",

@@ -754,7 +754,7 @@ export const generatedMobileProjectItems = [
     }
   },
   {
-    "id": "the-home-alive",
+    "id": "arch_the_home_alive",
     "title": "The Home Alive",
     "indexLabel": "2020 · Levittown",
     "category": "Study",
@@ -776,10 +776,10 @@ export const generatedMobileProjectItems = [
       "en": "Academic design proposal.",
       "zh": "学术设计方案。"
     },
-    "mediaKind": "text",
+    "mediaKind": "image",
     "mediaStatus": {
-      "en": "Text study",
-      "zh": "文字研究"
+      "en": "Assembly drawings and model views",
+      "zh": "装配图与模型视图"
     },
     "subtitle": {
       "en": "2020 · Pratt ARCH 401 · Individual work",
@@ -788,6 +788,40 @@ export const generatedMobileProjectItems = [
     "story": {
       "en": "Pratt ARCH 401 · Individual work. Site: Levittown. Credits: Tianyi WANG.",
       "zh": "Pratt ARCH 401 · 个人作品。项目地点：Levittown。作者：Tianyi WANG。"
+    },
+    "tags": [
+      "modular housing",
+      "assembly",
+      "Levittown"
+    ],
+    "imageUrls": [
+      "/exhibits/arch_the_home_alive/img/01-home-alive.webp",
+      "/exhibits/arch_the_home_alive/img/02-lot-assembly-guide.webp",
+      "/exhibits/arch_the_home_alive/img/03-construction-sequence.webp",
+      "/exhibits/arch_the_home_alive/img/04-inhabited-unit.webp",
+      "/exhibits/arch_the_home_alive/img/05-conveyor.webp",
+      "/exhibits/arch_the_home_alive/img/06-room-compositions.webp",
+      "/exhibits/arch_the_home_alive/img/07-attachable-units.webp"
+    ],
+    "imageCaptions": {
+      "en": [
+        "An open façade reveals a single furnished home within a repeated housing structure.",
+        "Assembly guide for a Levittown lot. The key identifies connections and public and private areas. The exploded view sets out two floors and their attached rooms.",
+        "Steps A–F follow the build from foundations and steel frame to the conveyor, floors and outer panels.",
+        "A complete unit with three enlarged views of the rooms behind the façade.",
+        "The outer rail moves façade panels. The inner grid carries floor slabs, with arrows marking their installation paths.",
+        "Furniture and partitions turn the same floor modules into living, working and dining rooms.",
+        "Nine prefabricated attachments, with plans and connection symbols keyed to the assembly guide."
+      ],
+      "zh": [
+        "一个住宅单元嵌在重复的体量之间，剖开的立面露出内部房间。",
+        "一户住宅的装配说明。左侧列出公私分区、连接方式和安装标记，右侧按地块展开两层房间与外挂构件。",
+        "从浇筑基础、竖起钢架到挂装导轨、楼板与外墙，按 A–F 读完整个建造顺序。",
+        "一个完整单元。外立面的开口和三个局部放大图把立面与室内活动联系起来。",
+        "外围导轨移动立面板，内部网格吊运楼板；箭头标出了构件的安装方向。",
+        "同一组楼板上配置不同家具与隔断，组合出起居、工作与就餐空间。",
+        "九类外挂预制件及其平面、连接和安装标记，与装配说明中的构件对应。"
+      ]
     }
   },
   {

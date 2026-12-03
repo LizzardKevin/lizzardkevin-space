@@ -896,18 +896,19 @@ function ProjectDetailView({
               data-fade-right={lunar ? edges.right : undefined}
             >
               {Array.from({ length: galleryCopies }, (_, copyIndex) => project.imageUrls?.map((url, index) => {
+                const caption = project.imageCaptions?.[language][index];
                 const image = <img
                   key={`${copyIndex}:${url}`}
                   src={publicAssetUrl(url)}
                   data-book-cover={storybook && (index === 0 || index === (project.imageUrls?.length ?? 0) - 1) || undefined}
-                  alt={`${project.title} ${copy.projectDetails.imageAlt} ${index + 1}`}
+                  alt={caption ?? `${project.title} ${copy.projectDetails.imageAlt} ${index + 1}`}
                   aria-hidden={!lunar && copyIndex > 0 || undefined}
                   loading="lazy"
                   decoding="async"
                   draggable={false}
                 />;
-                return lunar
-                  ? <a key={`${copyIndex}:${url}`} href={publicAssetUrl(url)} target="_blank" rel="noreferrer" aria-hidden={copyIndex > 0 || undefined} tabIndex={copyIndex > 0 ? -1 : 0}>{image}</a>
+                return lunar || caption
+                  ? <a key={`${copyIndex}:${url}`} data-drawing={caption ? true : undefined} href={publicAssetUrl(url)} target="_blank" rel="noreferrer" aria-hidden={copyIndex > 0 || undefined} tabIndex={copyIndex > 0 ? -1 : 0}>{image}</a>
                   : image;
               }))}
             </div>

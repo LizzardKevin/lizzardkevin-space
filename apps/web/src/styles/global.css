@@ -1236,6 +1236,11 @@ button {
   scroll-snap-align: start;
 }
 
+.mobile-project-detail__imageRail a[data-drawing] img {
+  object-fit: contain;
+  background: #fff;
+}
+
 .mobile-project-detail__imageRail[data-auto-flow="true"] {
   scroll-snap-type: none;
   scrollbar-width: none;

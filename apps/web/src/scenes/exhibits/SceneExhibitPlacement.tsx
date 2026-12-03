@@ -15,8 +15,8 @@ import { applyTreeHabitatSharedMaterials } from "./exhibitMaterialOverrides.ts";
 import { configureSceneExhibitShadows } from "./sceneExhibitShadows.ts";
 import { accelerateExhibitRaycasts } from "./accelerateExhibitRaycasts.ts";
 import { useRegisterExhibitInteractionTarget } from "./exhibitInteractionRegistry";
-import { exhibitSelector, LUNAR_SELECTOR_EXHIBIT_ID } from "../gallery/exhibitSelectorMotion";
-import { applyLunarSelectorFrame } from "../gallery/exhibitSelectorTransform";
+import { exhibitSelector, isSelectorExhibitActive, SELECTOR_EXHIBIT_IDS, selectorExhibitSlot } from "../gallery/exhibitSelectorMotion";
+import { selectorTransforms } from "../gallery/exhibitSelectorTransform";
 import {
   bindSceneExhibitId,
   EXHIBIT_SNAP_MAX_FLOOR_DROP_M,
@@ -112,18 +112,21 @@ function SceneExhibitModel({
 }) {
   const sceneConfig = exhibit.scene!;
 
+  const applySelectorFrame = selectorTransforms[selectorExhibitSlot(exhibit.exhibitId)];
   const url = sceneConfig.modelUrl;
   const gltf = useGLTF(url, GLTF_DRACO_DECODER_PATH);
   const placed = useMemo(() => {
     const object = gltf.scene.clone(true);
     cloneObjectMaterials(object);
+    // Keep the pink rooms and mint perforated screens readable under the hover light.
+    if (exhibit.exhibitId === SELECTOR_EXHIBIT_IDS[1]) object.userData.exhibitHoverIntensity = .08;
     applyTreeHabitatSharedMaterials(object, exhibit.exhibitId);
     configureSceneExhibitShadows(object);
     bindSceneExhibitId(object, exhibit.exhibitId);
     applySceneScale(object, sceneConfig.scale);
     applyWorldRotation(object, sceneConfig.placement.yawOffsetDeg);
     object.position.set(0, 0, 0);
-    if (exhibit.exhibitId === LUNAR_SELECTOR_EXHIBIT_ID) applyLunarSelectorFrame(object, exhibitSelector.getFrame());
+    applySelectorFrame?.(object, exhibitSelector.getFrame());
     object.updateMatrixWorld(true);
 
     let floorName: string | null = null;
@@ -146,12 +149,11 @@ function SceneExhibitModel({
 
     object.updateMatrixWorld(true);
     return { object, floorName };
-  }, [exhibit.exhibitId, gltf.scene, root, sceneConfig]);
+  }, [applySelectorFrame, exhibit.exhibitId, gltf.scene, root, sceneConfig]);
   const selector = useSyncExternalStore(exhibitSelector.subscribe, exhibitSelector.getSnapshot, exhibitSelector.getSnapshot);
-  const isLunar = exhibit.exhibitId === LUNAR_SELECTOR_EXHIBIT_ID;
-  useRegisterExhibitInteractionTarget(placed.object, !isLunar || (!selector.busy && selector.slot === 0));
+  useRegisterExhibitInteractionTarget(placed.object, isSelectorExhibitActive(exhibit.exhibitId, selector));
   useFrame(() => {
-    if (isLunar) applyLunarSelectorFrame(placed.object, exhibitSelector.getFrame());
+    applySelectorFrame?.(placed.object, exhibitSelector.getFrame());
   });
 
   const scene = useThree((state) => state.scene);

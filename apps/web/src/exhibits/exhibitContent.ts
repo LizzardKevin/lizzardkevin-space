@@ -12,6 +12,7 @@ export type ExhibitContent = {
   overview: string;
   storyHtml: string;
   tags?: string[];
+  imageCaptions?: string[];
   metadata?: ExhibitContentMetadataItem[];
 };
 
@@ -104,6 +105,10 @@ export async function loadExhibitContentPartial(
     if (overview) content.overview = overview;
     const storyHtml = parseLocalizedString(data.storyHtml, language);
     if (storyHtml) content.storyHtml = storyHtml;
+    const captions = resolveLocalizedValue(data.imageCaptions, language);
+    if (Array.isArray(captions) && captions.every(caption => typeof caption === "string")) {
+      content.imageCaptions = captions;
+    }
     const tags = parseTags(data.tags, language);
     if (tags) content.tags = tags;
     const metadata = parseMetadata(data.metadata, language);

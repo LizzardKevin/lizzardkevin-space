@@ -16,9 +16,11 @@ test("desktop and mobile publish one profile identity, experience and contact se
     assert.match(profile.identity.location,/Shenzhen/);
   }
   assert.ok(projects.every(p=>!/^project-\d+$/.test(p.id)),"unwritten placeholders stay author-side");
-  const home=projects.find(p=>p.id==="the-home-alive");
+  const home=projects.find(p=>p.id==="arch_the_home_alive");
   assert.ok(home);
   assert.match(home.story.en,/Levittown/);
-  assert.equal(home.mediaKind,"text");
-  assert.equal(home.imageUrls,undefined,"no invented media");
+  assert.equal(home.mediaKind,"image");
+  assert.equal(home.imageUrls.length,7);
+  assert.match(home.imageUrls[1],/02-lot-assembly-guide\.webp$/);
+  for (const language of ["en","zh"]) assert.equal(home.imageCaptions[language].length,7);
 });

@@ -15,3 +15,19 @@ export function applyLunarSelectorFrame(object: THREE.Object3D, frame: SelectorF
   object.matrix.copy(pivot).multiply(rotation).multiply(extension).multiply(inversePivot).multiply(lunarOffset);
   object.matrixWorldNeedsUpdate = true;
 }
+
+// The metric B asset has its origin on the support surface. At rest B faces -Z.
+const homeRestFace = new THREE.Vector3(-26.971393585205078, 18.462194442749023, -7.4235124588012695);
+const bLocal = homeRestFace.sub(new THREE.Vector3(...SELECTOR_PIVOT));
+const bOrientationScale = new THREE.Matrix4().makeRotationX(-Math.PI / 2)
+  .multiply(new THREE.Matrix4().makeScale(.13, .13, .13));
+
+export function applyHomeAliveSelectorFrame(object: THREE.Object3D, frame: SelectorFrame) {
+  rotation.makeRotationX(frame.angle);
+  extension.makeTranslation(bLocal.x, bLocal.y, bLocal.z - frame.extensions[1]);
+  object.matrixAutoUpdate = false;
+  object.matrix.copy(pivot).multiply(rotation).multiply(extension).multiply(bOrientationScale);
+  object.matrixWorldNeedsUpdate = true;
+}
+
+export const selectorTransforms = [applyLunarSelectorFrame, applyHomeAliveSelectorFrame] as const;

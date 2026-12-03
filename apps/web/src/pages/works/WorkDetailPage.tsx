@@ -188,6 +188,7 @@ export default function WorkDetailPage({
   const isMongolia = exhibitId === "arch_mongolia_new_city";
 
   const title = resolveWorkTitle(exhibitId, content, language);
+  const galleryAlt = (index: number) => content?.imageCaptions?.[index] ?? `${title} — ${index + 1}`;
   const subtitle = content?.subtitle;
   const heroMetadata = (content?.metadata ?? []).filter(item => ["Year", "Role", "年份", "角色"].includes(item.label));
 
@@ -317,16 +318,16 @@ export default function WorkDetailPage({
                         <button
                           type="button"
                           className="ark-wgallery__zoom"
-                          aria-label={`${language === "zh" ? "放大" : "Enlarge"} ${title} — ${i + 1}`}
+                          aria-label={`${language === "zh" ? "放大" : "Enlarge"} ${galleryAlt(i)}`}
                           tabIndex={copyIndex > 0 ? -1 : 0}
                           onClick={(event) => {
                             event.currentTarget.focus({ preventScroll: true });
-                            setSelectedImage({ exhibitId, src: url, alt: `${title} — ${i + 1}` });
+                            setSelectedImage({ exhibitId, src: url, alt: galleryAlt(i) });
                           }}
                         >
                         <img
                           src={url}
-                          alt={`${title} — ${i + 1}`}
+                          alt={galleryAlt(i)}
                           loading="lazy"
                           draggable={false}
                           style={{ cursor: "zoom-in" }}
@@ -347,12 +348,12 @@ export default function WorkDetailPage({
                   aria-label={`${language === "zh" ? "放大" : "Enlarge"} ${title}`}
                   onClick={(event) => {
                     event.currentTarget.focus({ preventScroll: true });
-                    setSelectedImage({ exhibitId, src: images[0], alt: title });
+                    setSelectedImage({ exhibitId, src: images[0], alt: content?.imageCaptions?.[0] ?? title });
                   }}
                 >
                 <img
                   src={images[0]}
-                  alt={title}
+                  alt={content?.imageCaptions?.[0] ?? title}
                   loading="lazy"
                   draggable={false}
                   style={{ cursor: "zoom-in" }}
@@ -368,6 +369,7 @@ export default function WorkDetailPage({
         <ImageLightbox
           src={selectedImage.src}
           alt={selectedImage.alt}
+          showOriginal={Boolean(content?.imageCaptions?.length)}
           onClose={() => setSelectedImage(null)}
         />
       ) : null}

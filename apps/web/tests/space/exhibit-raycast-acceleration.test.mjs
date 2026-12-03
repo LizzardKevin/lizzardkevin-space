@@ -82,10 +82,15 @@ test("accelerated hits agree with native hits on shipped exhibit models", async 
   const manifest = JSON.parse(readFileSync(publicPath("exhibits/manifest.json"), "utf8"));
   const sceneExhibits = manifest.exhibits.filter((item) => item.scene?.modelUrl);
   assert.ok(sceneExhibits.length >= 5, "the gallery model exhibits must remain covered");
+  // CPU raycasts use geometry, UVs and material sidedness. Bitmap decoding requires a browser.
+  const loader = new GLTFLoader().register(() => ({
+    name: "raycast-test-textures",
+    loadTexture: async () => new THREE.Texture(),
+  }));
   for (const item of sceneExhibits) {
     const file = readFileSync(publicPath(item.scene.modelUrl.replace(/^\//, "")));
     const data = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength);
-    const gltf = await new Promise((resolve, reject) => new GLTFLoader().parse(data, "", resolve, reject));
+    const gltf = await new Promise((resolve, reject) => loader.parse(data, "", resolve, reject));
     const root = gltf.scene;
     root.updateMatrixWorld(true);
     const buffers = [];

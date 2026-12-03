@@ -11,7 +11,16 @@ export const SELECTOR_TRAVEL = 2;
 export const SELECTOR_PHASE_SECONDS = 2;
 export const SELECTOR_TOTAL_SECONDS = SELECTOR_PHASE_SECONDS * 3;
 export const LUNAR_SELECTOR_OFFSET = [-7.208129883, 0, 2.883251429] as const;
-export const LUNAR_SELECTOR_EXHIBIT_ID = "arch_lunar_station";
+export const SELECTOR_EXHIBIT_IDS = ["arch_lunar_station", "arch_the_home_alive", null, null] as const;
+
+export function selectorExhibitSlot(id: string): number {
+  return SELECTOR_EXHIBIT_IDS.findIndex(exhibitId => exhibitId === id);
+}
+
+export function isSelectorExhibitActive(id: string, state: SelectorSnapshot): boolean {
+  const slot = selectorExhibitSlot(id);
+  return slot < 0 || (!state.busy && state.slot === slot);
+}
 
 export type SelectorSnapshot = Readonly<{
   slot: SelectorSlot;

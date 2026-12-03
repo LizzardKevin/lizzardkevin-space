@@ -8,9 +8,10 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { SpaceCanvasHost } from "../space/SpaceCanvasHost";
 import { SpaceHud } from "../space/SpaceHud";
+import { generatedExhibitLabels } from "../generated/exhibitLabels.generated";
 import { STORYBOOK_EXHIBIT_ID, STORYBOOK_INITIAL_PAGE, STORYBOOK_PAGE_COUNT, STORYBOOK_PAGE_EVENT } from "../storybook/storybookAssets";
 import {
-  exhibitSelector, LUNAR_SELECTOR_EXHIBIT_ID, SELECTOR_SLOT_NAMES, selectorOpeningOccupied,
+  SELECTOR_EXHIBIT_IDS, exhibitSelector, isSelectorExhibitActive, selectorExhibitSlot, SELECTOR_SLOT_NAMES, selectorOpeningOccupied,
 } from "../scenes/gallery/exhibitSelectorMotion";
 
 import { SPACE_POINTER_LOCK_FAILED_EVENT } from "../space/requestSpacePointerLock";
@@ -305,7 +306,7 @@ export function SpaceDesktopExperience({
 
   const handleFocusExhibit = useCallback(
     (id: string) => {
-      if (id === LUNAR_SELECTOR_EXHIBIT_ID && exhibitSelector.getSnapshot().busy) return;
+      if (!isSelectorExhibitActive(id, exhibitSelector.getSnapshot())) return;
       if (manifest === null) {
         setToast({ key: "space.exhibitLoading" });
         return;
@@ -342,7 +343,9 @@ export function SpaceDesktopExperience({
   const storybookHintVisible = pointerLocked && controlsEnabled && !onboardingEnabled &&
     exhibitTarget?.interactionKind === "exhibit" && exhibitTarget.exhibitId === STORYBOOK_EXHIBIT_ID;
   const selectorTargeted = exhibitTarget?.interactionKind === "selector" ||
-    (exhibitTarget?.interactionKind === "exhibit" && exhibitTarget.exhibitId === LUNAR_SELECTOR_EXHIBIT_ID);
+    (exhibitTarget?.interactionKind === "exhibit" && selectorExhibitSlot(exhibitTarget.exhibitId) >= 0);
+  const slotExhibitId = SELECTOR_EXHIBIT_IDS[selector.slot];
+  const slotLabel = slotExhibitId ? generatedExhibitLabels[slotExhibitId] : null;
   const selectorHintVisible = pointerLocked && controlsEnabled && !onboardingEnabled && (selector.busy || selectorTargeted);
   const [storybookPage, setStorybookPage] = useState(STORYBOOK_INITIAL_PAGE);
   useEffect(() => {
@@ -444,8 +447,8 @@ export function SpaceDesktopExperience({
               projectorReadout={selectorHintVisible ? {
                 caption: selector.busy
                   ? { en: `${SELECTOR_SLOT_NAMES[selector.slot]} → ${SELECTOR_SLOT_NAMES[selector.target]}`, zh: `${SELECTOR_SLOT_NAMES[selector.slot]} → ${SELECTOR_SLOT_NAMES[selector.target]}` }
-                  : selector.slot === 0
-                    ? { en: "A · Lunar Station", zh: "A · 月面空间站" }
+                  : slotLabel
+                    ? { en: `${SELECTOR_SLOT_NAMES[selector.slot]} · ${slotLabel.en}`, zh: `${SELECTOR_SLOT_NAMES[selector.slot]} · ${slotLabel.zh}` }
                     : { en: `${SELECTOR_SLOT_NAMES[selector.slot]} · ${t("space.selector.pending")}`, zh: `${SELECTOR_SLOT_NAMES[selector.slot]} · ${t("space.selector.pending")}` },
               } : storybookHintVisible ? { caption: { en: `${storybookPage + 1} / ${STORYBOOK_PAGE_COUNT}`, zh: `${storybookPage + 1} / ${STORYBOOK_PAGE_COUNT}` } } : projectorReadout}
               selectorHint={selectorHintVisible}

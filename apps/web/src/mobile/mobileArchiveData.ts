@@ -45,6 +45,7 @@ export type MobileProjectItem = {
   mediaKind: MobileMediaKind;
   mediaStatus: MobileLocalizedText;
   imageUrls?: string[];
+  imageCaptions?: { en: string[]; zh: string[] };
 };
 
 export type MobileSkillCategory = "ai" | "architecture" | "soft" | "digital" | "analog";

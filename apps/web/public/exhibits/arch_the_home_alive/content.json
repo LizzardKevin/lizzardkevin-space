@@ -1,0 +1,96 @@
+{
+  "title": {
+    "en": "The Home Alive",
+    "zh": "可变住宅"
+  },
+  "subtitle": {
+    "en": "A house that changes with its household",
+    "zh": "The Home Alive · 随家庭生活变化的住宅"
+  },
+  "overview": {
+    "en": "In this proposal for Levittown, an overhead conveyor moves floor slabs and façade panels within a steel frame. A family can rearrange its rooms as its needs change.",
+    "zh": "在为 Levittown 设计的住宅中，屋顶导轨沿钢框架移动楼板和立面板。一户人家可以随生活变化，重新安排房间。"
+  },
+  "storyHtml": {
+    "en": "<p>An outer rail carries façade panels around the house. An inner grid lifts floor slabs into position. Different arrangements of furniture and partitions give the same modules a new use.</p><p>The assembly guide shows how a house fits together on an individual Levittown lot, from the frame and service connections to rooms attached to its sides. The project received an honorable mention in HOME 2020.</p>",
+    "zh": "<p>外围导轨沿住宅边缘移动立面板，内侧格网把楼板吊运到位。通过改变家具和隔断的布置，同一组模块可以用作起居室、工作间或餐厅。</p><p>独立地块的装配手册从框架和管线接口讲起，展示两层住宅与外挂房间如何拼合。本项目获 HOME 2020 荣誉提名。</p>"
+  },
+  "imageCaptions": {
+    "en": [
+      "An open façade reveals a single furnished home within a repeated housing structure.",
+      "Assembly guide for a Levittown lot. The key identifies connections and public and private areas. The exploded view sets out two floors and their attached rooms.",
+      "Steps A–F follow the build from foundations and steel frame to the conveyor, floors and outer panels.",
+      "A complete unit with three enlarged views of the rooms behind the façade.",
+      "The outer rail moves façade panels. The inner grid carries floor slabs, with arrows marking their installation paths.",
+      "Furniture and partitions turn the same floor modules into living, working and dining rooms.",
+      "Nine prefabricated attachments, with plans and connection symbols keyed to the assembly guide."
+    ],
+    "zh": [
+      "一个住宅单元嵌在重复的体量之间，剖开的立面露出内部房间。",
+      "一户住宅的装配说明。左侧列出公私分区、连接方式和安装标记，右侧按地块展开两层房间与外挂构件。",
+      "从浇筑基础、竖起钢架到挂装导轨、楼板与外墙，按 A–F 读完整个建造顺序。",
+      "一个完整单元。外立面的开口和三个局部放大图把立面与室内活动联系起来。",
+      "外围导轨移动立面板，内部网格吊运楼板；箭头标出了构件的安装方向。",
+      "同一组楼板上配置不同家具与隔断，组合出起居、工作与就餐空间。",
+      "九类外挂预制件及其平面、连接和安装标记，与装配说明中的构件对应。"
+    ]
+  },
+  "tags": {
+    "en": [
+      "modular housing",
+      "assembly",
+      "Levittown"
+    ],
+    "zh": [
+      "模块化住宅",
+      "装配",
+      "Levittown"
+    ]
+  },
+  "metadata": {
+    "en": [
+      {
+        "label": "Year",
+        "value": "2020"
+      },
+      {
+        "label": "Type",
+        "value": "Architectural design"
+      },
+      {
+        "label": "Medium",
+        "value": "Architectural model and assembly drawings"
+      },
+      {
+        "label": "Role",
+        "value": "Individual work"
+      },
+      {
+        "label": "Status",
+        "value": "HOME 2020 honorable mention"
+      }
+    ],
+    "zh": [
+      {
+        "label": "年份",
+        "value": "2020"
+      },
+      {
+        "label": "类型",
+        "value": "建筑设计"
+      },
+      {
+        "label": "媒介",
+        "value": "建筑模型与装配图"
+      },
+      {
+        "label": "角色",
+        "value": "个人作品"
+      },
+      {
+        "label": "状态",
+        "value": "HOME 2020 荣誉提名"
+      }
+    ]
+  }
+}

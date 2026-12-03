@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import {
   useCallback,
   useEffect,
@@ -22,16 +23,19 @@ const CLOSE_MS = 180;
 export function ImageLightbox({
   src,
   alt,
+  showOriginal = false,
   onClose,
 }: {
   src: string;
   alt: string;
+  showOriginal?: boolean;
   onClose: () => void;
 }): JSX.Element {
   const [open, setOpen] = useState(false);
   const language = usePageLanguage();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  const originalRef = useRef<HTMLAnchorElement | null>(null);
   const onCloseRef = useRef(onClose);
   const closingRef = useRef(false);
   const closeTimerRef = useRef(0);
@@ -103,11 +107,12 @@ export function ImageLightbox({
   // Escape 关闭：capture 阶段 + stopPropagation，先于壳层的冒泡监听执行。
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      // The visible close button is the dialog's only interactive control.
       if (event.key === "Tab") {
         event.preventDefault();
         event.stopPropagation();
-        closeRef.current?.focus({ preventScroll: true });
+        const next = originalRef.current && document.activeElement === closeRef.current
+          ? originalRef.current : closeRef.current;
+        next?.focus({ preventScroll: true });
         return;
       }
       if (event.key !== "Escape") return;
@@ -119,7 +124,8 @@ export function ImageLightbox({
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [requestClose]);
 
-  return (
+  // Mount beside the scroll container so the sticky page header cannot cover the controls.
+  return createPortal(
     <div
       ref={rootRef}
       className="ark-lightbox"
@@ -137,10 +143,16 @@ export function ImageLightbox({
       <button ref={closeRef} type="button" className="ark-lightbox__close" onClick={requestClose}>
         {language === "zh" ? "关闭图片" : "Close image"} ×
       </button>
+      {showOriginal && (
+        <a ref={originalRef} className="ark-lightbox__original" href={src} target="_blank" rel="noreferrer">
+          {language === "zh" ? "查看原图 ↗" : "View full resolution ↗"}
+        </a>
+      )}
       <figure className="ark-lightbox__stage">
         <img className="ark-lightbox__img" src={src} alt={alt} draggable={false} />
         <figcaption className="ark-lightbox__label">{alt}</figcaption>
       </figure>
-    </div>
+    </div>,
+    document.querySelector(".ark-page") ?? document.body,
   );
 }

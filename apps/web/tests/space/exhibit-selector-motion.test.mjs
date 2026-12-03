@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as THREE from "three";
 import {
-  createExhibitSelector, sampleSelectorMotion, selectorOpeningOccupied,
+  createExhibitSelector, isSelectorExhibitActive, sampleSelectorMotion, selectorOpeningOccupied,
   SELECTOR_OPENING_CENTER, SELECTOR_PIVOT,
 } from "../../src/scenes/gallery/exhibitSelectorMotion.ts";
-import { applyLunarSelectorFrame } from "../../src/scenes/gallery/exhibitSelectorTransform.ts";
+import { applyHomeAliveSelectorFrame, applyLunarSelectorFrame } from "../../src/scenes/gallery/exhibitSelectorTransform.ts";
 
 test("the selector lowers, rotates one quarter turn, then raises the next platform", () => {
   const start = sampleSelectorMotion(0, 0, 1, 0);
@@ -68,4 +68,32 @@ test("starting the solid opening barrier is blocked when a player overlaps it", 
   assert.equal(selectorOpeningOccupied([x + 1.5, y + .9, z]), true);
   assert.equal(selectorOpeningOccupied([x + 1.7, y + .9, z]), false);
   assert.equal(selectorOpeningOccupied([x, y + 8, z]), false);
+});
+
+
+test("Home Alive rides the B support and is targetable only when B is raised and idle", () => {
+  const home = new THREE.Object3D();
+  const corner = new THREE.Vector3(5.372101, 0, 5.219700);
+  const raised = sampleSelectorMotion(0, 0, 1, 6);
+  applyHomeAliveSelectorFrame(home, raised);
+  const contact = corner.clone().applyMatrix4(home.matrix);
+  assert.ok(Math.abs(contact.y - 22.226776) < 1e-5);
+  assert.ok(Math.abs(contact.x - SELECTOR_OPENING_CENTER[0]) < 1.312);
+  assert.ok(Math.abs(contact.z - SELECTOR_OPENING_CENTER[2]) < 1.312);
+  const roof = corner.clone().add(new THREE.Vector3(0, 10.2108, 0)).applyMatrix4(home.matrix);
+  assert.ok(Math.abs(roof.y - contact.y - 1.327404) < 1e-5);
+  applyHomeAliveSelectorFrame(home, sampleSelectorMotion(1, 1, 1, 2));
+  assert.ok(Math.abs(corner.clone().applyMatrix4(home.matrix).y - (contact.y - 2)) < 1e-5);
+
+  const selector = createExhibitSelector();
+  for (const direction of [1, 1, -1, -1]) {
+    selector.request(direction);
+    assert.equal(isSelectorExhibitActive("arch_the_home_alive", selector.getSnapshot()), false);
+    assert.equal(isSelectorExhibitActive("arch_lunar_station", selector.getSnapshot()), false);
+    for (let i = 0; i < 61; i++) selector.advance(.1);
+    const state = selector.getSnapshot();
+    assert.equal(isSelectorExhibitActive("arch_lunar_station", state), state.slot === 0);
+    assert.equal(isSelectorExhibitActive("arch_the_home_alive", state), state.slot === 1);
+    assert.equal(isSelectorExhibitActive("arch_treehabitat", state), true);
+  }
 });

@@ -68,7 +68,8 @@
     transition: none;
   }
 }
-.ark-lightbox__close {
+.ark-lightbox__original,
+.ark-lightbox .ark-lightbox__close {
   position: absolute;
   top: max(20px, env(safe-area-inset-top));
   right: max(24px, env(safe-area-inset-right));
@@ -81,6 +82,12 @@
   cursor: pointer;
 }
 
+.ark-lightbox__original {
+  right: auto;
+  left: max(24px, env(safe-area-inset-left));
+}
+
+.ark-lightbox__original:focus-visible,
 .ark-lightbox__close:focus-visible,
 .ark-wgallery__zoom:focus-visible {
   outline: 3px solid #e8d44d;

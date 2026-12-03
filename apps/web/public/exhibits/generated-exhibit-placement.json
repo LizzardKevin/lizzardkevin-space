@@ -118,6 +118,29 @@
         "status": "runtime",
         "floorName": null
       }
+    },
+    {
+      "exhibitId": "arch_the_home_alive",
+      "placementMode": "world",
+      "distanceCenter": [
+        -26.971394,
+        22.890478,
+        -5.658929
+      ],
+      "modelUrl": "/exhibits/arch_the_home_alive/space_arch_the_home_alive.glb",
+      "scale": 1,
+      "placement": {
+        "snap": "none",
+        "heightOffset": 0,
+        "yawOffsetDeg": 0
+      },
+      "load": {
+        "unloadDistance": 40
+      },
+      "snap": {
+        "status": "runtime",
+        "floorName": null
+      }
     }
   ]
 }

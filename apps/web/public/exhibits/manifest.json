@@ -205,6 +205,38 @@
           "unloadDistance": 40
         }
       }
+    },
+    {
+      "exhibitId": "arch_the_home_alive",
+      "type": "model3d",
+      "media": {
+        "imageUrls": [
+          "/exhibits/arch_the_home_alive/img/01-home-alive.webp",
+          "/exhibits/arch_the_home_alive/img/02-lot-assembly-guide.webp",
+          "/exhibits/arch_the_home_alive/img/03-construction-sequence.webp",
+          "/exhibits/arch_the_home_alive/img/04-inhabited-unit.webp",
+          "/exhibits/arch_the_home_alive/img/05-conveyor.webp",
+          "/exhibits/arch_the_home_alive/img/06-room-compositions.webp",
+          "/exhibits/arch_the_home_alive/img/07-attachable-units.webp"
+        ]
+      },
+      "scene": {
+        "distanceCenter": [
+          -26.971394,
+          22.890478,
+          -5.658929
+        ],
+        "modelUrl": "/exhibits/arch_the_home_alive/space_arch_the_home_alive.glb",
+        "scale": 1,
+        "placement": {
+          "snap": "none",
+          "heightOffset": 0,
+          "yawOffsetDeg": 0
+        },
+        "load": {
+          "unloadDistance": 40
+        }
+      }
     }
   ]
 }

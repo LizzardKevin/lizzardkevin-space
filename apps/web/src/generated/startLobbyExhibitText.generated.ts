@@ -61,6 +61,16 @@ export const generatedStartLobbyExhibitText = {
       "exhibitId": "arch_mongolia_new_city",
       "kind": "subtitle",
       "text": "A city organised around twin towers and urban districts"
+    },
+    {
+      "exhibitId": "arch_the_home_alive",
+      "kind": "title",
+      "text": "The Home Alive"
+    },
+    {
+      "exhibitId": "arch_the_home_alive",
+      "kind": "subtitle",
+      "text": "A house that changes with its household"
     }
   ],
   "zh": [
@@ -123,6 +133,16 @@ export const generatedStartLobbyExhibitText = {
       "exhibitId": "arch_mongolia_new_city",
       "kind": "subtitle",
       "text": "以双塔与城市组团构建的新城"
+    },
+    {
+      "exhibitId": "arch_the_home_alive",
+      "kind": "title",
+      "text": "可变住宅"
+    },
+    {
+      "exhibitId": "arch_the_home_alive",
+      "kind": "subtitle",
+      "text": "The Home Alive · 随家庭生活变化的住宅"
     }
   ]
 };

@@ -136,9 +136,9 @@ test("lightbox isolates background, contains both Tab directions and restores tr
   const preserved=new Element(body); preserved.inert=true;
   active=trigger;
   const refs=[], effects=[];
-  const document={body,get activeElement(){return active;},addEventListener:(t,f)=>docEvents.set(t,f),removeEventListener:t=>docEvents.delete(t)};
+  const document={body,querySelector:()=>null,get activeElement(){return active;},addEventListener:(t,f)=>docEvents.set(t,f),removeEventListener:t=>docEvents.delete(t)};
   const render = vm.runInNewContext(component("scroll/ImageLightbox.tsx","ImageLightbox"), {
-    React, HTMLElement:Element, Node:Element, document, CLOSE_MS:180,
+    React, createPortal:child=>child, HTMLElement:Element, Node:Element, document, CLOSE_MS:180,
     useState:value=>[value,()=>{}], usePageLanguage:()=>"en", useRef:value=>{const ref={current:value};refs.push(ref);return ref;},
     useEffect:fn=>effects.push(fn),useCallback:fn=>fn,prefersReducedMotion:()=>false,
     requestAnimationFrame:()=>1,cancelAnimationFrame(){},
@@ -152,6 +152,12 @@ test("lightbox isolates background, contains both Tab directions and restores tr
     let prevented=false;
     windowEvents.get("keydown")({key:"Tab",shiftKey,preventDefault(){prevented=true;},stopPropagation(){}});
     assert.equal(prevented,true); assert.equal(active,close);
+  }
+  const original=new Element(root);
+  refs[2].current=original;
+  for(const destination of [original,close]) {
+    windowEvents.get("keydown")({key:"Tab",preventDefault(){},stopPropagation(){}});
+    assert.equal(active,destination);
   }
   let stopped=false;
   let defaultPrevented=false;
