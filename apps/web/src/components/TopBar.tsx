@@ -67,18 +67,6 @@ export function TopBar({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const clusterRef = useRef<HTMLDivElement>(null);
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const panel = panelRef.current;
-    if (!panel) return;
-    const fitPlate = () => panel.parentElement?.style.setProperty(
-      "--settings-height", `${panel.offsetTop + panel.offsetHeight}px`,
-    );
-    fitPlate();
-    const observer = new ResizeObserver(fitPlate);
-    observer.observe(panel);
-    return () => observer.disconnect();
-  }, []);
   useLayoutEffect(() => {
     const plate = clusterRef.current?.getBoundingClientRect();
     if (plate) onPlateReady?.(plate);
@@ -175,7 +163,6 @@ export function TopBar({
         </button>
 
         <div
-          ref={panelRef}
           className="topbar__settingsPanel"
           role="dialog"
           aria-label={settingsLabel}
