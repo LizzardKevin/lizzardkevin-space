@@ -5,9 +5,15 @@ import { generatedExhibitLabels } from "../../src/generated/exhibitLabels.genera
 import { isKnownExhibitId, knownExhibitIds } from "../../src/content/lightweightExhibitIndex.ts";
 import { matchRoutes } from "react-router-dom";
 import {
+  normalizeRouterBasename,
   resolveAppRoute,
   workRoute,
 } from "../../src/app/routeConfig.ts";
+
+test("the router opens the relative Vite build at root and preserves the Pages prefix", () => {
+  assert.equal(normalizeRouterBasename("./"), "/");
+  assert.equal(normalizeRouterBasename("/lizzardkevin-space/"), "/lizzardkevin-space");
+});
 
 test("work route validation uses the lightweight exhibit index", () => {
   assert.equal(isKnownExhibitId("arch_treehabitat"), true);

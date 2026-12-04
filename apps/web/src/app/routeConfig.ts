@@ -23,7 +23,7 @@ export type AppRoute =
   | { kind: "not-found" };
 
 export function normalizeRouterBasename(baseUrl: string) {
-  if (!baseUrl || baseUrl === "/") return "/";
+  if (!baseUrl || baseUrl === "/" || baseUrl === "./") return "/";
   const withLeadingSlash = baseUrl.startsWith("/") ? baseUrl : `/${baseUrl}`;
   return withLeadingSlash.replace(/\/+$/, "") || "/";
 }
