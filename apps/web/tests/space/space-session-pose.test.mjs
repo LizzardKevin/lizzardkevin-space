@@ -49,3 +49,16 @@ test("storage failures never interrupt SPACE", () => {
   assert.equal(readSpaceSessionPose(storage), null);
   assert.doesNotThrow(() => writeSpaceSessionPose(storage, { position: [0, 1, 0], yawRad: 0, pitchRad: 0 }));
 });
+
+test("an interrupted guide saves its pending step with the pose, while old and completed poses skip it", async () => {
+  const api = await import("../../src/space/spaceSessionPose.ts");
+  const storage = memoryStorage();
+  const pose = { position: [1, 2, 3], yawRad: 0.2, pitchRad: 0 };
+  for (const step of ["move", "look"]) {
+    writeSpaceSessionPose(storage, pose, step);
+    assert.equal(JSON.parse(storage.getItem("spaceSessionPoseV1")).onboardingStep, step);
+    assert.deepEqual(api.readSpaceSessionResume(storage), { pose, onboardingStep: step });
+  }
+  writeSpaceSessionPose(storage, pose);
+  assert.deepEqual(api.readSpaceSessionResume(storage), { pose, onboardingStep: "complete" });
+});

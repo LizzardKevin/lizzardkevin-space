@@ -13,8 +13,8 @@ export type SpaceOnboardingEvent =
   | { type: "moveProgress"; distanceM: number }
   | { type: "lookChanged"; radians: number };
 
-export function createInitialSpaceOnboardingState(): SpaceOnboardingState {
-  return { step: "move", completed: false };
+export function createInitialSpaceOnboardingState(step: SpaceOnboardingStepId = "move"): SpaceOnboardingState {
+  return { step, completed: step === "complete" };
 }
 
 export function reduceSpaceOnboardingState(

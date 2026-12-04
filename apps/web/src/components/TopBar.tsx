@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useTranslation } from "react-i18next";
 import { isSpacePointerLockActive, resolveSpacePointerLockTarget } from "../space/spacePointerLockTarget";
 import { useSpaceVisualSettings } from "../space/spaceVisualSettings";
+import { SPACE_ONBOARDING_REPLAY_EVENT } from "../scenes/onboarding/spaceOnboardingConfig";
 import { useAudioDirector } from "../audio/useAudioDirector";
 import { DEFAULT_VOLUMES } from "../audio/audioConfig";
 import { storeBgmMuted } from "../audio/bgmPreference";
@@ -66,6 +67,18 @@ export function TopBar({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const clusterRef = useRef<HTMLDivElement>(null);
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const fitPlate = () => panel.parentElement?.style.setProperty(
+      "--settings-height", `${panel.offsetTop + panel.offsetHeight}px`,
+    );
+    fitPlate();
+    const observer = new ResizeObserver(fitPlate);
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, []);
   useLayoutEffect(() => {
     const plate = clusterRef.current?.getBoundingClientRect();
     if (plate) onPlateReady?.(plate);
@@ -162,6 +175,7 @@ export function TopBar({
         </button>
 
         <div
+          ref={panelRef}
           className="topbar__settingsPanel"
           role="dialog"
           aria-label={settingsLabel}
@@ -190,6 +204,17 @@ export function TopBar({
             </div>
           </div>
 
+          <button
+            type="button"
+            className="topbar__replayControls"
+            onClick={() => {
+              setSettingsOpen(false);
+              settingsButtonRef.current?.focus();
+              window.dispatchEvent(new Event(SPACE_ONBOARDING_REPLAY_EVENT));
+            }}
+          >
+            {t("settings.replayControls")}
+          </button>
           <div className="topbar__settingsRow">
             <span>{qualityLabel}</span>
             <div className="topbar__settingsSegment" role="group" aria-label={qualityLabel}>

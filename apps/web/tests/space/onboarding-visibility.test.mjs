@@ -20,6 +20,8 @@ test("incomplete onboarding hides on Profile, DevStories and Work and returns un
     assert.equal(policy({ routeBlocked: true, overlay: { isOverlayOpen: true } }).onboardingEnabled, false, page);
     assert.equal(policy().onboardingEnabled, true, `${page} return`);
   }
-  assert.equal(policy({ dailyResumePose: {} }).onboardingEnabled, false);
+  assert.equal(policy({ dailyResumePose: {}, onboardingCompleted: true }).onboardingEnabled, false);
+  assert.equal(policy({ dailyResumePose: {}, onboardingCompleted: false }).onboardingEnabled, true,
+    "a returning visitor can explicitly practice at their saved position");
   assert.equal(policy({ onboardingCompleted: true }).onboardingEnabled, false);
 });
