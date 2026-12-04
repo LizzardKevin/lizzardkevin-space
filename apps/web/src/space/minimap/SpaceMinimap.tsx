@@ -51,7 +51,7 @@ import {
  * 橙色信号点以 depthTest:false 穿透墙体标记玩家位置(旷野之息式 xray dot)。
  */
 
-const SPACE_MINIMAP_FRAME_MS = 1000 / 30;
+const FLOOR_SAMPLE_INTERVAL_MS = 1000 / 30;
 const SPACE_MINIMAP_MAX_DPR = 1.5;
 
 /** 分层透明度:wall 最虚、floor 最实;配合纯白 basic 材质在深场景上读出体积。 */
@@ -283,13 +283,16 @@ function SpaceMinimapCanvas({
     let renderer: WebGPURenderer | null = null;
     let disposed = false;
     let rafId = 0;
-    let lastRenderMs = 0;
     let lastDampMs: number | null = null;
     let azimuthRad: number | null = null;
     let elevationRad: number | null = null;
     let viewportAspect = 1;
     let nextCaptionLayout = 0;
     let lastMapBase = 0;
+    let viewportDirty = true;
+    let floorDirty = true;
+    let nextFloorSample = 0;
+    const dotTarget = new THREE.Vector3();
 
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
@@ -299,6 +302,7 @@ function SpaceMinimapCanvas({
       viewportAspect = width / height;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, SPACE_MINIMAP_MAX_DPR));
       renderer.setSize(width, height, false);
+      viewportDirty = true;
     });
 
     createWebGPURenderer({ canvas, alpha: true })
@@ -323,17 +327,21 @@ function SpaceMinimapCanvas({
 
     const renderFrame = (nowMs: number) => {
       rafId = window.requestAnimationFrame(renderFrame);
-      if (!activeRef.current || !renderer) return;
-      if (nowMs - lastRenderMs < SPACE_MINIMAP_FRAME_MS) return;
-      lastRenderMs = nowMs;
+      if (!activeRef.current || !renderer || document.hidden) {
+        lastDampMs = null;
+        return;
+      }
 
       const pose = poseRef.current;
       const targetAzimuth = spaceMinimapAzimuthForYaw(pose?.yawRad ?? 0);
       const targetElevation = resolveSpaceMinimapElevationRad(pose?.pitchRad ?? 0);
+      const firstFrame = lastDampMs === null;
       const dampDtSec =
         lastDampMs === null ? 0 : Math.min((nowMs - lastDampMs) / 1000, 0.1);
       lastDampMs = nowMs;
-      if (azimuthRad === null || elevationRad === null || reducedMotion) {
+      const previousAzimuth = azimuthRad;
+      const previousElevation = elevationRad;
+      if (azimuthRad === null || elevationRad === null || firstFrame || reducedMotion) {
         azimuthRad = targetAzimuth;
         elevationRad = targetElevation;
       } else {
@@ -351,7 +359,11 @@ function SpaceMinimapCanvas({
         );
       }
 
-      fitSpaceMinimapCamera(camera, model.center, model.radius, azimuthRad, viewportAspect, elevationRad);
+      let redraw = firstFrame || viewportDirty || previousAzimuth !== azimuthRad || previousElevation !== elevationRad;
+      if (redraw) {
+        fitSpaceMinimapCamera(camera, model.center, model.radius, azimuthRad, viewportAspect, elevationRad);
+        viewportDirty = false;
+      }
       // Keep the caption just below the rotating silhouette. Sample the cached
       // bounds at 5 Hz and ignore sub-percent drift while the camera settles.
       if (nowMs >= nextCaptionLayout) {
@@ -363,21 +375,40 @@ function SpaceMinimapCanvas({
         }
       }
 
-      // 站立面检测(与点同一坐标系)与高亮补间推进
-      const detectPos = pose ? (mapWorldPose ? mapWorldPose(pose.position) : pose.position) : null;
-      const nextPieceName = detectPos
-        ? resolveSpaceMinimapFloorAt(model.floorPieces, detectPos)
-        : null;
-      const surface = nextPieceName ? pieceByName.get(nextPieceName)?.location : null;
-      updateLocation(surface ?? "gallery", pose?.position ?? null, nowMs);
-      if (nextPieceName !== currentPieceName) {
-        const previousPieceName = currentPieceName;
-        currentPieceName = nextPieceName;
-        for (const entry of pieceEntries) {
-          if (entry.name === nextPieceName) retargetPiece(entry, "highlight", nowMs);
-          else if (entry.name === previousPieceName) retargetPiece(entry, "default", nowMs);
+      const point = pose ? (mapWorldPose ? mapWorldPose(pose.position) : pose.position) : null;
+      if (point) {
+        dotTarget.set(point[0], point[1] + dotRadius * 0.6, point[2]);
+        if (!dot.visible || dot.position.distanceToSquared(dotTarget) > 0.000001) {
+          dot.visible = true;
+          dot.position.copy(dotTarget);
+          floorDirty = true;
+          redraw = true;
         }
+      } else if (dot.visible) {
+        dot.visible = false;
+        floorDirty = true;
+        redraw = true;
       }
+
+      // Floor queries and the location label can run more slowly than the rotating model.
+      if (nowMs >= nextFloorSample) {
+        nextFloorSample = nowMs + FLOOR_SAMPLE_INTERVAL_MS;
+        if (floorDirty) {
+          const name = point ? resolveSpaceMinimapFloorAt(model.floorPieces, point) : null;
+          if (name !== currentPieceName) {
+            const previous = currentPieceName ? pieceByName.get(currentPieceName) : null;
+            const next = name ? pieceByName.get(name) : null;
+            if (previous) retargetPiece(previous, "default", nowMs);
+            if (next) retargetPiece(next, "highlight", nowMs);
+            currentPieceName = name;
+            redraw = true;
+          }
+          floorDirty = false;
+        }
+        const surface = currentPieceName ? pieceByName.get(currentPieceName)?.location : null;
+        updateLocation(surface ?? "gallery", pose?.position ?? null, nowMs);
+      }
+      if (pieceTweens.size) redraw = true;
       for (const [name, tween] of pieceTweens) {
         const entry = pieceByName.get(name);
         if (!entry) {
@@ -395,20 +426,16 @@ function SpaceMinimapCanvas({
         }
       }
 
-      if (pose) {
-        dot.visible = true;
-        const [mapX, mapY, mapZ] = mapWorldPose ? mapWorldPose(pose.position) : pose.position;
-        dot.position.set(mapX, mapY + dotRadius * 0.6, mapZ);
-      } else {
-        dot.visible = false;
-      }
-
-      renderer.render(scene, camera);
+      if (redraw) renderer.render(scene, camera);
     };
+    // Hidden tabs may receive no animation callbacks before they become visible again.
+    const resetFrameTime = () => { lastDampMs = null; };
+    document.addEventListener("visibilitychange", resetFrameTime);
     rafId = window.requestAnimationFrame(renderFrame);
 
     return () => {
       disposed = true;
+      document.removeEventListener("visibilitychange", resetFrameTime);
       window.cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       renderer?.dispose();

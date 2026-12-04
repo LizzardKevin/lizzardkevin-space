@@ -68,6 +68,8 @@ export function dampSpaceMinimapAngleRad(
   if (delta > Math.PI) delta -= TWO_PI;
   if (delta < -Math.PI) delta += TWO_PI;
   const blend = 1 - Math.exp(-lambda * Math.max(deltaSec, 0));
+  // Stop integrating once the remaining turn is below a hundredth of a map pixel.
+  if (blend > 0 && Math.abs(delta) < 0.00002) return targetRad;
   return currentRad + delta * blend;
 }
 

@@ -19,6 +19,16 @@
       const output = document.querySelector("#result");
       const host = document.querySelector("#root");
       const runtimeFailures = [];
+      let mapDraws = 0;
+      window.__THREE_DEVTOOLS__ = new EventTarget();
+      window.__THREE_DEVTOOLS__.addEventListener("observe", ({ detail: scene }) => {
+        if (!scene.isScene) return;
+        const before = scene.onBeforeRender;
+        scene.onBeforeRender = function (...args) {
+          if (this.name === "space_minimap_scene") mapDraws++;
+          return before.apply(this, args);
+        };
+      });
       const wait = (durationMs) => new Promise((resolve) => setTimeout(resolve, durationMs));
       const serializeError = (error) => ({
         name: error instanceof Error || error instanceof DOMException ? error.name : typeof error,
@@ -71,6 +81,21 @@
         await waitForLocation("Central Landing · Level 3");
         const firstMount = readMountedMinimap();
         const canvas = host.querySelector("canvas");
+        const nextFrame = () => new Promise(requestAnimationFrame);
+        await nextFrame();
+        if (!mapDraws) throw new Error("Expected a rendered minimap before turning");
+        const beforeTurn = mapDraws;
+        for (let frame = 0; frame < 60; frame++) {
+          const yaw = poseRef.current.yawRad + 0.065;
+          poseRef.current.yawRad = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+          await nextFrame();
+        }
+        const turnDraws = mapDraws - beforeTurn;
+        if (turnDraws < 58) throw new Error(`Minimap drew ${turnDraws}/60 turning frames; follow each display refresh`);
+        await wait(2000);
+        const settledDraws = mapDraws;
+        for (let i = 0; i < 10; i++) await nextFrame();
+        if (mapDraws !== settledDraws) throw new Error("A settled minimap should reuse its last image");
         await i18n.changeLanguage("zh");
         await waitForLocation("中央梯厅 · 三层");
         poseRef.current.position = [-0.55, 25.89, 8.5];
@@ -90,7 +115,7 @@
           throw new Error(`Minimap lifecycle emitted runtime failures: ${JSON.stringify(runtimeFailures)}`);
         }
 
-        return { ok: true, firstMount, unmounted: true, secondMount };
+        return { ok: true, firstMount, turnDraws, unmounted: true, secondMount };
       };
 
       run()
