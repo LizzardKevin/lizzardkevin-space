@@ -10,6 +10,7 @@ import {
   type RefObject,
 } from "react";
 import * as THREE from "three";
+import { usePageLanguage } from "../../scroll/usePageLanguage";
 import { useGLTF } from "@react-three/drei";
 import type { WebGPURenderer } from "three/webgpu";
 import { createWebGPURenderer } from "../../rendering/createWebGPURenderer";
@@ -21,6 +22,7 @@ import { SPACE_VISUAL_TOKENS } from "../spaceVisualTokens";
 import {
   dampSpaceMinimapAngleRad,
   fitSpaceMinimapCamera,
+  minimapBasePercent,
   resolveSpaceMinimapElevationRad,
   SPACE_MINIMAP_AZIMUTH_LAMBDA,
   spaceMinimapAzimuthForYaw,
@@ -35,6 +37,9 @@ import {
   SPACE_MINIMAP_SOURCE,
 } from "./minimapModel";
 import { resolveSpaceMinimapFloorAt } from "./minimapFloorDetect";
+import {
+  createGalleryLocationTracker, galleryLocationName, locationForMinimapPiece, type GalleryLocation,
+} from "./galleryWayfinding";
 
 /**
  * 右上角全息小地图:独立 canvas + 独立 WebGPU/WebGL2 渲染器(叠层先例:
@@ -109,6 +114,8 @@ function SpaceMinimapCanvas({
   onFailed: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [location, setLocation] = useState<GalleryLocation | null>(null);
+  const language = usePageLanguage();
   const galleryGltf = useGLTF(GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH);
   const holoGltf = useGLTF(SPACE_MINIMAP_GLB_URL, false);
   const activeRef = useRef(active);
@@ -148,6 +155,7 @@ function SpaceMinimapCanvas({
       name: string;
       kind: "floor" | "stair";
       material: THREE.MeshBasicMaterial;
+      location: GalleryLocation;
     }[] = [];
     for (const piece of model.floorPieces) {
       const material = new THREE.MeshBasicMaterial({
@@ -166,7 +174,7 @@ function SpaceMinimapCanvas({
       mesh.renderOrder = 1;
       mesh.raycast = () => null;
       scene.add(mesh);
-      pieceEntries.push({ name: piece.name, kind: piece.kind, material });
+      pieceEntries.push({ name: piece.name, kind: piece.kind, material, location: locationForMinimapPiece(piece.name) });
     }
     for (const layer of ["wall", "other"] as const) {
       const geometry = layer === "wall" ? model.wallGeometry : model.otherGeometry;
@@ -271,6 +279,7 @@ function SpaceMinimapCanvas({
     };
 
     const pieceByName = new Map(pieceEntries.map((entry) => [entry.name, entry]));
+    const updateLocation = createGalleryLocationTracker(setLocation);
     let renderer: WebGPURenderer | null = null;
     let disposed = false;
     let rafId = 0;
@@ -279,6 +288,8 @@ function SpaceMinimapCanvas({
     let azimuthRad: number | null = null;
     let elevationRad: number | null = null;
     let viewportAspect = 1;
+    let nextCaptionLayout = 0;
+    let lastMapBase = 0;
 
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
@@ -341,12 +352,24 @@ function SpaceMinimapCanvas({
       }
 
       fitSpaceMinimapCamera(camera, model.center, model.radius, azimuthRad, viewportAspect, elevationRad);
+      // Keep the caption just below the rotating silhouette. Sample the cached
+      // bounds at 5 Hz and ignore sub-percent drift while the camera settles.
+      if (nowMs >= nextCaptionLayout) {
+        nextCaptionLayout = nowMs + 200;
+        const base = minimapBasePercent(model.floorPieces, model.center, camera.top, azimuthRad, elevationRad);
+        if (Math.abs(base - lastMapBase) > 1) {
+          canvas.parentElement?.style.setProperty("--space-minimap-base", `${base}%`);
+          lastMapBase = base;
+        }
+      }
 
       // 站立面检测(与点同一坐标系)与高亮补间推进
       const detectPos = pose ? (mapWorldPose ? mapWorldPose(pose.position) : pose.position) : null;
       const nextPieceName = detectPos
         ? resolveSpaceMinimapFloorAt(model.floorPieces, detectPos)
         : null;
+      const surface = nextPieceName ? pieceByName.get(nextPieceName)?.location : null;
+      updateLocation(surface ?? "gallery", pose?.position ?? null, nowMs);
       if (nextPieceName !== currentPieceName) {
         const previousPieceName = currentPieceName;
         currentPieceName = nextPieceName;
@@ -400,7 +423,16 @@ function SpaceMinimapCanvas({
     };
   }, [galleryGltf.scene, holoGltf.scene, onFailed, poseRef]);
 
-  return <canvas ref={canvasRef} className="space-minimap__canvas" />;
+  return (
+    <>
+      <canvas ref={canvasRef} className="space-minimap__canvas" />
+      {location && (
+        <span className="space-minimap__location">
+          {galleryLocationName(location, language)}
+        </span>
+      )}
+    </>
+  );
 }
 
 export function SpaceMinimap({

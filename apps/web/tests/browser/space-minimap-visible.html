@@ -12,6 +12,8 @@
       import { StrictMode, createElement } from "react";
       import { createRoot } from "react-dom/client";
       import { SpaceMinimap } from "../../src/space/minimap/SpaceMinimap.tsx";
+      import { spaceExplorationStore } from "../../src/space/quests/spaceQuests.ts";
+      import i18n from "../../src/i18n/i18n.ts";
       import "../../src/styles/global.css";
 
       const output = document.querySelector("#result");
@@ -30,7 +32,7 @@
       });
 
       const poseRef = {
-        current: { position: [0, 2, 0], yawRad: 0.35, pitchRad: -0.12 },
+        current: { position: [-0.55, 29.89, 0], yawRad: 0.35, pitchRad: -0.12 },
       };
       const root = createRoot(host);
       const renderVisibleMinimap = () => root.render(
@@ -54,9 +56,26 @@
       };
 
       const run = async () => {
+        const waitForLocation = async (expected) => {
+          const end = performance.now() + 30_000;
+          while (performance.now() < end) {
+            if (document.querySelector(".space-minimap[data-visible] .space-minimap__location")?.textContent === expected) return;
+            await wait(50);
+          }
+          throw new Error(`Minimap location did not settle at ${expected}`);
+        };
+        await i18n.changeLanguage("en");
+        spaceExplorationStore.notifyOnboardingCompleted();
+        spaceExplorationStore.maybeActivateAt(poseRef.current.position);
         renderVisibleMinimap();
-        await wait(10_000);
+        await waitForLocation("Central Landing · Level 3");
         const firstMount = readMountedMinimap();
+        const canvas = host.querySelector("canvas");
+        await i18n.changeLanguage("zh");
+        await waitForLocation("中央梯厅 · 三层");
+        poseRef.current.position = [-0.55, 25.89, 8.5];
+        await waitForLocation("中央梯厅 · 二层");
+        if (host.querySelector("canvas") !== canvas) throw new Error("Language or floor change replaced the canvas");
 
         root.render(null);
         await wait(250);
@@ -65,7 +84,7 @@
         }
 
         renderVisibleMinimap();
-        await wait(4_000);
+        await waitForLocation("中央梯厅 · 二层");
         const secondMount = readMountedMinimap();
         if (runtimeFailures.length > 0) {
           throw new Error(`Minimap lifecycle emitted runtime failures: ${JSON.stringify(runtimeFailures)}`);

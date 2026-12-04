@@ -1,30 +1,74 @@
 import type { SpaceMinimapFloorPiece } from "./minimapModel";
 
-/**
- * 全息地图的站立检测:纯空间判定,不依赖碰撞/事件链。
- * 玩家脚底位置 = pose.y + FEET_OFFSET;在逐块步行面的 2D 包围盒内找命中:
- * 楼梯段按竖直跨度包含判定(斜坡上脚介于顶底之间),楼板取顶面不超过脚底
- * 容差的最高一块(多层楼层天然分层)。楼梯命中优先于楼板。
- */
-
-/** pose.position 是胶囊中心;脚底 = 中心 − (半高 0.65 + 半径 0.25)。 */
+/** Pose is the capsule centre, 0.65 m half-height plus a 0.25 m radius. */
 export const SPACE_MINIMAP_FEET_OFFSET = -0.9;
-
-/** 楼板顶面允许高出脚底的最大值(台阶沿/小高差仍算站在该板上)。 */
 export const SPACE_MINIMAP_FLOOR_TOP_TOLERANCE = 0.35;
-
-/** 楼梯竖直跨度的上下放宽:从踏步底到略高于梯顶都视为在梯段上。 */
 export const SPACE_MINIMAP_STAIR_SPAN_BELOW = 0.5;
-export const SPACE_MINIMAP_STAIR_SPAN_ABOVE = 0.2;
+export const SPACE_MINIMAP_STAIR_SPAN_ABOVE = 0.5;
 
-/** 2D 包围盒的边界外扩,贴着边缘站也算命中。 */
-const XZ_EXPAND = 0.05;
+const EDGE_MARGIN = 0.05;
+const CELL_SIZE = 4;
+type Footprint = {
+  piece: SpaceMinimapFloorPiece;
+  x: number; y: number; z: number;
+  bx: number; by: number; bz: number;
+  cx: number; cy: number; cz: number;
+  area: number;
+  marginA: number; marginB: number; marginC: number;
+};
+type FootprintGrid = Map<string, Footprint[]>;
+const grids = new WeakMap<readonly SpaceMinimapFloorPiece[], FootprintGrid>();
+const cell = (coordinate: number) => Math.floor(coordinate / CELL_SIZE);
 
-function containsXZ(piece: SpaceMinimapFloorPiece, x: number, z: number) {
-  const { min, max } = piece.bounds;
-  return (
-    x >= min.x - XZ_EXPAND && x <= max.x + XZ_EXPAND && z >= min.z - XZ_EXPAND && z <= max.z + XZ_EXPAND
-  );
+// The gallery rings have real openings. Index upward faces of the stripped
+// model once in XZ, retaining height for overlapping decks and spiral treads.
+function indexFootprints(pieces: readonly SpaceMinimapFloorPiece[]) {
+  const grid: FootprintGrid = new Map();
+  for (const piece of pieces) {
+    const positions = piece.geometry.getAttribute("position");
+    if (!positions) continue;
+    const indices = piece.geometry.getIndex();
+    const count = indices?.count ?? positions.count;
+    for (let i = 0; i < count; i += 3) {
+      const a = indices?.getX(i) ?? i;
+      const b = indices?.getX(i + 1) ?? i + 1;
+      const c = indices?.getX(i + 2) ?? i + 2;
+      const x = positions.getX(a), y = positions.getY(a), z = positions.getZ(a);
+      const bx = positions.getX(b) - x, bz = positions.getZ(b) - z;
+      const cx = positions.getX(c) - x, cz = positions.getZ(c) - z;
+      const area = bz * cx - bx * cz;
+      if (area <= 1e-6) continue;
+      const face: Footprint = {
+        piece, x, y, z, bx, bz, cx, cz, area,
+        by: positions.getY(b) - y, cy: positions.getY(c) - y,
+        marginA: EDGE_MARGIN * Math.hypot(cx - bx, cz - bz),
+        marginB: EDGE_MARGIN * Math.hypot(cx, cz),
+        marginC: EDGE_MARGIN * Math.hypot(bx, bz),
+      };
+      const minX = cell(x + Math.min(0, bx, cx) - EDGE_MARGIN);
+      const maxX = cell(x + Math.max(0, bx, cx) + EDGE_MARGIN);
+      const minZ = cell(z + Math.min(0, bz, cz) - EDGE_MARGIN);
+      const maxZ = cell(z + Math.max(0, bz, cz) + EDGE_MARGIN);
+      for (let ix = minX; ix <= maxX; ix++) {
+        for (let iz = minZ; iz <= maxZ; iz++) {
+          const key = `${ix},${iz}`;
+          const faces = grid.get(key);
+          if (faces) faces.push(face);
+          else grid.set(key, [face]);
+        }
+      }
+    }
+  }
+  grids.set(pieces, grid);
+  return grid;
+}
+
+// A margin around the three infinite edge lines would turn a very sharp
+// corner into a long spur. Clip to the finite edge before accepting a near hit.
+function edgeHeight(dx: number, dz: number, ex: number, ez: number, y: number, rise: number) {
+  const t = Math.max(0, Math.min(1, (dx * ex + dz * ez) / (ex * ex + ez * ez)));
+  const gapX = dx - t * ex, gapZ = dz - t * ez;
+  return gapX * gapX + gapZ * gapZ <= EDGE_MARGIN ** 2 ? y + t * rise : -Infinity;
 }
 
 export function resolveSpaceMinimapFloorAt(
@@ -32,33 +76,34 @@ export function resolveSpaceMinimapFloorAt(
   position: readonly [number, number, number],
 ): string | null {
   const [x, y, z] = position;
-  const feetY = y + SPACE_MINIMAP_FEET_OFFSET;
+  const feet = y + SPACE_MINIMAP_FEET_OFFSET;
+  const grid = grids.get(pieces) ?? indexFootprints(pieces);
+  const faces = grid.get(`${cell(x)},${cell(z)}`);
+  if (!faces) return null;
 
-  let stairHit: SpaceMinimapFloorPiece | null = null;
-  let floorHit: SpaceMinimapFloorPiece | null = null;
-  let floorTop = -Infinity;
-
-  for (const piece of pieces) {
-    if (!containsXZ(piece, x, z)) continue;
-    if (piece.kind === "stair") {
-      const { min, max } = piece.bounds;
-      if (
-        feetY >= min.y - SPACE_MINIMAP_STAIR_SPAN_BELOW &&
-        feetY <= max.y + SPACE_MINIMAP_STAIR_SPAN_ABOVE
-      ) {
-        // 多个梯段重叠时取竖直跨度更窄的(更贴近当前站位)。
-        if (!stairHit || max.y - min.y < stairHit.bounds.max.y - stairHit.bounds.min.y) {
-          stairHit = piece;
-        }
-      }
-      continue;
-    }
-    const top = piece.bounds.max.y;
-    if (top <= feetY + SPACE_MINIMAP_FLOOR_TOP_TOLERANCE && top > floorTop) {
-      floorHit = piece;
-      floorTop = top;
-    }
+  let highest = -Infinity;
+  let hit: SpaceMinimapFloorPiece | null = null;
+  for (const face of faces) {
+    const dx = x - face.x, dz = z - face.z;
+    const b = dz * face.cx - dx * face.cz;
+    const c = dx * face.bz - dz * face.bx;
+    if (b < -face.marginB || c < -face.marginC || b + c > face.area + face.marginA) continue;
+    const a = face.area - b - c;
+    const top = a >= 0 && b >= 0 && c >= 0
+      ? face.y + (b * face.by + c * face.cy) / face.area
+      : Math.max(
+          edgeHeight(dx, dz, face.bx, face.bz, face.y, face.by),
+          edgeHeight(dx, dz, face.cx, face.cz, face.y, face.cy),
+          edgeHeight(dx - face.bx, dz - face.bz, face.cx - face.bx, face.cz - face.bz, face.y + face.by, face.cy - face.by),
+        );
+    if (top === -Infinity) continue;
+    const stair = face.piece.kind === "stair";
+    const tolerance = stair ? SPACE_MINIMAP_STAIR_SPAN_BELOW : SPACE_MINIMAP_FLOOR_TOP_TOLERANCE;
+    if (top > feet + tolerance || top < highest) continue;
+    if (stair && feet > top + SPACE_MINIMAP_STAIR_SPAN_ABOVE) continue;
+    if (top === highest && !stair) continue;
+    highest = top;
+    hit = face.piece;
   }
-
-  return stairHit?.name ?? floorHit?.name ?? null;
+  return hit?.name ?? null;
 }

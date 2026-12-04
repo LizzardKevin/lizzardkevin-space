@@ -2326,7 +2326,7 @@ button {
   font-weight: 700;
 }
 
-/* 全息小地图:无框无底无字,只有悬浮模型本体 */
+/* 全息小地图与下方的当前位置共用可见性和点击穿透。 */
 .space-minimap {
   position: fixed;
   top: 42px;
@@ -2345,8 +2345,7 @@ button {
 }
 
 .space-minimap[data-visible] {
-  /* 整体再做一层削弱:材质透明之外,组件级淡出,退到场景氛围里 */
-  opacity: 0.62;
+  opacity: 1;
   visibility: visible;
   transform: none;
 }
@@ -2355,13 +2354,28 @@ button {
   display: block;
   width: 100%;
   height: 100%;
+  opacity: 0.62;
+}
+
+.space-minimap__location {
+  position: absolute;
+  inset: calc(var(--space-minimap-base, 82%) + 10px) 0 auto;
+  color: var(--space-paper);
+  font-size: clamp(14px, 0.73vw, 17.5px);
+  font-weight: 550;
+  line-height: 1.4;
+  letter-spacing: 0.045em;
+  text-align: center;
+  text-shadow: 0 1px 3px #17282a, 0 0 6px #17282a;
+  transition: top 180ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .space-quests,
   .space-quests__label,
   .space-quests__check,
-  .space-minimap {
+  .space-minimap,
+  .space-minimap__location {
     transition: none;
   }
 }
