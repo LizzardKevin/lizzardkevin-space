@@ -77,7 +77,7 @@ export function PlayerController({
 }) {
   const { camera } = useThree();
   const keys = useKeyboard();
-  const { world } = useRapier();
+  const { world, rigidBodyStates } = useRapier();
   const audio = useAudioDirector();
   const { onPhysicsStep: onFootstepPhysics } = useFootsteps();
   const motionPolicy = useMemo(
@@ -108,6 +108,7 @@ export function PlayerController({
       targetVel: new THREE.Vector3(),
       step: new THREE.Vector3(),
       foot: new THREE.Vector3(),
+      displayPosition: new THREE.Vector3(),
       lookEuler: new THREE.Euler(0, 0, 0, "YXZ"),
     }),
     [],
@@ -174,8 +175,8 @@ export function PlayerController({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!enabledRef.current) return;
-      if (e.code !== "Space" || e.defaultPrevented) return;
+      if (!enabledRef.current || e.defaultPrevented) return;
+      if (e.code !== "Space") return;
       if (!document.pointerLockElement && e.target instanceof Element &&
           e.target.closest("button, a[href], input, select, textarea, [contenteditable=true]")) return;
       e.preventDefault();
@@ -199,20 +200,36 @@ export function PlayerController({
     if (!body) return;
 
     const t = body.translation();
-    if (!enabledRef.current) {
-      camera.position.set(t.x, t.y + EYE_OFFSET, t.z);
-      if (onPoseSampleRef.current) {
-        tmp.lookEuler.setFromQuaternion(camera.quaternion, "YXZ");
-        onPoseSampleRef.current({
-          position: [t.x, t.y, t.z],
-          yawRad: tmp.lookEuler.y,
-          pitchRad: tmp.lookEuler.x,
-        });
+    // Rapier has already interpolated this Object3D between its fixed steps.
+    // Collision and saved poses continue to use the simulated body.
+    const displayBody = rigidBodyStates.get(body.handle)?.object;
+    const position = displayBody && enabledRef.current ? displayBody.getWorldPosition(tmp.displayPosition) : t;
+    let eyeHeight = EYE_OFFSET;
+    if (enabledRef.current) {
+      const frameSeconds = Math.min(delta, 0.1);
+      const speed = horizontalVelocity.current.length();
+      const bobBlend = Math.min(speed / WALK_SPEED, 1);
+      if (grounded.current && bobBlend > 0.02) {
+        bobPhase.current += WALK_HEAD_BOB_SPEED * frameSeconds;
+        bobRef.current = walkHeadBobOffset(bobPhase.current, bobBlend);
+      } else {
+        bobRef.current = THREE.MathUtils.damp(bobRef.current, 0, 8, frameSeconds);
+        if (Math.abs(bobRef.current) < 1e-4) {
+          bobRef.current = 0;
+          bobPhase.current = 0;
+        }
       }
-      return;
+      let idleTarget = 0;
+      if (motionPolicy.allowIdleCameraDrift && speed <= 0.0025 && grounded.current) {
+        idlePhase.current += frameSeconds;
+        const phase = idlePhase.current;
+        idleTarget = 0.007 * (Math.sin(phase * 0.9) * 0.6 +
+          Math.sin(phase * 1.7 + 1.3) * 0.3 + Math.sin(phase * 2.3 + 2.4) * 0.1);
+      }
+      idleRef.current = THREE.MathUtils.damp(idleRef.current, idleTarget, 8, frameSeconds);
+      eyeHeight += bobRef.current + idleRef.current;
     }
-
-    camera.position.set(t.x, t.y + EYE_OFFSET + bobRef.current + idleRef.current, t.z);
+    camera.position.set(position.x, position.y + eyeHeight, position.z);
     if (onPoseSampleRef.current) {
       tmp.lookEuler.setFromQuaternion(camera.quaternion, "YXZ");
       onPoseSampleRef.current({
@@ -261,7 +278,6 @@ export function PlayerController({
     const actualSpeed = horizontalVelocity.current.length();
     const desiredSpeed = Math.hypot(desiredHorizontal.x, desiredHorizontal.z) / Math.max(dt, 1e-6);
     const targetSpeed = tmp.targetVel.length();
-    const isLocomoting = actualSpeed > 0.0025;
 
     const wasGrounded = grounded.current;
     const g = -9.81;
@@ -338,32 +354,6 @@ export function PlayerController({
     if (grounded.current && desired.y < 0) verticalVelocity.current = 0;
 
     body.setNextKinematicTranslation({ x: t.x + m.x, y: t.y + m.y, z: t.z + m.z });
-
-    // Scale bob by horizontal speed so stop deceleration fades bob smoothly (no sin jitter).
-    const bobBlend = Math.min(actualSpeed / WALK_SPEED, 1);
-    if (isLocomoting && grounded.current && bobBlend > 0.02) {
-      bobPhase.current += WALK_HEAD_BOB_SPEED * dt;
-      bobRef.current = walkHeadBobOffset(bobPhase.current, bobBlend);
-    } else {
-      bobRef.current = THREE.MathUtils.lerp(bobRef.current, 0, blend);
-      if (Math.abs(bobRef.current) < 1e-4) {
-        bobRef.current = 0;
-        bobPhase.current = 0;
-      }
-    }
-
-    // Idle camera drift is optional ambient motion; reduced motion keeps it at zero.
-    if (motionPolicy.allowIdleCameraDrift && !isLocomoting && grounded.current) {
-      idlePhase.current += dt;
-      const s =
-        Math.sin(idlePhase.current * 0.9) * 0.6 +
-        Math.sin(idlePhase.current * 1.7 + 1.3) * 0.3 +
-        Math.sin(idlePhase.current * 2.3 + 2.4) * 0.1;
-      const target = s * 0.007; // meters (slightly stronger idle drift)
-      idleRef.current = THREE.MathUtils.lerp(idleRef.current, target, 0.12);
-    } else {
-      idleRef.current = THREE.MathUtils.lerp(idleRef.current, 0, blend);
-    }
 
     const sprinting = keys.ShiftLeft || keys.ShiftRight;
     tmp.foot.set(t.x + m.x, t.y + m.y, t.z + m.z);

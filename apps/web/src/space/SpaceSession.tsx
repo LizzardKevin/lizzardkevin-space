@@ -169,7 +169,7 @@ export function SpaceSession({
           </group>
         }
       >
-        <Physics gravity={[0, -9.81, 0]} timeStep={SPACE_PHYSICS_TIME_STEP}>
+        <Physics gravity={[0, -9.81, 0]} timeStep={SPACE_PHYSICS_TIME_STEP} updatePriority={-2}>
           <PhysicsBootBoundary onReady={onPhysicsReady} />
           <SpaceScene {...sceneProps} focusSampleRef={focusSampleRef} quality={quality} profile={profile} />
         </Physics>
