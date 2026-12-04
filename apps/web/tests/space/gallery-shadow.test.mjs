@@ -127,20 +127,29 @@ test("the atrium diffuser passes light inside its footprint and keeps the roof p
   assert.equal(roof.castShadow, true);
 });
 
-test("the moving selector limits intermediate refreshes and always refreshes its final transform", async () => {
-  const { nextSelectorShadowRefresh } = await importSourceModule("scenes/gallery/galleryShadow.ts");
-  let next = 0;
-  let refreshes = 0;
-  for (let frame = 0; frame < 360; frame++) {
-    const due = nextSelectorShadowRefresh(frame / 60, next, false);
-    if (due !== null) {
-      next = due;
-      refreshes++;
-    }
+test("the selector supplies each changed pose to the shadow pass, including the landing frame", async () => {
+  const { createExhibitSelector } = await importSourceModule("scenes/gallery/exhibitSelectorMotion.ts");
+  const selector = createExhibitSelector();
+  assert.equal(selector.advance(1 / 60), null);
+  selector.request(1);
+  let pose = selector.getFrame();
+  for (const dt of [0, -1, NaN]) {
+    assert.equal(selector.advance(dt), null);
+    assert.equal(selector.getFrame(), pose);
   }
-  assert.ok(refreshes >= 70 && refreshes <= 91);
-  assert.equal(nextSelectorShadowRefresh(6, 6.04, false), null);
-  assert.equal(nextSelectorShadowRefresh(6, 6.04, true), 0);
+  const seen = new Set();
+  for (let tick = 0; tick < 362 && selector.getSnapshot().busy; tick++) {
+    seen.add(selector.getSnapshot().phase);
+    const changed = selector.advance(1 / 60);
+    assert.notEqual(changed, pose);
+    assert.equal(changed, selector.getFrame());
+    pose = changed;
+  }
+  assert.deepEqual([...seen], ["lowering", "rotating", "raising"]);
+  assert.equal(selector.getSnapshot().busy, false);
+  assert.deepEqual(pose.extensions, [0, 2, 0, 0]);
+  assert.equal(selector.advance(1 / 60), null);
+  assert.equal(selector.getFrame(), pose);
 });
 
 test("opaque exhibit meshes cast and receive while glass and emissive meshes stay excluded", async () => {

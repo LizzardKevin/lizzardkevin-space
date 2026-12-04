@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
-import { nextSelectorShadowRefresh, refreshStaticShadowMap } from "./galleryShadow";
+import { refreshStaticShadowMap } from "./galleryShadow";
 import {
   exhibitSelector, SELECTOR_OPENING_CENTER, SELECTOR_OPENING_HALF_WIDTH,
   SELECTOR_PIVOT, SELECTOR_SLOT_NAMES, type SelectorFrame,
@@ -27,7 +27,6 @@ function applyFrame(assembly: Assembly, frame: SelectorFrame) {
 /** The moving parts are authored as independent Rhino meshes in space_main. */
 export function ExhibitSelector({ root }: { root: THREE.Object3D }) {
   const assemblyRef = useRef<Assembly | null>(null);
-  const shadowRefreshAt = useRef(0);
   const [target, setTarget] = useState<THREE.Mesh | null>(null);
   const snapshot = useSyncExternalStore(exhibitSelector.subscribe, exhibitSelector.getSnapshot, exhibitSelector.getSnapshot);
   const scene = useThree(state => state.scene);
@@ -73,19 +72,16 @@ export function ExhibitSelector({ root }: { root: THREE.Object3D }) {
     };
   }, [root]);
 
-  useFrame(({ clock }, delta) => {
+  useFrame((_, delta) => {
     const assembly = assemblyRef.current;
     if (!assembly || document.hidden) return;
-    const wasBusy = exhibitSelector.getSnapshot().busy;
-    exhibitSelector.advance(delta);
-    applyFrame(assembly, exhibitSelector.getFrame());
-    if (!wasBusy) return;
-    const next = nextSelectorShadowRefresh(clock.elapsedTime, shadowRefreshAt.current, !exhibitSelector.getSnapshot().busy);
-    if (next !== null) {
-      shadowRefreshAt.current = next;
-      refreshStaticShadowMap(scene);
-    }
-  }, -1); // Publish the pose before exhibit followers and the final render pass.
+    const pose = exhibitSelector.advance(delta);
+    if (!pose) return;
+    applyFrame(assembly, pose);
+    // The followers consume this pose at priority 0. Three draws the dirty map
+    // inside the same scene render, after all world transforms are current.
+    refreshStaticShadowMap(scene);
+  }, -1);
 
   const [x, floorY, z] = SELECTOR_OPENING_CENTER;
   const half = SELECTOR_OPENING_HALF_WIDTH;

@@ -1,0 +1,172 @@
+{
+  "baselineCommit": "f4b05a4e1341992a2cc412e86804f914db3c2632",
+  "productionInteraction": {
+    "full": {
+      "renderer": "webgpu",
+      "lockTarget": [
+        "space-pointer-lock-target",
+        "space-pointer-lock-target",
+        "space-pointer-lock-target",
+        "space-pointer-lock-target"
+      ],
+      "labels": [
+        "A · Lunar Station",
+        "B · The Home Alive",
+        "A · Lunar Station"
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": []
+    },
+    "fallback": {
+      "renderer": "webgl2",
+      "lockTarget": [
+        "space-pointer-lock-target",
+        "space-pointer-lock-target",
+        "space-pointer-lock-target",
+        "space-pointer-lock-target"
+      ],
+      "labels": [
+        "A · Lunar Station",
+        "B · The Home Alive",
+        "A · Lunar Station"
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [
+        "THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend.",
+        "THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+      ]
+    }
+  },
+  "base": {
+    "actualFrames": {
+      "count": 1437,
+      "shadowPasses": 338,
+      "framesWithStaleProbe": 1099,
+      "maxProbeCm": 23.119,
+      "maxAngleDeg": 4.4837,
+      "maxShadowAgeFrames": 5,
+      "rafIntervalMs": {
+        "p50": 16.7,
+        "p95": 16.9,
+        "p99": 17,
+        "max": 33.4
+      },
+      "cpuSubmissionMs": {
+        "p50": 2.5,
+        "p95": 5,
+        "p99": 5.8,
+        "max": 8.7
+      },
+      "over25ms": 3,
+      "idleFrames": 180,
+      "idlePasses": 0
+    },
+    "phase": {
+      "lowering": {
+        "changedFrames": 478,
+        "shadowPasses": 111,
+        "maxProbeCm": 9.969
+      },
+      "rotating": {
+        "changedFrames": 480,
+        "shadowPasses": 114,
+        "maxProbeCm": 23.119
+      },
+      "raising": {
+        "changedFrames": 479,
+        "shadowPasses": 113,
+        "maxProbeCm": 9.978
+      }
+    },
+    "gpu": {
+      "sampledMotionFrames": 64,
+      "sumOfRenderPassesMs": {
+        "p50": 0.604,
+        "p95": 2.336,
+        "p99": 4.2,
+        "max": 4.2
+      },
+      "sampledShadowPasses": 17,
+      "shadowPassMs": {
+        "p50": 0.16,
+        "p95": 2.761,
+        "p99": 2.761,
+        "max": 2.761
+      }
+    },
+    "controlledSequence": {
+      "frames": 362,
+      "passes": 88,
+      "framesWithPixelDifference": 273,
+      "framesOver8Levels": 272,
+      "maxPixelsOver8": 50165,
+      "lastFrameDiffPixels": 0
+    }
+  },
+  "candidate": {
+    "actualFrames": {
+      "count": 1438,
+      "shadowPasses": 1438,
+      "framesWithStaleProbe": 0,
+      "maxProbeCm": 0,
+      "maxAngleDeg": 0,
+      "maxShadowAgeFrames": 0,
+      "rafIntervalMs": {
+        "p50": 16.7,
+        "p95": 16.9,
+        "p99": 17,
+        "max": 33.6
+      },
+      "cpuSubmissionMs": {
+        "p50": 3.8,
+        "p95": 5.3,
+        "p99": 5.8,
+        "max": 7.7
+      },
+      "over25ms": 2,
+      "idleFrames": 180,
+      "idlePasses": 0
+    },
+    "phase": {
+      "lowering": {
+        "changedFrames": 479,
+        "shadowPasses": 479,
+        "maxProbeCm": 0
+      },
+      "rotating": {
+        "changedFrames": 480,
+        "shadowPasses": 480,
+        "maxProbeCm": 0
+      },
+      "raising": {
+        "changedFrames": 479,
+        "shadowPasses": 479,
+        "maxProbeCm": 0
+      }
+    },
+    "gpu": {
+      "sampledMotionFrames": 64,
+      "sumOfRenderPassesMs": {
+        "p50": 0.763,
+        "p95": 1.848,
+        "p99": 2.067,
+        "max": 2.067
+      },
+      "sampledShadowPasses": 64,
+      "shadowPassMs": {
+        "p50": 0.17,
+        "p95": 0.675,
+        "p99": 0.776,
+        "max": 0.776
+      }
+    },
+    "controlledSequence": {
+      "frames": 362,
+      "passes": 361,
+      "framesWithPixelDifference": 0,
+      "framesOver8Levels": 0,
+      "maxPixelsOver8": 0,
+      "lastFrameDiffPixels": 0
+    }
+  }
+}

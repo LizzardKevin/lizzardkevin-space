@@ -50,12 +50,6 @@ export function mountAtriumShadowAperture(root: THREE.Object3D, shadowCamera: TH
   };
 }
 
-/** Finish on the exact settled pose even if the previous refresh was one frame ago. */
-export function nextSelectorShadowRefresh(now: number, next: number, settled: boolean) {
-  if (settled) return 0;
-  return now >= next ? now + 1 / 15 : null;
-}
-
 /**
  * Fit a directional light's orthographic shadow camera to the gallery bounds in
  * LIGHT SPACE: project the 8 bounds corners into the light's view frame and hug
