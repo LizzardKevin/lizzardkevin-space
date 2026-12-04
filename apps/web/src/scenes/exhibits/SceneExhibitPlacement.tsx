@@ -11,11 +11,11 @@ import {
 } from "../gallery/galleryConfig";
 import { addExhibitInkOutline, disposeExhibitInkOutline } from "../gallery/galleryInkOutline.ts";
 import { refreshStaticShadowMap } from "../gallery/galleryShadow.ts";
-import { applyTreeHabitatSharedMaterials } from "./exhibitMaterialOverrides.ts";
+import { mountExhibitMaterials, sceneExhibitHoverIntensity } from "./exhibitMaterialOverrides.ts";
 import { configureSceneExhibitShadows } from "./sceneExhibitShadows.ts";
 import { accelerateExhibitRaycasts } from "./accelerateExhibitRaycasts.ts";
 import { useRegisterExhibitInteractionTarget } from "./exhibitInteractionRegistry";
-import { exhibitSelector, isSelectorExhibitActive, SELECTOR_EXHIBIT_IDS, selectorExhibitSlot } from "../gallery/exhibitSelectorMotion";
+import { exhibitSelector, isSelectorExhibitActive, selectorExhibitSlot } from "../gallery/exhibitSelectorMotion";
 import { selectorTransforms } from "../gallery/exhibitSelectorTransform";
 import {
   bindSceneExhibitId,
@@ -23,31 +23,6 @@ import {
   isSceneExhibitInRange,
   resolveExhibitFloorSnap,
 } from "./exhibitPlacement.ts";
-
-function isMesh(object: THREE.Object3D): object is THREE.Mesh {
-  return (object as THREE.Mesh).isMesh === true;
-}
-
-function cloneObjectMaterials(root: THREE.Object3D) {
-  root.traverse((object) => {
-    if (!isMesh(object)) return;
-    if (Array.isArray(object.material)) object.material = object.material.map((material) => material.clone());
-    else object.material = object.material.clone();
-  });
-}
-
-function disposeSceneExhibitMaterials(root: THREE.Object3D) {
-  const materials = new Set<THREE.Material>();
-  root.traverse((object) => {
-    if (!isMesh(object)) return;
-    if (Array.isArray(object.material)) {
-      object.material.forEach((material) => materials.add(material));
-      return;
-    }
-    materials.add(object.material);
-  });
-  materials.forEach((material) => material.dispose());
-}
 
 function applySceneScale(object: THREE.Object3D, scale: ExhibitSceneConfig["scale"]) {
   if (Array.isArray(scale)) object.scale.set(scale[0], scale[1], scale[2]);
@@ -117,11 +92,8 @@ function SceneExhibitModel({
   const gltf = useGLTF(url, GLTF_DRACO_DECODER_PATH);
   const placed = useMemo(() => {
     const object = gltf.scene.clone(true);
-    cloneObjectMaterials(object);
-    // Keep the pink rooms and mint perforated screens readable under the hover light.
-    if (exhibit.exhibitId === SELECTOR_EXHIBIT_IDS[1]) object.userData.exhibitHoverIntensity = .08;
-    applyTreeHabitatSharedMaterials(object, exhibit.exhibitId);
-    configureSceneExhibitShadows(object);
+    const hoverIntensity = sceneExhibitHoverIntensity(exhibit.exhibitId);
+    if (hoverIntensity !== undefined) object.userData.exhibitHoverIntensity ??= hoverIntensity;
     bindSceneExhibitId(object, exhibit.exhibitId);
     applySceneScale(object, sceneConfig.scale);
     applyWorldRotation(object, sceneConfig.placement.yawOffsetDeg);
@@ -171,6 +143,8 @@ function SceneExhibitModel({
   }, [exhibit.exhibitId, onReady, placed.floorName]);
 
   useLayoutEffect(() => {
+    const releaseMaterials = mountExhibitMaterials(placed.object, exhibit.exhibitId);
+    configureSceneExhibitShadows(placed.object);
     const releaseRaycasts = accelerateExhibitRaycasts(placed.object);
     // Setup must be replayable: React StrictMode rehearses effect cleanup/setup
     // without rerunning useMemo, so render-time shell creation would disappear.
@@ -181,13 +155,11 @@ function SceneExhibitModel({
     refreshStaticShadowMap(scene);
     return () => {
       releaseRaycasts();
-      // Dispose the ink shell first so the shared ink material is never
-      // collected by disposeSceneExhibitMaterials below.
       disposeExhibitInkOutline(placed.object);
-      disposeSceneExhibitMaterials(placed.object);
+      releaseMaterials();
       refreshStaticShadowMap(scene);
     };
-  }, [gltf.scene, placed.object, scene]);
+  }, [exhibit.exhibitId, gltf.scene, placed.object, scene]);
 
   return <primitive object={placed.object} />;
 }

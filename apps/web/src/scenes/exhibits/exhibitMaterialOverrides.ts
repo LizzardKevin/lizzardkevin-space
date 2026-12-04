@@ -1,67 +1,120 @@
 import * as THREE from "three";
 
-export const TREE_HABITAT_WHITE_MATTE_MATERIAL_NAME = "mat_treehabitat_white_matte";
-export const TREE_HABITAT_GLASS_FROSTED_MATERIAL_NAME = "mat_treehabitat_glass_frosted";
+type Finish = Readonly<{
+  color: number; // Display sRGB. Color.setHex converts to Three's linear working space.
+  roughness: number;
+  opacity?: number;
+  metalness?: number;
+}>;
 
-const TREE_HABITAT_SHARED_EXHIBIT_IDS = new Set([
-  "arch_uabb_exhibit",
-  "arch_3d_printing_architecture",
-]);
-const GLASS_NAME_PATTERN = /\b(glass|window|glazing|pane|transparent|translucent)\b/i;
+type ExhibitPalette = {
+  slots: Readonly<Record<string, Finish>>;
+  // The Lunar exporter assigns one Shell material to several named Rhino layers.
+  shellNodes?: Readonly<Record<string, Finish>>;
+};
 
-type TreeHabitatSharedMaterialKind = "white" | "glass";
+const palettes: Readonly<Record<string, ExhibitPalette>> = {
+  arch_treehabitat: {
+    slots: {
+      mat_treehabitat_white_matte: { color: 0xd5dfd8, roughness: 0.78 },
+      TreeHabitat_structure: { color: 0x73877f, roughness: 0.71 },
+      mat_treehabitat_glass_frosted: { color: 0x719891, roughness: 0.38, opacity: 0.51 },
+    },
+  },
+  arch_uabb_exhibit: {
+    slots: {
+      mat_treehabitat_white_matte: { color: 0xe4c59e, roughness: 0.84 },
+      Exhibit_metal: { color: 0x897665, roughness: 0.64, metalness: 0.12 },
+      mat_treehabitat_glass_frosted: { color: 0x819897, roughness: 0.44, opacity: 0.49 },
+    },
+  },
+  arch_3d_printing_architecture: {
+    slots: {
+      mat_treehabitat_white_matte: { color: 0xd2cabf, roughness: 0.91 },
+      Exhibit_metal: { color: 0x768c99, roughness: 0.56, metalness: 0.17 },
+      mat_treehabitat_glass_frosted: { color: 0x6594a1, roughness: 0.3, opacity: 0.52 },
+    },
+  },
+  arch_mongolia_new_city: {
+    slots: {
+      City_shell: { color: 0xeae5df, roughness: 0.78 },
+      City_ground: { color: 0xa68d71, roughness: 0.94 },
+      City_dark_details: { color: 0x787d68, roughness: 0.83 },
+      City_glazing: { color: 0x96a9ad, roughness: 0.36, opacity: 0.56 },
+    },
+  },
+  arch_lunar_station: {
+    slots: {
+      Shell: { color: 0xdadbd6, roughness: 0.73 },
+      Glazing: { color: 0x749ca5, roughness: 0.23, opacity: 0.37 },
+    },
+    shellNodes: {
+      LunarStation_ecology: { color: 0x92ab66, roughness: 0.74 },
+      LunarStation_residence: { color: 0x7798b5, roughness: 0.74 },
+      LunarStation_science: { color: 0xd3b86b, roughness: 0.74 },
+      LunarStation_manufacture: { color: 0xc38e73, roughness: 0.74 },
+      LunarStation_interior: { color: 0x737f86, roughness: 0.8 },
+    },
+  },
+};
 
-function isMesh(object: THREE.Object3D): object is THREE.Mesh {
-  return (object as THREE.Mesh).isMesh === true;
+export function sceneExhibitHoverIntensity(exhibitId: string) {
+  if (exhibitId === "arch_the_home_alive") return 0.08;
+  if (Object.hasOwn(palettes, exhibitId)) return 0.12;
+  return undefined;
 }
 
-function materialNames(material: THREE.Material | THREE.Material[]): string[] {
-  if (Array.isArray(material)) return material.map((entry) => entry.name);
-  return [material.name];
-}
+/** Give each mounted exhibit its own hover state. Geometry and textures stay in useGLTF's cache. */
+export function mountExhibitMaterials(root: THREE.Object3D, exhibitId: string) {
+  const originals = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+  const variants = new Map<THREE.Material, Map<Finish | undefined, THREE.Material>>();
+  const palette = Object.hasOwn(palettes, exhibitId) ? palettes[exhibitId] : undefined;
 
-export function usesTreeHabitatSharedMaterials(exhibitId: string) {
-  return TREE_HABITAT_SHARED_EXHIBIT_IDS.has(exhibitId);
-}
+  function materialFor(mesh: THREE.Mesh, source: THREE.Material) {
+    const standard = source as THREE.MeshStandardMaterial;
+    let finish: Finish | undefined;
+    const hasAuthoredColor = standard.map || standard.vertexColors || mesh.geometry.hasAttribute("color");
+    if (standard.isMeshStandardMaterial && !hasAuthoredColor && palette && Object.hasOwn(palette.slots, source.name)) {
+      finish = palette.slots[source.name];
+      const nodes = palette.shellNodes;
+      if (source.name === "Shell" && nodes && Object.hasOwn(nodes, mesh.name)) finish = nodes[mesh.name];
+    }
+    let byFinish = variants.get(source);
+    if (!byFinish) {
+      byFinish = new Map();
+      variants.set(source, byFinish);
+    }
+    const existing = byFinish.get(finish);
+    if (existing) return existing;
 
-export function resolveTreeHabitatSharedMaterialKind(
-  meshName: string,
-  sourceMaterialNames: string[],
-): TreeHabitatSharedMaterialKind {
-  const text = [meshName, ...sourceMaterialNames].join(" ").replace(/[\W_]+/g, " ");
-  return GLASS_NAME_PATTERN.test(text) ? "glass" : "white";
-}
+    const clone = source.clone();
+    if (finish) {
+      const material = clone as THREE.MeshStandardMaterial;
+      material.color.setHex(finish.color);
+      material.roughness = finish.roughness;
+      if (finish.metalness !== undefined) material.metalness = finish.metalness;
+      if (finish.opacity !== undefined && material.transparent) {
+        material.opacity = finish.opacity;
+        material.depthWrite = false;
+      }
+    }
+    byFinish.set(finish, clone);
+    return clone;
+  }
 
-export function createTreeHabitatSharedMaterials() {
-  const white = new THREE.MeshStandardMaterial({
-    name: TREE_HABITAT_WHITE_MATTE_MATERIAL_NAME,
-    color: new THREE.Color(0.96, 0.96, 0.94),
-    metalness: 0,
-    roughness: 0.82,
-  });
-
-  const glass = new THREE.MeshPhysicalMaterial({
-    name: TREE_HABITAT_GLASS_FROSTED_MATERIAL_NAME,
-    color: new THREE.Color(0.68, 0.7, 0.7),
-    metalness: 0,
-    roughness: 0.68,
-    transparent: true,
-    opacity: 0.4,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-
-  return { white, glass };
-}
-
-export function applyTreeHabitatSharedMaterials(root: THREE.Object3D, exhibitId: string) {
-  if (!usesTreeHabitatSharedMaterials(exhibitId)) return false;
-
-  const materials = createTreeHabitatSharedMaterials();
   root.traverse((object) => {
-    if (!isMesh(object)) return;
-    const kind = resolveTreeHabitatSharedMaterialKind(object.name, materialNames(object.material));
-    object.material = materials[kind];
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    originals.set(mesh, mesh.material);
+    mesh.material = Array.isArray(mesh.material)
+      ? mesh.material.map((source) => materialFor(mesh, source))
+      : materialFor(mesh, mesh.material);
   });
-  return true;
+
+  return () => {
+    originals.forEach((source, mesh) => { mesh.material = source; });
+    variants.forEach((byFinish) => byFinish.forEach((material) => material.dispose()));
+    originals.clear();
+    variants.clear();
+  };
 }

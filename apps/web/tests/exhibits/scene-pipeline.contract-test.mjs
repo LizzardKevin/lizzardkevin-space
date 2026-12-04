@@ -105,7 +105,7 @@ const galleryModel = readProjectFile("apps/web/src/scenes/gallery/GalleryModel.t
 const sceneExhibitPlacement = readProjectFile("apps/web/src/scenes/exhibits/SceneExhibitPlacement.tsx");
 const spaceScene = readProjectFile("apps/web/src/scenes/SpaceScene.tsx");
 assert.match(spaceDesktopExperience, /loadExhibits/);
-assert.match(sceneExhibitPlacement, /applyTreeHabitatSharedMaterials/);
+assert.match(sceneExhibitPlacement, /mountExhibitMaterials/);
 assert.match(spaceDesktopExperience, /manifestResolved/);
 assert.match(spaceCanvasHost, /onExhibitReady={handleExhibitReady}/);
 assert.match(sceneExhibitPlacement, /onExhibitDeferred/);
@@ -124,7 +124,7 @@ assert.match(
 );
 assert.match(
   sceneExhibitPlacement,
-  /disposeSceneExhibitMaterials/,
+  /const releaseMaterials = mountExhibitMaterials\(placed\.object, exhibit\.exhibitId\)/,
   "scene exhibit clones should dispose owned material clones on unmount",
 );
 assert.match(
@@ -134,7 +134,7 @@ assert.match(
 );
 assert.match(
   sceneExhibitPlacement,
-  /return \(\) => \{[\s\S]*disposeExhibitInkOutline\(placed\.object\)[\s\S]*disposeSceneExhibitMaterials\(placed\.object\)/,
+  /return \(\) => \{[\s\S]*disposeExhibitInkOutline\(placed\.object\)[\s\S]*releaseMaterials\(\)/,
   "scene exhibit material cleanup should run from an unmount effect, ink shell first so the shared ink material survives",
 );
 assert.doesNotMatch(

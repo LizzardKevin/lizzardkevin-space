@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from pathlib import Path
 import sys
 
@@ -24,6 +25,14 @@ TREEHABITAT_SHARED_MATERIAL_EXHIBIT_IDS = {
     "arch_treehabitat",
     "arch_uabb_exhibit",
     "arch_3d_printing_architecture",
+}
+# The six tall outer shafts in FL-17 are discrete nodes in the source GLB.
+# Keep their exact node IDs so floor plates and thin lift cables stay independent.
+METAL_NODES = re.compile(r"MODEL_METAL_\d+")
+SPACE_DETAIL_SLOTS = {
+    "arch_treehabitat": ("TreeHabitat_structure", re.compile(r"MODEL_WHITE_(007|008|009|010|011|012)")),
+    "arch_uabb_exhibit": ("Exhibit_metal", METAL_NODES),
+    "arch_3d_printing_architecture": ("Exhibit_metal", METAL_NODES),
 }
 TREEHABITAT_GLASS_NAMES = (
     "model glass",
@@ -136,7 +145,7 @@ def contains_any(text: str, needles: tuple[str, ...]) -> bool:
     return any(" ".join(needle.replace("-", " ").replace("_", " ").split()) in normalized for needle in needles)
 
 
-def assign_treehabitat_materials(exhibit_id: str) -> dict[str, int | bool]:
+def assign_treehabitat_materials(exhibit_id: str, variant: str) -> dict[str, int | bool]:
     if exhibit_id not in TREEHABITAT_SHARED_MATERIAL_EXHIBIT_IDS:
         return {
             "whiteAssigned": 0,
@@ -154,6 +163,13 @@ def assign_treehabitat_materials(exhibit_id: str) -> dict[str, int | bool]:
         TREEHABITAT_MATERIAL_SPECS["mat_treehabitat_glass_frosted"],
     )
 
+    detail_slot = SPACE_DETAIL_SLOTS.get(exhibit_id) if variant == "space" else None
+    detail_material = None
+    if detail_slot:
+        detail_material = ensure_principled_material(
+            detail_slot[0], TREEHABITAT_MATERIAL_SPECS["mat_treehabitat_white_matte"],
+        )
+    detail_assigned = 0
     white_assigned = 0
     glass_assigned = 0
     for obj in mesh_objects():
@@ -161,11 +177,14 @@ def assign_treehabitat_materials(exhibit_id: str) -> dict[str, int | bool]:
         if contains_any(name_text, TREEHABITAT_GLASS_NAMES):
             replace_object_material(obj, glass)
             glass_assigned += 1
+        elif detail_slot and detail_slot[1].fullmatch(obj.name):
+            replace_object_material(obj, detail_material)
+            detail_assigned += 1
         else:
             replace_object_material(obj, white)
             white_assigned += 1
 
-    matched_named_meshes = white_assigned > 0 or glass_assigned > 0
+    matched_named_meshes = white_assigned + glass_assigned + detail_assigned > 0
     fallback_white_assigned = 0
     if not matched_named_meshes:
         for obj in mesh_objects():
@@ -175,6 +194,7 @@ def assign_treehabitat_materials(exhibit_id: str) -> dict[str, int | bool]:
     return {
         "whiteAssigned": white_assigned,
         "glassAssigned": glass_assigned,
+        **({detail_slot[0]: detail_assigned} if detail_slot else {}),
         "fallbackWhiteAssigned": fallback_white_assigned,
         "matchedNamedMeshes": matched_named_meshes,
     }
@@ -325,7 +345,7 @@ def main() -> None:
     outputs = []
     for variant, target_triangles in MODEL_TARGET_TRIANGLES.items():
         import_source(source)
-        material_assignment = assign_treehabitat_materials(exhibit_id)
+        material_assignment = assign_treehabitat_materials(exhibit_id, variant)
         default_material_assignment = assign_default_material_if_missing(exhibit_id)
         before = count_mesh_stats()
         join_mesh_objects_for_variant(exhibit_id, variant)

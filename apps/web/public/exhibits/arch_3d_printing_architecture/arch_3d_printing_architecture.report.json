@@ -1,28 +1,29 @@
 {
-  "source": "C:\\Users\\lizza\\.codex\\worktrees\\e46a\\LizzardKevin SPACE\\apps\\web\\public\\exhibits\\arch_3d_printing_architecture\\arch_3d_printing_architecture.source.glb",
+  "source": "apps/web/public/exhibits/arch_3d_printing_architecture/arch_3d_printing_architecture.source.glb",
   "method": "blender-decimate",
   "outputs": [
     {
       "variant": "space",
-      "path": "C:\\Users\\lizza\\.codex\\worktrees\\e46a\\LizzardKevin SPACE\\apps\\web\\public\\exhibits\\arch_3d_printing_architecture\\space_arch_3d_printing_architecture.glb",
+      "path": "apps/web/public/exhibits/arch_3d_printing_architecture/space_arch_3d_printing_architecture.glb",
       "targetTriangles": 50000,
       "reductionSteps": [
         {
           "type": "limited-dissolve",
           "angleDegrees": 1.5,
           "before": 447352,
-          "after": 311602
+          "after": 311497
         },
         {
           "type": "collapse",
-          "ratio": 0.15484496248419458,
-          "before": 311602,
-          "after": 48246
+          "ratio": 0.15489715791805378,
+          "before": 311497,
+          "after": 48245
         }
       ],
       "materialAssignment": {
-        "whiteAssigned": 599,
+        "whiteAssigned": 391,
         "glassAssigned": 86,
+        "Exhibit_metal": 208,
         "fallbackWhiteAssigned": 0,
         "matchedNamedMeshes": true
       },
@@ -32,26 +33,26 @@
       },
       "before": {
         "meshCount": 685,
-        "materialCount": 2,
+        "materialCount": 3,
         "vertexCount": 375254,
         "faceCount": 447352,
         "triangleCount": 447352
       },
       "joined": {
         "meshCount": 1,
-        "materialCount": 2,
+        "materialCount": 3,
         "vertexCount": 375254,
         "faceCount": 447352,
         "triangleCount": 447352
       },
       "after": {
         "meshCount": 1,
-        "materialCount": 2,
-        "vertexCount": 79805,
-        "faceCount": 48246,
-        "triangleCount": 48246
+        "materialCount": 3,
+        "vertexCount": 79854,
+        "faceCount": 48245,
+        "triangleCount": 48245
       },
-      "fileSizeBytes": 2957156,
+      "fileSizeBytes": 2693052,
       "manualReviewRequired": true
     },
     {
