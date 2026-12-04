@@ -128,7 +128,7 @@ export function WallStorybook({ active }: { active: boolean }) {
     <group ref={setTarget} position={[-17.98, 30.9, -15.96]} name="NYC Storybook" userData={{ exhibitId: STORYBOOK_EXHIBIT_ID, exhibitMaxDistance: 12 }}>
       <mesh>
         <boxGeometry args={[2.01, 1.06, 0.14]} />
-        <meshStandardMaterial color="#252c2a" roughness={0.8} />
+        <meshStandardMaterial color="#556963" roughness={0.8} />
       </mesh>
       <mesh position={[0, 0, 0.071]}>
         <planeGeometry args={[1.9, 0.95]} />

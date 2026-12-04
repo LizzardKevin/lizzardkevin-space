@@ -8,8 +8,8 @@ export const GALLERY_KEY_LIGHT_NAME = "space_gallery_key_light";
 /** The walking camera uses layer 0. Only the sun's depth camera sees this copy. */
 const ROOF_SHADOW_LAYER = 1;
 
-export function resolveAtriumDiffuserFootprint(root: THREE.Object3D) {
-  const diffuser = root.getObjectByName("LIGHT_GENERIC_LIGHT_146");
+export function resolveAtriumDiffuserFootprint(root: THREE.Object3D, name = "LIGHT_GENERIC_LIGHT_146") {
+  const diffuser = root.getObjectByName(name);
   if (!(diffuser instanceof THREE.Mesh)) return null;
   diffuser.updateWorldMatrix(true, false);
   const footprint = new THREE.Box3().setFromObject(diffuser);
