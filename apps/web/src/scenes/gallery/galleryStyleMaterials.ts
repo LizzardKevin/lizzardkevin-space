@@ -167,12 +167,14 @@ function applyGalleryLightMaterial(mesh: THREE.Mesh) {
 }
 
 function applyGalleryGlassMaterial(material: THREE.Material) {
-  if (typeof material.opacity !== "number") return false;
-  if (material.opacity >= 1) return false;
-  const target = /frosted/i.test(material.name) ? GALLERY_GLASS.frostedOpacity : GALLERY_GLASS.opacity;
-  material.opacity = target;
-  material.transparent = target < 1;
-  material.needsUpdate = true;
+  if (!(material instanceof THREE.MeshStandardMaterial) || material.opacity >= 1) return false;
+  const finish = /frosted/i.test(material.name) ? GALLERY_GLASS.frosted : GALLERY_GLASS.clear;
+  material.color.set(finish.color);
+  material.opacity = finish.opacity;
+  material.roughness = finish.roughness;
+  material.metalness = 0;
+  material.transparent = true;
+  material.depthWrite = false;
   return true;
 }
 

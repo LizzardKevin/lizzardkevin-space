@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
+import palette from "../apps/web/src/scenes/exhibits/homeAliveFinishes.json" with { type: "json" };
 import { MeshoptSimplifier } from "meshoptimizer";
 import * as THREE from "three";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
@@ -28,19 +29,19 @@ root.quaternion.set(0, 0.29330396068922343, 0, 0.9560192396829754);
 root.scale.setScalar(0.013076631237277188);
 scene.add(root);
 
-const finishes = {
-  shell: ["Lunar_Shell", "#d7dee7", .73],
-  glass: ["Lunar_Glazing", "#83a9c3", .24],
-  interior: ["Lunar_Decks", "#62738b", .80],
-  cabins: ["Lunar_Cabins", "#bc96ac", .71],
-  other: ["Lunar_Core", "#aab7c8", .70],
-  layer01: ["Lunar_Connector", "#8296ae", .65],
-  ecology: ["Lunar_Ecology", "#91b3c4", .75],
-  residence: ["Lunar_Residence", "#d0acbd", .74],
-  manufacture: ["Lunar_Manufacture", "#8a9fb8", .72],
-  science: ["Lunar_Science", "#aaaac8", .74],
+const materials = {
+  shell: "Lunar_Shell",
+  glass: "Lunar_Glazing",
+  interior: "Lunar_Decks",
+  cabins: "Lunar_Cabins",
+  other: "Lunar_Core",
+  layer01: "Lunar_Connector",
+  ecology: "Lunar_Ecology",
+  residence: "Lunar_Residence",
+  manufacture: "Lunar_Manufacture",
+  science: "Lunar_Science",
 };
-const batches = Object.fromEntries(Object.keys(finishes).map(key => [key, {
+const batches = Object.fromEntries(Object.keys(materials).map(key => [key, {
   positions: [], faces: [], objects: 0, sourceTriangles: 0, maxErrorMetres: 0,
 }]));
 const detail = { cabinBodies: 0, cabinWindows: 0, mergedCabinBands: 0, omittedCabinEndStraps: 0, sectorDecks: 0, unsimplifiedThinMembers: 0 };
@@ -253,7 +254,8 @@ if (detail.cabinBodies !== 300 || detail.cabinWindows !== 300 || detail.sectorDe
 }
 const slots = {};
 let triangleCount = 0;
-for (const [key, [name, swatch, roughness]] of Object.entries(finishes)) {
+for (const [key, name] of Object.entries(materials)) {
+  const { color: swatch, roughness, opacity = 1 } = palette.finishes[palette.bakedSlots[name]];
   const batch = batches[key];
   const raw = new THREE.BufferGeometry();
   raw.setAttribute("position", new THREE.Float32BufferAttribute(batch.positions, 3));
@@ -278,7 +280,7 @@ for (const [key, [name, swatch, roughness]] of Object.entries(finishes)) {
   const glass = key === "glass";
   const material = new THREE.MeshStandardMaterial({
     name, color: swatch, roughness, metalness: 0, side: THREE.DoubleSide,
-    transparent: glass, opacity: glass ? .32 : 1, depthWrite: !glass,
+    transparent: glass, opacity, depthWrite: !glass,
   });
   const mesh = new THREE.Mesh(geo, material);
   mesh.name = "LunarStation_" + key;

@@ -1,0 +1,29 @@
+{
+  "finishes": {
+    "white": { "color": "#ffffff", "roughness": 0.66 },
+    "coral": { "color": "#ffa69f", "roughness": 0.66 },
+    "blush": { "color": "#ffc8c8", "roughness": 0.66 },
+    "jade": { "color": "#29c1ac", "roughness": 0.66 },
+    "mint": { "color": "#b2e8da", "roughness": 0.66 },
+    "blue": { "color": "#a6c7f4", "roughness": 0.66 },
+    "paleBlue": { "color": "#c8e0ff", "roughness": 0.66 },
+    "clearGlass": { "color": "#dcddde", "roughness": 0.22, "opacity": 0.19 },
+    "frostedGlass": { "color": "#dcddde", "roughness": 0.42, "opacity": 0.33 }
+  },
+  "bakedSlots": {
+    "TreeHabitat_floor": "blush",
+    "TreeHabitat_core": "blue",
+    "TreeHabitat_support": "jade",
+    "TreeHabitat_glazing": "clearGlass",
+    "Lunar_Shell": "paleBlue",
+    "Lunar_Glazing": "clearGlass",
+    "Lunar_Decks": "blush",
+    "Lunar_Cabins": "coral",
+    "Lunar_Core": "blue",
+    "Lunar_Connector": "jade",
+    "Lunar_Ecology": "mint",
+    "Lunar_Residence": "blush",
+    "Lunar_Manufacture": "blue",
+    "Lunar_Science": "jade"
+  }
+}

@@ -56,13 +56,11 @@ PARTS = {
     "glazing": [(11534, 11537), (11713, 11715), (11849, 11849), (11852, 11863), (11866, 11870)],
     "canopy": [(12999, 13144)],
 }
-# Canopy study meshes share slate with the cores, keeping four draw calls.
-SLOTS = {
-    "floor": ("cdd4e1", 0.74, 0.0, 1.0),
-    "core": ("65788e", 0.66, 0.04, 1.0),
-    "support": ("b39ba9", 0.54, 0.12, 1.0),
-    "glazing": ("91aec7", 0.28, 0.0, 0.24),
-}
+# Canopy meshes share the core finish, keeping four draw calls.
+PALETTE = json.loads((Path(__file__).resolve().parents[1] /
+    "apps/web/src/scenes/exhibits/homeAliveFinishes.json").read_text(encoding="utf-8"))
+SLOTS = {slot: PALETTE["finishes"][PALETTE["bakedSlots"]["TreeHabitat_" + slot]]
+         for slot in ("floor", "core", "support", "glazing")}
 BUDGET = {"floor": 15600, "core": 4200, "support": 20250, "glazing": 5900, "canopy": 4350}
 SCALE = 0.3048 * 0.015
 STUDY_ORIGIN = np.array([1.296874, -7.306533, 0])
@@ -362,15 +360,17 @@ def split_normals(v, f):
 
 
 def make_material(name):
-    hex_color, roughness, metallic, alpha = SLOTS[name]
+    finish = SLOTS[name]
+    hex_color = finish["color"].removeprefix("#")
+    alpha = finish.get("opacity", 1.0)
     srgb = np.array([int(hex_color[i : i + 2], 16) for i in (0, 2, 4)]) / 255
     linear = np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
     return {
         "name": "TreeHabitat_" + name,
         "pbrMetallicRoughness": {
             "baseColorFactor": [*linear, alpha],
-            "roughnessFactor": roughness,
-            "metallicFactor": metallic,
+            "roughnessFactor": finish["roughness"],
+            "metallicFactor": 0.0,
         },
         "doubleSided": True,
         "alphaMode": "BLEND" if alpha < 1 else "OPAQUE",
@@ -647,8 +647,8 @@ def run(args):
                 "fileSizeBytes": len(output),
                 "sha256": hashlib.sha256(output).hexdigest(),
                 "perFamily": per_family,
-                "paletteSRGB": {k: "#" + v[0] for k, v in SLOTS.items()},
-                "glassAlpha": SLOTS["glazing"][3],
+                "paletteSRGB": {k: v["color"] for k, v in SLOTS.items()},
+                "glassAlpha": SLOTS["glazing"]["opacity"],
                 "geometryNotes": "All 181 floor and stair parts, 127 support parts (including six SubD roots), twelve core/cladding parts, 146 canopy study meshes and all 32 glazed elements receive separate geometry allocations before merging by finish.",
             },
             focus,

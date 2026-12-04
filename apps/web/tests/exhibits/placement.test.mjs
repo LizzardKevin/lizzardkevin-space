@@ -140,8 +140,8 @@ test("one mounted exhibit can distinguish legacy shared glTF shells without edit
     const release = mountExhibitMaterials(root, "arch_lunar_station");
     assert.equal(ecology.geometry, geometry);
     assert.equal(ecology.material[0].flatShading, true);
-    assert.equal(ecology.material[0].color.getHex(), 0x91a5b5);
-    assert.equal(residence.material.color.getHex(), 0xa996b2);
+    assert.equal(ecology.material[0].color.getHex(), 0xb2e8da);
+    assert.equal(residence.material.color.getHex(), 0xffc8c8);
     assert.equal(ecology.material[0], secondPanel.material[0]);
     assert.notEqual(ecology.material[0], shell);
     assert.equal(shell.color.getHex(), 0xffffff);

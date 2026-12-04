@@ -1,10 +1,10 @@
 import * as THREE from "three";
+import palette from "./homeAliveFinishes.json" with { type: "json" };
 
 type Finish = Readonly<{
-  color: number; // Display sRGB. Color.setHex converts to Three's linear working space.
+  color: string; // Authored sRGB, before lighting.
   roughness: number;
   opacity?: number;
-  metalness?: number;
 }>;
 
 type ExhibitPalette = {
@@ -17,44 +17,44 @@ const palettes: Readonly<Record<string, ExhibitPalette>> = {
   // Newly exported Rhino assets carry their own finishes. Match only the legacy slots.
   arch_treehabitat: {
     slots: {
-      mat_treehabitat_white_matte: { color: 0xcdd4e1, roughness: 0.78 },
-      TreeHabitat_structure: { color: 0x65788e, roughness: 0.71 },
-      mat_treehabitat_glass_frosted: { color: 0x91aec7, roughness: 0.38, opacity: 0.51 },
+      mat_treehabitat_white_matte: palette.finishes.blush,
+      TreeHabitat_structure: palette.finishes.jade,
+      mat_treehabitat_glass_frosted: palette.finishes.frostedGlass,
     },
   },
   arch_uabb_exhibit: {
     slots: {
-      mat_treehabitat_white_matte: { color: 0xd8b9ca, roughness: 0.84 },
-      Exhibit_metal: { color: 0x756b80, roughness: 0.64, metalness: 0.12 },
-      mat_treehabitat_glass_frosted: { color: 0x8ca3bc, roughness: 0.44, opacity: 0.49 },
+      mat_treehabitat_white_matte: palette.finishes.blush,
+      Exhibit_metal: palette.finishes.jade,
+      mat_treehabitat_glass_frosted: palette.finishes.frostedGlass,
     },
   },
   arch_3d_printing_architecture: {
     slots: {
-      mat_treehabitat_white_matte: { color: 0xc8cdd4, roughness: 0.91 },
-      Exhibit_metal: { color: 0x71899e, roughness: 0.56, metalness: 0.17 },
-      mat_treehabitat_glass_frosted: { color: 0x709ab2, roughness: 0.3, opacity: 0.52 },
+      mat_treehabitat_white_matte: palette.finishes.paleBlue,
+      Exhibit_metal: palette.finishes.coral,
+      mat_treehabitat_glass_frosted: palette.finishes.frostedGlass,
     },
   },
   arch_mongolia_new_city: {
     slots: {
-      City_shell: { color: 0xdfe2eb, roughness: 0.78 },
-      City_ground: { color: 0x8691a8, roughness: 0.94 },
-      City_dark_details: { color: 0x9e879d, roughness: 0.83 },
-      City_glazing: { color: 0x91a9c1, roughness: 0.36, opacity: 0.56 },
+      City_shell: palette.finishes.white,
+      City_ground: palette.finishes.mint,
+      City_dark_details: palette.finishes.coral,
+      City_glazing: palette.finishes.clearGlass,
     },
   },
   arch_lunar_station: {
     slots: {
-      Shell: { color: 0xd1d9e6, roughness: 0.73 },
-      Glazing: { color: 0x839fba, roughness: 0.23, opacity: 0.37 },
+      Shell: palette.finishes.paleBlue,
+      Glazing: palette.finishes.clearGlass,
     },
     shellNodes: {
-      LunarStation_ecology: { color: 0x91a5b5, roughness: 0.74 },
-      LunarStation_residence: { color: 0xa996b2, roughness: 0.74 },
-      LunarStation_science: { color: 0x8295b7, roughness: 0.74 },
-      LunarStation_manufacture: { color: 0xb48da4, roughness: 0.74 },
-      LunarStation_interior: { color: 0x677285, roughness: 0.8 },
+      LunarStation_ecology: palette.finishes.mint,
+      LunarStation_residence: palette.finishes.blush,
+      LunarStation_science: palette.finishes.jade,
+      LunarStation_manufacture: palette.finishes.blue,
+      LunarStation_interior: palette.finishes.blush,
     },
   },
 };
@@ -91,9 +91,9 @@ export function mountExhibitMaterials(root: THREE.Object3D, exhibitId: string) {
     const clone = source.clone();
     if (finish) {
       const material = clone as THREE.MeshStandardMaterial;
-      material.color.setHex(finish.color);
+      material.color.set(finish.color);
       material.roughness = finish.roughness;
-      if (finish.metalness !== undefined) material.metalness = finish.metalness;
+      material.metalness = 0;
       if (finish.opacity !== undefined && material.transparent) {
         material.opacity = finish.opacity;
         material.depthWrite = false;

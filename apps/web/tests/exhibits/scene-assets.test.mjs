@@ -352,8 +352,13 @@ test("Rhino scene exports retain independently shaded structure, glass and progr
   }
 });
 
-test("exhibition finishes for the five revised models use cool neutrals, blues and pinks", async () => {
+test("mounted exhibition finishes follow the original Home Alive solids and pale grey glazing", async () => {
   const { mountExhibitMaterials } = await importSourceModule("scenes/exhibits/exhibitMaterialOverrides.ts");
+  const reference = readGlbJson(publicPath("exhibits", "arch_the_home_alive", "space_arch_the_home_alive.glb"));
+  const authorColors = new Set(reference.materials.filter(material => material.alphaMode !== "BLEND").map(material => {
+    const [r, g, b] = material.pbrMetallicRoughness.baseColorFactor ?? [1, 1, 1];
+    return new THREE.Color(r, g, b).getHex();
+  }));
   for (const id of ["arch_treehabitat", "arch_lunar_station", "arch_uabb_exhibit",
     "arch_mongolia_new_city", "arch_3d_printing_architecture"]) {
     const bytes = fs.readFileSync(publicPath("exhibits", id, `space_${id}.glb`));
@@ -362,9 +367,13 @@ test("exhibition finishes for the five revised models use cool neutrals, blues a
     gltf.scene.traverse(mesh => {
       if (!mesh.isMesh) return;
       for (const material of [].concat(mesh.material)) {
-        const rgb = material.color.getHex();
-        const red = rgb >> 16, green = (rgb >> 8) & 255, blue = rgb & 255;
-        assert.ok(blue >= Math.min(red, green), `${id} / ${material.name} has a warm base colour #${material.color.getHexString()}`);
+        if (/glass|glaz/i.test(material.name)) {
+          assert.equal(material.color.getHex(), 0xdcddde, material.name);
+          assert.ok(material.transparent && material.opacity > 0 && material.opacity <= 0.33);
+          assert.equal(material.depthWrite, false);
+        } else if (material.name !== "UABB_Plan") {
+          assert.ok(authorColors.has(material.color.getHex()), `${id} / ${material.name} differs from the Home Alive swatches`);
+        }
       }
     });
     release();

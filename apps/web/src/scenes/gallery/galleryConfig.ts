@@ -1,5 +1,6 @@
 import { publicAssetUrl } from "../../platform/publicAssets.ts";
 import { SPACE_VISUAL_TOKENS } from "../../space/spaceVisualTokens.ts";
+import palette from "../exhibits/homeAliveFinishes.json" with { type: "json" };
 
 export const ENABLE_GALLERY_GLB = true;
 
@@ -183,13 +184,9 @@ export const GALLERY_ALUMINUM_MATERIAL = {
   envMapIntensity: 0.72,
 };
 
-/**
- * Exported glass is too faint to read against shadows (clear 0.32 / frosted 0.42).
- * Raise opacity at runtime so panes stay visible without touching the GLB.
- */
 export const GALLERY_GLASS = {
-  opacity: 0.55,
-  frostedOpacity: 0.62,
+  clear: palette.finishes.clearGlass,
+  frosted: palette.finishes.frostedGlass,
 };
 
 /** Optional additive light sprites; disabled by default to protect 2K/60. */
