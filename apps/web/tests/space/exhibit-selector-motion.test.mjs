@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as THREE from "three";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { publicPath, projectPath } from "../helpers/projectPaths.mjs";
 import {
   createExhibitSelector, isSelectorExhibitActive, sampleSelectorMotion, selectorOpeningOccupied,
-  SELECTOR_OPENING_CENTER, SELECTOR_PIVOT,
+  SELECTOR_OPENING_CENTER, SELECTOR_OPENING_HALF_WIDTH, SELECTOR_PIVOT, SELECTOR_EXHIBIT_IDS,
 } from "../../src/scenes/gallery/exhibitSelectorMotion.ts";
-import { applyHomeAliveSelectorFrame, applyLunarSelectorFrame } from "../../src/scenes/gallery/exhibitSelectorTransform.ts";
+import { applyHomeAliveSelectorFrame, applyLunarSelectorFrame, selectorTransforms } from "../../src/scenes/gallery/exhibitSelectorTransform.ts";
 
 test("the selector lowers, rotates one quarter turn, then raises the next platform", () => {
   const start = sampleSelectorMotion(0, 0, 1, 0);
@@ -95,5 +99,81 @@ test("Home Alive rides the B support and is targetable only when B is raised and
     assert.equal(isSelectorExhibitActive("arch_lunar_station", state), state.slot === 0);
     assert.equal(isSelectorExhibitActive("arch_the_home_alive", state), state.slot === 1);
     assert.equal(isSelectorExhibitActive("arch_treehabitat", state), true);
+  }
+});
+
+test("C and D rise upright on the same face as B and present only the finished selection", () => {
+  const selector = createExhibitSelector();
+  assert.equal(selector.getPresentedSlot(), null, "the original photography collection opens the gallery");
+  for (const direction of [-1, -1, 1, 1, 1, 1]) {
+    const from = selector.getSnapshot().slot;
+    const previous = selector.getPresentedSlot();
+    assert.ok(selector.request(direction));
+    for (let i = 0; i < 59; i++) selector.advance(.1);
+    assert.equal(selector.getPresentedSlot(), previous);
+    for (const id of SELECTOR_EXHIBIT_IDS) assert.equal(isSelectorExhibitActive(id, selector.getSnapshot()), false);
+    for (let i = 0; i < 3; i++) selector.advance(.1);
+    const slot = (from + direction + 4) % 4;
+    assert.equal(selector.getPresentedSlot(), slot);
+    SELECTOR_EXHIBIT_IDS.forEach((id, index) => assert.equal(isSelectorExhibitActive(id, selector.getSnapshot()), index === slot));
+    if (slot < 2) continue;
+    const model = new THREE.Object3D();
+    model.scale.setScalar(.01);
+    selectorTransforms[slot](model, selector.getFrame());
+    const origin = new THREE.Vector3().applyMatrix4(model.matrix);
+    const top = new THREE.Vector3(0, 100, 0).applyMatrix4(model.matrix);
+    assert.ok(origin.distanceTo(new THREE.Vector3(...SELECTOR_OPENING_CENTER).add(new THREE.Vector3(0, .25, 0))) < 1e-5);
+    assert.ok(top.sub(origin).distanceTo(new THREE.Vector3(0, 1, 0)) < 1e-5);
+  }
+});
+
+test("both new solids fit the opening and share bounds and drawing captions with their work pages", async () => {
+  const { exhibits } = JSON.parse(readFileSync(publicPath("exhibits", "manifest.json"), "utf8"));
+  const sources = JSON.parse(readFileSync(projectPath("docs/design/selector-projects/asset-sources.json"), "utf8"));
+  for (const [slot, id] of SELECTOR_EXHIBIT_IDS.entries()) {
+    if (slot < 2) continue;
+    const source = sources["ABCD"[slot]];
+    assert.equal(source.id, id);
+    const { scene: placement, media, type } = exhibits.find(item => item.exhibitId === id);
+    assert.equal(type, "model3d");
+    const bytes = readFileSync(publicPath(placement.modelUrl.slice(1)));
+    const exportedHash = createHash("sha256").update(bytes).digest("hex");
+    assert.equal(source.model.sha256, exportedHash);
+    assert.equal(source.pointCloud.sampledModelSha256, exportedHash);
+    const gltf = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
+    const bounds = new THREE.Box3().setFromObject(gltf.scene);
+    const size = bounds.getSize(new THREE.Vector3());
+    assert.ok(Math.abs(bounds.min.y) < .001 && Math.abs(bounds.max.x + bounds.min.x) < .001 && Math.abs(bounds.max.z + bounds.min.z) < .001);
+    const span = Math.max(size.x, size.z) * placement.scale;
+    assert.ok(span > 2 && span < 2 * SELECTOR_OPENING_HALF_WIDTH, id + " should fill the platform within its face");
+    let faces = 0;
+    const finishes = new Set();
+    gltf.scene.traverse(object => {
+      if (!object.isMesh) return;
+      faces += (object.geometry.index?.count ?? object.geometry.attributes.position.count) / 3;
+      finishes.add(object.material);
+    });
+    assert.ok(faces > 0 && faces <= 50_000);
+    assert.ok([...finishes].some(material => material.transparent) && finishes.size > 2);
+    const cache = readFileSync(publicPath("particles", id + ".particles.bin"));
+    assert.equal(createHash("sha256").update(cache).digest("hex"), source.pointCloud.sha256);
+    assert.equal(cache.toString("ascii", 0, 4), "PVB1");
+    assert.equal(cache.readUInt32LE(8), 50_000);
+    assert.equal(cache.length, 36 + 50_000 * 28);
+    for (const [i, value] of [...bounds.min.toArray(), ...bounds.max.toArray()].entries()) {
+      assert.ok(Math.abs(cache.readFloatLE(12 + 4 * i) - value) < 1, id + " sampled cloud should match the metric source");
+    }
+    const content = JSON.parse(readFileSync(publicPath("exhibits", id, "content.json"), "utf8"));
+    assert.equal(new Set(media.imageUrls).size, media.imageUrls.length);
+    assert.ok(media.imageUrls.length >= 4);
+    for (const language of ["en", "zh"]) {
+      assert.equal(media.imageCaptions[language].length, media.imageUrls.length);
+      assert.deepEqual(media.imageCaptions[language], content.imageCaptions[language]);
+    }
+    for (const url of media.imageUrls) {
+      const image = readFileSync(publicPath(url.slice(1)));
+      assert.equal(image.toString("ascii", 8, 12), "WEBP");
+      assert.ok(image.length < 2 * 1024 * 1024);
+    }
   }
 });

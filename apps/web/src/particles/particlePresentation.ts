@@ -1,6 +1,7 @@
 import type { ParticleCacheData } from "./particleCacheLoader.ts";
 
-export type ParticlePresentation = Readonly<{ scale: number; rotationY: number }>;
+export const DEFAULT_PARTICLE_ELEVATION = Math.atan(0.15);
+export type ParticlePresentation = Readonly<{ scale: number; rotationY: number; elevation?: number }>;
 export const DEFAULT_PARTICLE_PRESENTATION: ParticlePresentation = { scale: 1, rotationY: 0 };
 
 /** Transform model anchors once, without changing the shared cache or the ground field. */

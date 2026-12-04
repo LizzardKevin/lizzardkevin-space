@@ -46,6 +46,7 @@ export type ExhibitManifestItem = {
     audioUrl?: string;
     videoUrl?: string;
     imageUrls?: string[];
+    imageCaptions?: { en: string[]; zh: string[] };
   };
   buttons?: Record<string, ExhibitButtonAction>;
 };

@@ -152,6 +152,104 @@
       }
     },
     {
+      "exhibitId": "arch_sovereignty_of_voices",
+      "type": "model3d",
+      "media": {
+        "imageUrls": [
+          "/exhibits/arch_sovereignty_of_voices/img/01-north-lawn.webp",
+          "/exhibits/arch_sovereignty_of_voices/img/02-section.webp",
+          "/exhibits/arch_sovereignty_of_voices/img/03-northwest-chamber.webp",
+          "/exhibits/arch_sovereignty_of_voices/img/04-covered-promenade.webp",
+          "/exhibits/arch_sovereignty_of_voices/img/05-exploded-axon.webp",
+          "/exhibits/arch_sovereignty_of_voices/img/06-site-model.webp"
+        ],
+        "imageCaptions": {
+          "en": [
+            "An outdoor theater on the North Lawn faces the United Nations complex beyond.",
+            "A section through the site shows the roof, public terrain and underground performance spaces together.",
+            "A circular skylight lights the northwest theater; a ramp wraps the chamber.",
+            "A public route threads between the columns and steps beneath the projecting roof.",
+            "The exploded axonometric separates the site, theater chambers, landscaped surface and roof.",
+            "The physical model places the proposal within the surrounding city at the edge of the East River."
+          ],
+          "zh": [
+            "北草坪上的露天剧场，远处是联合国总部。",
+            "剖面将屋顶、可进入的地景和地下表演空间放在同一张图上。",
+            "圆形天窗为西北剧场采光，坡道沿厅体环绕。",
+            "公共步道穿过柱列与台阶，上方是向外挑出的屋顶。",
+            "分解轴测将基地、剧场厅体、地景表面与屋顶逐层展开。",
+            "实体模型将方案放回东河沿岸的城市环境。"
+          ]
+        }
+      },
+      "scene": {
+        "distanceCenter": [
+          -26.971394,
+          22.890478,
+          -5.658929
+        ],
+        "modelUrl": "/exhibits/arch_sovereignty_of_voices/space_arch_sovereignty_of_voices.glb",
+        "scale": 0.01313497616,
+        "placement": {
+          "snap": "none",
+          "heightOffset": 0,
+          "yawOffsetDeg": 0
+        },
+        "load": {
+          "unloadDistance": 40
+        }
+      }
+    },
+    {
+      "exhibitId": "arch_antarctic_station",
+      "type": "model3d",
+      "media": {
+        "imageUrls": [
+          "/exhibits/arch_antarctic_station/img/01-night-render.webp",
+          "/exhibits/arch_antarctic_station/img/02-physical-model.webp",
+          "/exhibits/arch_antarctic_station/img/03-five-phases.webp",
+          "/exhibits/arch_antarctic_station/img/04-phase-two-plans.webp",
+          "/exhibits/arch_antarctic_station/img/05-plug-in-unit.webp",
+          "/exhibits/arch_antarctic_station/img/06-station-section.webp"
+        ],
+        "imageCaptions": {
+          "en": [
+            "The proposed station at night, with light from the occupied modules spilling onto the snow.",
+            "A hand lifts a section of the physical model to reveal how the station fits together.",
+            "Plans and axonometric views follow five phases, from the first extension to the remote data centre.",
+            "The phase-two site plan identifies Building 155, Crary Lab and the underpass linking the station facilities.",
+            "A detachable unit meets the service corridor through connections for water, heating and power.",
+            "A sectional axonometric cuts through the station to show how the inhabited spaces sit within its outer shell."
+          ],
+          "zh": [
+            "夜色中的站区，使用中的舱段将光投向雪面。",
+            "手从实体模型上提起一段构件，露出站体内部的拼接关系。",
+            "平面与轴测并列展示五个阶段，从首次扩建到仅保留远程数据中心。",
+            "二期总平面标出 155 号楼、Crary 实验室和连接站区设施的地下通道。",
+            "可拆单元通过接驳走廊连接给水、供暖和电力接口。",
+            "剖切轴测打开站体外壳，呈现使用空间在建筑内部的位置。"
+          ]
+        }
+      },
+      "scene": {
+        "distanceCenter": [
+          -26.971394,
+          22.890478,
+          -5.658929
+        ],
+        "modelUrl": "/exhibits/arch_antarctic_station/space_arch_antarctic_station.glb",
+        "scale": 0.007002714529,
+        "placement": {
+          "snap": "none",
+          "heightOffset": 0,
+          "yawOffsetDeg": 0
+        },
+        "load": {
+          "unloadDistance": 40
+        }
+      }
+    },
+    {
       "exhibitId": "photo_nyc_storybook",
       "type": "image",
       "media": {
@@ -218,7 +316,27 @@
           "/exhibits/arch_the_home_alive/img/05-conveyor.webp",
           "/exhibits/arch_the_home_alive/img/06-room-compositions.webp",
           "/exhibits/arch_the_home_alive/img/07-attachable-units.webp"
-        ]
+        ],
+        "imageCaptions": {
+          "en": [
+            "An open façade reveals a single furnished home within a repeated housing structure.",
+            "Assembly guide for a Levittown lot. The key identifies connections and public and private areas. The exploded view sets out two floors and their attached rooms.",
+            "Steps A–F follow the build from foundations and steel frame to the conveyor, floors and outer panels.",
+            "A complete unit with three enlarged views of the rooms behind the façade.",
+            "The outer rail moves façade panels. The inner grid carries floor slabs, with arrows marking their installation paths.",
+            "Furniture and partitions turn the same floor modules into living, working and dining rooms.",
+            "Nine prefabricated attachments, with plans and connection symbols keyed to the assembly guide."
+          ],
+          "zh": [
+            "一个住宅单元嵌在重复的体量之间，剖开的立面露出内部房间。",
+            "一户住宅的装配说明。左侧列出公私分区、连接方式和安装标记，右侧按地块展开两层房间与外挂构件。",
+            "从浇筑基础、竖起钢架到挂装导轨、楼板与外墙，按 A–F 读完整个建造顺序。",
+            "一个完整单元。外立面的开口和三个局部放大图把立面与室内活动联系起来。",
+            "外围导轨移动立面板，内部网格吊运楼板；箭头标出了构件的安装方向。",
+            "同一组楼板上配置不同家具与隔断，组合出起居、工作与就餐空间。",
+            "九类外挂预制件及其平面、连接和安装标记，与装配说明中的构件对应。"
+          ]
+        }
       },
       "scene": {
         "distanceCenter": [

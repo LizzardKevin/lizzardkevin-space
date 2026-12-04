@@ -11,28 +11,28 @@
   },
   "totals": {
     "assets": {
-      "files": 282,
-      "bytes": 273883028
+      "files": 300,
+      "bytes": 283153727
     },
     "publicShipping": {
-      "files": 238,
-      "bytes": 176968591
+      "files": 256,
+      "bytes": 186236617
     },
     "sourceOnly": {
       "files": 44,
-      "bytes": 96914437
+      "bytes": 96917110
     },
     "imageDecodedExposure": {
-      "files": 212,
-      "pixels": 578183806,
-      "estimatedRgba8Bytes": 2312735224,
+      "files": 224,
+      "pixels": 617048307,
+      "estimatedRgba8Bytes": 2468193228,
       "qualification": "width*height*4 logical RGBA8 only; excludes mipmaps, GPU compression, alignment, and extra decoded/upload copies"
     },
     "imageDecodedExposureByPhase": {
       "focus/work": {
-        "files": 72,
-        "pixels": 284893188,
-        "estimatedRgba8Bytes": 1139572752
+        "files": 84,
+        "pixels": 323757689,
+        "estimatedRgba8Bytes": 1295030756
       },
       "projector/on-demand": {
         "files": 94,
@@ -128,16 +128,16 @@
         "bytes": 1529521
       },
       "boot/world": {
-        "files": 10,
-        "bytes": 32193448
+        "files": 12,
+        "bytes": 36003508
       },
       "decoder": {
         "files": 3,
         "bytes": 1063920
       },
       "focus/work": {
-        "files": 84,
-        "bytes": 92381202
+        "files": 98,
+        "bytes": 95031673
       },
       "mobile/cold": {
         "files": 5,
@@ -148,26 +148,26 @@
         "bytes": 21314037
       },
       "shared/other": {
-        "files": 31,
-        "bytes": 28443505
+        "files": 33,
+        "bytes": 31251000
       },
       "source-only": {
         "files": 44,
-        "bytes": 96914437
+        "bytes": 96917110
       }
     },
     "byType": {
       "3d": {
-        "files": 28,
-        "bytes": 153849396
+        "files": 32,
+        "bytes": 160459528
       },
       "audio": {
         "files": 8,
         "bytes": 1523099
       },
       "data/interface": {
-        "files": 18,
-        "bytes": 330001
+        "files": 20,
+        "bytes": 344795
       },
       "documentation/license": {
         "files": 4,
@@ -190,8 +190,8 @@
         "bytes": 11957864
       },
       "texture/image": {
-        "files": 212,
-        "bytes": 56599212
+        "files": 224,
+        "bytes": 59242312
       },
       "video": {
         "files": 1,
@@ -203,7 +203,7 @@
       },
       "workbook/data-source": {
         "files": 1,
-        "bytes": 125220
+        "bytes": 127893
       }
     }
   },
@@ -546,6 +546,155 @@
         "height": 630,
         "pixels": 705600,
         "estimatedRgba8Bytes": 2822400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_antarctic_station/content.json",
+      "type": "data/interface",
+      "phase": "focus/work",
+      "bytes": 3817,
+      "sha256": "e83a3b12805b4ba19da598ba53f31a17da98d4441bebd040d68b4fb3c76e0fcb",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_antarctic_station/img/01-night-render.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 293342,
+      "sha256": "4c796f34a576dae873e039f0485c5d0cccbefab4c98e14a9d79aba64d292e32e",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2300,
+        "height": 1488,
+        "pixels": 3422400,
+        "estimatedRgba8Bytes": 13689600
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_antarctic_station/img/02-physical-model.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 174532,
+      "sha256": "2532d29c0e43119ab948a0b9c01b356655b7c588d08acf888441eca0e7227568",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2200,
+        "height": 1862,
+        "pixels": 4096400,
+        "estimatedRgba8Bytes": 16385600
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_antarctic_station/img/03-five-phases.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 247250,
+      "sha256": "466de6e2a4bb9bc84a23884239ba735fd6f4617a50a1776021898266c4bf46ea",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2600,
+        "height": 1683,
+        "pixels": 4375800,
+        "estimatedRgba8Bytes": 17503200
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_antarctic_station/img/04-phase-two-plans.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 277006,
+      "sha256": "77fbc5d9329ddfdab923208e2ada2eac7e9314f7e3100db9a6de89a2cc161faf",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2500,
+        "height": 1667,
+        "pixels": 4167500,
+        "estimatedRgba8Bytes": 16670000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_antarctic_station/img/05-plug-in-unit.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 214574,
+      "sha256": "00f0562e582553b80b0548bda73d231479f51d74443e6420255053835c72fc15",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2551,
+        "height": 1651,
+        "pixels": 4211701,
+        "estimatedRgba8Bytes": 16846804
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_antarctic_station/img/06-station-section.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 242960,
+      "sha256": "f7e9fe3a82cf5cf5bcc278335a8d3b6a23c767677dfbab246b68665d70e97fde",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2600,
+        "height": 1300,
+        "pixels": 3380000,
+        "estimatedRgba8Bytes": 13520000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_antarctic_station/space_arch_antarctic_station.glb",
+      "type": "3d",
+      "phase": "boot/world",
+      "bytes": 2014540,
+      "sha256": "f3d5f4a66e102c9e7ae72a65fb2292a55edf23106c1fcbc02445a2628a12f6e2",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "glb": {
+        "valid": true,
+        "version": 2,
+        "declaredBytes": 2014540,
+        "generator": "THREE.GLTFExporter r184",
+        "scenes": 1,
+        "nodes": 9,
+        "meshes": 9,
+        "primitives": 9,
+        "materials": 9,
+        "textures": 0,
+        "images": 0,
+        "imageBufferBytes": 0,
+        "bufferBytes": 2004996,
+        "bufferViewBytes": 2004996,
+        "accessors": 27,
+        "accessorLogicalBytes": 2004996,
+        "collisionNamedNodes": 0,
+        "extensionsUsed": [],
+        "compression": {
+          "draco": false,
+          "meshopt": false,
+          "ktx2": false
+        }
       }
     },
     {
@@ -1211,6 +1360,155 @@
         "bufferViewBytes": 9216450,
         "accessors": 12,
         "accessorLogicalBytes": 9216450,
+        "collisionNamedNodes": 0,
+        "extensionsUsed": [],
+        "compression": {
+          "draco": false,
+          "meshopt": false,
+          "ktx2": false
+        }
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_sovereignty_of_voices/content.json",
+      "type": "data/interface",
+      "phase": "focus/work",
+      "bytes": 3554,
+      "sha256": "9dd2155524d7d5937e5cd4e87b9ddffc880523a25a0028fe76e8353bea1bd0ee",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_sovereignty_of_voices/img/01-north-lawn.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 207664,
+      "sha256": "cea5ddcbc41329c26828346abc478a863f4677bd7483fb7faeb4585c1f85063f",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2200,
+        "height": 1100,
+        "pixels": 2420000,
+        "estimatedRgba8Bytes": 9680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_sovereignty_of_voices/img/02-section.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 258642,
+      "sha256": "7127018f808cb71a40261c5a457a5ae0a689bc8fc7f8cd694b72bfa6443e6e9b",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2200,
+        "height": 1100,
+        "pixels": 2420000,
+        "estimatedRgba8Bytes": 9680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_sovereignty_of_voices/img/03-northwest-chamber.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 400350,
+      "sha256": "209baa754996906fbc3523ddb7dcec8783589c7712ac85602e0ab99b16d1cd7d",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2200,
+        "height": 1238,
+        "pixels": 2723600,
+        "estimatedRgba8Bytes": 10894400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_sovereignty_of_voices/img/04-covered-promenade.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 200084,
+      "sha256": "78d0637d065dc81545e48ce2f1a7c0aa82bcce89da4dd3f42e07827d1d18bf67",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2200,
+        "height": 1100,
+        "pixels": 2420000,
+        "estimatedRgba8Bytes": 9680000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_sovereignty_of_voices/img/05-exploded-axon.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 72950,
+      "sha256": "7ec1117230bd3dae3d9a17bf5bad75c252e81ef42e34a636cea2f6b302c9e3a6",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 2200,
+        "height": 1238,
+        "pixels": 2723600,
+        "estimatedRgba8Bytes": 10894400
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_sovereignty_of_voices/img/06-site-model.webp",
+      "type": "texture/image",
+      "phase": "focus/work",
+      "bytes": 53746,
+      "sha256": "be80a0eefce9a7305cb9321110dd9874e908d915ae089118bd69f38c54f22809",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1669,
+        "height": 1500,
+        "pixels": 2503500,
+        "estimatedRgba8Bytes": 10014000
+      }
+    },
+    {
+      "path": "apps/web/public/exhibits/arch_sovereignty_of_voices/space_arch_sovereignty_of_voices.glb",
+      "type": "3d",
+      "phase": "boot/world",
+      "bytes": 1795520,
+      "sha256": "37f4112e25b318acd35ae9fa95f6a9cc2b3c5fa81ee54507993ceb5d4236c84a",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "glb": {
+        "valid": true,
+        "version": 2,
+        "declaredBytes": 1795520,
+        "generator": "Sovereignty of Voices Rhino render mesh conversion",
+        "scenes": 1,
+        "nodes": 7,
+        "meshes": 7,
+        "primitives": 7,
+        "materials": 7,
+        "textures": 0,
+        "images": 0,
+        "imageBufferBytes": 0,
+        "bufferBytes": 1789064,
+        "bufferViewBytes": 1789056,
+        "accessors": 21,
+        "accessorLogicalBytes": 1789056,
         "collisionNamedNodes": 0,
         "extensionsUsed": [],
         "compression": {
@@ -2240,8 +2538,8 @@
       "path": "apps/web/public/exhibits/generated-exhibit-placement.json",
       "type": "data/interface",
       "phase": "shared/other",
-      "bytes": 3256,
-      "sha256": "d1cae40de5aac3d3454544a0bb9733a5495d904f6372deecb917c95c0a1d7259",
+      "bytes": 4347,
+      "sha256": "f857c240f9db3141dfb96f0629d47add90af3c9128b280baced3d1b38910f914",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -2251,8 +2549,8 @@
       "path": "apps/web/public/exhibits/manifest.json",
       "type": "data/interface",
       "phase": "shared/other",
-      "bytes": 8614,
-      "sha256": "22c4a7c84610dc6f7c098bc389e639a49e9eb379fe6416bc804daf15158e6c04",
+      "bytes": 14946,
+      "sha256": "b461629e410962a18d185e39f08b7bca98b3d74645ee07c264e78c33369b572f",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -4348,6 +4646,17 @@
       "exclusionCandidate": false
     },
     {
+      "path": "apps/web/public/particles/arch_antarctic_station.particles.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 1400036,
+      "sha256": "d55f0210b76b58296917d3eca9da8600a892abb9a4741a651589dd838e890bdc",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
       "path": "apps/web/public/particles/arch_lunar_station.particles.bin",
       "type": "3d",
       "phase": "shared/other",
@@ -4364,6 +4673,17 @@
       "phase": "shared/other",
       "bytes": 1400036,
       "sha256": "06aece0ee7dc9eed65143b87666ec6ef84d6244bd50a951b4ec9090d1dbd1a46",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/particles/arch_sovereignty_of_voices.particles.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 1400036,
+      "sha256": "e5a3cf537754641348fa00edad04791f3816a21a63824fec45555e60cf905ae7",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -5027,8 +5347,8 @@
       "path": "docs/assets/space-exhibit-index.xlsx",
       "type": "workbook/data-source",
       "phase": "source-only",
-      "bytes": 125220,
-      "sha256": "8d4db3e23fde742ce94af3f7d8448b566f6d10da7993014f3bb0ffc6ae15d983",
+      "bytes": 127893,
+      "sha256": "8684364fbf7404a3e555f755df5958c3fdf880fc503e9b1b37813dcc8c870438",
       "public": false,
       "sourceOnly": true,
       "shipping": false,
@@ -5040,17 +5360,9 @@
     "manifest": null,
     "entrypoints": [
       "apps/web/dist/assets/index-CbxhYVop.css",
-      "apps/web/dist/assets/index-CtT2VLvl.js"
+      "apps/web/dist/assets/index-NICU10CN.js"
     ],
     "files": [
-      {
-        "path": "apps/web/dist/assets/ArchiveHub-BvAvdddJ.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 62823,
-        "gzipBytes": 25799,
-        "sha256": "0d9f5fb90fc9f57519a2a7e4eab4e320552bf8656089d602d29e166a77a63219"
-      },
       {
         "path": "apps/web/dist/assets/ArchiveHub-BvXRsdMS.css",
         "type": "stylesheet",
@@ -5060,28 +5372,36 @@
         "sha256": "353b20d83311b86729cf9d7285a93b5ffdfc68844d568a5676162c0262cc6cc4"
       },
       {
-        "path": "apps/web/dist/assets/DesktopApp-C7A8DKVj.js",
+        "path": "apps/web/dist/assets/ArchiveHub-mtdAak3q.js",
         "type": "javascript",
-        "phase": "shared/app-shell",
-        "bytes": 12645,
-        "gzipBytes": 4232,
-        "sha256": "da8b2c9c9d01d4c0cd9083ed1da364012da95dba780f8fa70ca6f37e59bedbfc"
+        "phase": "shared/other",
+        "bytes": 62823,
+        "gzipBytes": 25797,
+        "sha256": "a0c7bf8fbad7808bf176c51fedee6c427d0c700f33d21e7f0b37f11ee3a6f214"
       },
       {
-        "path": "apps/web/dist/assets/DesktopTopBar-Dawy-liS.js",
+        "path": "apps/web/dist/assets/DesktopApp-DfyPKv-X.js",
+        "type": "javascript",
+        "phase": "shared/app-shell",
+        "bytes": 12640,
+        "gzipBytes": 4231,
+        "sha256": "89c70dca9cdcdf545f46203109cc632d5fd3865d0ad3595a0a03110e1552508a"
+      },
+      {
+        "path": "apps/web/dist/assets/DesktopTopBar-B4CStKmQ.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 4950,
-        "gzipBytes": 1669,
-        "sha256": "9c4550ce991031491e40b0a9f5911d712d0a1ae8ae7d59e47b493f188a9f4250"
+        "gzipBytes": 1671,
+        "sha256": "d52e97b7ca61d4bcdb31085758d7f6ce89a29f83ec7d877668ae0a983183e36c"
       },
       {
-        "path": "apps/web/dist/assets/MobileApp-C5lFCGXJ.js",
+        "path": "apps/web/dist/assets/MobileApp-C4c_NVJz.js",
         "type": "javascript",
         "phase": "mobile/cold",
-        "bytes": 55265,
-        "gzipBytes": 18404,
-        "sha256": "5115b1e9a02a0b45b3386c2c6b8f3215f8e6919c349d28480616aa84ac4f1bfd"
+        "bytes": 58505,
+        "gzipBytes": 19770,
+        "sha256": "0fbf73c153d4a4964c210b3fade156706bb88582a1441005a8c2cc10d5f3569a"
       },
       {
         "path": "apps/web/dist/assets/MobileApp-Cii-SrYT.css",
@@ -5108,20 +5428,28 @@
         "sha256": "23c0cb72dba554c9cce0b71a9282a6cff1dfddbe9b28c5bb25774155a23071bb"
       },
       {
-        "path": "apps/web/dist/assets/ProfileParticleHost-DTdep5FX.js",
+        "path": "apps/web/dist/assets/ProfileParticleHost-DwoSI-cg.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 38281,
-        "gzipBytes": 13554,
-        "sha256": "22f1cd892108a65a1780aec98dd6802c23878516be2099df03912205352ca848"
+        "gzipBytes": 13553,
+        "sha256": "bf939154195c4cd921ae69431c27d7a5413003094eb863876cfc9ebdeb5ffaa1"
       },
       {
-        "path": "apps/web/dist/assets/SpaceHost-CLaXM5Yu.js",
+        "path": "apps/web/dist/assets/SpaceHost-CCpoED-G.js",
         "type": "javascript",
         "phase": "boot/world",
-        "bytes": 171554,
-        "gzipBytes": 59189,
-        "sha256": "7f0dabbba24f911fa9a58ec3aa06b2fee7a0677e2877fbc587e16da0c52fedf3"
+        "bytes": 172072,
+        "gzipBytes": 59425,
+        "sha256": "c1cc74e7066963ce455be9c35fb34b7388b1921e0655159d75a7f3cec3bb99e9"
+      },
+      {
+        "path": "apps/web/dist/assets/SpacePage-BlfpCozj.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 31878,
+        "gzipBytes": 12219,
+        "sha256": "d885e1386cf54efec36fd971b04bd102404eacbfcd685e984a08ef76ad8c45f1"
       },
       {
         "path": "apps/web/dist/assets/SpacePage-CsVrGjRF.css",
@@ -5132,14 +5460,6 @@
         "sha256": "e22f269e7b4236ac1ac22810b3f5bb1e5fbc885554c6c08c1273930e8eed8206"
       },
       {
-        "path": "apps/web/dist/assets/SpacePage-X_NdV0XB.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 31147,
-        "gzipBytes": 11971,
-        "sha256": "c93153745bcdc127400830c4d3974441c07d149ba541d4bd43dd55d3b0f1fc13"
-      },
-      {
         "path": "apps/web/dist/assets/WorkDetailPage-Cm85pGzb.css",
         "type": "stylesheet",
         "phase": "shared/other",
@@ -5148,36 +5468,36 @@
         "sha256": "48a8cfef064a8ccb33bc0975289b1067f8d6829f3483ae2a6172ab5d6e7c2ac1"
       },
       {
-        "path": "apps/web/dist/assets/WorkDetailPage-DDhFjGVN.js",
+        "path": "apps/web/dist/assets/WorkDetailPage-DL7qWraP.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 42211,
-        "gzipBytes": 15226,
-        "sha256": "e84760cf9eecfc14486b28a746b8e01222a1b4385998789cc634ddadfd9e1f67"
+        "bytes": 42543,
+        "gzipBytes": 15343,
+        "sha256": "22f832e6edadcd2aa8d85ab947b593f6590f51d807f6f2160ae01b0c6946529f"
       },
       {
-        "path": "apps/web/dist/assets/appRoutes-MKukjTzo.js",
+        "path": "apps/web/dist/assets/appRoutes-bPpDmorU.js",
         "type": "javascript",
         "phase": "shared/app-shell",
         "bytes": 858,
-        "gzipBytes": 470,
-        "sha256": "81e4211ffb3478d99413179d5df9fc118a9ec6d32a9d7144631066a4b487fd2b"
+        "gzipBytes": 471,
+        "sha256": "f251620a039af723faf9e7280ba599331d2c143effa7da6dfd6562cdd2e12b29"
       },
       {
-        "path": "apps/web/dist/assets/createWebGPURenderer-DW9-vEtL.js",
+        "path": "apps/web/dist/assets/createWebGPURenderer-CjcgdcM9.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 2751,
-        "gzipBytes": 1265,
-        "sha256": "4f308be3d50c587a363e318fd59cf9471bd15a590c5257cf688258706104f2d0"
+        "gzipBytes": 1264,
+        "sha256": "efbc289d21c4649bc4d6a3cef9b346769e3cdd9861f083f72201210f069e0139"
       },
       {
-        "path": "apps/web/dist/assets/galleryConfig-Dz9DW8_4.js",
+        "path": "apps/web/dist/assets/galleryConfig-BZjNUSar.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 2396,
-        "gzipBytes": 1163,
-        "sha256": "0bf20dbc4d55bb14867ed9099867e3ba2a6b9ea6a77cf88d91cde550420c52b8"
+        "gzipBytes": 1164,
+        "sha256": "4dbecca520d5aae8725291bdcd3397d8b295733011a982b1e0f7524cb4745781"
       },
       {
         "path": "apps/web/dist/assets/helvetiker_bold.typeface-DtA4BcQz.json",
@@ -5196,12 +5516,12 @@
         "sha256": "f48351a1281291f886756b6f01860ef9e62896c9853f178fea542d1f0d7b6dc3"
       },
       {
-        "path": "apps/web/dist/assets/index-CtT2VLvl.js",
+        "path": "apps/web/dist/assets/index-NICU10CN.js",
         "type": "javascript",
         "phase": "shared/app-shell",
-        "bytes": 152184,
-        "gzipBytes": 47581,
-        "sha256": "a5739852c249be1998c994e7e49f99c496281cdd9ddd841c2046803e0b40fec5"
+        "bytes": 152339,
+        "gzipBytes": 47661,
+        "sha256": "9c0517dfc2e290ef8a88996004d5da9cfbe0d3dec1694185346374fb4140bd4c"
       },
       {
         "path": "apps/web/dist/assets/lizzardKevinProfile-D118VcmD.js",
@@ -5220,20 +5540,20 @@
         "sha256": "46f0f11c04128e9578f077c3290d4af13e711c48ccefaf4fe78e704a98f36862"
       },
       {
-        "path": "apps/web/dist/assets/primitives-CX0BJ3de.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 155469,
-        "gzipBytes": 57555,
-        "sha256": "1b0370ad228a5ca730987419e2279f71ccc8a03ed6fae2312130d999267b50c6"
-      },
-      {
         "path": "apps/web/dist/assets/primitives-b-9n4C-E.css",
         "type": "stylesheet",
         "phase": "shared/other",
         "bytes": 6424,
         "gzipBytes": 1734,
         "sha256": "c9e7499bfe2d340982dd0b0f6ed0946053fe6c6b8682fc9026844d8fa7e0b877"
+      },
+      {
+        "path": "apps/web/dist/assets/primitives-mi3Z31sd.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 155469,
+        "gzipBytes": 57559,
+        "sha256": "a9c2003ba68f4966136f96c2bddf93ddabd74c160c9c85996bf2c71311aba0b0"
       },
       {
         "path": "apps/web/dist/assets/rapier-vendor-D3ESyaO5.js",
@@ -5268,12 +5588,12 @@
         "sha256": "5db5ba82eef00d1dee7e86e663098c9427d01183a88d357437daff295aec3e75"
       },
       {
-        "path": "apps/web/dist/assets/spaceOnboardingConfig-9vGnGd08.js",
+        "path": "apps/web/dist/assets/spaceOnboardingConfig-YMmi1a6c.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 5862,
         "gzipBytes": 2514,
-        "sha256": "a2cb502e53c8780a444ca4fe3734a89e494fadeceb5131e4a86877db3b70e991"
+        "sha256": "8f637c27c3ee3944565573d6724dbe9680a357f2276f1cf84ecbf7a8b296f2e6"
       },
       {
         "path": "apps/web/dist/assets/spacePointerLockTarget-BpZOEIGp.js",
@@ -5300,12 +5620,12 @@
         "sha256": "0800224d596dadc824e9d4d4a4f3069a7e28e0e6af9761776ff7f04f1169fa2b"
       },
       {
-        "path": "apps/web/dist/assets/storybookAssets-zmUL4Nkl.js",
+        "path": "apps/web/dist/assets/storybookAssets-Jo0lIDJ4.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 1735,
-        "gzipBytes": 951,
-        "sha256": "769e0a916a52f21d92430e60bd37d357aa87e42c63ea9568cd3886d73b6f734b"
+        "bytes": 1878,
+        "gzipBytes": 1029,
+        "sha256": "fcd464556459bb4da2d5a7bcc037f197c7cc1a9761a845cbada9ac8714640da7"
       },
       {
         "path": "apps/web/dist/assets/suppressThirdPartyDeprecationWarnings-DF_BW4MH.js",
@@ -5436,20 +5756,20 @@
         "sha256": "8592457ad306e39d22d1c47b7a845b5fbff827cc032331323e1bbba762dcb05a"
       },
       {
-        "path": "apps/web/dist/assets/usePageLanguage-BUkrWnAd.js",
+        "path": "apps/web/dist/assets/usePageLanguage-D6z7xBO_.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 458,
-        "gzipBytes": 290,
-        "sha256": "d56abe8ce3024c27272bbb4c0e2a6d29db56609869348389aefad6a2e813ed16"
+        "gzipBytes": 289,
+        "sha256": "026711d64ee9d4af711cafdd805110916a373825921c6582febfa2246a9e25c9"
       },
       {
-        "path": "apps/web/dist/assets/useTranslation-DVmhrt0z.js",
+        "path": "apps/web/dist/assets/useTranslation-CnyWL_zD.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 3929,
-        "gzipBytes": 1680,
-        "sha256": "39c0cb5913c9a61481ade567f526b12ef011742a1caccd424a98fcec676d0744"
+        "gzipBytes": 1681,
+        "sha256": "ecacaa82b93540b018af2892617e1a066b5264c8a0665bc54f9915295aa1a04b"
       },
       {
         "path": "apps/web/dist/assets/vite-preload-helper-CwQZjUKM.js",
@@ -5464,22 +5784,22 @@
         "type": "html",
         "phase": "shared/other",
         "bytes": 992,
-        "gzipBytes": 566,
-        "sha256": "5d4162324b21b1d888832d3f4e5cd29e089a81b87b24161021a7108ff2f01bee"
+        "gzipBytes": 570,
+        "sha256": "737201d9ab7b487b82e9815979eff99258f2db53a6235d1b48f93a922b86ffcf"
       }
     ],
     "totals": {
       "files": 53,
-      "bytes": 4995473,
-      "gzipBytes": 1656386,
+      "bytes": 5000587,
+      "gzipBytes": 1658518,
       "byPhase": {
         "boot/world": {
           "files": 2,
-          "bytes": 250321
+          "bytes": 250839
         },
         "mobile/cold": {
           "files": 2,
-          "bytes": 58014
+          "bytes": 61254
         },
         "rapier/build-chunk": {
           "files": 1,
@@ -5487,11 +5807,11 @@
         },
         "shared/app-shell": {
           "files": 5,
-          "bytes": 429487
+          "bytes": 429637
         },
         "shared/other": {
           "files": 43,
-          "bytes": 1996782
+          "bytes": 1997988
         }
       }
     }

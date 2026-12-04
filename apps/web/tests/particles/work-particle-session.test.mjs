@@ -6,7 +6,7 @@ import { readSourceFile } from "../helpers/projectPaths.mjs";
 import vm from "node:vm";
 import ts from "typescript";
 import * as THREE from "three";
-const { centerAndTransformParticles, DEFAULT_PARTICLE_PRESENTATION } = await importSourceModule("particles/particlePresentation.ts");
+const { centerAndTransformParticles, DEFAULT_PARTICLE_PRESENTATION, DEFAULT_PARTICLE_ELEVATION } = await importSourceModule("particles/particlePresentation.ts");
 const deferred = () => { let resolve, reject; const promise = new Promise((a,b) => { resolve=a; reject=b; }); return {promise,resolve,reject}; };
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
@@ -108,7 +108,7 @@ function rendererFixture() {
   const cls=parsed.statements.find(s=>ts.isClassDeclaration(s));
   const js=ts.transpileModule(cls.getText(parsed).replace("export class","class"),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
   const Renderer=vm.runInNewContext(`${js}; ParticlePointsRenderer;`,{
-    ...THREE, CAMERA_FOV:45,BASE_ELEVATION:0,FRAME_PADDING:1.15,CURSOR_LERP_PER_SEC:8,PARALLAX_LERP_PER_SEC:3,PARALLAX_SETTLE_EPSILON:1e-6,INTRO_DURATION_SEC:1,centerAndTransformParticles,DEFAULT_PARTICLE_PRESENTATION,
+    ...THREE, CAMERA_FOV:45,DEFAULT_PARTICLE_ELEVATION,FRAME_PADDING:1.15,CURSOR_LERP_PER_SEC:8,PARALLAX_LERP_PER_SEC:3,PARALLAX_SETTLE_EPSILON:1e-6,INTRO_DURATION_SEC:1,centerAndTransformParticles,DEFAULT_PARTICLE_PRESENTATION,
     particleDeadline:work=>work,
     createParticleUniforms:()=>new Proxy({cursorNdc:{value:new THREE.Vector2(10,10)},groundShift:{value:new THREE.Vector3()},groundScatterShift:{value:new THREE.Vector3()}},{get:(o,k)=>o[k]??=( {value:1} )}),
     createAmbientPointField:()=>({}),createParticlePointsMaterial:(_uniforms,arrays)=>{const material=new THREE.SpriteMaterial();material.userData.arrays=arrays;return material;},

@@ -15,7 +15,7 @@ import { mountExhibitMaterials, sceneExhibitHoverIntensity } from "./exhibitMate
 import { configureSceneExhibitShadows } from "./sceneExhibitShadows.ts";
 import { accelerateExhibitRaycasts } from "./accelerateExhibitRaycasts.ts";
 import { useRegisterExhibitInteractionTarget } from "./exhibitInteractionRegistry";
-import { exhibitSelector, isSelectorExhibitActive, selectorExhibitSlot, type SelectorFrame } from "../gallery/exhibitSelectorMotion";
+import { exhibitSelector, isSelectorExhibitActive, selectorExhibitSlot, SELECTOR_OPENING_CENTER, type SelectorFrame } from "../gallery/exhibitSelectorMotion";
 import { selectorTransforms } from "../gallery/exhibitSelectorTransform";
 import {
   bindSceneExhibitId,
@@ -87,7 +87,8 @@ function SceneExhibitModel({
 }) {
   const sceneConfig = exhibit.scene!;
 
-  const applySelectorFrame = selectorTransforms[selectorExhibitSlot(exhibit.exhibitId)];
+  const slot = selectorExhibitSlot(exhibit.exhibitId);
+  const applySelectorFrame = selectorTransforms[slot];
   const url = sceneConfig.modelUrl;
   const gltf = useGLTF(url, GLTF_DRACO_DECODER_PATH);
   const placed = useMemo(() => {
@@ -125,8 +126,16 @@ function SceneExhibitModel({
   const selector = useSyncExternalStore(exhibitSelector.subscribe, exhibitSelector.getSnapshot, exhibitSelector.getSnapshot);
   useRegisterExhibitInteractionTarget(placed.object, isSelectorExhibitActive(exhibit.exhibitId, selector));
   const applied = useRef<{ object?: THREE.Object3D; pose?: SelectorFrame }>({});
-  useFrame(() => {
+  useFrame(({ camera }) => {
     if (!applySelectorFrame) return;
+    // The raised platform seals the well. Keep the parked models loaded, but
+    // only draw them while the well is open or the visitor can see underneath.
+    const state = exhibitSelector.getSnapshot();
+    const visible = state.busy || state.slot === slot || camera.position.y < SELECTOR_OPENING_CENTER[1];
+    if (placed.object.visible !== visible) {
+      placed.object.visible = visible;
+      refreshStaticShadowMap(scene);
+    }
     const pose = exhibitSelector.getFrame();
     if (applied.current.object === placed.object && applied.current.pose === pose) return;
     applySelectorFrame(placed.object, pose);

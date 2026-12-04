@@ -5,6 +5,7 @@ import ts from "typescript";
 import React from "react";
 import { readSourceFile } from "../helpers/projectPaths.mjs";
 import { importSourceModule } from "../helpers/projectPaths.mjs";
+import { canonicalWorkId } from "../../src/app/routeConfig.ts";
 
 test("scroll bus refreshes stale loading dimensions before restoring a ready work", async () => {
   const bus = await importSourceModule("scroll/scrollBus.ts");
@@ -67,7 +68,7 @@ test("particle failure keeps one video player in the work media section", () => 
 test("a requested work preserves the last ready content while loading its replacement", () => {
   const previous = { status: "ready", exhibit: { exhibitId: "tree" }, content: { title: "Tree" }, works: [], index: 0 };
   const hook = vm.runInNewContext(component("pages/works/useWorkDetail.ts", "useWorkDetail"), {
-    isKnownExhibitId: () => true, useEffect: () => {},
+    isKnownExhibitId: () => true, canonicalWorkId, useEffect: () => {},
     useState: () => [{ key: "tree|en", value: previous }, () => {}],
   });
   const next = hook("uabb", "en");

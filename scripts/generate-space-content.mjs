@@ -390,6 +390,8 @@ function buildOutputs(rows) {
     const media = {};
     const imageUrls = splitList(row.image_urls);
     if (imageUrls.length) media.imageUrls = imageUrls;
+    const captions = imageCaptions(row);
+    if (captions) media.imageCaptions = captions;
     if (normalizeCell(row.video_url)) media.videoUrl = normalizeCell(row.video_url);
     if (normalizeCell(row.audio_url)) media.audioUrl = normalizeCell(row.audio_url);
     const type = enumValue(row, "manifest_type", true);
@@ -476,9 +478,12 @@ function buildOutputs(rows) {
   const splitArchiveCopy = buildUiCopy(rows, "split_archive");
 
   const mobileProjectItems = projectRows.map((row) => {
+    const title = normalizeCell(row.short_title_en) || normalizeCell(row.title_en);
+    const titleZh = normalizeCell(row.short_title_zh) || normalizeCell(row.title_zh);
     const project = {
       id: row.id,
-      title: normalizeCell(row.short_title_en) || normalizeCell(row.title_en),
+      title,
+      ...(titleZh && titleZh !== title ? { titleZh } : {}),
       indexLabel: required(row, "mobile_index_label"),
       category: enumValue(row, "mobile_category", true),
       stageId: enumValue(row, "mobile_stage_id", true),

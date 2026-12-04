@@ -3,10 +3,14 @@ import { DEFAULT_PARTICLE_PRESENTATION, type ParticlePresentation } from "../../
 
 const UABB_PRESENTATION: ParticlePresentation = { scale: 1.5, rotationY: Math.PI };
 const MONGOLIA_PRESENTATION: ParticlePresentation = { scale: 1.25, rotationY: -Math.PI / 6 };
+const ANTARCTIC_PRESENTATION: ParticlePresentation = { scale: 1.25, rotationY: Math.PI / 2.5, elevation: 0.45 };
+const VOICES_PRESENTATION: ParticlePresentation = { scale: 1.08, rotationY: -Math.PI / 5, elevation: 0.55 };
 
 function presentationForWork(id: string): ParticlePresentation {
   if (id === "arch_uabb_exhibit") return UABB_PRESENTATION;
   if (id === "arch_mongolia_new_city") return MONGOLIA_PRESENTATION;
+  if (id === "arch_antarctic_station") return ANTARCTIC_PRESENTATION;
+  if (id === "arch_sovereignty_of_voices") return VOICES_PRESENTATION;
   return DEFAULT_PARTICLE_PRESENTATION;
 }
 

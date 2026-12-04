@@ -60,7 +60,7 @@ const palettes: Readonly<Record<string, ExhibitPalette>> = {
 };
 
 export function sceneExhibitHoverIntensity(exhibitId: string) {
-  if (exhibitId === "arch_the_home_alive") return 0.08;
+  if (["arch_the_home_alive", "arch_antarctic_station", "arch_sovereignty_of_voices"].includes(exhibitId)) return 0.08;
   if (Object.hasOwn(palettes, exhibitId)) return 0.12;
   return undefined;
 }

@@ -43,6 +43,26 @@ export const generatedStartLobbyExhibitText = {
       "text": "A shared core for life and work on the Moon"
     },
     {
+      "exhibitId": "arch_sovereignty_of_voices",
+      "kind": "title",
+      "text": "Sovereignty of Voices"
+    },
+    {
+      "exhibitId": "arch_sovereignty_of_voices",
+      "kind": "subtitle",
+      "text": "Public theaters on the United Nations North Lawn"
+    },
+    {
+      "exhibitId": "arch_antarctic_station",
+      "kind": "title",
+      "text": "Liberation of Antarctica"
+    },
+    {
+      "exhibitId": "arch_antarctic_station",
+      "kind": "subtitle",
+      "text": "Antarctic Station · McMurdo in five phases"
+    },
+    {
       "exhibitId": "photo_nyc_storybook",
       "kind": "title",
       "text": "Memory Capsule"
@@ -113,6 +133,26 @@ export const generatedStartLobbyExhibitText = {
       "exhibitId": "arch_lunar_station",
       "kind": "subtitle",
       "text": "以共享中枢组织月面的生活与工作"
+    },
+    {
+      "exhibitId": "arch_sovereignty_of_voices",
+      "kind": "title",
+      "text": "众声主权"
+    },
+    {
+      "exhibitId": "arch_sovereignty_of_voices",
+      "kind": "subtitle",
+      "text": "联合国北草坪的公共剧场"
+    },
+    {
+      "exhibitId": "arch_antarctic_station",
+      "kind": "title",
+      "text": "解放南极"
+    },
+    {
+      "exhibitId": "arch_antarctic_station",
+      "kind": "subtitle",
+      "text": "南极科考站 · 麦克默多的五个阶段"
     },
     {
       "exhibitId": "photo_nyc_storybook",

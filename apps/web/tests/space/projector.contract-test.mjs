@@ -60,12 +60,13 @@ assert(
 );
 assert(
   slides.includes("PROJECTOR_IMAGE_FILES") &&
-    !slides.includes("ExhibitManifestItem") &&
+    slides.includes("buildExhibitProjectorSlides") &&
+    projector.includes("exhibitSelector.getPresentedSlot") &&
     directory.includes("PROJECTOR_IMAGE_DIRECTORY_WORKSPACE_PATH") &&
     directory.includes("PROJECTOR_IMAGE_FILES") &&
     directory.includes("SPACE selected/") &&
     !directory.includes('".jpg"'),
-  "wall projection slides must come from optimized curated images",
+  "the wall must retain its curated photographs and follow the settled exhibit for work slides",
 );
 assert(
   !slides.includes("PROJECTOR_SLIDE_DURATION_MS") &&

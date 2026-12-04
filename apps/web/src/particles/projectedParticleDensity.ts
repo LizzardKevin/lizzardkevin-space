@@ -1,4 +1,5 @@
 import type { ModelParticleArrays } from "./mergeParticleArrays.ts";
+import { DEFAULT_PARTICLE_ELEVATION } from "./particlePresentation.ts";
 
 export const PARTICLE_DENSITY = {
   referenceHeight: 900, cellPixels: 4, samplesPerCell: 2, diameterPixels: 1.6, spacingRatio: .66,
@@ -35,10 +36,10 @@ function meanSpacing(indices: number[], x: Float64Array, y: Float64Array): numbe
 
 /** Calibrate against the previous 4px/two-sample field. A 66% distance request
  * is not a 1.5x point-count request; finite source coverage is measured directly. */
-export function sampleProjectedDensity(model: ModelParticleArrays, distance: number, spacingRatio: number = PARTICLE_DENSITY.spacingRatio) {
+export function sampleProjectedDensity(model: ModelParticleArrays, distance: number, spacingRatio: number = PARTICLE_DENSITY.spacingRatio, elevation = DEFAULT_PARTICLE_ELEVATION) {
   const { referenceHeight, samplesPerCell, diameterPixels } = PARTICLE_DENSITY;
   const focal = referenceHeight / (2 * Math.tan(Math.PI / 8));
-  const elevation = Math.atan(.15), c = Math.cos(elevation), s = Math.sin(elevation);
+  const c = Math.cos(elevation), s = Math.sin(elevation);
   const x = new Float64Array(model.rands.length), y = new Float64Array(model.rands.length);
   const priorities = new Uint32Array(model.rands.length);
   for (let i = 0; i < model.rands.length; i++) {

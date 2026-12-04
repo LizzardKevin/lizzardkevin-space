@@ -23,7 +23,7 @@ export const runtimeResourceAugmentation = {
       bootFailed: "The gallery could not load.",
       rendererUnavailableBody: "Unable to initialize a WebGPU or WebGL2 renderer.",
       retry: "Retry",
-      selector: { previous: "Q previous", next: "E next", occupied: "Please step away from the platform before switching.", pending: "Awaiting exhibit" },
+      selector: { previous: "Q previous", next: "E next", occupied: "Please step away from the platform before switching." },
       exploration: {
         label: "EXPLORE",
         tasks: {
@@ -58,7 +58,7 @@ export const runtimeResourceAugmentation = {
       bootFailed: "暂时无法加载场馆。",
       rendererUnavailableBody: "无法初始化 WebGPU 或 WebGL2 渲染器。",
       retry: "重试",
-      selector: { previous: "Q 上一件", next: "E 下一件", occupied: "请先离开展台，再切换展品。", pending: "等待作品加入" },
+      selector: { previous: "Q 上一件", next: "E 下一件", occupied: "请先离开展台，再切换展品。" },
       exploration: {
         label: "探索",
         tasks: {

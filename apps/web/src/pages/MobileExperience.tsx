@@ -656,6 +656,7 @@ export function MobileExperience({
                   {activeTab === "projects" ? (
                     <ProjectsView
                       copy={copy.projects}
+                      language={language}
                       foldState={foldState}
                       onFoldExpandedChange={handleFoldExpandedChange}
                       onSelectProject={openProject}
@@ -801,11 +802,13 @@ function TerminalFold({
 
 function ProjectsView({
   copy,
+  language,
   foldState,
   onFoldExpandedChange,
   onSelectProject,
 }: {
   copy: typeof mobileTerminalCopy.en.projects;
+  language: MobileTerminalLanguage;
   foldState: TerminalFoldState;
   onFoldExpandedChange: (foldId: string, expanded: boolean) => void;
   onSelectProject: (id: string) => void;
@@ -840,7 +843,7 @@ function ProjectsView({
                 onClick={() => onSelectProject(project.id)}
               >
                 <span aria-hidden="true">↗</span>
-                <strong>{project.title}</strong>
+                <strong>{language === "zh" ? project.titleZh ?? project.title : project.title}</strong>
                 <small>{project.indexLabel}</small>
               </button>
             ))}
@@ -861,6 +864,7 @@ function ProjectDetailView({
   language: MobileTerminalLanguage;
 }) {
   const subtitle = project.subtitle?.[language];
+  const title = language === "zh" ? project.titleZh ?? project.title : project.title;
   const story = project.story?.[language];
   const lunar = project.id === "arch_lunar_station";
   const storybook = project.id === "photo_nyc_storybook";
@@ -874,10 +878,10 @@ function ProjectDetailView({
       <div className="mobile-terminal-loadLayer mobile-terminal-document--loading mobile-project-detail__loadLayer">
         <header className="mobile-project-detail__header">
           <span>{project.indexLabel}</span>
-          <h1>{project.title}</h1>
+          <h1>{title}</h1>
           {subtitle ? <p className="mobile-project-detail__subtitle">{subtitle}</p> : null}
           {project.tags?.length ? (
-            <div className="mobile-project-detail__tags" aria-label={`${project.title} ${copy.projectDetails.tags}`}>
+            <div className="mobile-project-detail__tags" aria-label={`${title} ${copy.projectDetails.tags}`}>
               {project.tags?.map((tag) => (
                 <span key={tag}>{tag}</span>
               ))}
@@ -885,7 +889,7 @@ function ProjectDetailView({
           ) : null}
           <p>{project.summary[language]}</p>
         </header>
-        {project.imageUrls?.length ? <div className={`mobile-project-detail__media${lunar ? " mobile-project-detail__media--lunar" : ""}${storybook ? " mobile-project-detail__media--storybook" : ""}`} aria-label={`${project.title} ${copy.projectDetails.media}`}>
+        {project.imageUrls?.length ? <div className={`mobile-project-detail__media${lunar ? " mobile-project-detail__media--lunar" : ""}${storybook ? " mobile-project-detail__media--storybook" : ""}`} aria-label={`${title} ${copy.projectDetails.media}`}>
           {project.imageUrls?.length ? (
             <div
               className="mobile-project-detail__imageRail"
@@ -901,7 +905,7 @@ function ProjectDetailView({
                   key={`${copyIndex}:${url}`}
                   src={publicAssetUrl(url)}
                   data-book-cover={storybook && (index === 0 || index === (project.imageUrls?.length ?? 0) - 1) || undefined}
-                  alt={caption ?? `${project.title} ${copy.projectDetails.imageAlt} ${index + 1}`}
+                  alt={caption ?? `${title} ${copy.projectDetails.imageAlt} ${index + 1}`}
                   aria-hidden={!lunar && copyIndex > 0 || undefined}
                   loading="lazy"
                   decoding="async"

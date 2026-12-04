@@ -487,6 +487,7 @@ export const generatedMobileProjectItems = [
   {
     "id": "arch_lunar_station",
     "title": "Lunar Station",
+    "titleZh": "月面空间站",
     "indexLabel": "Personal Archive / Preliminary Level Design",
     "category": "Architecture",
     "stageId": "stage-explore",
@@ -541,8 +542,9 @@ export const generatedMobileProjectItems = [
     ]
   },
   {
-    "id": "sovereignty-of-voices",
+    "id": "arch_sovereignty_of_voices",
     "title": "Sovereignty of Voices",
+    "titleZh": "众声主权",
     "indexLabel": "2022 · Manhattan, New York",
     "category": "Study",
     "stageId": "stage-student",
@@ -563,10 +565,10 @@ export const generatedMobileProjectItems = [
       "en": "Academic design proposal.",
       "zh": "学术设计方案。"
     },
-    "mediaKind": "text",
+    "mediaKind": "image",
     "mediaStatus": {
-      "en": "Text study",
-      "zh": "文字研究"
+      "en": "Theater studies, perspectives and sectional drawings",
+      "zh": "剧场研究、透视与剖面图"
     },
     "subtitle": {
       "en": "2022 · Columbia GSAPP · Summer studio",
@@ -575,11 +577,43 @@ export const generatedMobileProjectItems = [
     "story": {
       "en": "Columbia GSAPP · Summer studio. Site: Manhattan, New York. Credits: Tianyi WANG; Wentao LIU.",
       "zh": "Columbia GSAPP · 夏季 studio。项目地点：纽约曼哈顿。作者：Tianyi WANG; Wentao LIU。"
+    },
+    "tags": [
+      "public landscape",
+      "theater",
+      "United Nations"
+    ],
+    "imageUrls": [
+      "/exhibits/arch_sovereignty_of_voices/img/01-north-lawn.webp",
+      "/exhibits/arch_sovereignty_of_voices/img/02-section.webp",
+      "/exhibits/arch_sovereignty_of_voices/img/03-northwest-chamber.webp",
+      "/exhibits/arch_sovereignty_of_voices/img/04-covered-promenade.webp",
+      "/exhibits/arch_sovereignty_of_voices/img/05-exploded-axon.webp",
+      "/exhibits/arch_sovereignty_of_voices/img/06-site-model.webp"
+    ],
+    "imageCaptions": {
+      "en": [
+        "An outdoor theater on the North Lawn faces the United Nations complex beyond.",
+        "A section through the site shows the roof, public terrain and underground performance spaces together.",
+        "A circular skylight lights the northwest theater; a ramp wraps the chamber.",
+        "A public route threads between the columns and steps beneath the projecting roof.",
+        "The exploded axonometric separates the site, theater chambers, landscaped surface and roof.",
+        "The physical model places the proposal within the surrounding city at the edge of the East River."
+      ],
+      "zh": [
+        "北草坪上的露天剧场，远处是联合国总部。",
+        "剖面将屋顶、可进入的地景和地下表演空间放在同一张图上。",
+        "圆形天窗为西北剧场采光，坡道沿厅体环绕。",
+        "公共步道穿过柱列与台阶，上方是向外挑出的屋顶。",
+        "分解轴测将基地、剧场厅体、地景表面与屋顶逐层展开。",
+        "实体模型将方案放回东河沿岸的城市环境。"
+      ]
     }
   },
   {
-    "id": "liberation-of-antarctica",
-    "title": "Liberation of Antarctica",
+    "id": "arch_antarctic_station",
+    "title": "Antarctic Station",
+    "titleZh": "南极科考站",
     "indexLabel": "2022 · McMurdo Station, Antarctica",
     "category": "Study",
     "stageId": "stage-student",
@@ -600,10 +634,10 @@ export const generatedMobileProjectItems = [
       "en": "Academic design proposal.",
       "zh": "学术设计方案。"
     },
-    "mediaKind": "text",
+    "mediaKind": "image",
     "mediaStatus": {
-      "en": "Text study",
-      "zh": "文字研究"
+      "en": "Station model, plans and phasing studies",
+      "zh": "科考站模型、平面与分期研究"
     },
     "subtitle": {
       "en": "2022 · Columbia GSAPP · Fall studio · Individual work",
@@ -612,6 +646,37 @@ export const generatedMobileProjectItems = [
     "story": {
       "en": "Columbia GSAPP · Fall studio · Individual work. Site: McMurdo Station, Antarctica. Credits: Tianyi WANG.",
       "zh": "Columbia GSAPP · 秋季 studio · 个人作品。项目地点：南极麦克默多站。作者：Tianyi WANG。"
+    },
+    "tags": [
+      "Antarctica",
+      "McMurdo Station",
+      "phased construction"
+    ],
+    "imageUrls": [
+      "/exhibits/arch_antarctic_station/img/01-night-render.webp",
+      "/exhibits/arch_antarctic_station/img/02-physical-model.webp",
+      "/exhibits/arch_antarctic_station/img/03-five-phases.webp",
+      "/exhibits/arch_antarctic_station/img/04-phase-two-plans.webp",
+      "/exhibits/arch_antarctic_station/img/05-plug-in-unit.webp",
+      "/exhibits/arch_antarctic_station/img/06-station-section.webp"
+    ],
+    "imageCaptions": {
+      "en": [
+        "The proposed station at night, with light from the occupied modules spilling onto the snow.",
+        "A hand lifts a section of the physical model to reveal how the station fits together.",
+        "Plans and axonometric views follow five phases, from the first extension to the remote data centre.",
+        "The phase-two site plan identifies Building 155, Crary Lab and the underpass linking the station facilities.",
+        "A detachable unit meets the service corridor through connections for water, heating and power.",
+        "A sectional axonometric cuts through the station to show how the inhabited spaces sit within its outer shell."
+      ],
+      "zh": [
+        "夜色中的站区，使用中的舱段将光投向雪面。",
+        "手从实体模型上提起一段构件，露出站体内部的拼接关系。",
+        "平面与轴测并列展示五个阶段，从首次扩建到仅保留远程数据中心。",
+        "二期总平面标出 155 号楼、Crary 实验室和连接站区设施的地下通道。",
+        "可拆单元通过接驳走廊连接给水、供暖和电力接口。",
+        "剖切轴测打开站体外壳，呈现使用空间在建筑内部的位置。"
+      ]
     }
   },
   {
@@ -672,6 +737,7 @@ export const generatedMobileProjectItems = [
   {
     "id": "arch_mongolia_new_city",
     "title": "Mongolia New City",
+    "titleZh": "蒙古新城",
     "indexLabel": "Architecture / Urban Design",
     "category": "Architecture",
     "stageId": "stage-explore",
@@ -756,6 +822,7 @@ export const generatedMobileProjectItems = [
   {
     "id": "arch_the_home_alive",
     "title": "The Home Alive",
+    "titleZh": "可变住宅",
     "indexLabel": "2020 · Levittown",
     "category": "Study",
     "stageId": "stage-student",

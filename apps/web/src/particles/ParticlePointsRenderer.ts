@@ -18,7 +18,7 @@ import { particleDeadline } from "./particleDeadline.ts";
 import { createGroundPointField, groundFrameTransform, GROUND_STYLE } from "./groundPointField.ts";
 import { ParticleWake } from "./ParticleWake.ts";
 import { ParticleSurfacePass } from "./ParticleSurfacePass.ts";
-import { centerAndTransformParticles, DEFAULT_PARTICLE_PRESENTATION, type ParticlePresentation } from "./particlePresentation.ts";
+import { centerAndTransformParticles, DEFAULT_PARTICLE_ELEVATION, DEFAULT_PARTICLE_PRESENTATION, type ParticlePresentation } from "./particlePresentation.ts";
 
 const CAMERA_FOV = 45;
 const FRAME_PADDING = 1.15;
@@ -27,8 +27,6 @@ const CURSOR_LERP_PER_SEC = 8;
 const PARALLAX_LERP_PER_SEC = 3;
 /** 视差收敛阈值(rad):角差小于它时跳过重写相机,静止期帧循环零矩阵重算。 */
 const PARALLAX_SETTLE_EPSILON = 1e-6;
-/** 基础俯仰角:约 8.5°,镜头略俯视模型中心。 */
-const BASE_ELEVATION = Math.atan(0.15);
 /** 静态降级点场的模型段点数与 rands 种子。 */
 const FALLBACK_POINT_COUNT = 25_000;
 const FALLBACK_RAND_SEED = 0x5eed03;
@@ -70,13 +68,14 @@ export class ParticlePointsRenderer {
   private elapsedSec = 0;
   private readonly cursorTarget = { x: 10, y: 10 };
   /** 相机球面坐标复用对象:updateCameraPose 每帧改写它,帧循环内不做任何堆分配。 */
-  private readonly cameraPoseSpherical = new Spherical(1, Math.PI / 2 - BASE_ELEVATION, 0);
+  private readonly cameraPoseSpherical = new Spherical(1, Math.PI / 2 - DEFAULT_PARTICLE_ELEVATION, 0);
   /** 入场揭示播放状态:<0 = 未在播放(默认/播完),≥0 = 已播秒数。 */
   private introElapsedSec = -1;
   private introDurationSec = INTRO_DURATION_SEC;
   /** 视差状态:平滑后的方位/俯仰角(rad),与取景视距。 */
   private parallaxAzimuth = 0;
-  private parallaxElevation = BASE_ELEVATION;
+  private baseElevation = DEFAULT_PARTICLE_ELEVATION;
+  private parallaxElevation = DEFAULT_PARTICLE_ELEVATION;
   private baseDistance = 0;
   private baseRadius = 1;
   private modelRadius = 1;
@@ -172,12 +171,16 @@ export class ParticlePointsRenderer {
     const aspect = this.camera.aspect > 0.2 ? this.camera.aspect : 16 / 9;
     const distance = this.distanceForAspect(radius, aspect);
 
-    const key = `${presentation.scale}:${presentation.rotationY}`;
+    const elevation = presentation.elevation ?? DEFAULT_PARTICLE_ELEVATION;
+    this.parallaxElevation += elevation - this.baseElevation;
+    this.baseElevation = elevation;
+    const key = `${presentation.scale}:${presentation.rotationY}:${elevation}`;
     let cached = ParticlePointsRenderer.densityCache.get(data);
     if (!cached) { cached = new Map(); ParticlePointsRenderer.densityCache.set(data, cached); }
     const sampled = cached.get(key) ?? sampleProjectedDensity(
       { positions: transformed.positions, normals: transformed.normals, rands: data.rands },
       (radius * FRAME_PADDING) / Math.tan(vFov / 2),
+      undefined, elevation,
     );
     cached.set(key, sampled);
     const modelCount = sampled.pointCount;
@@ -389,7 +392,7 @@ export class ParticlePointsRenderer {
       const offscreen = Math.abs(this.cursorTarget.x) > 2 || Math.abs(this.cursorTarget.y) > 2;
       // 方位取反:光标右移 → 镜头向左绕(已定标定的视差方向)。
       const targetAzimuth = offscreen ? 0 : -px * this.parallaxMaxAzimuth;
-      const targetElevation = BASE_ELEVATION + (offscreen ? 0 : py * this.parallaxMaxElevation);
+      const targetElevation = this.baseElevation + (offscreen ? 0 : py * this.parallaxMaxElevation);
       const deltaAzimuth = targetAzimuth - this.parallaxAzimuth;
       const deltaElevation = targetElevation - this.parallaxElevation;
       // 收敛后跳过重写相机:光标静止时镜头完全不动,帧循环零分配零矩阵重算。
@@ -507,7 +510,7 @@ export class ParticlePointsRenderer {
     const py = MathUtils.clamp(this.cursorTarget.y, -1, 1);
     // 方位取反,与 update() 的视差方向一致。
     this.parallaxAzimuth = -px * this.parallaxMaxAzimuth;
-    this.parallaxElevation = BASE_ELEVATION + py * this.parallaxMaxElevation;
+    this.parallaxElevation = this.baseElevation + py * this.parallaxMaxElevation;
     if (this.baseDistance > 0) this.updateCameraPose();
   }
 

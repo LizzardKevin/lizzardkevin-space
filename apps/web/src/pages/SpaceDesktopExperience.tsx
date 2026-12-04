@@ -361,7 +361,7 @@ export function SpaceDesktopExperience({
   const selectorTargeted = exhibitTarget?.interactionKind === "selector" ||
     (exhibitTarget?.interactionKind === "exhibit" && selectorExhibitSlot(exhibitTarget.exhibitId) >= 0);
   const slotExhibitId = SELECTOR_EXHIBIT_IDS[selector.slot];
-  const slotLabel = slotExhibitId ? generatedExhibitLabels[slotExhibitId] : null;
+  const slotLabel = generatedExhibitLabels[slotExhibitId];
   const selectorHintVisible = pointerLocked && controlsEnabled && !onboardingEnabled && (selector.busy || selectorTargeted);
   const [storybookPage, setStorybookPage] = useState(STORYBOOK_INITIAL_PAGE);
   useEffect(() => {
@@ -465,9 +465,7 @@ export function SpaceDesktopExperience({
               projectorReadout={selectorHintVisible ? {
                 caption: selector.busy
                   ? { en: `${SELECTOR_SLOT_NAMES[selector.slot]} → ${SELECTOR_SLOT_NAMES[selector.target]}`, zh: `${SELECTOR_SLOT_NAMES[selector.slot]} → ${SELECTOR_SLOT_NAMES[selector.target]}` }
-                  : slotLabel
-                    ? { en: `${SELECTOR_SLOT_NAMES[selector.slot]} · ${slotLabel.en}`, zh: `${SELECTOR_SLOT_NAMES[selector.slot]} · ${slotLabel.zh}` }
-                    : { en: `${SELECTOR_SLOT_NAMES[selector.slot]} · ${t("space.selector.pending")}`, zh: `${SELECTOR_SLOT_NAMES[selector.slot]} · ${t("space.selector.pending")}` },
+                  : { en: `${SELECTOR_SLOT_NAMES[selector.slot]} · ${slotLabel.en}`, zh: `${SELECTOR_SLOT_NAMES[selector.slot]} · ${slotLabel.zh}` },
               } : storybookHintVisible ? { caption: { en: `${storybookPage + 1} / ${STORYBOOK_PAGE_COUNT}`, zh: `${storybookPage + 1} / ${STORYBOOK_PAGE_COUNT}` } } : projectorReadout}
               selectorHint={selectorHintVisible}
               selectorBusy={selector.busy}

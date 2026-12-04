@@ -183,6 +183,7 @@ export function GalleryModel({
       />
       <SpaceProjectorInstallation
         root={gltf.scene}
+        exhibits={sceneExhibits}
         interactive={projectorInteractive}
         command={projectorCommand}
         onReadout={onProjectorReadout}

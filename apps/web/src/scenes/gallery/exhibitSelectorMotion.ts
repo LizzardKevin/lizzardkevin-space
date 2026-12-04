@@ -11,7 +11,9 @@ export const SELECTOR_TRAVEL = 2;
 export const SELECTOR_PHASE_SECONDS = 2;
 export const SELECTOR_TOTAL_SECONDS = SELECTOR_PHASE_SECONDS * 3;
 export const LUNAR_SELECTOR_OFFSET = [-7.208129883, 0, 2.883251429] as const;
-export const SELECTOR_EXHIBIT_IDS = ["arch_lunar_station", "arch_the_home_alive", null, null] as const;
+export const SELECTOR_EXHIBIT_IDS = [
+  "arch_lunar_station", "arch_the_home_alive", "arch_antarctic_station", "arch_sovereignty_of_voices",
+] as const;
 
 export function selectorExhibitSlot(id: string): number {
   return SELECTOR_EXHIBIT_IDS.findIndex(exhibitId => exhibitId === id);
@@ -72,6 +74,7 @@ export function selectorOpeningOccupied(position: readonly [number, number, numb
 
 /** The store is shared by the canvas and HUD; only stage changes re-render React. */
 export function createExhibitSelector() {
+  let presentedSlot: SelectorSlot | null = null;
   let slot: SelectorSlot = 0;
   let angleIndex = 0;
   let moving: { from: SelectorSlot; direction: SelectorDirection; elapsed: number } | null = null;
@@ -84,6 +87,7 @@ export function createExhibitSelector() {
   };
   return {
     getSnapshot: () => snapshot,
+    getPresentedSlot: () => presentedSlot,
     getFrame: () => frame,
     subscribe(listener: () => void) { listeners.add(listener); return () => listeners.delete(listener); },
     request(direction: SelectorDirection) {
@@ -101,6 +105,7 @@ export function createExhibitSelector() {
       frame = sampleSelectorMotion(moving.from, angleIndex, moving.direction, moving.elapsed);
       if (moving.elapsed >= SELECTOR_TOTAL_SECONDS) {
         slot = wrapSlot(moving.from + moving.direction);
+        presentedSlot = slot;
         angleIndex += moving.direction;
         moving = null;
         publish({ slot, target: slot, busy: false, phase: "idle" });

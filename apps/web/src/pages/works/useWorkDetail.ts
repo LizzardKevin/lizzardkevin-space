@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { canonicalWorkId } from "../../app/routeConfig";
 import {
   loadManifest,
   type ExhibitManifestItem,
@@ -40,7 +41,8 @@ export function useWorkDetail(
   exhibitId: string | undefined,
   language: SupportedLanguage,
 ): WorkDetailState {
-  const validId = exhibitId && isKnownExhibitId(exhibitId) ? exhibitId : null;
+  const canonicalId = exhibitId && canonicalWorkId(exhibitId);
+  const validId = canonicalId && isKnownExhibitId(canonicalId) ? canonicalId : null;
   const key = `${validId}|${language}`;
   const [loaded, setLoaded] = useState<LoadedWorkDetail | null>(null);
 

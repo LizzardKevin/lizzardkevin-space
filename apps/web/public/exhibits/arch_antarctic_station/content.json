@@ -1,0 +1,94 @@
+{
+  "title": {
+    "en": "Liberation of Antarctica",
+    "zh": "解放南极"
+  },
+  "subtitle": {
+    "en": "Antarctic Station · McMurdo in five phases",
+    "zh": "南极科考站 · 麦克默多的五个阶段"
+  },
+  "overview": {
+    "en": "At McMurdo Station, a five-phase proposal asks how scientific observation can continue while the human footprint on the ice gradually contracts.",
+    "zh": "以麦克默多站为起点，这项五阶段方案研究如何在逐步缩减南极驻地规模的同时，延续科学观测。"
+  },
+  "storyHtml": {
+    "en": "<p>The proposal reuses parts of the existing McMurdo facilities. Building 155 accommodates administration, daily life and logistics, while Crary Lab houses science and engineering. New service corridors connect detachable units to water, heating and electricity. Individual units can close for the winter.</p><p>Five phases trace a change from 150 beds to 50 and finally to zero. As the occupied station contracts, a remote data centre remains for observation.</p>",
+    "zh": "<p>方案从麦克默多站现有设施入手，回收利用原有构件。155 号楼承担管理、生活和后勤，Crary 实验室承担科学与工程实验。新的接驳走廊为可拆单元连接给水、供暖和电力，单个单元可在冬季停用。</p><p>五个阶段记录了床位从 150 张减至 50 张、最终归零的过程。人员驻地逐步收缩，远程数据中心继续承担观测任务。</p>"
+  },
+  "imageCaptions": {
+    "en": [
+      "The proposed station at night, with light from the occupied modules spilling onto the snow.",
+      "A hand lifts a section of the physical model to reveal how the station fits together.",
+      "Plans and axonometric views follow five phases, from the first extension to the remote data centre.",
+      "The phase-two site plan identifies Building 155, Crary Lab and the underpass linking the station facilities.",
+      "A detachable unit meets the service corridor through connections for water, heating and power.",
+      "A sectional axonometric cuts through the station to show how the inhabited spaces sit within its outer shell."
+    ],
+    "zh": [
+      "夜色中的站区，使用中的舱段将光投向雪面。",
+      "手从实体模型上提起一段构件，露出站体内部的拼接关系。",
+      "平面与轴测并列展示五个阶段，从首次扩建到仅保留远程数据中心。",
+      "二期总平面标出 155 号楼、Crary 实验室和连接站区设施的地下通道。",
+      "可拆单元通过接驳走廊连接给水、供暖和电力接口。",
+      "剖切轴测打开站体外壳，呈现使用空间在建筑内部的位置。"
+    ]
+  },
+  "tags": {
+    "en": [
+      "Antarctica",
+      "McMurdo Station",
+      "phased construction"
+    ],
+    "zh": [
+      "南极",
+      "麦克默多站",
+      "分期建设"
+    ]
+  },
+  "metadata": {
+    "en": [
+      {
+        "label": "Year",
+        "value": "2022"
+      },
+      {
+        "label": "Type",
+        "value": "Academic design proposal"
+      },
+      {
+        "label": "Medium",
+        "value": "Architectural model, station plans and phasing studies"
+      },
+      {
+        "label": "Role",
+        "value": "Individual project · Tianyi WANG"
+      },
+      {
+        "label": "Authors",
+        "value": "Tianyi WANG"
+      }
+    ],
+    "zh": [
+      {
+        "label": "年份",
+        "value": "2022"
+      },
+      {
+        "label": "类型",
+        "value": "学术设计方案"
+      },
+      {
+        "label": "媒介",
+        "value": "建筑模型、站区平面与分期研究"
+      },
+      {
+        "label": "角色",
+        "value": "个人作品 · Tianyi WANG"
+      },
+      {
+        "label": "作者",
+        "value": "Tianyi WANG"
+      }
+    ]
+  }
+}

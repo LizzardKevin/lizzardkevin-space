@@ -97,6 +97,52 @@
       }
     },
     {
+      "exhibitId": "arch_sovereignty_of_voices",
+      "placementMode": "world",
+      "distanceCenter": [
+        -26.971394,
+        22.890478,
+        -5.658929
+      ],
+      "modelUrl": "/exhibits/arch_sovereignty_of_voices/space_arch_sovereignty_of_voices.glb",
+      "scale": 0.01313497616,
+      "placement": {
+        "snap": "none",
+        "heightOffset": 0,
+        "yawOffsetDeg": 0
+      },
+      "load": {
+        "unloadDistance": 40
+      },
+      "snap": {
+        "status": "runtime",
+        "floorName": null
+      }
+    },
+    {
+      "exhibitId": "arch_antarctic_station",
+      "placementMode": "world",
+      "distanceCenter": [
+        -26.971394,
+        22.890478,
+        -5.658929
+      ],
+      "modelUrl": "/exhibits/arch_antarctic_station/space_arch_antarctic_station.glb",
+      "scale": 0.007002714529,
+      "placement": {
+        "snap": "none",
+        "heightOffset": 0,
+        "yawOffsetDeg": 0
+      },
+      "load": {
+        "unloadDistance": 40
+      },
+      "snap": {
+        "status": "runtime",
+        "floorName": null
+      }
+    },
+    {
       "exhibitId": "arch_mongolia_new_city",
       "placementMode": "world",
       "distanceCenter": [

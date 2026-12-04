@@ -1,0 +1,94 @@
+{
+  "title": {
+    "en": "Sovereignty of Voices",
+    "zh": "众声主权"
+  },
+  "subtitle": {
+    "en": "Public theaters on the United Nations North Lawn",
+    "zh": "联合国北草坪的公共剧场"
+  },
+  "overview": {
+    "en": "The proposal opens the United Nations North Lawn to the public. Four underground theaters of different shapes and scales support a landscape of stages, seats and paths.",
+    "zh": "方案将联合国北草坪向公众开放。四座形状和尺度各异的地下剧场托起地表的舞台、座席与步道。"
+  },
+  "storyHtml": {
+    "en": "<p>Alongside the chambers reserved for delegates, the project proposes places for the public to speak and listen. In section, the theaters sit below an accessible landscape that rises to the roof.</p><p>A circular podium aligned with the General Assembly and a central stair link these three levels. People can address an audience, join it or simply pass through the lawn.</p>",
+    "zh": "<p>在供代表议事的厅堂旁，设计者为公众设置了发言与聆听的场所。沿剖面看，剧场位于地下，上方可进入的地景逐渐抬升至屋顶。</p><p>与大会堂对位的圆形讲台和中央楼梯串联起这三个层次。来访者可以面对观众发言、坐下倾听，或只是沿草坪穿行。</p>"
+  },
+  "imageCaptions": {
+    "en": [
+      "An outdoor theater on the North Lawn faces the United Nations complex beyond.",
+      "A section through the site shows the roof, public terrain and underground performance spaces together.",
+      "A circular skylight lights the northwest theater; a ramp wraps the chamber.",
+      "A public route threads between the columns and steps beneath the projecting roof.",
+      "The exploded axonometric separates the site, theater chambers, landscaped surface and roof.",
+      "The physical model places the proposal within the surrounding city at the edge of the East River."
+    ],
+    "zh": [
+      "北草坪上的露天剧场，远处是联合国总部。",
+      "剖面将屋顶、可进入的地景和地下表演空间放在同一张图上。",
+      "圆形天窗为西北剧场采光，坡道沿厅体环绕。",
+      "公共步道穿过柱列与台阶，上方是向外挑出的屋顶。",
+      "分解轴测将基地、剧场厅体、地景表面与屋顶逐层展开。",
+      "实体模型将方案放回东河沿岸的城市环境。"
+    ]
+  },
+  "tags": {
+    "en": [
+      "public landscape",
+      "theater",
+      "United Nations"
+    ],
+    "zh": [
+      "公共地景",
+      "剧场",
+      "联合国"
+    ]
+  },
+  "metadata": {
+    "en": [
+      {
+        "label": "Year",
+        "value": "2022"
+      },
+      {
+        "label": "Type",
+        "value": "Academic design proposal"
+      },
+      {
+        "label": "Medium",
+        "value": "Architectural model, sections and perspectives"
+      },
+      {
+        "label": "Role",
+        "value": "Collaborative project · Tianyi WANG and Wentao LIU"
+      },
+      {
+        "label": "Authors",
+        "value": "Tianyi WANG; Wentao LIU"
+      }
+    ],
+    "zh": [
+      {
+        "label": "年份",
+        "value": "2022"
+      },
+      {
+        "label": "类型",
+        "value": "学术设计方案"
+      },
+      {
+        "label": "媒介",
+        "value": "建筑模型、剖面与透视图"
+      },
+      {
+        "label": "角色",
+        "value": "合作设计 · Tianyi WANG、Wentao LIU"
+      },
+      {
+        "label": "作者",
+        "value": "Tianyi WANG; Wentao LIU"
+      }
+    ]
+  }
+}

@@ -29,7 +29,7 @@ export function createProjectorSlideshow(
   reducedMotion: () => boolean,
   random = Math.random,
 ) {
-  const playlist = createProjectorPlaylist(slides.length, random);
+  const playlist = createProjectorPlaylist(slides.length, random, slides.filter(slide => slide.exhibitId).length);
   let current: Texture | null = null;
   let loading: Loading | null = null;
   let cached: Change | null = null;

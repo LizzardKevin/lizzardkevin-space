@@ -48,3 +48,14 @@ export function resolveAppRoute(pathname: string): AppRoute {
 export function workRoute(exhibitId: string) {
   return `/works/${encodeURIComponent(exhibitId)}`;
 }
+
+// Published archive links from before these studies became gallery exhibits.
+const previousWorkIds = new Map([
+  ["the-home-alive", "arch_the_home_alive"],
+  ["liberation-of-antarctica", "arch_antarctic_station"],
+  ["sovereignty-of-voices", "arch_sovereignty_of_voices"],
+]);
+
+export function canonicalWorkId(id: string) {
+  return previousWorkIds.get(id) ?? id;
+}

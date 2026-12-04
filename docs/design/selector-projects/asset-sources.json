@@ -1,0 +1,369 @@
+{
+  "C": {
+    "id": "arch_antarctic_station",
+    "uniformScale": 0.007002714529,
+    "model": {
+      "sha256": "f3d5f4a66e102c9e7ae72a65fb2292a55edf23106c1fcbc02445a2628a12f6e2",
+      "bytes": 2014540,
+      "source": [
+        {
+          "path": "个人简历&作品集/素材/07 Antarctic Station/new proposed station render.3dm",
+          "bytes": 148717482,
+          "sha256": "f0f3821bfa19329365d75c95fd83067bbed62b63633412deed3510adfeb4f435"
+        }
+      ],
+      "triangles": 47706,
+      "materials": [
+        {
+          "name": "Antarctic_silver_buildings",
+          "rgba": [
+            0.7454042095350284,
+            0.8227857543924378,
+            0.8631572134510892,
+            1
+          ],
+          "alpha": "OPAQUE"
+        },
+        {
+          "name": "Antarctic_blue_roofs",
+          "rgba": [
+            0.3813260114221238,
+            0.5711248294565854,
+            0.9046611743890203,
+            1
+          ],
+          "alpha": "OPAQUE"
+        },
+        {
+          "name": "Antarctic_blush_facade",
+          "rgba": [
+            0.8796223968851662,
+            0.5332764040016892,
+            0.5775804404214573,
+            1
+          ],
+          "alpha": "OPAQUE"
+        },
+        {
+          "name": "Antarctic_foundations",
+          "rgba": [
+            0.4178850708380236,
+            0.5209955731953768,
+            0.5775804404214573,
+            1
+          ],
+          "alpha": "OPAQUE"
+        },
+        {
+          "name": "Antarctic_supports",
+          "rgba": [
+            0.21952619971859377,
+            0.31854677811435356,
+            0.4452011945063733,
+            1
+          ],
+          "alpha": "OPAQUE"
+        },
+        {
+          "name": "Antarctic_steel_details",
+          "rgba": [
+            0.5271151256969157,
+            0.6104955708001716,
+            0.6795424696265424,
+            1
+          ],
+          "alpha": "OPAQUE"
+        },
+        {
+          "name": "Antarctic_station_details",
+          "rgba": [
+            0.7991027380100881,
+            0.8468732315065057,
+            0.8796223968851662,
+            1
+          ],
+          "alpha": "OPAQUE"
+        },
+        {
+          "name": "Antarctic_windows",
+          "rgba": [
+            0.5775804404214573,
+            0.7454042095350284,
+            1,
+            0.28
+          ],
+          "alpha": "BLEND"
+        },
+        {
+          "name": "Antarctic_glazed_panels",
+          "rgba": [
+            0.5583403896257968,
+            0.6866853124288864,
+            0.7991027380100881,
+            0.29
+          ],
+          "alpha": "BLEND"
+        }
+      ]
+    },
+    "pointCloud": {
+      "bytes": 1400036,
+      "sha256": "d55f0210b76b58296917d3eca9da8600a892abb9a4741a651589dd838e890bdc",
+      "count": 50000,
+      "seed": 1234,
+      "sampledModelSha256": "f3d5f4a66e102c9e7ae72a65fb2292a55edf23106c1fcbc02445a2628a12f6e2"
+    },
+    "slides": [
+      {
+        "path": "个人简历&作品集/素材/07 Antarctic Station/title page render - ps.jpg",
+        "bytes": 2041452,
+        "sha256": "2c53a6369cb7063cd9d0bff1741cf5ee59876db4c255578648b5706767836a6e",
+        "webp": "01-night-render.webp",
+        "webpSize": [
+          2300,
+          1488
+        ],
+        "webpBytes": 293342,
+        "webpSha256": "4c796f34a576dae873e039f0485c5d0cccbefab4c98e14a9d79aba64d292e32e"
+      },
+      {
+        "path": "个人简历&作品集/素材/07 Antarctic Station/model.png",
+        "bytes": 16839834,
+        "sha256": "07979c538e5fb697c9c018dd6d4ee65affc1d99fb445d4b1d3319988cbfc931e",
+        "webp": "02-physical-model.webp",
+        "webpSize": [
+          2200,
+          1862
+        ],
+        "webpBytes": 174532,
+        "webpSha256": "2532d29c0e43119ab948a0b9c01b356655b7c588d08acf888441eca0e7227568"
+      },
+      {
+        "path": "MSAAD/Semester ii/Advanced Design Studio II/08 FINAL/presentation pdfs/12.pdf",
+        "bytes": 18255763,
+        "sha256": "1843e48091e22b872275f346c650b2f9de3035723ad0bf650bd59cff940c0564",
+        "webp": "03-five-phases.webp",
+        "webpSize": [
+          2600,
+          1683
+        ],
+        "webpBytes": 247250,
+        "webpSha256": "466de6e2a4bb9bc84a23884239ba735fd6f4617a50a1776021898266c4bf46ea",
+        "sourcePage": 1
+      },
+      {
+        "path": "MSAAD/Semester ii/Advanced Design Studio II/08 FINAL/FINAL BOARDS/FINALBOARD-24X36-3.pdf",
+        "bytes": 56896373,
+        "sha256": "6eec807eb795db9fc1645e0302d29ae7fd7bbe84b5e073e3d2b4faefbca536a4",
+        "webp": "04-phase-two-plans.webp",
+        "webpSize": [
+          2500,
+          1667
+        ],
+        "webpBytes": 277006,
+        "webpSha256": "77fbc5d9329ddfdab923208e2ada2eac7e9314f7e3100db9a6de89a2cc161faf",
+        "sourcePage": 1
+      },
+      {
+        "path": "MSAAD/Semester ii/Advanced Design Studio II/08 FINAL/presentation pdfs/17.jpg",
+        "bytes": 683918,
+        "sha256": "e13600efdac78794e982c283608e7a9c6f7c9a8b8ead799e3f047f89e0b43078",
+        "webp": "05-plug-in-unit.webp",
+        "webpSize": [
+          2551,
+          1651
+        ],
+        "webpBytes": 214574,
+        "webpSha256": "00f0562e582553b80b0548bda73d231479f51d74443e6420255053835c72fc15"
+      },
+      {
+        "path": "MSAAD/Semester ii/Advanced Design Studio II/08 FINAL/FINAL BOARDS/FINALBOARD-36X72-5.pdf",
+        "bytes": 22886949,
+        "sha256": "5590c665b81803a7ee4d81d72df91d7b59bd4f973aa86f68832d164d01d0ca52",
+        "webp": "06-station-section.webp",
+        "webpSize": [
+          2600,
+          1300
+        ],
+        "webpBytes": 242960,
+        "webpSha256": "f7e9fe3a82cf5cf5bcc278335a8d3b6a23c767677dfbab246b68665d70e97fde",
+        "sourcePage": 1
+      }
+    ]
+  },
+  "D": {
+    "id": "arch_sovereignty_of_voices",
+    "uniformScale": 0.01313497616,
+    "model": {
+      "sha256": "37f4112e25b318acd35ae9fa95f6a9cc2b3c5fa81ee54507993ceb5d4236c84a",
+      "bytes": 1795520,
+      "source": [
+        {
+          "path": "MSAAD/Semester i/Advanced Design Studio/07 final/7.26 final model.3dm",
+          "bytes": 98675260,
+          "sha256": "6d246cfe0f5f1e4ad003d90944eab725c03ff612b0874ef783097189a87215af"
+        },
+        {
+          "path": "个人简历&作品集/素材/08 Sovereignty of Voices/key axon drawing model.3dm",
+          "bytes": 155494040,
+          "sha256": "cb8a572fa4ab3650f6d951fabb228554e52111496d3169d40868dd0d78c56f07"
+        }
+      ],
+      "triangles": 48416,
+      "materials": [
+        {
+          "name": "Site cut and foundations",
+          "rgba": [
+            0.4072402119017367,
+            0.467783796112159,
+            0.5583403896342679,
+            1.0
+          ],
+          "alpha": "OPAQUE"
+        },
+        {
+          "name": "Public landscape",
+          "rgba": [
+            0.7379104087727308,
+            0.7835377915261935,
+            0.8307698767746546,
+            1.0
+          ],
+          "alpha": "OPAQUE"
+        },
+        {
+          "name": "Walkable roof",
+          "rgba": [
+            0.25415209433082675,
+            0.4286904966139066,
+            0.6795424696330938,
+            1.0
+          ],
+          "alpha": "OPAQUE"
+        },
+        {
+          "name": "Theaters and interior circulation",
+          "rgba": [
+            0.8227857543962835,
+            0.467783796112159,
+            0.5149176653765214,
+            1.0
+          ],
+          "alpha": "OPAQUE"
+        },
+        {
+          "name": "Open stairs and ramps",
+          "rgba": [
+            0.8713671191987972,
+            0.5972017883637634,
+            0.6307571363461468,
+            1.0
+          ],
+          "alpha": "OPAQUE"
+        },
+        {
+          "name": "Supports and guardrails",
+          "rgba": [
+            0.31854677812509186,
+            0.4072402119017367,
+            0.5332764040105052,
+            1.0
+          ],
+          "alpha": "OPAQUE"
+        },
+        {
+          "name": "Glazing",
+          "rgba": [
+            0.6583748172794485,
+            0.799102738014409,
+            1.0,
+            0.23
+          ],
+          "alpha": "BLEND"
+        }
+      ]
+    },
+    "pointCloud": {
+      "bytes": 1400036,
+      "sha256": "e5a3cf537754641348fa00edad04791f3816a21a63824fec45555e60cf905ae7",
+      "count": 50000,
+      "seed": 1234,
+      "sampledModelSha256": "37f4112e25b318acd35ae9fa95f6a9cc2b3c5fa81ee54507993ceb5d4236c84a"
+    },
+    "slides": [
+      {
+        "path": "MSAAD/Semester i/Advanced Design Studio/07 final/Perspective/01 render.jpg",
+        "bytes": 5878792,
+        "sha256": "2da3236e6d73dedf6761326640e6b724154d27f9e9befbc630aab6050b499fd9",
+        "webp": "01-north-lawn.webp",
+        "webpSize": [
+          2200,
+          1100
+        ],
+        "webpBytes": 207664,
+        "webpSha256": "cea5ddcbc41329c26828346abc478a863f4677bd7483fb7faeb4585c1f85063f"
+      },
+      {
+        "path": "MSAAD/Semester i/Advanced Design Studio/07 final/Section/01 Section.jpg",
+        "bytes": 10009604,
+        "sha256": "1e687b11ffa34eaf28e4fbeae880c58000d55d221a7efef363ad80f751296f77",
+        "webp": "02-section.webp",
+        "webpSize": [
+          2200,
+          1100
+        ],
+        "webpBytes": 258642,
+        "webpSha256": "7127018f808cb71a40261c5a457a5ae0a689bc8fc7f8cd694b72bfa6443e6e9b"
+      },
+      {
+        "path": "MSAAD/Semester i/Advanced Design Studio/07 final/Perspective/03 render.jpg",
+        "bytes": 7719138,
+        "sha256": "8997be148a577a85ce2f07a7c5df15d6ee9c42fece3ff09fdb1506ed774b3ca4",
+        "webp": "03-northwest-chamber.webp",
+        "webpSize": [
+          2200,
+          1238
+        ],
+        "webpBytes": 400350,
+        "webpSha256": "209baa754996906fbc3523ddb7dcec8783589c7712ac85602e0ab99b16d1cd7d"
+      },
+      {
+        "path": "MSAAD/Semester i/Advanced Design Studio/07 final/Perspective/02 render.jpg",
+        "bytes": 13278338,
+        "sha256": "86b6458e2f222a3d200e441a5f14a32b13722efe325e7f28c8c4487a642739ac",
+        "webp": "04-covered-promenade.webp",
+        "webpSize": [
+          2200,
+          1100
+        ],
+        "webpBytes": 200084,
+        "webpSha256": "78d0637d065dc81545e48ce2f1a7c0aa82bcce89da4dd3f42e07827d1d18bf67"
+      },
+      {
+        "path": "MSAAD/Semester i/Advanced Design Studio/07 final/FINAL PRESENTATION PDF.pdf",
+        "bytes": 40324536,
+        "sha256": "2b474570a9021d0d22da93a7ad076ebdb5977e2cefe514d0af194f68c2644d02",
+        "webp": "05-exploded-axon.webp",
+        "webpSize": [
+          2200,
+          1238
+        ],
+        "webpBytes": 72950,
+        "webpSha256": "7ec1117230bd3dae3d9a17bf5bad75c252e81ef42e34a636cea2f6b302c9e3a6",
+        "sourcePage": 2
+      },
+      {
+        "path": "个人简历&作品集/素材/08 Sovereignty of Voices/1.jpg",
+        "bytes": 3953420,
+        "sha256": "e83196862e73d55ff3ebf23df0219ecb962ab6394c13b9e42bc693737b67f071",
+        "webp": "06-site-model.webp",
+        "webpSize": [
+          1669,
+          1500
+        ],
+        "webpBytes": 53746,
+        "webpSha256": "be80a0eefce9a7305cb9321110dd9874e908d915ae089118bd69f38c54f22809"
+      }
+    ]
+  }
+}

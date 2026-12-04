@@ -17,6 +17,14 @@ export const generatedExhibitLabels = {
     "en": "Lunar Station",
     "zh": "月面空间站"
   },
+  "arch_sovereignty_of_voices": {
+    "en": "Sovereignty of Voices",
+    "zh": "众声主权"
+  },
+  "arch_antarctic_station": {
+    "en": "Antarctic Station",
+    "zh": "南极科考站"
+  },
   "photo_nyc_storybook": {
     "en": "Memory Capsule",
     "zh": "Memory Capsule"

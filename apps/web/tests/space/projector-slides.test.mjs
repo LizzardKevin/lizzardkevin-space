@@ -131,6 +131,24 @@ test("shuffle shows every image once per cycle without repeating at the boundary
   assert.equal(forward.index, shown.at(-1));
 });
 
+test("a selected work projects in drawing order before the shuffled photography collection", async () => {
+  const { createProjectorPlaylist } = await importSourceModule("scenes/projector/projectorPlaylist.ts");
+  const deck = createProjectorPlaylist(8, () => 0.2, 4);
+  const shown = [];
+  for (let i = 0; i < 9; i++) {
+    const next = deck.next();
+    shown.push(next.index);
+    deck.commit(next);
+  }
+  assert.deepEqual(shown.slice(0, 4), [0, 1, 2, 3]);
+  assert.deepEqual(shown.slice(4, 8).sort(), [4, 5, 6, 7]);
+  assert.equal(shown[8], 0);
+  const previous = deck.previous();
+  deck.commit(previous);
+  assert.equal(previous.index, shown[7]);
+  assert.equal(deck.next().index, 0);
+});
+
 function projectorMachineFixture(reducedMotion = false) {
   const slides = ["first", "second", "third"].map((imageUrl) => ({ imageUrl }));
   const requests = [];

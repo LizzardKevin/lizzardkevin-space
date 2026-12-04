@@ -31,6 +31,7 @@ export type MobileLocalizedText = {
 export type MobileProjectItem = {
   id: string;
   title: string;
+  titleZh?: string;
   subtitle?: MobileLocalizedText;
   indexLabel: string;
   category: MobileProjectCategory;
