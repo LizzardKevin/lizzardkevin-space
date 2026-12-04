@@ -14,6 +14,8 @@ from pathlib import Path
 import sys
 
 import bpy
+from mathutils import Vector
+from mathutils.geometry import convex_hull_2d, intersect_point_line
 
 
 MODEL_TARGET_TRIANGLES = {
@@ -325,6 +327,91 @@ def export_glb(output: Path) -> None:
     )
 
 
+# UABB's imported Rhino export is already in the gallery world frame.
+# Blender's glTF importer converts glTF (X, Y, Z) to Blender (X, -Z, Y).
+UABB_GALLERY_FLOOR = 21.976776
+UABB_PLINTH_LIFT = 0.20
+UABB_PLINTH_TRIANGLES = 28
+UABB_WHITE_PLINTH = "UABB_Plinth_White"
+UABB_PLAN = "UABB_Plan"
+
+
+def prepare_uabb_plinth() -> list[Vector]:
+    objects = mesh_objects()
+    authored = bpy.data.objects.get("MODEL_WHITE_005")
+    if authored not in objects:
+        raise ValueError("UABB source is missing the authored base MODEL_WHITE_005")
+    outline = [(authored.matrix_world @ v.co).to_2d() for v in authored.data.vertices]
+    footprint = [outline[index] for index in convex_hull_2d(outline)]
+    # The original rim is a chamfered rectangle. Weld tiny kinks from export
+    # precision while retaining its eight intentional corners.
+    while len(footprint) > 8:
+        deviations = [
+            (point - intersect_point_line(
+                point, footprint[i - 1], footprint[(i + 1) % len(footprint)],
+            )[0]).length
+            for i, point in enumerate(footprint)
+        ]
+        nearest = min(range(len(footprint)), key=deviations.__getitem__)
+        if deviations[nearest] > 0.0015:
+            break
+        footprint.pop(nearest)
+    if len(footprint) != 8:
+        raise ValueError(f"Expected an eight-corner UABB base, found {len(footprint)}")
+
+    diagram = ensure_principled_material(UABB_PLAN, {
+        **DEFAULT_MATTE_MATERIAL_SPEC,
+        "base_color": (0.24, 0.28, 0.32, 1),
+    })
+    for obj in objects:
+        if obj == authored:
+            continue
+        bounds = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
+        # Mounted sample fragments sit on the separate wall board beyond the
+        # stand's back edge. It is fitted to the gallery wall at its old height.
+        if all(corner.y < -1.29 for corner in bounds):
+            continue
+        obj.location.z += UABB_PLINTH_LIFT
+        if max(corner.z for corner in bounds) < 22.001:
+            replace_object_material(obj, diagram)
+    bpy.data.objects.remove(authored, do_unlink=True)
+    bpy.context.view_layer.update()
+    return footprint
+
+
+def add_uabb_plinth(footprint: list[Vector]) -> None:
+    # Seat the underside in the existing floor and give the drawing real depth
+    # separation from the plinth top. Derive that top from the reduced plan.
+    plan_bottom = min(
+        (obj.matrix_world @ obj.data.vertices[index].co).z
+        for obj in mesh_objects()
+        for polygon in obj.data.polygons
+        if obj.data.materials[polygon.material_index].name == UABB_PLAN
+        for index in polygon.vertices
+    )
+    bottom = UABB_GALLERY_FLOOR - 0.002
+    top = plan_bottom - 0.001
+    count = len(footprint)
+    winding = sum(p.cross(footprint[(i + 1) % count]) for i, p in enumerate(footprint))
+    if winding < 0:
+        footprint.reverse()
+    vertices = [(p.x, p.y, height) for height in (bottom, top) for p in footprint]
+    faces = [tuple(reversed(range(count))), tuple(range(count, 2 * count))]
+    for start in range(count):
+        end = (start + 1) % count
+        faces.append((start, end, end + count, start + count))
+    mesh = bpy.data.meshes.new("UABB plinth")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    material = ensure_principled_material(UABB_WHITE_PLINTH, {
+        **DEFAULT_MATTE_MATERIAL_SPEC,
+        "base_color": (1, 1, 1, 1),
+    })
+    mesh.materials.append(material)
+    plinth = bpy.data.objects.new("UABB plinth", mesh)
+    bpy.context.scene.collection.objects.link(plinth)
+
+
 def output_name(exhibit_id: str, variant: str) -> str:
     return f"{variant}_{exhibit_id}.glb"
 
@@ -353,9 +440,19 @@ def main() -> None:
         material_assignment = assign_treehabitat_materials(exhibit_id, variant)
         default_material_assignment = assign_default_material_if_missing(exhibit_id)
         before = count_mesh_stats()
+        uabb_footprint = prepare_uabb_plinth() if exhibit_id == "arch_uabb_exhibit" and variant == "space" else None
         join_mesh_objects_for_variant(exhibit_id, variant)
         joined = count_mesh_stats()
-        reduction_steps = reduce_to_triangle_budget(target_triangles)
+        reserved_triangles = UABB_PLINTH_TRIANGLES if uabb_footprint else 0
+        reduction_steps = reduce_to_triangle_budget(target_triangles - reserved_triangles)
+        if uabb_footprint:
+            add_uabb_plinth(uabb_footprint)
+            join_mesh_objects_for_variant(exhibit_id, variant)
+            reduction_steps.append({
+                "step": "UABB_plinth",
+                "replacedSourceNode": "MODEL_WHITE_005",
+                "trianglesAdded": reserved_triangles,
+            })
         after = count_mesh_stats()
         output = output_dir / output_name(exhibit_id, variant)
         export_glb(output)

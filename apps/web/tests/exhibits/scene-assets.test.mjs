@@ -237,6 +237,58 @@ test("UABB uses generated SPACE model from the named source model", () => {
   assert.ok(namedNodes.length > 0, "UABB source GLB should preserve authored mesh/node names");
 });
 
+test("UABB has a closed white plinth above the actual gallery floor and below its plan", async () => {
+  const id = "arch_uabb_exhibit";
+  const bytes = fs.readFileSync(publicPath("exhibits", id, "space_" + id + ".glb"));
+  const load = (data) => new GLTFLoader().parseAsync(
+    data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), "",
+  );
+  const [exhibit, gallery] = await Promise.all([load(bytes), load(fs.readFileSync(publicPath("models", "space_main.glb")))]);
+  const findMaterialMesh = (name) => {
+    let mesh;
+    exhibit.scene.traverse(object => {
+      if (object.isMesh && object.material.name === name) mesh = object;
+    });
+    assert.ok(mesh, `Missing ${name} in the UABB scene asset`);
+    return mesh;
+  };
+  const plinth = findMaterialMesh("UABB_Plinth_White");
+  const plan = findMaterialMesh("UABB_Plan");
+  assert.equal(plinth.material.color.getHex(), 0xffffff);
+  assert.equal(plinth.material.transparent, false);
+  assert.equal(plinth.material.depthWrite, true);
+
+  const floor = gallery.scene.getObjectByName("ARCH_FLOOR_PLASTER_WHITE_001");
+  assert.ok(floor?.isMesh);
+  gallery.scene.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(plinth);
+  const center = bounds.getCenter(new THREE.Vector3());
+  const ray = new THREE.Raycaster(new THREE.Vector3(center.x, 25, center.z), new THREE.Vector3(0, -1, 0));
+  const floorY = ray.intersectObject(floor)[0].point.y;
+  assert.ok(floorY >= bounds.min.y && floorY - bounds.min.y < 0.005);
+  assert.ok(bounds.max.y - floorY > 0.18 && bounds.max.y - floorY < 0.21);
+  assert.ok(new THREE.Box3().setFromObject(plan).min.y > bounds.max.y + 0.0005);
+
+  // glTF splits the normals at the sharp rim. Count edges by position so
+  // missing caps or gaps still fail even though those vertices are duplicated.
+  const positions = plinth.geometry.getAttribute("position");
+  const indices = plinth.geometry.index.array;
+  const edgeCounts = new Map();
+  const vertexKey = (index) => [positions.getX(index), positions.getY(index), positions.getZ(index)].join(",");
+  assert.equal(indices.length / 3, 28);
+  for (let i = 0; i < indices.length; i += 3) {
+    for (let j = 0; j < 3; j++) {
+      const key = [vertexKey(indices[i + j]), vertexKey(indices[i + (j + 1) % 3])].sort().join("|");
+      edgeCounts.set(key, (edgeCounts.get(key) ?? 0) + 1);
+    }
+  }
+  assert.ok([...edgeCounts.values()].every(count => count === 2));
+  for (const [x, z] of [[center.x, center.z], [center.x - 2, center.z], [center.x + 2, center.z]]) {
+    ray.ray.origin.set(x, 25, z);
+    assert.ok(Math.abs(ray.intersectObject(plinth)[0].point.y - bounds.max.y) < 0.0001);
+  }
+});
+
 test("scene and focus exhibit models stay within triangle budgets", () => {
   const manifest = JSON.parse(
     fs.readFileSync(path.join(publicDir, "exhibits/manifest.json"), "utf8"),
