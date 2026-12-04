@@ -1,13 +1,12 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import {
-  START_LOBBY_INTRO_ASSEMBLED_CLOCK_S,
   START_LOBBY_INTRO_SETTLE_HOLD_MS,
   START_LOBBY_INTRO_TOTAL_MS,
   resolveLobbyIntroWipe,
   type LobbyShatterClock,
 } from "./startLobbyIntroShatter.ts";
 
-const INTRO_READY_FALLBACK_MS = 900;
+const INTRO_FONT_GRACE_MS = 900;
 const INTRO_EXIT_FALLBACK_MS = 900;
 
 /** StartLobby 的 R3F store 的最小结构:intro 只需要每帧 invalidate。 */
@@ -16,7 +15,7 @@ export type StartLobbyIntroStore = Readonly<{
 }>;
 
 export type StartLobbyIntroProps = {
-  /** 3D 标题几何已挂载(字体加载完成);超时未到也会兜底开播。 */
+  /** 字体与字块几何均已就位，可从第一帧播放。 */
   ready: boolean;
   /** 共享组装时钟（秒），终态显示完整字形。 */
   clockRef: RefObject<LobbyShatterClock>;
@@ -27,6 +26,7 @@ export type StartLobbyIntroProps = {
 
 export function StartLobbyIntro({ ready, clockRef, storeRef, onSettled, onExited }: StartLobbyIntroProps) {
   const wipeRef = useRef<HTMLDivElement>(null);
+  const [fontDelayed, setFontDelayed] = useState(false);
   const settledRef = useRef(false);
   const callbacksRef = useRef({ onSettled, onExited });
   const controlsRef = useRef<{ setReady(): void } | null>(null);
@@ -48,6 +48,7 @@ export function StartLobbyIntro({ ready, clockRef, storeRef, onSettled, onExited
     let exitTimerId: number | null = null;
     let fallbackTimerId: number | null = null;
     const clock = clockRef.current;
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     function invalidateScene() {
       storeRef.current?.getState().invalidate();
@@ -102,7 +103,8 @@ export function StartLobbyIntro({ ready, clockRef, storeRef, onSettled, onExited
       }
       startAtMs = performance.now();
       paintScene(0);
-      rafId = requestAnimationFrame(onAnimationFrame);
+      if (document.hidden) hiddenAtMs = startAtMs;
+      else rafId = requestAnimationFrame(onAnimationFrame);
     }
 
     function onVisibilityChange() {
@@ -120,13 +122,18 @@ export function StartLobbyIntro({ ready, clockRef, storeRef, onSettled, onExited
       }
     }
 
-    controlsRef.current = { setReady: start };
-    fallbackTimerId = window.setTimeout(start, INTRO_READY_FALLBACK_MS);
+    function onMotionPreferenceChange(event: MediaQueryListEvent) {
+      if (event.matches) settle();
+    }
 
-    paintWipe(0);
+    controlsRef.current = { setReady: start };
+    fallbackTimerId = window.setTimeout(() => setFontDelayed(true), INTRO_FONT_GRACE_MS);
+
+    paintScene(0);
 
     window.addEventListener("pointerdown", settle, { capture: true });
     document.addEventListener("visibilitychange", onVisibilityChange);
+    motionPreference.addEventListener("change", onMotionPreferenceChange);
 
     return () => {
       destroyed = true;
@@ -135,12 +142,8 @@ export function StartLobbyIntro({ ready, clockRef, storeRef, onSettled, onExited
       if (fallbackTimerId !== null) window.clearTimeout(fallbackTimerId);
       window.removeEventListener("pointerdown", settle, { capture: true });
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      motionPreference.removeEventListener("change", onMotionPreferenceChange);
       controlsRef.current = null;
-      // 中途卸载(dispose/严格模式重挂载)时把标题定格在完整态,避免残留半成品。
-      if (!settledRef.current) {
-        clock.value = START_LOBBY_INTRO_ASSEMBLED_CLOCK_S;
-        invalidateScene();
-      }
     };
   }, [clockRef, storeRef]);
 
@@ -151,6 +154,7 @@ export function StartLobbyIntro({ ready, clockRef, storeRef, onSettled, onExited
   return (
     <div
       className="start-lobby__intro"
+      data-font-delayed={fontDelayed || undefined}
       aria-hidden="true"
       onTransitionEnd={(event) => {
         if (event.propertyName !== "opacity" || !settledRef.current) return;

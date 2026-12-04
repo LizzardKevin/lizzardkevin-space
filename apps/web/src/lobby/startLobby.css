@@ -53,7 +53,8 @@
   will-change: opacity;
 }
 
-.start-lobby[data-intro-replay="true"] .start-lobby__intro-wipe {
+.start-lobby[data-intro-replay="true"] .start-lobby__intro-wipe,
+.start-lobby__intro[data-font-delayed] .start-lobby__intro-wipe {
   visibility: hidden;
 }
 
@@ -200,7 +201,7 @@
 }
 
 /* intro 期间只藏 Enter:3D 标题本身是 intro 的主角,必须在白场下保持可见。 */
-.start-lobby[data-intro="active"] .start-lobby__enter {
+.start-lobby[data-intro="active"]:not(:has(.start-lobby__intro[data-font-delayed])) .start-lobby__enter {
   opacity: 0;
 }
 

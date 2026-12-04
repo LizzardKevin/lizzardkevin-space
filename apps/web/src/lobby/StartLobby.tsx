@@ -16,8 +16,10 @@ import {
   Float32BufferAttribute,
   Fog,
   Group,
+  Matrix4,
   Mesh,
   MeshToonMaterial,
+  Vector3,
   WebGLRenderer,
   type BufferGeometry,
 } from "three";
@@ -27,8 +29,9 @@ import { resolveStartLobbyTilt } from "./startLobbyHandoff";
 import {
   START_LOBBY_INTRO_ASSEMBLED_CLOCK_S,
   planLobbyShardFlight,
-  sampleLobbyLetterIntro,
+  sampleLobbyShardFlight,
   sampleLobbySignatureIntro,
+  setLobbyShardLocalPosition,
   type LobbyShatterClock,
 } from "./startLobbyIntroShatter";
 import {
@@ -121,67 +124,71 @@ function LobbyWord({
     word.material.opacity = alpha;
   });
 
-  return <mesh ref={wordRef} geometry={geometry} material={material} />;
+  return <mesh ref={wordRef} geometry={geometry} material={material} visible={!shatterClock.playIntro} />;
 }
 
 type LobbyLetterGeometry = {
   geometry: ReturnType<typeof createCenteredLobbyTextGeometry>;
   pieces: (ReturnType<typeof splitLobbyGlyphGeometry>[number] & { flight: ReturnType<typeof planLobbyShardFlight> })[];
   x: number;
+  landMs: number;
 };
+
+function LobbyFlyingShard({ geometry }: { geometry: BufferGeometry }) {
+  const material = useLobbyTypeMaterial();
+  return <mesh geometry={geometry} material={material} visible={false} />;
+}
 
 function LobbySculpturalLetter({
   letter,
-  index,
   shatterClock,
 }: {
   letter: LobbyLetterGeometry;
-  index: number;
   shatterClock: LobbyShatterClock;
 }) {
   const material = useLobbyTypeMaterial();
   const letterRef = useRef<Group>(null);
   const assembledRef = useRef<Mesh<BufferGeometry, MeshToonMaterial>>(null);
   const cutsRef = useRef<Group>(null);
+  const projection = useMemo(() => ({ home: new Vector3(), worldToLetter: new Matrix4() }), []);
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const group = letterRef.current;
     const assembled = assembledRef.current;
     const cuts = cutsRef.current;
     if (!group || !assembled || !cuts) return;
-    const { alpha, open } = sampleLobbyLetterIntro(index, shatterClock.value * 1000);
-    group.visible = alpha > 0;
-    assembled.visible = open === 0;
-    cuts.visible = open > 0;
-    if (!group.visible) return;
-    assembled.material.opacity = alpha;
-    if (!cuts.visible) return;
+    const elapsedMs = shatterClock.value * 1000;
+    const landed = elapsedMs >= letter.landMs;
+    assembled.visible = landed;
+    cuts.visible = !landed;
+    if (landed) return;
 
-    cuts.position.x = (index - 2) * 0.38 * open;
-    const arc = Math.sin(Math.PI * open) * 0.22;
-    for (const [i, piece] of cuts.children.entries()) {
+    // Project the final pivot through the same live camera and tilt the complete word uses.
+    camera.updateWorldMatrix(true, false);
+    group.updateWorldMatrix(true, false);
+    const { home, worldToLetter } = projection;
+    worldToLetter.copy(group.matrixWorld).invert();
+    const pieces = cuts.children as Mesh<BufferGeometry, MeshToonMaterial>[];
+    for (const [i, piece] of pieces.entries()) {
       const { pivot, flight } = letter.pieces[i];
-      piece.position.set(
-        pivot.x + flight.x * open - flight.y * arc,
-        pivot.y + flight.y * open + flight.x * arc,
-        pivot.z + flight.z * open,
-      );
-      piece.rotation.set(
-        flight.pitch * (open + arc),
-        flight.yaw * open,
-        flight.roll * open,
-      );
+      home.copy(pivot).applyMatrix4(group.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+      const restDepth = home.z;
+      home.applyMatrix4(camera.projectionMatrix);
+      const pose = sampleLobbyShardFlight(flight, home, elapsedMs);
+      if (pose.settled) piece.position.copy(pivot);
+      else setLobbyShardLocalPosition(piece.position, pose, restDepth, camera, worldToLetter);
+      piece.rotation.set(pose.pitch, pose.yaw, pose.roll);
+      piece.material.opacity = pose.alpha;
+      piece.visible = pose.alpha > 0;
     }
   });
 
   return (
     <group ref={letterRef} position={[letter.x, 0, 0]}>
-      <mesh ref={assembledRef} geometry={letter.geometry} material={material} />
+      <mesh ref={assembledRef} geometry={letter.geometry} material={material} visible={letter.pieces.length === 0} />
       <group ref={cutsRef} visible={false}>
-        {letter.pieces.map(({ geometry, pivot }, i) => (
-          <group key={i}>
-            <mesh geometry={geometry} material={material} position={[-pivot.x, -pivot.y, -pivot.z]} />
-          </group>
+        {letter.pieces.map(({ geometry }, i) => (
+          <LobbyFlyingShard key={i} geometry={geometry} />
         ))}
       </group>
     </group>
@@ -207,17 +214,6 @@ function LobbyEvenlySpacedWord({
 }) {
   const font = useLoader(FontLoader, helvetikerFontUrl);
   const playIntro = shatterClock.playIntro;
-  const wordRef = useRef<Group>(null);
-  const spreadScale = useThree(({ size }) => {
-    const aspect = Math.max(1, size.width) / Math.max(1, size.height);
-    return Math.min(1, aspect / 1.46) / Math.min(1, aspect / 1.18);
-  });
-  useFrame(() => {
-    if (!wordRef.current) return;
-    const time = shatterClock.value * 1000;
-    const spread = Math.max(sampleLobbyLetterIntro(0, time).open, sampleLobbyLetterIntro(text.length - 1, time).open);
-    wordRef.current.scale.setScalar(1 + (spreadScale - 1) * spread);
-  });
   const letters = useMemo(() => {
     const geometries = Array.from(text, (letter) =>
       createCenteredLobbyTextGeometry(letter, font, size, 0.32),
@@ -240,12 +236,15 @@ function LobbyEvenlySpacedWord({
       const x = cursor + width / 2;
       cursor += width + (gaps[index] ?? 0);
       colorLobbySurface(geometry);
-      if (!playIntro) return { geometry, x, pieces: [] };
+      if (!playIntro) return { geometry, x, pieces: [], landMs: 0 };
       const pieces = splitLobbyGlyphGeometry(geometry, SPACE_GLYPH_CUTS[text[index]]).map((piece, i) => {
         colorLobbySurface(piece.geometry);
+        const { x: px, y: py, z: pz } = piece.pivot;
+        piece.geometry.translate(-px, -py, -pz);
         return { ...piece, flight: planLobbyShardFlight(index, i, piece.pivot) };
       });
-      return { geometry, x, pieces };
+      const landMs = Math.max(...pieces.map(({ flight }) => flight.endMs));
+      return { geometry, x, pieces, landMs };
     });
   }, [font, letterGap, pairGapAdjustments, playIntro, size, text]);
 
@@ -261,9 +260,9 @@ function LobbyEvenlySpacedWord({
   useEffect(() => onReady(), [onReady]);
 
   return (
-    <group ref={wordRef} position={[0, y, 0]}>
+    <group position={[0, y, 0]}>
       {letters.map((letter, index) => (
-        <LobbySculpturalLetter key={index} letter={letter} index={index} shatterClock={shatterClock} />
+        <LobbySculpturalLetter key={index} letter={letter} shatterClock={shatterClock} />
       ))}
     </group>
   );
@@ -541,6 +540,8 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed, repl
         type="button"
         disabled={disposing}
         onClick={() => {
+          shatterClockRef.current.value = START_LOBBY_INTRO_ASSEMBLED_CLOCK_S;
+          storeRef.current?.getState().invalidate();
           markLobbyIntroSeen();
           onTrustedEnter();
         }}

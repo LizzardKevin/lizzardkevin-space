@@ -124,11 +124,17 @@ test("StartLobby assembles solid font pieces and retains its intact title and sk
 
   assert.match(cuts, /new TextGeometry/);
   assert.match(source, /splitLobbyGlyphGeometry\(geometry, SPACE_GLYPH_CUTS/);
-  assert.match(source, /assembled.visible = open === 0/);
-  assert.match(source, /cuts.visible = open > 0/);
+  assert.match(source, /const landed = elapsedMs >= letter.landMs/);
+  assert.match(source, /assembled.visible = landed/);
+  assert.match(source, /cuts.visible = !landed/);
+  assert.match(source, /<mesh ref=\{assembledRef\}[^>]+visible=\{letter.pieces.length === 0\}/);
+  assert.match(intro, /paintScene\(0\);\s*window.addEventListener\("pointerdown"/);
   assert.match(source, /START_LOBBY_INTRO_ASSEMBLED_CLOCK_S/);
   assert.match(intro, /\.invalidate\s*\(/);
   assert.match(intro, /pointerdown/);
+  assert.doesNotMatch(intro, /setTimeout\(start,/, "a late font must still play from the first flight frame");
+  assert.match(css, /:not\(:has\(\.start-lobby__intro\[data-font-delayed\]\)\)\s+\.start-lobby__enter/,
+    "keep Enter available while the glyphs wait for the font");
 
   assert.doesNotMatch(intro, /fillText|getImageData|createElement\(\s*["']canvas["']\)/);
   assert.equal(
