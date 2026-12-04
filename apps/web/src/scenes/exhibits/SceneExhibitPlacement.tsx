@@ -15,7 +15,7 @@ import { mountExhibitMaterials, sceneExhibitHoverIntensity } from "./exhibitMate
 import { configureSceneExhibitShadows } from "./sceneExhibitShadows.ts";
 import { accelerateExhibitRaycasts } from "./accelerateExhibitRaycasts.ts";
 import { useRegisterExhibitInteractionTarget } from "./exhibitInteractionRegistry";
-import { exhibitSelector, isSelectorExhibitActive, selectorExhibitSlot } from "../gallery/exhibitSelectorMotion";
+import { exhibitSelector, isSelectorExhibitActive, selectorExhibitSlot, type SelectorFrame } from "../gallery/exhibitSelectorMotion";
 import { selectorTransforms } from "../gallery/exhibitSelectorTransform";
 import {
   bindSceneExhibitId,
@@ -124,8 +124,14 @@ function SceneExhibitModel({
   }, [applySelectorFrame, exhibit.exhibitId, gltf.scene, root, sceneConfig]);
   const selector = useSyncExternalStore(exhibitSelector.subscribe, exhibitSelector.getSnapshot, exhibitSelector.getSnapshot);
   useRegisterExhibitInteractionTarget(placed.object, isSelectorExhibitActive(exhibit.exhibitId, selector));
+  const applied = useRef<{ object?: THREE.Object3D; pose?: SelectorFrame }>({});
   useFrame(() => {
-    applySelectorFrame?.(placed.object, exhibitSelector.getFrame());
+    if (!applySelectorFrame) return;
+    const pose = exhibitSelector.getFrame();
+    if (applied.current.object === placed.object && applied.current.pose === pose) return;
+    applySelectorFrame(placed.object, pose);
+    applied.current.object = placed.object;
+    applied.current.pose = pose;
   });
 
   const scene = useThree((state) => state.scene);

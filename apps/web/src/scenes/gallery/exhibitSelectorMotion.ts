@@ -92,10 +92,11 @@ export function createExhibitSelector() {
       publish({ slot, target: wrapSlot(slot + direction), busy: true, phase: "lowering" });
       return true;
     },
-    advance(deltaSeconds: number) {
-      if (!moving) return;
+    advance(deltaSeconds: number): SelectorFrame | null {
+      if (!moving) return null;
       // A suspended or stalled renderer resumes safely without skipping a phase.
       const delta = Number.isFinite(deltaSeconds) ? Math.max(0, Math.min(.1, deltaSeconds)) : 0;
+      if (delta === 0) return null;
       moving.elapsed = Math.min(SELECTOR_TOTAL_SECONDS, moving.elapsed + delta);
       frame = sampleSelectorMotion(moving.from, angleIndex, moving.direction, moving.elapsed);
       if (moving.elapsed >= SELECTOR_TOTAL_SECONDS) {
@@ -103,11 +104,12 @@ export function createExhibitSelector() {
         angleIndex += moving.direction;
         moving = null;
         publish({ slot, target: slot, busy: false, phase: "idle" });
-        return;
+        return frame;
       }
       const phase: SelectorPhase = moving.elapsed < SELECTOR_PHASE_SECONDS ? "lowering" :
         moving.elapsed < SELECTOR_PHASE_SECONDS * 2 ? "rotating" : "raising";
       if (phase !== snapshot.phase) publish({ ...snapshot, phase });
+      return frame;
     },
   };
 }
