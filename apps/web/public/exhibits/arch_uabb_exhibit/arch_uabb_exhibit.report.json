@@ -1,28 +1,29 @@
 {
-  "source": "C:\\Users\\lizza\\.codex\\worktrees\\e46a\\LizzardKevin SPACE\\apps\\web\\public\\exhibits\\arch_uabb_exhibit\\arch_uabb_exhibit.source.glb",
+  "source": "apps/web/public/exhibits/arch_uabb_exhibit/arch_uabb_exhibit.source.glb",
   "method": "blender-decimate",
   "outputs": [
     {
       "variant": "space",
-      "path": "C:\\Users\\lizza\\.codex\\worktrees\\e46a\\LizzardKevin SPACE\\apps\\web\\public\\exhibits\\arch_uabb_exhibit\\space_arch_uabb_exhibit.glb",
+      "path": "apps/web/public/exhibits/arch_uabb_exhibit/space_arch_uabb_exhibit.glb",
       "targetTriangles": 50000,
       "reductionSteps": [
         {
           "type": "limited-dissolve",
           "angleDegrees": 1.5,
           "before": 228310,
-          "after": 128261
+          "after": 128283
         },
         {
           "type": "collapse",
-          "ratio": 0.3761860581158731,
-          "before": 128261,
-          "after": 48249
+          "ratio": 0.3761215437743115,
+          "before": 128283,
+          "after": 48250
         }
       ],
       "materialAssignment": {
-        "whiteAssigned": 1810,
+        "whiteAssigned": 894,
         "glassAssigned": 56,
+        "Exhibit_metal": 916,
         "fallbackWhiteAssigned": 0,
         "matchedNamedMeshes": true
       },
@@ -32,26 +33,26 @@
       },
       "before": {
         "meshCount": 1866,
-        "materialCount": 2,
+        "materialCount": 3,
         "vertexCount": 219123,
         "faceCount": 228310,
         "triangleCount": 228310
       },
       "joined": {
         "meshCount": 1,
-        "materialCount": 2,
+        "materialCount": 3,
         "vertexCount": 219123,
         "faceCount": 228310,
         "triangleCount": 228310
       },
       "after": {
         "meshCount": 1,
-        "materialCount": 2,
-        "vertexCount": 67681,
-        "faceCount": 48249,
-        "triangleCount": 48249
+        "materialCount": 3,
+        "vertexCount": 67680,
+        "faceCount": 48250,
+        "triangleCount": 48250
       },
-      "fileSizeBytes": 3087924,
+      "fileSizeBytes": 2804108,
       "manualReviewRequired": true
     },
     {

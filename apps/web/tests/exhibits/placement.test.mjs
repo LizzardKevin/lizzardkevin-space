@@ -119,44 +119,82 @@ test("bindSceneExhibitId marks root and child meshes for raycast bubbling", asyn
   assert.equal(child.userData.exhibitId, "work_001");
 });
 
-test("arch UABB exhibit inherits Tree Habitat matte and frosted material treatment", async () => {
-  const {
-    applyTreeHabitatSharedMaterials,
-    resolveTreeHabitatSharedMaterialKind,
-    usesTreeHabitatSharedMaterials,
-  } = await importSourceModule("scenes/exhibits/exhibitMaterialOverrides.ts");
-
-  assert.equal(usesTreeHabitatSharedMaterials("arch_uabb_exhibit"), true);
-  assert.equal(usesTreeHabitatSharedMaterials("arch_3d_printing_architecture"), true);
-  assert.equal(usesTreeHabitatSharedMaterials("arch_treehabitat"), false);
-  assert.equal(resolveTreeHabitatSharedMaterialKind("facade_WINDOW_001", []), "glass");
-  assert.equal(resolveTreeHabitatSharedMaterialKind("facade_wall_001", ["Concrete"]), "white");
-  assert.equal(resolveTreeHabitatSharedMaterialKind("MODEL_METAL_001", []), "white");
-
+test("one mounted exhibit can distinguish shared glTF shells without editing the cache or geometry", async () => {
+  const { mountExhibitMaterials } = await importSourceModule("scenes/exhibits/exhibitMaterialOverrides.ts");
+  const shell = new THREE.MeshStandardMaterial({ name: "Shell", flatShading: true });
+  const glass = new THREE.MeshStandardMaterial({
+    name: "Glazing", transparent: true, side: THREE.DoubleSide, opacity: 0.34,
+  });
+  const slots = [shell, glass];
+  const geometry = new THREE.BoxGeometry();
   const root = new THREE.Group();
-  const wall = new THREE.Mesh(
-    new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshStandardMaterial({ color: "#202020" }),
-  );
-  wall.name = "UABB_CONCRETE_WALL_001";
-  const glass = new THREE.Mesh(
-    new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshStandardMaterial({ color: "#202020" }),
-  );
-  glass.name = "UABB_GLASS_WINDOW_001";
-  root.add(wall, glass);
+  const ecology = new THREE.Mesh(geometry, slots);
+  ecology.name = "LunarStation_ecology";
+  const residence = new THREE.Mesh(geometry, shell);
+  residence.name = "LunarStation_residence";
+  const secondPanel = ecology.clone();
+  root.add(ecology, residence, secondPanel);
+  const otherMount = root.clone(true);
 
-  assert.equal(applyTreeHabitatSharedMaterials(root, "arch_uabb_exhibit"), true);
-  assert.equal(wall.material.name, "mat_treehabitat_white_matte");
-  assert.equal(glass.material.name, "mat_treehabitat_glass_frosted");
-  assert.equal(wall.material.metalness, 0);
-  assert.equal(Number(wall.material.color.r.toFixed(2)), 0.96);
-  assert.equal(glass.material.transparent, true);
-  assert.equal(glass.material.opacity, 0.4);
-  assert.equal(glass.material.roughness, 0.68);
+  for (let replay = 0; replay < 2; replay++) {
+    const release = mountExhibitMaterials(root, "arch_lunar_station");
+    assert.equal(ecology.geometry, geometry);
+    assert.equal(ecology.material[0].flatShading, true);
+    assert.equal(ecology.material[0].color.getHex(), 0x92ab66);
+    assert.equal(residence.material.color.getHex(), 0x7798b5);
+    assert.equal(ecology.material[0], secondPanel.material[0]);
+    assert.notEqual(ecology.material[0], shell);
+    assert.equal(shell.color.getHex(), 0xffffff);
+    assert.equal(ecology.material[1].side, THREE.DoubleSide);
+    assert.equal(ecology.material[1].transparent, true);
+    assert.equal(ecology.material[1].depthWrite, false);
+
+    const releaseOther = mountExhibitMaterials(otherMount, "arch_lunar_station");
+    const otherShell = otherMount.children[0].material[0];
+    ecology.material[0].emissive.setHex(0xf3f0e7);
+    assert.equal(otherShell.emissive.getHex(), 0);
+    let disposals = 0;
+    for (const owned of [...ecology.material, residence.material]) {
+      owned.addEventListener("dispose", () => disposals++);
+    }
+    release();
+    assert.equal(disposals, 3);
+    assert.equal(ecology.material, slots);
+    assert.equal(residence.material, shell);
+    releaseOther();
+  }
 });
 
-test("arch UABB real GLBs preserve named material classes and exported Tree Habitat materials", () => {
+test("image maps, vertex colors and calibration finishes survive material mounting", async () => {
+  const { mountExhibitMaterials } = await importSourceModule("scenes/exhibits/exhibitMaterialOverrides.ts");
+  const texture = new THREE.Texture();
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const source = new THREE.MeshStandardMaterial({
+    name: "mat_treehabitat_white_matte", color: 0xab8967, roughness: 0.41,
+  });
+  for (const [id, kind] of [
+    ["arch_uabb_exhibit", "texture"], ["arch_3d_printing_architecture", "vertex"],
+    ["arch_treehabitat", "attribute"], ["arch_the_home_alive", "plain"], ["future_work", "plain"],
+  ]) {
+    const authored = source.clone();
+    const geometry = new THREE.BoxGeometry();
+    if (kind === "texture") authored.map = texture;
+    if (kind === "vertex") authored.vertexColors = true;
+    if (kind === "attribute") geometry.setAttribute("color", geometry.attributes.normal);
+    const mesh = new THREE.Mesh(geometry, authored);
+    const release = mountExhibitMaterials(mesh, id);
+    assert.notEqual(mesh.material, authored);
+    assert.equal(mesh.material.color.getHex(), 0xab8967);
+    assert.equal(mesh.material.roughness, 0.41);
+    assert.equal(mesh.material.vertexColors, authored.vertexColors);
+    assert.equal(mesh.material.map, authored.map);
+    release();
+    assert.equal(texture.colorSpace, THREE.SRGBColorSpace);
+    assert.equal(mesh.material, authored);
+  }
+});
+
+test("authored UABB roles survive in the source and the three SPACE models expose one extra detail slot", () => {
   const source = readGlbJson(
     projectPath("apps/web/public/exhibits/arch_uabb_exhibit/arch_uabb_exhibit.source.glb"),
   );
@@ -165,12 +203,21 @@ test("arch UABB real GLBs preserve named material classes and exported Tree Habi
   assert.ok(sourceNodeNames.some((name) => /^MODEL_GLASS_/i.test(name)));
   assert.ok(sourceNodeNames.some((name) => /^MODEL_METAL_/i.test(name)));
 
-  const space = readGlbJson(
-    projectPath("apps/web/public/exhibits/arch_uabb_exhibit/space_arch_uabb_exhibit.glb"),
-  );
-  const materialNames = new Set((space.materials ?? []).map((material) => material.name));
-  assert.equal(materialNames.has("mat_treehabitat_white_matte"), true);
-  assert.equal(materialNames.has("mat_treehabitat_glass_frosted"), true);
+  for (const [id, detailSlot] of [
+    ["arch_uabb_exhibit", "Exhibit_metal"],
+    ["arch_3d_printing_architecture", "Exhibit_metal"],
+    ["arch_treehabitat", "TreeHabitat_structure"],
+  ]) {
+    const path = projectPath("apps/web/public/exhibits", id);
+    const space = readGlbJson(path + "/space_" + id + ".glb");
+    const focus = readGlbJson(path + "/focus_" + id + ".glb");
+    const neutralSlots = ["mat_treehabitat_glass_frosted", "mat_treehabitat_white_matte"];
+    const usedSlots = (glb) => glb.meshes.flatMap(mesh =>
+      mesh.primitives.map(primitive => glb.materials[primitive.material].name)).sort();
+    assert.equal(space.meshes.length, 1);
+    assert.deepEqual(usedSlots(space), [...neutralSlots, detailSlot].sort());
+    assert.deepEqual(usedSlots(focus), neutralSlots);
+  }
 });
 
 test("findSceneExhibitRoot returns the whole exhibit root from a child mesh hit", async () => {

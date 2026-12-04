@@ -1,28 +1,29 @@
 {
-  "source": "C:\\Users\\lizza\\.codex\\worktrees\\e46a\\LizzardKevin SPACE\\apps\\web\\public\\exhibits\\arch_treehabitat\\arch_treehabitat.source.glb",
+  "source": "apps/web/public/exhibits/arch_treehabitat/arch_treehabitat.source.glb",
   "method": "blender-decimate",
   "outputs": [
     {
       "variant": "space",
-      "path": "C:\\Users\\lizza\\.codex\\worktrees\\e46a\\LizzardKevin SPACE\\apps\\web\\public\\exhibits\\arch_treehabitat\\space_arch_treehabitat.glb",
+      "path": "apps/web/public/exhibits/arch_treehabitat/space_arch_treehabitat.glb",
       "targetTriangles": 50000,
       "reductionSteps": [
         {
           "type": "limited-dissolve",
           "angleDegrees": 1.5,
           "before": 223054,
-          "after": 143390
+          "after": 143459
         },
         {
           "type": "collapse",
-          "ratio": 0.33649487411953416,
-          "before": 143390,
+          "ratio": 0.33633302894903766,
+          "before": 143459,
           "after": 48248
         }
       ],
       "materialAssignment": {
-        "whiteAssigned": 465,
+        "whiteAssigned": 459,
         "glassAssigned": 32,
+        "TreeHabitat_structure": 6,
         "fallbackWhiteAssigned": 0,
         "matchedNamedMeshes": true
       },
@@ -32,26 +33,26 @@
       },
       "before": {
         "meshCount": 497,
-        "materialCount": 2,
+        "materialCount": 3,
         "vertexCount": 194458,
         "faceCount": 223054,
         "triangleCount": 223054
       },
       "joined": {
         "meshCount": 1,
-        "materialCount": 2,
+        "materialCount": 3,
         "vertexCount": 194458,
         "faceCount": 223054,
         "triangleCount": 223054
       },
       "after": {
         "meshCount": 1,
-        "materialCount": 2,
-        "vertexCount": 59580,
+        "materialCount": 3,
+        "vertexCount": 59585,
         "faceCount": 48248,
         "triangleCount": 48248
       },
-      "fileSizeBytes": 2717672,
+      "fileSizeBytes": 2441592,
       "manualReviewRequired": true
     },
     {
