@@ -7,7 +7,7 @@ import { AUDIO_PATHS, DEFAULT_VOLUMES } from "../../src/audio/audioConfig.ts";
 const url = new URL(process.argv[2]);
 assert.ok(["localhost", "127.0.0.1"].includes(url.hostname), "pass a local preview URL");
 const { chromium } = createRequire(import.meta.url)(resolve(process.env.SPACE_PLAYWRIGHT_MODULE));
-const browser = await chromium.launch({ channel: "chrome", args: ["--mute-audio"] });
+const browser = await chromium.launch({ args: ["--mute-audio"] });
 const score = AUDIO_PATHS.zoneBgmUrls.architecture.split("/").at(-1);
 const target = DEFAULT_VOLUMES.master * DEFAULT_VOLUMES.bgm;
 try {
@@ -51,6 +51,31 @@ try {
   await waitForLevel();
   const initial = await page.evaluate(() => window.readScore());
   assert.equal(initial.length, 1);
+  await page.keyboard.down("Alt");
+  await page.waitForFunction(() => !document.pointerLockElement);
+  const settings = page.locator(".topbar__settingsButton");
+  const note = page.getByRole("button", { name: "Gallery music", exact: true });
+  await settings.click();
+  const panel = page.getByRole("dialog");
+  await panel.waitFor();
+  assert.equal(await panel.locator(".topbar__music").count(), 0, "place the music note outside the settings panel");
+  const gearBounds = await settings.boundingBox();
+  const noteBounds = await note.boundingBox();
+  assert.ok(gearBounds && noteBounds && noteBounds.x >= gearBounds.x + gearBounds.width,
+    "keep the music button visible to the right of settings");
+  assert.ok(await panel.evaluate(element => {
+    const bottom = element.getBoundingClientRect().bottom;
+    return [...element.children].every(row => row.getBoundingClientRect().bottom <= bottom);
+  }), "size the settings panel to include every row");
+  await note.click();
+  await page.waitForFunction(() => window.readScore()[0]?.volume === 0);
+  assert.equal(await note.getAttribute("aria-pressed"), "false");
+  await note.press("Space");
+  await waitForLevel();
+  assert.equal(await note.getAttribute("aria-pressed"), "true",
+    "let Space activate the focused music button while the pointer is unlocked");
+  await settings.click();
+  await page.keyboard.up("Alt");
   await setHidden(true);
   await waitForPause();
   await navigate("works");
