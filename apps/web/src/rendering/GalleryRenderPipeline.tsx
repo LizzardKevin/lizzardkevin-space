@@ -1,5 +1,5 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
 import { clamp, color, float, Fn, If, length, max, mix, pass, perspectiveDepthToViewZ, renderOutput, saturation, smoothstep, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
@@ -21,8 +21,11 @@ import {
   disposeGalleryPipelineResources,
   type GalleryPipelineResources,
 } from "./galleryPipelineLifecycle";
+import { createAtriumScattering } from "./atriumScattering";
+import { GALLERY_KEY_LIGHT_NAME } from "../scenes/gallery/galleryShadow";
 
 type PostFxContext = {
+  scattering: ReturnType<typeof createAtriumScattering>;
   scene: THREE.Scene;
   camera: THREE.Camera;
   sceneColor: ReturnType<ReturnType<typeof pass>["getTextureNode"]>;
@@ -183,6 +186,7 @@ function buildPostFxOutput(
   }
 
   if (ctx.maxFocusBlur > 0) out = applyExhibitDepthOfField(ctx, out, occlusion);
+  if (ctx.scattering) out = ctx.scattering.composite(out) as TslColorNode;
 
   if (ctx.fullPostProcessing && ENABLE_GALLERY_COLOR_GRADE) {
     const bright = out.rgb.mul(float(GALLERY_COLOR_GRADE.brightness));
@@ -256,6 +260,8 @@ export function GalleryRenderPipeline({
   const camera = useThree((state) => state.camera);
   const viewportSize = useThree((state) => state.size);
   const pipelineRef = useRef<RenderPipeline | null>(null);
+  const scatteringRef = useRef<ReturnType<typeof createAtriumScattering>>(null);
+  const [atriumLight, setAtriumLight] = useState<THREE.DirectionalLight | null>(null);
   const focusStrength = useMemo(() => uniform(0), []);
   const focusFar = useMemo(() => uniform(1), []);
   const focusResolution = useMemo(() => uniform(new THREE.Vector2(1920, 1080)), []);
@@ -338,10 +344,16 @@ export function GalleryRenderPipeline({
 
     const sceneColor = scenePass.getTextureNode("output");
     const sceneDepth = scenePass.getTextureNode("depth");
+    const shadowDepth = atriumLight?.shadow.map?.depthTexture;
+    const scattering = fullPostProcessing && atriumLight && shadowDepth && camera instanceof THREE.PerspectiveCamera
+      ? createAtriumScattering(scene, camera, atriumLight, sceneDepth, shadowDepth)
+      : null;
+    scatteringRef.current = scattering;
     const owned: Pick<GalleryPipelineResources, "bloomNode" | "fxaaInput" | "occlusionNode" | "occlusionNoise"> = {};
 
     pipeline.outputNode = buildPostFxOutput(
       {
+        scattering,
         scene,
         camera,
         sceneColor,
@@ -369,6 +381,8 @@ export function GalleryRenderPipeline({
     pipelineRef.current = pipeline;
 
     return () => {
+      scattering?.dispose();
+      scatteringRef.current = null;
       disposeGalleryPipelineResources({
         pipeline,
         scenePass,
@@ -383,6 +397,7 @@ export function GalleryRenderPipeline({
     gl,
     scene,
     camera,
+    atriumLight,
     motionBlurEnabled,
     motionVelocity,
     focusStrength,
@@ -405,6 +420,12 @@ export function GalleryRenderPipeline({
 
   useFrame((_, delta) => {
     if (!postFxEnabled || suspended) return;
+    if (fullPostProcessing && !atriumLight) {
+      // The existing scene draw allocates the shadow map on the first lit frame.
+      const light = scene.getObjectByName(GALLERY_KEY_LIGHT_NAME);
+      if (light instanceof THREE.DirectionalLight && light.shadow.map?.depthTexture) setAtriumLight(light);
+    }
+    scatteringRef.current?.update(gl, delta, reducedMotionRef.current);
     const sample = focusConfig.enabled && focusEnabled ? focusSampleRef.current : null;
     const targetId = sample ? `${sample.target.exhibitId}:${sample.target.object.uuid}` : null;
     let transition = setFocusTarget(focusTransition.current, targetId);
