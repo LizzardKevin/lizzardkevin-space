@@ -2,16 +2,51 @@ import { BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2, Vector3 } 
 import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
 import type { Font } from "three/addons/loaders/FontLoader.js";
 
-type GlyphCut = Readonly<{ slope: number; height: number }>;
+type GlyphCut = Readonly<{ piece: number; angle: number; offset: number }>;
 type CutVertex = { position: Vector3; normal: Vector3 };
 type CutTriangles = { positions: number[]; normals: number[] };
 
-export const SPACE_GLYPH_CUTS: Readonly<Record<string, GlyphCut>> = {
-  S: { slope: 0.26, height: 0.018 },
-  P: { slope: 0.18, height: 0.086 },
-  A: { slope: -0.22, height: 0.048 },
-  C: { slope: -0.16, height: -0.006 },
-  E: { slope: 0.14, height: -0.180 },
+export const SPACE_GLYPH_CUTS: Readonly<Record<string, readonly GlyphCut[]>> = {
+  S: [
+    { piece: 0, angle: 104.6, offset: 0.0174 },
+    { piece: 1, angle: 22, offset: 0.1215 },
+    { piece: 0, angle: 139, offset: 0.3952 },
+    { piece: 3, angle: 66, offset: -0.4893 },
+    { piece: 1, angle: 37, offset: 0.3477 },
+    { piece: 4, angle: 83, offset: -0.4093 },
+  ],
+  P: [
+    { piece: 0, angle: 100.2, offset: 0.0846 },
+    { piece: 0, angle: 139, offset: 0.4339 },
+    { piece: 2, angle: 37, offset: -0.0805 },
+    { piece: 1, angle: 22, offset: 0.1625 },
+    { piece: 4, angle: 154, offset: 0.1558 },
+    { piece: 1, angle: 66, offset: 0.4445 },
+  ],
+  A: [
+    { piece: 0, angle: 77.6, offset: 0.0469 },
+    { piece: 1, angle: 22, offset: -0.3489 },
+    { piece: 1, angle: 154, offset: -0.3595 },
+    { piece: 0, angle: 111, offset: 0.3702 },
+    { piece: 2, angle: 66, offset: -0.1918 },
+    { piece: 1, angle: 169, offset: 0.0195 },
+  ],
+  C: [
+    { piece: 0, angle: 80.9, offset: -0.0059 },
+    { piece: 1, angle: 22, offset: -0.0630 },
+    { piece: 0, angle: 139, offset: 0.2614 },
+    { piece: 3, angle: 53, offset: -0.4916 },
+    { piece: 0, angle: 22, offset: -0.1437 },
+    { piece: 4, angle: 125, offset: -0.1656 },
+  ],
+  E: [
+    { piece: 0, angle: 98, offset: -0.1783 },
+    { piece: 0, angle: 154, offset: 0.3896 },
+    { piece: 1, angle: 66, offset: 0.3597 },
+    { piece: 3, angle: 66, offset: -0.5014 },
+    { piece: 2, angle: 125, offset: 0.0549 },
+    { piece: 4, angle: 22, offset: 0.0046 },
+  ],
 };
 
 export function createCenteredLobbyTextGeometry(text: string, font: Font, size: number, depth: number) {
@@ -44,25 +79,24 @@ function addTriangle(triangles: CutTriangles, ...vertices: CutVertex[]) {
   }
 }
 
-function cutPointKey(point: Vector3) {
-  return [point.x, point.y, point.z].map((coordinate) => Math.round(coordinate * 1e6)).join(",");
-}
-
 function traceCutContours(segments: readonly [Vector3, Vector3][]): Vector3[][] {
-  const points = new Map<string, Vector3>();
-  const neighbors = new Map<string, Set<string>>();
-  function addEdge(from: Vector3, to: Vector3) {
-    const key = cutPointKey(from);
-    const neighbor = cutPointKey(to);
-    if (key === neighbor) return;
-    points.set(key, from);
-    const links = neighbors.get(key) ?? new Set<string>();
-    links.add(neighbor);
-    neighbors.set(key, links);
+  const points: Vector3[] = [];
+  const neighbors = new Map<number, Set<number>>();
+  function vertexIndex(point: Vector3) {
+    const existing = points.findIndex((candidate) => point.distanceToSquared(candidate) < 1e-12);
+    return existing < 0 ? points.push(point) - 1 : existing;
+  }
+  function addEdge(from: number, to: number) {
+    const links = neighbors.get(from) ?? new Set<number>();
+    links.add(to);
+    neighbors.set(from, links);
   }
   for (const [from, to] of segments) {
-    addEdge(from, to);
-    addEdge(to, from);
+    const a = vertexIndex(from);
+    const b = vertexIndex(to);
+    if (a === b) continue;
+    addEdge(a, b);
+    addEdge(b, a);
   }
 
   const contours: Vector3[][] = [];
@@ -71,7 +105,7 @@ function traceCutContours(segments: readonly [Vector3, Vector3][]): Vector3[][] 
     const contour: Vector3[] = [];
     let current = start;
     do {
-      contour.push(points.get(current)!);
+      contour.push(points[current]);
       const links = neighbors.get(current);
       const next = links?.values().next().value;
       if (next === undefined) break;
@@ -87,11 +121,12 @@ function traceCutContours(segments: readonly [Vector3, Vector3][]): Vector3[][] 
   return contours;
 }
 
-/** Slice the original bevel and shell, then seal both pieces along their shared cross-section. */
-export function splitLobbyGlyphGeometry(source: TextGeometry, cut: GlyphCut) {
+/** Slice through the bevel, shell and any earlier fracture faces. */
+function sliceGlyphPiece(source: BufferGeometry, { angle, offset }: GlyphCut) {
   const position = source.getAttribute("position");
   const normal = source.getAttribute("normal");
-  const cutNormal = new Vector3(-cut.slope, 1, 0).normalize();
+  const radians = angle * Math.PI / 180;
+  const cutNormal = new Vector3(Math.cos(radians), Math.sin(radians), 0);
   const cutTangent = new Vector3(-cutNormal.y, cutNormal.x, 0);
   const segments: [Vector3, Vector3][] = [];
   const halves = [1, -1].map((side) => ({
@@ -105,7 +140,7 @@ export function splitLobbyGlyphGeometry(source: TextGeometry, cut: GlyphCut) {
         position: new Vector3().fromBufferAttribute(position, index + corner),
         normal: new Vector3().fromBufferAttribute(normal, index + corner),
       }));
-      const distances = triangle.map(({ position }) => position.y - cut.slope * position.x - cut.height);
+      const distances = triangle.map(({ position }) => position.dot(cutNormal) - offset);
       const intersections = distances.map((distance, corner) => {
         const next = (corner + 1) % 3;
         if ((distance >= 0) === (distances[next] >= 0)) return null;
@@ -155,6 +190,19 @@ export function splitLobbyGlyphGeometry(source: TextGeometry, cut: GlyphCut) {
     }
     geometry.setAttribute("position", new Float32BufferAttribute(groups.flatMap((group) => group.positions), 3));
     geometry.setAttribute("normal", new Float32BufferAttribute(groups.flatMap((group) => group.normals), 3));
+    return geometry;
+  });
+}
+
+/** Each cut replaces one piece in place with the positive and negative sides of its plane. */
+export function splitLobbyGlyphGeometry(source: TextGeometry, cuts: readonly GlyphCut[]) {
+  const pieces: BufferGeometry[] = [source];
+  for (const cut of cuts) {
+    const piece = pieces[cut.piece];
+    pieces.splice(cut.piece, 1, ...sliceGlyphPiece(piece, cut));
+    if (piece !== source) piece.dispose();
+  }
+  return pieces.map((geometry) => {
     geometry.computeBoundingBox();
     const pivot = geometry.boundingBox!.getCenter(new Vector3());
     return { geometry, pivot };
