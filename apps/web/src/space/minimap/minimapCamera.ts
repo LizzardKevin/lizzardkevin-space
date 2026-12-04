@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { SpaceMinimapFloorPiece } from "./minimapModel";
 
 /**
  * SPACE 全息小地图的正交相机数学。
@@ -12,6 +13,23 @@ import * as THREE from "three";
  */
 export function spaceMinimapAzimuthForYaw(yawRad: number) {
   return yawRad;
+}
+
+/** Bottom of the projected walkable shell in CSS percent of the map canvas. */
+export function minimapBasePercent(
+  pieces: readonly SpaceMinimapFloorPiece[], center: THREE.Vector3, viewHalfHeight: number,
+  azimuth: number, elevation: number,
+) {
+  const vx = Math.sin(elevation) * Math.sin(azimuth);
+  const vy = -Math.cos(elevation);
+  const vz = Math.sin(elevation) * Math.cos(azimuth);
+  let bottom = 0;
+  for (const { bounds: { min, max } } of pieces) {
+    const x = vx > 0 ? max.x : min.x;
+    const z = vz > 0 ? max.z : min.z;
+    bottom = Math.max(bottom, vx * (x - center.x) + vy * (min.y - center.y) + vz * (z - center.z));
+  }
+  return 50 + 50 * bottom / viewHalfHeight;
 }
 
 /** 相机基础仰角:~24°,接近平视,体量以立面读感为主。 */
