@@ -95,6 +95,7 @@ export function createProjectorSlideshow(
     current = change.texture;
     playlist.commit(change.target);
     view.present(slides[change.target.index], current, previous !== null, change.target.index);
+    if (previous) view.playSound();
     previous?.dispose();
   }
 
@@ -186,7 +187,6 @@ export function createProjectorSlideshow(
           change.texture.dispose();
           return;
         }
-        view.playSound();
         if (reducedMotion()) {
           commit(change);
           drain();

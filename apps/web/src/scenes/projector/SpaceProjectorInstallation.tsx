@@ -170,8 +170,8 @@ export function SpaceProjectorInstallation({
         if (image.current) image.current.map = null;
         if (projection.current) projection.current.visible = false;
       },
-      playSound: () => audio.playProjectorSwitch(),
-      stopSound: () => audio.stopProjectorSwitch(),
+      playSound: () => audio.playExhibitCue({ kind: "projector" }),
+      stopSound: () => audio.stopExhibitCue("projector"),
     };
   }, [audio, layout, onReadout]);
 
