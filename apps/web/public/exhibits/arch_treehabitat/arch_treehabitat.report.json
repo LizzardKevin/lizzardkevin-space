@@ -1,63 +1,229 @@
 {
-  "source": "apps/web/public/exhibits/arch_treehabitat/arch_treehabitat.source.glb",
-  "method": "blender-decimate",
+  "source": "Arch_Tree Habitat/TOWER.3dm",
+  "sourceSha256": "117d224bea3ed8237ee818d7beb0a0e4d0d0cd94e539882486e295cc0d43d5c4",
+  "sourceBytes": 388493054,
+  "method": "Rhino-saved Brep and extrusion meshes, three subdivisions of original SubD supports, and selected native meshes. Planar slab caps retain paired elevations and original outline vertices. Area-weighted per-object triangle budgets, meshoptimizer simplification and 40-degree crease normals.",
+  "tools": {
+    "rhino3dm": "8.35.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "meshoptimizer": "1.1.1"
+  },
+  "sourceIdentity": {
+    "units": "feet",
+    "layers": [
+      "默认值",
+      "Make2D",
+      "Make2D::可见线",
+      "Make2D::可见线::曲线",
+      "Make2D::可见线::截平面交线",
+      "Make2D::隐藏线",
+      "Make2D::隐藏线::曲线"
+    ],
+    "fileObjects": 19132,
+    "architectureLayer": "默认值",
+    "selection": "491 original objects in the tower shown in the 497-object exhibit study, including two stair flights joined in the study. Seven further guards are reconstructed from top-edge loops on three original terraces, at the four-foot study height. Make2D lines, site context, and adjacent design alternatives are excluded.",
+    "studyFile": "Arch_Tree Habitat/TOWER mesh - space.3dm",
+    "studyBytes": 20047590,
+    "studySha256": "f1794fdb8b57f93ca22fccabd4eb9c9de953f137fff8f1676ff8d6b6adf97786",
+    "studyLayers": [
+      "MODEL WHITE",
+      "MODEL GLASS"
+    ],
+    "studyUsage": "Names, bounds and authored glazing assignment only; no study vertices or faces are used in the output.",
+    "excludedSiteFile": {
+      "name": "site with tower.3dm",
+      "bytes": 665218273,
+      "sha256": "6beb97c537b60075ac7da16290f526b9c72f14babc18d72622fc0326622292f9",
+      "units": "feet",
+      "objectCount": 22738,
+      "layers": 13,
+      "reason": "Separate site composite, including buildings, parks, water, railways and vehicles."
+    }
+  },
+  "registration": {
+    "studyObjectsMatched": 497,
+    "unchangedCanopyGuidsMatched": 146,
+    "feetToStudyMeters": 0.004572,
+    "studyXYZOffset": [
+      1.296874,
+      -7.306533,
+      0.0
+    ],
+    "glTFAxisOrder": [
+      "X",
+      "Z",
+      "-Y"
+    ],
+    "glTFPlacementOffset": [
+      -12.598447419605586,
+      22.22677582772827,
+      -5.642114180521393
+    ],
+    "allStudyGlbAabbMaxDeltaM": 2.2260437013699175e-06,
+    "originalToStudyArchitecturalAabbMaxDeltaM": 0.0020340157856943986,
+    "terraceGuardAabbMaxDeltaM": 0.0006265201721182834,
+    "canopyStudyAabbMaxDeltaM": 0.14668542764120351
+  },
+  "generator": "scripts/build-tree-habitat-space.py",
   "outputs": [
     {
       "variant": "space",
       "path": "apps/web/public/exhibits/arch_treehabitat/space_arch_treehabitat.glb",
       "targetTriangles": 50000,
-      "reductionSteps": [
-        {
-          "type": "limited-dissolve",
-          "angleDegrees": 1.5,
-          "before": 223054,
-          "after": 143459
-        },
-        {
-          "type": "collapse",
-          "ratio": 0.33633302894903766,
-          "before": 143459,
-          "after": 48248
-        }
-      ],
-      "materialAssignment": {
-        "whiteAssigned": 459,
-        "glassAssigned": 32,
-        "TreeHabitat_structure": 6,
-        "fallbackWhiteAssigned": 0,
-        "matchedNamedMeshes": true
-      },
-      "defaultMaterialAssignment": {
-        "defaultAssigned": 0,
-        "hadMissingMaterials": false
-      },
       "before": {
-        "meshCount": 497,
-        "materialCount": 3,
-        "vertexCount": 194458,
-        "faceCount": 223054,
-        "triangleCount": 223054
-      },
-      "joined": {
-        "meshCount": 1,
-        "materialCount": 3,
-        "vertexCount": 194458,
-        "faceCount": 223054,
-        "triangleCount": 223054
+        "triangleCount": 1140927,
+        "storedRenderMeshAndNativeMeshTriangles": 1127103,
+        "originalSubDSupports": 6,
+        "originalSubDSupportsTessellatedTriangles": 13824,
+        "sourceObjectCount": 491,
+        "additionalDerivedTerraceGuards": 7,
+        "additionalDerivedGuardTriangles": 1022,
+        "referenceTrianglesBeforeWelding": 1141949,
+        "referenceTrianglesAfterWelding": 1132606,
+        "bounds": [
+          -13.998275420582148,
+          22.2267755557172,
+          -6.800254087747955,
+          -11.183034887623164,
+          30.611196517181398,
+          -4.460425931497955
+        ]
       },
       "after": {
+        "triangleCount": 49495,
         "meshCount": 1,
-        "materialCount": 3,
-        "vertexCount": 59585,
-        "faceCount": 48248,
-        "triangleCount": 48248
+        "materialCount": 4,
+        "primitives": 4,
+        "vertexCount": 62030,
+        "bounds": [
+          -13.998275756835938,
+          22.226776123046875,
+          -6.800253868103027,
+          -11.183034896850586,
+          30.611196517944336,
+          -4.460425853729248
+        ]
       },
-      "fileSizeBytes": 2441592,
-      "manualReviewRequired": true
+      "fileSizeBytes": 1789556,
+      "sha256": "247c4e25b637ed71e88662177724cdb906e67b1eddec719fca026e05d0a8ffaf",
+      "perFamily": {
+        "floor": {
+          "objects": 181,
+          "slot": "TreeHabitat_floor",
+          "sourceObjectMaterials": {
+            "(unassigned)": 17,
+            "concrete slab": 164
+          },
+          "originalObjectTypes": {
+            "Extrusion": 45,
+            "Brep": 136
+          },
+          "originalGeometryTriangles": 176185,
+          "derivedGuardTriangles": 0,
+          "weldedNondegenerateTriangles": 171514,
+          "finalTriangles": 15150,
+          "minimumFinalTrianglesPerPart": 20,
+          "p95AabbChangeMeters": 0.0,
+          "maxAabbChangeMeters": 0.0,
+          "minimumFractionOfOriginalHeight": 1.0
+        },
+        "core": {
+          "objects": 12,
+          "slot": "TreeHabitat_core",
+          "sourceObjectMaterials": {
+            "(unassigned)": 3,
+            "concrete cores": 3,
+            "plaster": 6
+          },
+          "originalObjectTypes": {
+            "Extrusion": 3,
+            "Brep": 9
+          },
+          "originalGeometryTriangles": 35130,
+          "derivedGuardTriangles": 0,
+          "weldedNondegenerateTriangles": 30838,
+          "finalTriangles": 4174,
+          "minimumFinalTrianglesPerPart": 112,
+          "p95AabbChangeMeters": 0.0,
+          "maxAabbChangeMeters": 0.0,
+          "minimumFractionOfOriginalHeight": 1.0
+        },
+        "support": {
+          "objects": 127,
+          "slot": "TreeHabitat_support",
+          "sourceObjectMaterials": {
+            "steel frame": 5,
+            "concrete columns-secondary": 115,
+            "(unassigned)": 7
+          },
+          "originalObjectTypes": {
+            "Brep": 67,
+            "Extrusion": 54,
+            "SubD": 6
+          },
+          "originalGeometryTriangles": 880515,
+          "derivedGuardTriangles": 0,
+          "weldedNondegenerateTriangles": 880135,
+          "finalTriangles": 20104,
+          "minimumFinalTrianglesPerPart": 42,
+          "p95AabbChangeMeters": 0.0,
+          "maxAabbChangeMeters": 0.0,
+          "minimumFractionOfOriginalHeight": 1.0
+        },
+        "glazing": {
+          "objects": 32,
+          "slot": "TreeHabitat_glazing",
+          "sourceObjectMaterials": {
+            "glass": 7,
+            "(unassigned)": 18,
+            "four-foot terrace guard": 7
+          },
+          "originalObjectTypes": {
+            "Brep": 7,
+            "Extrusion": 18,
+            "slab contour": 7
+          },
+          "originalGeometryTriangles": 11492,
+          "derivedGuardTriangles": 1022,
+          "weldedNondegenerateTriangles": 12514,
+          "finalTriangles": 5887,
+          "minimumFinalTrianglesPerPart": 16,
+          "p95AabbChangeMeters": 0.0,
+          "maxAabbChangeMeters": 0.0,
+          "minimumFractionOfOriginalHeight": 1.0
+        },
+        "canopy": {
+          "objects": 146,
+          "slot": "TreeHabitat_core",
+          "sourceObjectMaterials": {
+            "(unassigned)": 146
+          },
+          "originalObjectTypes": {
+            "Mesh": 146
+          },
+          "originalGeometryTriangles": 37605,
+          "derivedGuardTriangles": 0,
+          "weldedNondegenerateTriangles": 37605,
+          "finalTriangles": 4180,
+          "minimumFinalTrianglesPerPart": 10,
+          "p95AabbChangeMeters": 0.02966386376953125,
+          "maxAabbChangeMeters": 0.049184300170898435,
+          "minimumFractionOfOriginalHeight": 0.6681113430968335
+        }
+      },
+      "paletteSRGB": {
+        "floor": "#cdd4e1",
+        "core": "#65788e",
+        "support": "#b39ba9",
+        "glazing": "#91aec7"
+      },
+      "glassAlpha": 0.24,
+      "geometryNotes": "All 181 floor and stair parts, 127 support parts (including six SubD roots), twelve core/cladding parts, 146 canopy study meshes and all 32 glazed elements receive separate geometry allocations before merging by finish."
     },
     {
       "variant": "focus",
-      "path": "C:\\Users\\lizza\\.codex\\worktrees\\e46a\\LizzardKevin SPACE\\apps\\web\\public\\exhibits\\arch_treehabitat\\focus_arch_treehabitat.glb",
+      "path": "apps/web/public/exhibits/arch_treehabitat/focus_arch_treehabitat.glb",
       "targetTriangles": 150000,
       "reductionSteps": [
         {
@@ -99,8 +265,9 @@
         "triangleCount": 143390
       },
       "fileSizeBytes": 6208028,
-      "manualReviewRequired": false
+      "manualReviewRequired": false,
+      "source": "apps/web/public/exhibits/arch_treehabitat/arch_treehabitat.source.glb"
     }
   ],
-  "nextStep": "Inspect SPACE silhouettes and Focus detail loss around thin rods, windows, model edges, and stair-stepped details."
+  "focusMethod": "Existing Blender Focus export from the author's exhibit GLB (150k target). This build only regenerates SPACE."
 }

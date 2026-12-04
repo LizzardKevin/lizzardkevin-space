@@ -1,0 +1,355 @@
+{
+  "sourceFile": "LUNARBASE for SPACE.3dm",
+  "sourceSha256": "92c4337b16c6735cd1a0d1257e343f43cf5959503b6d408082f05be8d9fab15b",
+  "sourceBytes": 452576894,
+  "rhino3dm": "8.35.0",
+  "documentObjects": 2135,
+  "documentLayers": [
+    "默认值",
+    "exterior shell",
+    "glass",
+    "interior wall+path",
+    "interior reflective dec",
+    "图层 01",
+    "RSD section",
+    "ECO section",
+    "MFT section",
+    "SCN section"
+  ],
+  "units": "metres",
+  "axes": "Rhino XYZ -> glTF (X, Z + 10, -Y), before the authored plinth transform",
+  "sourceTriangles": 2236789,
+  "sourceGroups": {
+    "shell": {
+      "layer": "exterior shell",
+      "objects": 59,
+      "parts": 2050,
+      "vertices": 52485,
+      "triangles": 55629,
+      "min": [
+        -89.96527099609375,
+        -89.96527099609375,
+        -10
+      ],
+      "max": [
+        123.23643493652344,
+        89.96527099609375,
+        43
+      ]
+    },
+    "glass": {
+      "layer": "glass",
+      "objects": 470,
+      "parts": 4160,
+      "vertices": 123202,
+      "triangles": 120924,
+      "min": [
+        -89.71517181396484,
+        -89.72517395019531,
+        -9.5
+      ],
+      "max": [
+        123.23643493652344,
+        107.58136749267578,
+        42
+      ]
+    },
+    "interior": {
+      "layer": "interior wall+path",
+      "objects": 1370,
+      "parts": 50922,
+      "vertices": 2007507,
+      "triangles": 1976275,
+      "min": [
+        -89.96527099609375,
+        -89.96527099609375,
+        -10
+      ],
+      "max": [
+        123.23643493652344,
+        89.96527099609375,
+        30.75
+      ]
+    },
+    "other": {
+      "layer": "默认值",
+      "objects": 14,
+      "parts": 368,
+      "vertices": 30529,
+      "triangles": 39565,
+      "min": [
+        -41.5,
+        -41.5,
+        -10
+      ],
+      "max": [
+        109.52387237548828,
+        109.52387237548828,
+        42.5
+      ]
+    },
+    "layer01": {
+      "layer": "图层 01",
+      "objects": 50,
+      "parts": 475,
+      "vertices": 11086,
+      "triangles": 10524,
+      "min": [
+        -89.96527099609375,
+        -89.96527099609375,
+        -0.20000027120113373
+      ],
+      "max": [
+        109.72216796875,
+        109.72216796875,
+        38.20002365112305
+      ]
+    },
+    "ecology": {
+      "layer": "ECO section",
+      "objects": 34,
+      "parts": 34,
+      "vertices": 9540,
+      "triangles": 8832,
+      "min": [
+        -54.442420959472656,
+        -54.442420959472656,
+        1.5
+      ],
+      "max": [
+        54.442420959472656,
+        54.442420959472656,
+        16.510000228881836
+      ]
+    },
+    "residence": {
+      "layer": "RSD section",
+      "objects": 26,
+      "parts": 26,
+      "vertices": 9884,
+      "triangles": 9232,
+      "min": [
+        2.5,
+        -54.335655212402344,
+        1.5
+      ],
+      "max": [
+        54.336151123046875,
+        -2.5,
+        16.510000228881836
+      ]
+    },
+    "manufacture": {
+      "layer": "MFT section",
+      "objects": 26,
+      "parts": 26,
+      "vertices": 7280,
+      "triangles": 6672,
+      "min": [
+        -54.33558654785156,
+        -54.336151123046875,
+        1.5
+      ],
+      "max": [
+        -2.5,
+        -2.5,
+        16.510000228881836
+      ]
+    },
+    "science": {
+      "layer": "SCN section",
+      "objects": 26,
+      "parts": 26,
+      "vertices": 9696,
+      "triangles": 9136,
+      "min": [
+        -54.33750534057617,
+        2.5,
+        1.5
+      ],
+      "max": [
+        -2.5,
+        54.33558654785156,
+        16.510000228881836
+      ]
+    }
+  },
+  "detail": {
+    "cabinBodies": 300,
+    "cabinWindows": 300,
+    "mergedCabinBands": 300,
+    "omittedCabinEndStraps": 600,
+    "sectorDecks": 16,
+    "unsimplifiedThinMembers": 104
+  },
+  "detailPolicy": "Each of 300 four-part berths has a closed housing fitted to its original radial footprint, band and heights, a recessed offset hatch and a separate window. Two end straps per berth are omitted. Members on shell, glass, interior, default and layer 01 with at most 80 source triangles keep their tessellation.",
+  "decimator": "meshoptimizer 1.1.1. Each Rhino object has locked axis and plinth-aligned support extrema. Normals use a 36-degree crease and normalized signed 16-bit storage.",
+  "largeObjectErrorLimitsMetres": {
+    "shell": 0.055,
+    "other": 0.19,
+    "glass": 0.3,
+    "interior": 0.32,
+    "layer01": 0.275
+  },
+  "plinthAlignedBoundsMetresBeforeSelector": {
+    "source": [
+      [
+        -21.072295669868307,
+        22.22704906503306,
+        -9.850975284576416
+      ],
+      [
+        -18.454469909667967,
+        22.920110520608752,
+        -7.2331495243760795
+      ]
+    ],
+    "final": [
+      [
+        -21.072295669868307,
+        22.22704906503306,
+        -9.850975284576416
+      ],
+      [
+        -18.454469909667967,
+        22.920110520608752,
+        -7.2331495243760795
+      ]
+    ]
+  },
+  "slots": {
+    "Lunar_Shell": {
+      "node": "LunarStation_shell",
+      "sourceLayer": "exterior shell",
+      "sRGB": "#d7dee7",
+      "alpha": 1,
+      "roughness": 0.73,
+      "sourceObjectsRetained": 59,
+      "trianglesInRetainedObjects": 55629,
+      "removedCoincidentTriangles": 8,
+      "triangles": 13530,
+      "vertices": 16687,
+      "worstObjectQemErrorMetres": 0.055
+    },
+    "Lunar_Glazing": {
+      "node": "LunarStation_glass",
+      "sourceLayer": "glass",
+      "sRGB": "#83a9c3",
+      "alpha": 0.32,
+      "roughness": 0.24,
+      "sourceObjectsRetained": 470,
+      "trianglesInRetainedObjects": 120924,
+      "removedCoincidentTriangles": 920,
+      "triangles": 4624,
+      "vertices": 7326,
+      "worstObjectQemErrorMetres": 0.2999
+    },
+    "Lunar_Decks": {
+      "node": "LunarStation_interior",
+      "sourceLayer": "interior wall+path",
+      "sRGB": "#62738b",
+      "alpha": 1,
+      "roughness": 0.8,
+      "sourceObjectsRetained": 170,
+      "trianglesInRetainedObjects": 153417,
+      "removedCoincidentTriangles": 740,
+      "triangles": 7580,
+      "vertices": 11732,
+      "worstObjectQemErrorMetres": 0.4299
+    },
+    "Lunar_Cabins": {
+      "node": "LunarStation_cabins",
+      "sourceLayer": "interior wall+path",
+      "sRGB": "#bc96ac",
+      "alpha": 1,
+      "roughness": 0.71,
+      "sourceObjectsRetained": 600,
+      "trianglesInRetainedObjects": 1011734,
+      "removedCoincidentTriangles": 0,
+      "triangles": 13200,
+      "vertices": 19200,
+      "worstObjectQemErrorMetres": null
+    },
+    "Lunar_Core": {
+      "node": "LunarStation_other",
+      "sourceLayer": "默认值",
+      "sRGB": "#aab7c8",
+      "alpha": 1,
+      "roughness": 0.7,
+      "sourceObjectsRetained": 14,
+      "trianglesInRetainedObjects": 39565,
+      "removedCoincidentTriangles": 14,
+      "triangles": 3771,
+      "vertices": 4426,
+      "worstObjectQemErrorMetres": 0.1896
+    },
+    "Lunar_Connector": {
+      "node": "LunarStation_layer01",
+      "sourceLayer": "图层 01",
+      "sRGB": "#8296ae",
+      "alpha": 1,
+      "roughness": 0.65,
+      "sourceObjectsRetained": 50,
+      "trianglesInRetainedObjects": 10524,
+      "removedCoincidentTriangles": 54,
+      "triangles": 1344,
+      "vertices": 2370,
+      "worstObjectQemErrorMetres": 0.2575
+    },
+    "Lunar_Ecology": {
+      "node": "LunarStation_ecology",
+      "sourceLayer": "ECO section",
+      "sRGB": "#91b3c4",
+      "alpha": 1,
+      "roughness": 0.75,
+      "sourceObjectsRetained": 34,
+      "trianglesInRetainedObjects": 8832,
+      "removedCoincidentTriangles": 135,
+      "triangles": 801,
+      "vertices": 1313,
+      "worstObjectQemErrorMetres": 0.0982
+    },
+    "Lunar_Residence": {
+      "node": "LunarStation_residence",
+      "sourceLayer": "RSD section",
+      "sRGB": "#d0acbd",
+      "alpha": 1,
+      "roughness": 0.74,
+      "sourceObjectsRetained": 26,
+      "trianglesInRetainedObjects": 9232,
+      "removedCoincidentTriangles": 152,
+      "triangles": 700,
+      "vertices": 1073,
+      "worstObjectQemErrorMetres": 0.0923
+    },
+    "Lunar_Manufacture": {
+      "node": "LunarStation_manufacture",
+      "sourceLayer": "MFT section",
+      "sRGB": "#8a9fb8",
+      "alpha": 1,
+      "roughness": 0.72,
+      "sourceObjectsRetained": 26,
+      "trianglesInRetainedObjects": 6672,
+      "removedCoincidentTriangles": 126,
+      "triangles": 732,
+      "vertices": 1174,
+      "worstObjectQemErrorMetres": 0.0729
+    },
+    "Lunar_Science": {
+      "node": "LunarStation_science",
+      "sourceLayer": "SCN section",
+      "sRGB": "#aaaac8",
+      "alpha": 1,
+      "roughness": 0.74,
+      "sourceObjectsRetained": 26,
+      "trianglesInRetainedObjects": 9136,
+      "removedCoincidentTriangles": 151,
+      "triangles": 697,
+      "vertices": 1115,
+      "worstObjectQemErrorMetres": 0.0618
+    }
+  },
+  "triangleCount": 46979,
+  "bytes": 1620360,
+  "sha256": "b285824c6f69bd2460426cf0e169e6a9b43085b4896140060cb497611beaba83"
+}

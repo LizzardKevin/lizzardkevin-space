@@ -1,0 +1,222 @@
+{
+  "tree": {
+    "units": "mm in the SPACE scene",
+    "results": [
+      {
+        "node": "Tree_Habitat",
+        "material": "TreeHabitat_floor",
+        "samples": 4096,
+        "accepted": {
+          "median": 0,
+          "p95": 0.0019,
+          "rms": 0.3044
+        },
+        "candidate": {
+          "median": 0,
+          "p95": 0.8779,
+          "rms": 1.6762
+        }
+      },
+      {
+        "node": "Tree_Habitat_1",
+        "material": "TreeHabitat_core",
+        "samples": 4096,
+        "accepted": {
+          "median": 0.5464,
+          "p95": 4.8376,
+          "rms": 2.7368
+        },
+        "candidate": {
+          "median": 0.0131,
+          "p95": 1.5866,
+          "rms": 1.3238
+        }
+      },
+      {
+        "node": "Tree_Habitat_2",
+        "material": "TreeHabitat_support",
+        "samples": 4096,
+        "accepted": {
+          "median": 0.5021,
+          "p95": 9.0193,
+          "rms": 3.9197
+        },
+        "candidate": {
+          "median": 0.052,
+          "p95": 1.8045,
+          "rms": 1.1089
+        }
+      },
+      {
+        "node": "Tree_Habitat_3",
+        "material": "TreeHabitat_glazing",
+        "samples": 4096,
+        "accepted": {
+          "median": 2.242,
+          "p95": 7.808,
+          "rms": 3.7408
+        },
+        "candidate": {
+          "median": 0.0268,
+          "p95": 0.5814,
+          "rms": 0.3131
+        }
+      }
+    ]
+  },
+  "lunar": {
+    "units": "mm in the SPACE scene",
+    "results": [
+      {
+        "node": "LunarStation_shell",
+        "material": "Lunar_Shell",
+        "samples": 4096,
+        "accepted": {
+          "median": 0.0329,
+          "p95": 0.4943,
+          "rms": 0.211
+        },
+        "candidate": {
+          "median": 0.0062,
+          "p95": 0.4784,
+          "rms": 0.211
+        }
+      },
+      {
+        "node": "LunarStation_glass",
+        "material": "Lunar_Glazing",
+        "samples": 4096,
+        "accepted": {
+          "median": 0.045,
+          "p95": 7.8962,
+          "rms": 4.4864
+        },
+        "candidate": {
+          "median": 0.461,
+          "p95": 2.4403,
+          "rms": 1.1444
+        }
+      },
+      {
+        "node": "LunarStation_interior",
+        "material": "Lunar_Decks",
+        "samples": 4096,
+        "accepted": {
+          "median": 1.4274,
+          "p95": 59.8067,
+          "rms": 20.2694
+        },
+        "candidate": {
+          "median": 0.5693,
+          "p95": 3.2571,
+          "rms": 1.5109
+        }
+      },
+      {
+        "node": "LunarStation_cabins",
+        "material": "Lunar_Cabins",
+        "samples": 4096,
+        "accepted": {
+          "median": 0.6422,
+          "p95": 1.9408,
+          "rms": 0.9693
+        },
+        "candidate": {
+          "median": 0.3268,
+          "p95": 1.6343,
+          "rms": 0.7708
+        }
+      },
+      {
+        "node": "LunarStation_other",
+        "material": "Lunar_Core",
+        "samples": 4096,
+        "accepted": {
+          "median": 0.479,
+          "p95": 3.0366,
+          "rms": 1.4329
+        },
+        "candidate": {
+          "median": 0,
+          "p95": 1.1892,
+          "rms": 0.5006
+        }
+      },
+      {
+        "node": "LunarStation_layer01",
+        "material": "Lunar_Connector",
+        "samples": 4096,
+        "accepted": {
+          "median": 0,
+          "p95": 0.9253,
+          "rms": 0.3979
+        },
+        "candidate": {
+          "median": 0,
+          "p95": 0.5424,
+          "rms": 0.4448
+        }
+      },
+      {
+        "node": "LunarStation_ecology",
+        "material": "Lunar_Ecology",
+        "samples": 4096,
+        "accepted": {
+          "median": 0.1316,
+          "p95": 21.0752,
+          "rms": 9.8247
+        },
+        "candidate": {
+          "median": 0.0102,
+          "p95": 0.1316,
+          "rms": 0.0658
+        }
+      },
+      {
+        "node": "LunarStation_residence",
+        "material": "Lunar_Residence",
+        "samples": 4096,
+        "accepted": {
+          "median": 0.7064,
+          "p95": 6.063,
+          "rms": 2.9773
+        },
+        "candidate": {
+          "median": 0.0314,
+          "p95": 0.1316,
+          "rms": 0.0657
+        }
+      },
+      {
+        "node": "LunarStation_manufacture",
+        "material": "Lunar_Manufacture",
+        "samples": 4096,
+        "accepted": {
+          "median": 0.0635,
+          "p95": 0.1316,
+          "rms": 0.0782
+        },
+        "candidate": {
+          "median": 0.0393,
+          "p95": 0.1297,
+          "rms": 0.066
+        }
+      },
+      {
+        "node": "LunarStation_science",
+        "material": "Lunar_Science",
+        "samples": 4096,
+        "accepted": {
+          "median": 0.0643,
+          "p95": 0.1316,
+          "rms": 0.0843
+        },
+        "candidate": {
+          "median": 0.0349,
+          "p95": 0.1313,
+          "rms": 0.0665
+        }
+      }
+    ]
+  }
+}

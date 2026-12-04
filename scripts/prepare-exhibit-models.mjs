@@ -13,6 +13,9 @@ Outputs:
   focus_work_001.glb   <= 150k triangles
   work_001.report.json
 
+Tree Habitat: the GLB input refreshes Focus only. Build the SPACE model from
+TOWER.3dm with scripts/build-tree-habitat-space.py.
+
 This script uses Blender Decimate. Set BLENDER to an explicit executable path
 when Blender is not on PATH.`;
 
@@ -69,7 +72,9 @@ function findBlenderExecutable() {
   return findOnPath("blender");
 }
 
-for (const outputName of [`space_${exhibitId}.glb`, `focus_${exhibitId}.glb`]) {
+const variants = exhibitId === "arch_treehabitat" ? ["focus"] : ["space", "focus"];
+for (const variant of variants) {
+  const outputName = `${variant}_${exhibitId}.glb`;
   const outputPath = path.join(dir, outputName);
   if (!force && fs.existsSync(outputPath)) {
     throw new Error(`${outputPath} already exists. Pass --force to overwrite.`);

@@ -72,7 +72,24 @@ npm run exhibits:models -- apps/web/public/exhibits/work_001/work_001.source.glb
 - `exhibits:cache` writes `generated-exhibit-placement.json` with world
   placement metadata.
 - `exhibits:models` uses Blender Decimate to generate the SPACE and Focus
-  models from the source GLB.
+  models from the source GLB for UABB and 3D Printing. For Tree Habitat that
+  input refreshes only Focus and preserves the independently generated SPACE record.
+
+### Rhino sources for the two SPACE models
+
+From the repository root, pass the two original Rhino files to the respective
+builds. The Tree Habitat placement reference supplies registration and authored
+display selection. The triangles come from `TOWER.3dm`. Lunar Station extraction
+reads the render meshes saved with the original Rhino layers. Install the workspace
+Node dependencies and use Python with rhino3dm, NumPy and SciPy for these builds.
+Detailed source checks, mesh budgets and browser evidence are in the
+[refinement report](design/exhibit-mesh-refinement/README.md).
+
+```powershell
+python scripts/build-tree-habitat-space.py --source "<source>/TOWER.3dm" --reference "<source>/TOWER mesh - space.3dm"
+python scripts/extract-lunar-rhino-mesh.py --source "<source>/LUNARBASE for SPACE.3dm" --output-dir "<staging>" --space-buffers
+node scripts/build-lunar-space-from-rhino.mjs "<staging>" apps/web/public/exhibits/arch_lunar_station/space_arch_lunar_station.glb docs/assets/lunar-station/space-mesh-report.json
+```
 
 ## QA Checklist
 

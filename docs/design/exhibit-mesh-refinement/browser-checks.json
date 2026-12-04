@@ -1,0 +1,763 @@
+{
+  "baseCommit": "f4b05a4e1341992a2cc412e86804f914db3c2632",
+  "date": "2026-12-04",
+  "browser": "Chrome 158.0.8127.91, isolated Windows headless profiles",
+  "viewport": [
+    1160,
+    740
+  ],
+  "verticalFoV": 70,
+  "cadence": "32 successive browser requestAnimationFrame intervals per camera; milliseconds, not GPU timer queries",
+  "backends": {
+    "full": {
+      "backend": "WebGPUBackend",
+      "shadowMapSizes": [
+        [
+          4096,
+          4096
+        ]
+      ],
+      "errorsOrWarnings": [],
+      "frameworkOverlays": 0,
+      "bookPageIndicesAfterEandQ": [
+        2,
+        1
+      ],
+      "frames": {
+        "arch_treehabitat": {
+          "eye": [
+            -17.38,
+            27.75,
+            -11.05
+          ],
+          "aim": [
+            -12.59,
+            26.34,
+            -5.63
+          ],
+          "drawCallsBeforeAfter": [
+            343,
+            344
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.8,
+            16.8
+          ],
+          "hover": {
+            "locked": true,
+            "firstLitMeshIntensity": 0.12
+          },
+          "glass": [
+            {
+              "name": "TreeHabitat_glazing",
+              "opacity": 0.24,
+              "depthWrite": false
+            }
+          ]
+        },
+        "arch_uabb_exhibit": {
+          "eye": [
+            -20.65,
+            26.35,
+            -6.8
+          ],
+          "aim": [
+            -19.76,
+            22.95,
+            -1.91
+          ],
+          "drawCallsBeforeAfter": [
+            179,
+            180
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.8,
+            16.8
+          ],
+          "hover": {
+            "locked": true,
+            "firstLitMeshIntensity": 0.12
+          },
+          "glass": [
+            {
+              "name": "mat_treehabitat_glass_frosted",
+              "opacity": 0.49,
+              "depthWrite": false
+            }
+          ]
+        },
+        "arch_3d_printing_architecture": {
+          "eye": [
+            -13.07,
+            30.67,
+            -14.86
+          ],
+          "aim": [
+            -12.555,
+            30.17,
+            -15.53
+          ],
+          "drawCallsBeforeAfter": [
+            55,
+            55
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.8,
+            16.8
+          ],
+          "hover": {
+            "locked": true,
+            "firstLitMeshIntensity": 0.12
+          },
+          "glass": [
+            {
+              "name": "mat_treehabitat_glass_frosted",
+              "opacity": 0.52,
+              "depthWrite": false
+            }
+          ]
+        },
+        "arch_mongolia_new_city": {
+          "eye": [
+            -19.08,
+            24.65,
+            -6.4
+          ],
+          "aim": [
+            -19.76,
+            22.82,
+            -9.2
+          ],
+          "drawCallsBeforeAfter": [
+            85,
+            85
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.8,
+            16.8
+          ],
+          "hover": {
+            "locked": true,
+            "firstLitMeshIntensity": 0.08
+          },
+          "glass": [
+            {
+              "name": "City_glazing",
+              "opacity": 0.56,
+              "depthWrite": false
+            }
+          ]
+        },
+        "arch_lunar_station": {
+          "eye": [
+            -24.72,
+            24.63,
+            -4.26
+          ],
+          "aim": [
+            -26.99,
+            22.61,
+            -5.74
+          ],
+          "drawCallsBeforeAfter": [
+            85,
+            86
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.9,
+            16.8
+          ],
+          "hover": {
+            "locked": true,
+            "firstLitMeshIntensity": 0.12
+          },
+          "glass": [
+            {
+              "name": "Lunar_Glazing",
+              "opacity": 0.32,
+              "depthWrite": false
+            }
+          ]
+        },
+        "photo_nyc_storybook": {
+          "eye": [
+            -17.98,
+            30.9,
+            -14.16
+          ],
+          "aim": [
+            -17.98,
+            30.9,
+            -15.96
+          ],
+          "drawCallsBeforeAfter": [
+            44,
+            44
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.9,
+            16.8
+          ],
+          "hover": {
+            "locked": true,
+            "firstLitMeshIntensity": 0.35
+          },
+          "glass": [
+            {
+              "name": "",
+              "opacity": 1,
+              "depthWrite": true
+            }
+          ],
+          "equalRGBPixelsOf44800": 44800
+        },
+        "tree-floors": {
+          "eye": [
+            -14.48,
+            27.12,
+            -7.5
+          ],
+          "aim": [
+            -12.62,
+            26.82,
+            -5.82
+          ],
+          "drawCallsBeforeAfter": [
+            299,
+            304
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.8,
+            16.8
+          ]
+        },
+        "tree-supports": {
+          "eye": [
+            -14.68,
+            24.22,
+            -8.16
+          ],
+          "aim": [
+            -12.64,
+            23.6,
+            -5.67
+          ],
+          "drawCallsBeforeAfter": [
+            262,
+            263
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.8,
+            16.8
+          ]
+        },
+        "lunar-ring": {
+          "eye": [
+            -29.13,
+            23.12,
+            -4.55
+          ],
+          "aim": [
+            -26.98,
+            22.54,
+            -5.69
+          ],
+          "drawCallsBeforeAfter": [
+            196,
+            198
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.7,
+            16.8
+          ]
+        },
+        "lunar-deck": {
+          "eye": [
+            -25.1,
+            23.58,
+            -6.87
+          ],
+          "aim": [
+            -26.7,
+            22.48,
+            -5.64
+          ],
+          "drawCallsBeforeAfter": [
+            62,
+            63
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.8,
+            16.8
+          ]
+        },
+        "arch_the_home_alive": {
+          "eye": [
+            -25.5,
+            23.82,
+            -4.47
+          ],
+          "aim": [
+            -26.97,
+            22.89,
+            -5.66
+          ],
+          "drawCallsBeforeAfter": [
+            75,
+            75
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.8,
+            16.8
+          ],
+          "hover": {
+            "locked": true,
+            "firstLitMeshIntensity": 0.08
+          },
+          "glass": [
+            {
+              "name": "Green-moving parts / perforated",
+              "opacity": 1,
+              "depthWrite": false
+            }
+          ],
+          "equalRGBPixelsOf44800": 44797
+        }
+      }
+    },
+    "simplified": {
+      "backend": "WebGLBackend",
+      "shadowMapSizes": [],
+      "errorsOrWarnings": [],
+      "frameworkOverlays": 0,
+      "bookPageIndicesAfterEandQ": [
+        2,
+        1
+      ],
+      "frames": {
+        "arch_treehabitat": {
+          "eye": [
+            -17.38,
+            27.75,
+            -11.05
+          ],
+          "aim": [
+            -12.59,
+            26.34,
+            -5.63
+          ],
+          "drawCallsBeforeAfter": [
+            330,
+            331
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.8,
+            16.8
+          ],
+          "hover": {
+            "locked": true,
+            "firstLitMeshIntensity": 0.12
+          },
+          "glass": [
+            {
+              "name": "TreeHabitat_glazing",
+              "opacity": 0.24,
+              "depthWrite": false
+            }
+          ]
+        },
+        "arch_uabb_exhibit": {
+          "eye": [
+            -20.65,
+            26.35,
+            -6.8
+          ],
+          "aim": [
+            -19.76,
+            22.95,
+            -1.91
+          ],
+          "drawCallsBeforeAfter": [
+            166,
+            167
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.8,
+            16.8
+          ],
+          "hover": {
+            "locked": true,
+            "firstLitMeshIntensity": 0.12
+          },
+          "glass": [
+            {
+              "name": "mat_treehabitat_glass_frosted",
+              "opacity": 0.49,
+              "depthWrite": false
+            }
+          ]
+        },
+        "arch_3d_printing_architecture": {
+          "eye": [
+            -13.07,
+            30.67,
+            -14.86
+          ],
+          "aim": [
+            -12.555,
+            30.17,
+            -15.53
+          ],
+          "drawCallsBeforeAfter": [
+            42,
+            42
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.7,
+            16.9
+          ],
+          "hover": {
+            "locked": true,
+            "firstLitMeshIntensity": 0.12
+          },
+          "glass": [
+            {
+              "name": "mat_treehabitat_glass_frosted",
+              "opacity": 0.52,
+              "depthWrite": false
+            }
+          ]
+        },
+        "arch_mongolia_new_city": {
+          "eye": [
+            -19.08,
+            24.65,
+            -6.4
+          ],
+          "aim": [
+            -19.76,
+            22.82,
+            -9.2
+          ],
+          "drawCallsBeforeAfter": [
+            72,
+            72
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.9,
+            16.9
+          ],
+          "hover": {
+            "locked": true,
+            "firstLitMeshIntensity": 0.08
+          },
+          "glass": [
+            {
+              "name": "City_glazing",
+              "opacity": 0.56,
+              "depthWrite": false
+            }
+          ]
+        },
+        "arch_lunar_station": {
+          "eye": [
+            -24.72,
+            24.63,
+            -4.26
+          ],
+          "aim": [
+            -26.99,
+            22.61,
+            -5.74
+          ],
+          "drawCallsBeforeAfter": [
+            72,
+            73
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.9,
+            16.9
+          ],
+          "hover": {
+            "locked": true,
+            "firstLitMeshIntensity": 0.12
+          },
+          "glass": [
+            {
+              "name": "Lunar_Glazing",
+              "opacity": 0.32,
+              "depthWrite": false
+            }
+          ]
+        },
+        "photo_nyc_storybook": {
+          "eye": [
+            -17.98,
+            30.9,
+            -14.16
+          ],
+          "aim": [
+            -17.98,
+            30.9,
+            -15.96
+          ],
+          "drawCallsBeforeAfter": [
+            31,
+            31
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.8,
+            16.9
+          ],
+          "hover": {
+            "locked": true,
+            "firstLitMeshIntensity": 0.35
+          },
+          "glass": [
+            {
+              "name": "",
+              "opacity": 1,
+              "depthWrite": true
+            }
+          ],
+          "equalRGBPixelsOf44800": 44800
+        },
+        "tree-floors": {
+          "eye": [
+            -14.48,
+            27.12,
+            -7.5
+          ],
+          "aim": [
+            -12.62,
+            26.82,
+            -5.82
+          ],
+          "drawCallsBeforeAfter": [
+            286,
+            287
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.8,
+            16.9
+          ]
+        },
+        "tree-supports": {
+          "eye": [
+            -14.68,
+            24.22,
+            -8.16
+          ],
+          "aim": [
+            -12.64,
+            23.6,
+            -5.67
+          ],
+          "drawCallsBeforeAfter": [
+            249,
+            250
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.8,
+            16.9
+          ]
+        },
+        "lunar-ring": {
+          "eye": [
+            -29.13,
+            23.12,
+            -4.55
+          ],
+          "aim": [
+            -26.98,
+            22.54,
+            -5.69
+          ],
+          "drawCallsBeforeAfter": [
+            183,
+            185
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.7,
+            16.9
+          ]
+        },
+        "lunar-deck": {
+          "eye": [
+            -25.1,
+            23.58,
+            -6.87
+          ],
+          "aim": [
+            -26.7,
+            22.48,
+            -5.64
+          ],
+          "drawCallsBeforeAfter": [
+            49,
+            50
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.8,
+            16.9
+          ]
+        },
+        "arch_the_home_alive": {
+          "eye": [
+            -25.5,
+            23.82,
+            -4.47
+          ],
+          "aim": [
+            -26.97,
+            22.89,
+            -5.66
+          ],
+          "drawCallsBeforeAfter": [
+            62,
+            62
+          ],
+          "rafMedianMsBeforeAfter": [
+            16.7,
+            16.7
+          ],
+          "rafP95msBeforeAfter": [
+            16.9,
+            16.9
+          ],
+          "hover": {
+            "locked": true,
+            "firstLitMeshIntensity": 0.08
+          },
+          "glass": [
+            {
+              "name": "Green-moving parts / perforated",
+              "opacity": 1,
+              "depthWrite": false
+            }
+          ],
+          "equalRGBPixelsOf44800": 44799
+        }
+      }
+    }
+  },
+  "production": {
+    "default": {
+      "title": "lizzardkevin-s-space",
+      "ctx": "webgpu",
+      "locked": true,
+      "failed": false,
+      "models": 6,
+      "errors": [],
+      "warnings": [],
+      "selector": [
+        "A",
+        "B",
+        "A"
+      ],
+      "lockedAfterSwitch": true
+    },
+    "automatic-fallback": {
+      "title": "lizzardkevin-s-space",
+      "ctx": "webgl2",
+      "locked": true,
+      "failed": false,
+      "models": 6,
+      "errors": [],
+      "warnings": [
+        "THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend.",
+        "THREE.WebGPURenderer: WebGPU is not available, running under WebGL2 backend."
+      ],
+      "selector": [
+        "A",
+        "B",
+        "A"
+      ],
+      "lockedAfterSwitch": true
+    }
+  }
+}

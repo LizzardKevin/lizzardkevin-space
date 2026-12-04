@@ -46,7 +46,7 @@ def mesh_parts(geometry):
     return []
 
 
-def extract(source: Path, out: Path) -> None:
+def extract(source: Path, out: Path, space_buffers: bool = False) -> None:
     started = time.monotonic()
     original_hash = sha256(source)
     model = rhino.File3dm.Read(str(source))
@@ -103,15 +103,22 @@ def extract(source: Path, out: Path) -> None:
             print(f"Processed {index}/{len(model.Objects)} objects", flush=True)
     out.mkdir(parents=True, exist_ok=True)
     report = {"source": str(source), "sourceSha256": original_hash, "sourceBytes": source.stat().st_size,
-              "units": "metres", "sourceAxes": "Rhino X/Y horizontal, Z up", "rhino3dm": rhino.__version__, "groups": {}}
+              "units": "metres", "sourceAxes": "Rhino X/Y horizontal, Z up", "rhino3dm": rhino.__version__,
+              "documentObjects": len(model.Objects), "layers": [layer.Name for layer in model.Layers],
+              "groups": {}}
     for name, group in groups.items():
         if not group["vertices"]:
             raise RuntimeError(f"Expected nonempty group {name}")
         vertices = np.concatenate(group["vertices"])
         faces = np.concatenate(group["faces"])
-        np.savez_compressed(out / f"{name}.npz", vertices=vertices, triangles=faces)
+        if space_buffers:
+            vertices.astype("<f4", copy=False).tofile(out / f"{name}.positions")
+            faces.astype("<u4", copy=False).tofile(out / f"{name}.indices")
+        else:
+            np.savez_compressed(out / f"{name}.npz", vertices=vertices, triangles=faces)
         (out / f"{name}-objects.json").write_text(json.dumps(group["objectSpans"], indent=2), encoding="utf-8")
-        report["groups"][name] = {"objects": group["objects"], "parts": group["parts"],
+        source_layer = next(layer for layer, alias in GROUPS.items() if alias == name)
+        report["groups"][name] = {"layer": source_layer, "objects": group["objects"], "parts": group["parts"],
                                    "vertices": len(vertices), "triangles": len(faces),
                                    "min": vertices.min(axis=0).tolist(), "max": vertices.max(axis=0).tolist()}
         print(name, json.dumps(report["groups"][name]), flush=True)
@@ -125,5 +132,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, type=Path)
     parser.add_argument("--output-dir", required=True, type=Path)
+    parser.add_argument("--space-buffers", action="store_true",
+                        help="Write raw little-endian arrays for build-lunar-space-from-rhino.mjs")
     args = parser.parse_args()
-    extract(args.source, args.output_dir)
+    extract(args.source, args.output_dir, args.space_buffers)

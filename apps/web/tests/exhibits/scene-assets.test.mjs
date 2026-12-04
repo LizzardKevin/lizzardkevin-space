@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
@@ -253,6 +254,68 @@ test("scene and focus exhibit models stay within triangle budgets", () => {
       countGlbTriangles(focusPath) <= FOCUS_TRIANGLE_BUDGET,
       `${exhibitId} Focus model must be <= ${FOCUS_TRIANGLE_BUDGET} triangles`,
     );
+  }
+});
+
+test("Rhino scene exports retain independently shaded structure, glass and programme slots", () => {
+  const expected = {
+    arch_treehabitat: ["TreeHabitat_floor", "TreeHabitat_core", "TreeHabitat_support", "TreeHabitat_glazing"],
+    arch_lunar_station: ["Lunar_Shell", "Lunar_Glazing", "Lunar_Decks", "Lunar_Cabins", "Lunar_Core",
+      "Lunar_Connector", "Lunar_Ecology", "Lunar_Residence", "Lunar_Manufacture", "Lunar_Science"],
+  };
+  for (const [id, slots] of Object.entries(expected)) {
+    const asset = publicPath("exhibits", id, `space_${id}.glb`);
+    const glb = readGlbJson(asset);
+    const tree = id === "arch_treehabitat";
+    const reportPath = tree ? publicPath("exhibits", id, id + ".report.json") :
+      path.resolve(publicDir, "../../../docs/assets/lunar-station/space-mesh-report.json");
+    const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+    const generated = tree ? report.outputs.find(output => output.variant === "space") : report;
+    assert.equal(generated.sha256, createHash("sha256").update(fs.readFileSync(asset)).digest("hex"));
+    assert.equal(tree ? generated.fileSizeBytes : generated.bytes, fs.statSync(asset).size);
+    assert.equal(tree ? generated.after.triangleCount : generated.triangleCount, countGlbTriangles(asset));
+    const primitives = glb.meshes.flatMap(mesh => mesh.primitives);
+    const used = primitives.map(primitive => glb.materials[primitive.material]);
+    assert.deepEqual(new Set(used.map(material => material.name)), new Set(slots), id);
+    if (tree) {
+      const bounds = new THREE.Box3();
+      for (const primitive of primitives) {
+        const position = glb.accessors[primitive.attributes.POSITION];
+        bounds.expandByPoint(new THREE.Vector3(...position.min));
+        bounds.expandByPoint(new THREE.Vector3(...position.max));
+      }
+      const authoredCenter = new THREE.Vector3(-12.590655, 26.41809, -5.630336);
+      assert.ok(bounds.getCenter(new THREE.Vector3()).distanceTo(authoredCenter) < 0.02);
+      assert.ok(Math.abs(bounds.min.y - 22.227) < 0.01, "root supports stay on the authored plinth");
+    }
+    const transparent = used.filter(material => material.alphaMode === "BLEND");
+    assert.ok(transparent.length > 0);
+    assert.ok(transparent.every(material => material.name.toLowerCase().includes("glazing")));
+    assert.ok(transparent.every(material => {
+      const alpha = material.pbrMetallicRoughness.baseColorFactor[3];
+      return alpha > 0 && alpha < 1;
+    }));
+    assert.ok(primitives.every(primitive =>
+      primitive.indices !== undefined && glb.accessors[primitive.indices].count > 0));
+  }
+});
+
+test("exhibition finishes for the five revised models use cool neutrals, blues and pinks", async () => {
+  const { mountExhibitMaterials } = await importSourceModule("scenes/exhibits/exhibitMaterialOverrides.ts");
+  for (const id of ["arch_treehabitat", "arch_lunar_station", "arch_uabb_exhibit",
+    "arch_mongolia_new_city", "arch_3d_printing_architecture"]) {
+    const bytes = fs.readFileSync(publicPath("exhibits", id, `space_${id}.glb`));
+    const gltf = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
+    const release = mountExhibitMaterials(gltf.scene, id);
+    gltf.scene.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      for (const material of [].concat(mesh.material)) {
+        const rgb = material.color.getHex();
+        const red = rgb >> 16, green = (rgb >> 8) & 255, blue = rgb & 255;
+        assert.ok(blue >= Math.min(red, green), `${id} / ${material.name} has a warm base colour #${material.color.getHexString()}`);
+      }
+    });
+    release();
   }
 });
 
