@@ -19,11 +19,11 @@ test("footstep gain is louder than boosted jump start and land gain", async () =
   assert.ok(audioConfig.FOOTSTEP_SFX_GAIN > audioConfig.JUMP_SFX_GAIN);
 });
 
-test("space background music uses the quiet loop remix asset", async () => {
+test("SPACE plays Clerestory Walk through the existing delayed music channel", async () => {
   const audioConfig = await importSourceModule("audio/audioConfig.ts");
 
   const bgmUrl = audioConfig.AUDIO_PATHS.zoneBgmUrls.architecture;
-  assert.equal(bgmUrl, "/audio/space_background_looped.mp3");
+  assert.equal(bgmUrl, "/audio/clerestory-walk.mp3");
   assert.deepEqual(audioConfig.AUDIO_PATHS.zoneAmbientUrls, {});
   assert.equal(audioConfig.SPACE_BGM_FADE_IN_DELAY_MS, 10_000);
   assert.ok(audioConfig.SPACE_BGM_FADE_IN_MS >= 3_000);
@@ -32,6 +32,7 @@ test("space background music uses the quiet loop remix asset", async () => {
 
   const audioDir = publicPath("audio");
   const bgmPath = path.join(audioDir, path.basename(bgmUrl));
+  assert.equal(fs.existsSync(path.join(audioDir, "space_background_looped.mp3")), false);
   assert.equal(fs.existsSync(path.join(audioDir, "space_background_loop.mp3")), false);
   const file = fs.readFileSync(bgmPath);
   assert.ok(file.length > 1_000_000, "background remix should be a real music file");
