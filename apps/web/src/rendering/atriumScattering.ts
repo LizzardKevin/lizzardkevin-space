@@ -71,7 +71,7 @@ export function createAtriumScattering(
 
     If(stop.greaterThan(start), () => {
       const stride = stop.sub(start).div(STEPS).toConst();
-      const first = start.add(stride.mul(mix(0.3, 0.7, interleavedGradientNoise(screenCoordinate.xy)))).toConst();
+      const first = start.add(stride.mul(mix(0.36, 0.64, interleavedGradientNoise(screenCoordinate.xy)))).toConst();
       Loop(STEPS, ({ i }) => {
         const p = origin.add(directionWorld.mul(first.add(float(i).mul(stride)))).toConst();
         const edge = shear(p).toConst();
@@ -85,7 +85,7 @@ export function createAtriumScattering(
 
     const towardLight = max(dot(directionWorld, vec3(direction.x, direction.y, direction.z)), 0);
     const scattering = opticalDepth.mul(towardLight.mul(towardLight).mul(0.48).add(0.62));
-    const fog = exp(scattering.mul(-0.008)).oneMinus();
+    const fog = exp(scattering.mul(-0.0058)).oneMinus();
     return vec4(fog, view.z.negate(), 0, 1);
   })();
   march.name = "Atrium scattering";
@@ -117,7 +117,7 @@ export function createAtriumScattering(
           sum.addAssign(sample.r.mul(weight));
           weights.addAssign(weight);
         }
-        const scattering = clamp(sum.div(max(weights, 0.05)).mul(enabled), 0, 0.24);
+        const scattering = clamp(sum.div(max(weights, 0.05)).mul(enabled), 0, 0.18);
         result.assign(vec4(result.rgb.add(color(light.color).mul(scattering)), result.a));
       });
       return result;
@@ -149,7 +149,7 @@ export function createAtriumScattering(
   const mote = vec3(moteXZ.x, p.y, moteXZ.y);
   const motePosition = varying(mote);
   moteMaterial.positionNode = mote;
-  moteMaterial.scaleNode = vec2(mix(0.012, 0.042, seed.z));
+  moteMaterial.scaleNode = vec2(mix(0.009, 0.032, seed.z));
   moteMaterial.colorNode = color("#f1eee4");
   const distanceToMote = motePosition.distance(origin).toConst();
   moteMaterial.opacityNode = smoothstep(0.04, 0.48, uv().sub(0.5).length()).oneMinus()
@@ -157,7 +157,7 @@ export function createAtriumScattering(
     .mul(smoothstep(17, 28, distanceToMote).oneMinus())
     .mul(smoothstep(bottom + 0.7, bottom + 1.8, motePosition.y))
     .mul(smoothstep(top - 1.7, top - 0.6, motePosition.y).oneMinus())
-    .mul(lightAt(motePosition, 0.00005)).mul(0.42);
+    .mul(lightAt(motePosition, 0.00005)).mul(0.32);
   const motes = new THREE.Mesh(dust, moteMaterial);
   motes.name = "Atrium dust";
   motes.frustumCulled = false;
