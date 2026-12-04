@@ -9,51 +9,52 @@ type Finish = Readonly<{
 
 type ExhibitPalette = {
   slots: Readonly<Record<string, Finish>>;
-  // The Lunar exporter assigns one Shell material to several named Rhino layers.
+  // Older Lunar exports share Shell between named Rhino layers.
   shellNodes?: Readonly<Record<string, Finish>>;
 };
 
 const palettes: Readonly<Record<string, ExhibitPalette>> = {
+  // Newly exported Rhino assets carry their own finishes. Match only the legacy slots.
   arch_treehabitat: {
     slots: {
-      mat_treehabitat_white_matte: { color: 0xd5dfd8, roughness: 0.78 },
-      TreeHabitat_structure: { color: 0x73877f, roughness: 0.71 },
-      mat_treehabitat_glass_frosted: { color: 0x719891, roughness: 0.38, opacity: 0.51 },
+      mat_treehabitat_white_matte: { color: 0xcdd4e1, roughness: 0.78 },
+      TreeHabitat_structure: { color: 0x65788e, roughness: 0.71 },
+      mat_treehabitat_glass_frosted: { color: 0x91aec7, roughness: 0.38, opacity: 0.51 },
     },
   },
   arch_uabb_exhibit: {
     slots: {
-      mat_treehabitat_white_matte: { color: 0xe4c59e, roughness: 0.84 },
-      Exhibit_metal: { color: 0x897665, roughness: 0.64, metalness: 0.12 },
-      mat_treehabitat_glass_frosted: { color: 0x819897, roughness: 0.44, opacity: 0.49 },
+      mat_treehabitat_white_matte: { color: 0xd8b9ca, roughness: 0.84 },
+      Exhibit_metal: { color: 0x756b80, roughness: 0.64, metalness: 0.12 },
+      mat_treehabitat_glass_frosted: { color: 0x8ca3bc, roughness: 0.44, opacity: 0.49 },
     },
   },
   arch_3d_printing_architecture: {
     slots: {
-      mat_treehabitat_white_matte: { color: 0xd2cabf, roughness: 0.91 },
-      Exhibit_metal: { color: 0x768c99, roughness: 0.56, metalness: 0.17 },
-      mat_treehabitat_glass_frosted: { color: 0x6594a1, roughness: 0.3, opacity: 0.52 },
+      mat_treehabitat_white_matte: { color: 0xc8cdd4, roughness: 0.91 },
+      Exhibit_metal: { color: 0x71899e, roughness: 0.56, metalness: 0.17 },
+      mat_treehabitat_glass_frosted: { color: 0x709ab2, roughness: 0.3, opacity: 0.52 },
     },
   },
   arch_mongolia_new_city: {
     slots: {
-      City_shell: { color: 0xeae5df, roughness: 0.78 },
-      City_ground: { color: 0xa68d71, roughness: 0.94 },
-      City_dark_details: { color: 0x787d68, roughness: 0.83 },
-      City_glazing: { color: 0x96a9ad, roughness: 0.36, opacity: 0.56 },
+      City_shell: { color: 0xdfe2eb, roughness: 0.78 },
+      City_ground: { color: 0x8691a8, roughness: 0.94 },
+      City_dark_details: { color: 0x9e879d, roughness: 0.83 },
+      City_glazing: { color: 0x91a9c1, roughness: 0.36, opacity: 0.56 },
     },
   },
   arch_lunar_station: {
     slots: {
-      Shell: { color: 0xdadbd6, roughness: 0.73 },
-      Glazing: { color: 0x749ca5, roughness: 0.23, opacity: 0.37 },
+      Shell: { color: 0xd1d9e6, roughness: 0.73 },
+      Glazing: { color: 0x839fba, roughness: 0.23, opacity: 0.37 },
     },
     shellNodes: {
-      LunarStation_ecology: { color: 0x92ab66, roughness: 0.74 },
-      LunarStation_residence: { color: 0x7798b5, roughness: 0.74 },
-      LunarStation_science: { color: 0xd3b86b, roughness: 0.74 },
-      LunarStation_manufacture: { color: 0xc38e73, roughness: 0.74 },
-      LunarStation_interior: { color: 0x737f86, roughness: 0.8 },
+      LunarStation_ecology: { color: 0x91a5b5, roughness: 0.74 },
+      LunarStation_residence: { color: 0xa996b2, roughness: 0.74 },
+      LunarStation_science: { color: 0x8295b7, roughness: 0.74 },
+      LunarStation_manufacture: { color: 0xb48da4, roughness: 0.74 },
+      LunarStation_interior: { color: 0x677285, roughness: 0.8 },
     },
   },
 };

@@ -119,7 +119,7 @@ test("bindSceneExhibitId marks root and child meshes for raycast bubbling", asyn
   assert.equal(child.userData.exhibitId, "work_001");
 });
 
-test("one mounted exhibit can distinguish shared glTF shells without editing the cache or geometry", async () => {
+test("one mounted exhibit can distinguish legacy shared glTF shells without editing the cache or geometry", async () => {
   const { mountExhibitMaterials } = await importSourceModule("scenes/exhibits/exhibitMaterialOverrides.ts");
   const shell = new THREE.MeshStandardMaterial({ name: "Shell", flatShading: true });
   const glass = new THREE.MeshStandardMaterial({
@@ -140,8 +140,8 @@ test("one mounted exhibit can distinguish shared glTF shells without editing the
     const release = mountExhibitMaterials(root, "arch_lunar_station");
     assert.equal(ecology.geometry, geometry);
     assert.equal(ecology.material[0].flatShading, true);
-    assert.equal(ecology.material[0].color.getHex(), 0x92ab66);
-    assert.equal(residence.material.color.getHex(), 0x7798b5);
+    assert.equal(ecology.material[0].color.getHex(), 0x91a5b5);
+    assert.equal(residence.material.color.getHex(), 0xa996b2);
     assert.equal(ecology.material[0], secondPanel.material[0]);
     assert.notEqual(ecology.material[0], shell);
     assert.equal(shell.color.getHex(), 0xffffff);
@@ -194,7 +194,7 @@ test("image maps, vertex colors and calibration finishes survive material mounti
   }
 });
 
-test("authored UABB roles survive in the source and the three SPACE models expose one extra detail slot", () => {
+test("authored UABB roles survive in the source and the UABB and printing models expose a metal slot", () => {
   const source = readGlbJson(
     projectPath("apps/web/public/exhibits/arch_uabb_exhibit/arch_uabb_exhibit.source.glb"),
   );
@@ -206,7 +206,6 @@ test("authored UABB roles survive in the source and the three SPACE models expos
   for (const [id, detailSlot] of [
     ["arch_uabb_exhibit", "Exhibit_metal"],
     ["arch_3d_printing_architecture", "Exhibit_metal"],
-    ["arch_treehabitat", "TreeHabitat_structure"],
   ]) {
     const path = projectPath("apps/web/public/exhibits", id);
     const space = readGlbJson(path + "/space_" + id + ".glb");

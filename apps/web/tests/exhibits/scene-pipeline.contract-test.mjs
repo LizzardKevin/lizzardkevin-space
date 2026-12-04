@@ -167,12 +167,9 @@ assert.match(
   /"mat_treehabitat_glass_frosted":[\s\S]*"base_color":\s*\(0\.68,\s*0\.70,\s*0\.70,\s*0\.40\)/,
   "Tree Habitat model glass material should be slightly greyer",
 );
-for (const file of [
-  "apps/web/public/exhibits/arch_treehabitat/focus_arch_treehabitat.glb",
-  "apps/web/public/exhibits/arch_treehabitat/space_arch_treehabitat.glb",
-]) {
-  assertTreehabitatRuntimeMaterials(file);
-}
+// Focus still comes from the legacy GLB. SPACE is regenerated from the layered Rhino original.
+assertTreehabitatRuntimeMaterials("apps/web/public/exhibits/arch_treehabitat/focus_arch_treehabitat.glb");
+assert.match(modelHelp.stdout, /TOWER\.3dm/);
 
 const printingSpace = readGlbJson(
   projectPath("apps/web/public/exhibits/arch_3d_printing_architecture/space_arch_3d_printing_architecture.glb"),

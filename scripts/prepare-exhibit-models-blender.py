@@ -26,11 +26,8 @@ TREEHABITAT_SHARED_MATERIAL_EXHIBIT_IDS = {
     "arch_uabb_exhibit",
     "arch_3d_printing_architecture",
 }
-# The six tall outer shafts in FL-17 are discrete nodes in the source GLB.
-# Keep their exact node IDs so floor plates and thin lift cables stay independent.
 METAL_NODES = re.compile(r"MODEL_METAL_\d+")
 SPACE_DETAIL_SLOTS = {
-    "arch_treehabitat": ("TreeHabitat_structure", re.compile(r"MODEL_WHITE_(007|008|009|010|011|012)")),
     "arch_uabb_exhibit": ("Exhibit_metal", METAL_NODES),
     "arch_3d_printing_architecture": ("Exhibit_metal", METAL_NODES),
 }
@@ -342,8 +339,16 @@ def main() -> None:
     output_dir = Path(args[2]).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    outputs = []
-    for variant, target_triangles in MODEL_TARGET_TRIANGLES.items():
+    # The tower's SPACE mesh is built from TOWER.3dm by build-tree-habitat-space.py.
+    # Keep its independent provenance when the legacy GLB is used to refresh Focus.
+    report_path = output_dir / f"{exhibit_id}.report.json"
+    focus_only = exhibit_id == "arch_treehabitat"
+    previous_report = {}
+    if focus_only and report_path.is_file():
+        previous_report = json.loads(report_path.read_text(encoding="utf8"))
+    outputs = [item for item in previous_report.get("outputs", []) if item["variant"] == "space"]
+    variants = {"focus": MODEL_TARGET_TRIANGLES["focus"]} if focus_only else MODEL_TARGET_TRIANGLES
+    for variant, target_triangles in variants.items():
         import_source(source)
         material_assignment = assign_treehabitat_materials(exhibit_id, variant)
         default_material_assignment = assign_default_material_if_missing(exhibit_id)
@@ -357,6 +362,7 @@ def main() -> None:
         outputs.append(
             {
                 "variant": variant,
+                **({"source": str(source)} if focus_only else {}),
                 "path": str(output),
                 "targetTriangles": target_triangles,
                 "reductionSteps": reduction_steps,
@@ -376,7 +382,8 @@ def main() -> None:
         "outputs": outputs,
         "nextStep": "Inspect SPACE silhouettes and Focus detail loss around thin rods, windows, model edges, and stair-stepped details.",
     }
-    report_path = output_dir / f"{exhibit_id}.report.json"
+    if previous_report:
+        report = {**previous_report, "outputs": outputs}
     report_path.write_text(json.dumps(report, indent=2), encoding="utf8")
     print("MODEL_REPORT_JSON=" + json.dumps(report, ensure_ascii=False))
 
