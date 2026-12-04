@@ -9,9 +9,9 @@ import { resolveAtriumDiffuserFootprint } from "../scenes/gallery/galleryShadow.
 
 const SCALE = 1 / 3;
 const APERTURES = [
-  { diffuser: "LIGHT_GENERIC_LIGHT_146", floor: "ARCH_FLOOR_PLASTER_WHITE_001", steps: 16, density: 0.0058, worldStep: 0, motes: 1800, moteOpacity: 0.32 },
-  { diffuser: "LIGHT_GENERIC_LIGHT_198", floor: "ARCH_FLOOR_PLASTER_WHITE_012", steps: 12, density: 0.0048, worldStep: 0.85, motes: 310, moteOpacity: 0.19 },
-  { diffuser: "LIGHT_GENERIC_LIGHT_199", floor: "ARCH_FLOOR_PLASTER_WHITE_016", steps: 10, density: 0.0072, worldStep: 0.70, motes: 205, moteOpacity: 0.18 },
+  { diffuser: "LIGHT_GENERIC_LIGHT_146", floor: "ARCH_FLOOR_PLASTER_WHITE_001", steps: 16, density: 0.0058, feather: 0.55, motes: 1800, moteOpacity: 0.32 },
+  { diffuser: "LIGHT_GENERIC_LIGHT_198", floor: "ARCH_FLOOR_PLASTER_WHITE_012", steps: 20, density: 0.0048, feather: 0.95, motes: 310, moteOpacity: 0.19 },
+  { diffuser: "LIGHT_GENERIC_LIGHT_199", floor: "ARCH_FLOOR_PLASTER_WHITE_016", steps: 20, density: 0.0072, feather: 0.95, motes: 205, moteOpacity: 0.18 },
 ] as const;
 const RANGE = 44;
 const VISIBLE_FROM = 22;
@@ -66,7 +66,8 @@ export function createAtriumScattering(
     const reciprocal = vec3(inverse(ray.x), inverse(ray.y), inverse(ray.z));
     const opticalDepth = float(0).toVar();
 
-    for (const { aperture, top, bottom, steps, density, worldStep, strength } of apertures) {
+    const pixelPhase = interleavedGradientNoise(screenCoordinate.xy).toConst();
+    for (const { aperture, top, bottom, steps, density, feather, strength } of apertures) {
       If(strength.greaterThan(0), () => {
         const shear = (p: Node<"vec3">) => vec3(p.xz.add(slope.mul(float(top).sub(p.y))), p.y);
         const source = shear(origin).toConst();
@@ -80,27 +81,20 @@ export function createAtriumScattering(
         const stop = min(min(far.x, far.y), min(far.z, min(view.length(), RANGE))).toConst();
 
         If(stop.greaterThan(start), () => {
-          const span = stop.sub(start);
-          const stride = (worldStep ? max(worldStep, span.div(steps - 1)) : span.div(steps)).toConst();
-          // Anchor short shafts to the building. As we walk across a shadow, the
-          // entering and departing sample cells gain or lose weight continuously.
-          const center = vec3((aperture.min.x + aperture.max.x) / 2, (top + bottom) / 2, (aperture.min.z + aperture.max.z) / 2);
-          const along = dot(origin.sub(center), directionWorld).add(start);
-          const first = (worldStep
-            ? start.sub(fract(along.div(stride)).mul(stride))
-            : start.add(stride.mul(interleavedGradientNoise(screenCoordinate.xy).sub(0.5).mul(0.28).add(0.5)))).toConst();
+          const stride = stop.sub(start).div(steps).toConst();
+          const contribution = stride.mul(density).mul(strength).toConst();
           Loop(steps, ({ i }) => {
-            const cell = first.add(float(i).mul(stride)).toConst();
-            const begin = max(cell, start);
-            const length = worldStep ? max(0, min(cell.add(stride), stop).sub(begin)) : stride;
-            const sampleDistance = worldStep ? begin.add(length.mul(0.5)) : cell;
+            // Decorrelate nearby rays and successive intervals across the repeating roof grid.
+            // The phase is independent of the frame, so a stationary camera stays still.
+            const offset = fract(pixelPhase.add(float(i).mul(0.61803399)));
+            const sampleDistance = start.add(float(i).add(offset).mul(stride));
             const p = origin.add(directionWorld.mul(sampleDistance)).toConst();
             const edge = shear(p).toConst();
             const wall = min(edge.xy.sub(boundsMin.xy), boundsMax.xy.sub(edge.xy)).toConst();
-            const apertureFade = smoothstep(0, worldStep ? 0.95 : 0.55, min(wall.x, wall.y));
+            const apertureFade = smoothstep(0, feather, min(wall.x, wall.y));
             const heightFade = smoothstep(0.05, 2, p.y.sub(bottom)).mul(smoothstep(0, 1.1, float(top).sub(p.y)));
             const drift = sin(dot(p, vec3(0.27, 0.13, 0.35)).add(time.mul(0.32))).mul(0.12).add(0.88);
-            opticalDepth.addAssign(lightAt(p, 0.00005).mul(apertureFade).mul(heightFade).mul(drift).mul(length.mul(density).mul(strength)));
+            opticalDepth.addAssign(lightAt(p, 0.00005).mul(apertureFade).mul(heightFade).mul(drift).mul(contribution));
           });
         });
       });
@@ -112,12 +106,38 @@ export function createAtriumScattering(
     return vec4(fog, view.z.negate(), 0, 1);
   })();
   march.name = "Gallery skylight scattering";
-  const volume = rtt(march, 1, 1);
+  const samples = rtt(march, 1, 1);
+  // Reconstruct just the low-resolution scattering. Depth weights preserve window frames,
+  // railings and the edge of the landing; the full-resolution scene color is never blurred.
+  const filtered = Fn(() => {
+    const p = uv();
+    const center = samples.sample(p).toConst();
+    const sum = center.r.mul(36).toVar();
+    const weights = float(36).toVar();
+    const kernel = [1, 4, 6, 4, 1];
+    const depthTolerance = center.g.mul(0.035).add(0.18).toConst();
+    for (let y = -2; y <= 2; y++) {
+      for (let x = -2; x <= 2; x++) {
+        if (x === 0 && y === 0) continue;
+        const tap = samples.sample(p.add(vec2(x, y).div(resolution))).toConst();
+        const weight = smoothstep(0.08, depthTolerance, abs(tap.g.sub(center.g))).oneMinus()
+          .mul(kernel[x + 2] * kernel[y + 2]).toConst();
+        sum.addAssign(tap.r.mul(weight));
+        weights.addAssign(weight);
+      }
+    }
+    return vec4(sum.div(weights), center.g, 0, 1);
+  })();
+  const volume = rtt(filtered, 1, 1);
+  samples.value.name = "Gallery skylight shadow samples";
   volume.value.name = "Gallery skylight scattering";
-  volume.value.minFilter = THREE.NearestFilter;
-  volume.value.magFilter = THREE.NearestFilter;
-  if (volume.renderTarget) volume.renderTarget.depthBuffer = false;
-  volume.autoUpdate = false;
+  const targets = [samples, volume];
+  for (const target of targets) {
+    target.value.minFilter = THREE.NearestFilter;
+    target.value.magFilter = THREE.NearestFilter;
+    if (target.renderTarget) target.renderTarget.depthBuffer = false;
+    target.autoUpdate = false;
+  }
 
   // Reject neighbors across a depth edge when upsampling the lower-resolution volume.
   function composite(source: Node<"vec4">): Node<"vec4"> {
@@ -218,24 +238,26 @@ export function createAtriumScattering(
           : 0;
       }
       enabled.value = apertures.some(({ strength }) => strength.value > 0) ? 1 : 0;
-      volume.textureNeedsUpdate = enabled.value > 0;
-      motes.visible = volume.textureNeedsUpdate && !reduceMotion;
-      if (!volume.textureNeedsUpdate) return;
+      for (const target of targets) target.textureNeedsUpdate = enabled.value > 0;
+      motes.visible = enabled.value > 0 && !reduceMotion;
+      if (!enabled.value) return;
       if (!reduceMotion) elapsed += Math.min(delta, 0.05);
       time.value = reduceMotion ? 0 : elapsed;
       renderer.getDrawingBufferSize(size);
       size.set(Math.max(1, Math.floor(size.x * SCALE)), Math.max(1, Math.floor(size.y * SCALE)));
       if (!size.equals(resolution.value)) {
         resolution.value.copy(size);
-        volume.setSize(size.x, size.y);
+        for (const target of targets) target.setSize(size.x, size.y);
       }
     },
     dispose() {
       scene.remove(motes);
       dust.dispose();
       moteMaterial.dispose();
-      (volume as typeof volume & { _quadMesh: { material: THREE.Material } })._quadMesh.material.dispose();
-      volume.renderTarget?.dispose();
+      for (const target of targets) {
+        (target as typeof target & { _quadMesh: { material: THREE.Material } })._quadMesh.material.dispose();
+        target.renderTarget?.dispose();
+      }
     },
   };
 }
