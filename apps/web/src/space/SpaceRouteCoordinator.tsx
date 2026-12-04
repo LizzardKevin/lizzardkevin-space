@@ -3,7 +3,7 @@ import { useAudioDirector } from "../audio/useAudioDirector";
 import { releaseSpacePointerLock } from "./requestSpacePointerLock";
 
 export function SpaceRouteCoordinator({
-  pauseMainAudio,
+  pauseMainAudio: routePausesAudio,
   routeBlocked,
 }: {
   pauseMainAudio: boolean;
@@ -15,11 +15,20 @@ export function SpaceRouteCoordinator({
     if (routeBlocked) {
       releaseSpacePointerLock();
     }
-    audio.setRoutePaused(pauseMainAudio);
-    return () => {
-      audio.setRoutePaused(false);
+  }, [routeBlocked]);
+
+  useEffect(() => {
+    const syncAudio = () => {
+      const pauseMainAudio = routePausesAudio || document.hidden;
+      audio.setRoutePaused(pauseMainAudio);
     };
-  }, [audio, pauseMainAudio, routeBlocked]);
+    syncAudio();
+    document.addEventListener("visibilitychange", syncAudio);
+    return () => {
+      document.removeEventListener("visibilitychange", syncAudio);
+      audio.setRoutePaused(true);
+    };
+  }, [audio, routePausesAudio]);
 
   return null;
 }

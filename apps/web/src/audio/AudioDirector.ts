@@ -35,7 +35,7 @@ export type AudioDirectorConfig = {
   defaultVolumes?: Partial<Record<VolumeKey, number>>;
 };
 
-type Playing = { zone: string; howl: Howl } | null;
+type Playing = { zone: string; howl: Howl; starting: boolean };
 
 function clamp01(n: number) {
   return Math.max(0, Math.min(1, n));
@@ -49,8 +49,8 @@ export class AudioDirector {
   private footstepUrls: readonly string[];
   private jumpStartUrl: string | undefined;
   private jumpLandUrl: string | undefined;
-  private bgm: Playing = null;
-  private ambient: Playing = null;
+  private bgm: Playing | null = null;
+  private ambient: Playing | null = null;
   private proceduralAmbient: ProceduralAmbientHandle | null = null;
   private projectorSwitch: ProceduralAmbientHandle | null = null;
   private bgmStartTimer: ReturnType<typeof setTimeout> | null = null;
@@ -114,10 +114,10 @@ export class AudioDirector {
     if ((key === "master" || key === "ambient") && this.proceduralAmbient) {
       this.proceduralAmbient.setVolume(this.proceduralAmbientVolume());
     }
-    if (key === "bgm" && this.bgm && !this.bgmStartTimer && canStartAsyncAudio(this.playbackPolicy)) {
+    if (key === "bgm" && this.bgm?.howl.playing() && !this.bgm.starting) {
       this.bgm.howl.volume(effectiveLoopVolume(this.playbackPolicy, "bgm", this.volumes.bgm));
     }
-    if (key === "ambient" && this.ambient && canStartAsyncAudio(this.playbackPolicy)) {
+    if (key === "ambient" && this.ambient?.howl.playing() && !this.ambient.starting) {
       this.ambient.howl.volume(effectiveLoopVolume(this.playbackPolicy, "ambient", this.volumes.ambient));
     }
   }
@@ -125,8 +125,8 @@ export class AudioDirector {
   async setZone(zone: string) {
     if (!this.unlocked) return;
     await Promise.all([
-      this.swapLoop("bgm", zone, this.zoneBgmUrls[zone], this.volumes.bgm),
-      this.swapLoop("ambient", zone, this.zoneAmbientUrls[zone], this.volumes.ambient),
+      this.swapLoop("bgm", zone, this.zoneBgmUrls[zone]),
+      this.swapLoop("ambient", zone, this.zoneAmbientUrls[zone]),
     ]);
   }
 
@@ -136,29 +136,19 @@ export class AudioDirector {
 
     if (paused) {
       this.stopProjectorSwitch();
-      this.bgm?.howl.pause();
-      this.ambient?.howl.pause();
+      if (this.bgm && !this.bgm.starting) this.bgm.howl.pause();
+      if (this.ambient && !this.ambient.starting) this.ambient.howl.pause();
       this.resumeProceduralAmbientAfterRoute = this.proceduralAmbient !== null;
       this.stopProceduralAmbient();
       return;
     }
 
     if (!this.unlocked) return;
-    if (this.bgm && !this.bgmStartTimer && !this.bgm.howl.playing()) {
-      this.bgm.howl.play();
-      this.bgm.howl.fade(
-        this.bgm.howl.volume(),
-        effectiveLoopVolume(this.playbackPolicy, "bgm", this.volumes.bgm),
-        180,
-      );
+    if (this.bgm && !this.bgmStartTimer) {
+      this.startLoop("bgm", this.bgm, 180);
     }
-    if (this.ambient && !this.ambient.howl.playing()) {
-      this.ambient.howl.play();
-      this.ambient.howl.fade(
-        this.ambient.howl.volume(),
-        effectiveLoopVolume(this.playbackPolicy, "ambient", this.volumes.ambient),
-        220,
-      );
+    if (this.ambient) {
+      this.startLoop("ambient", this.ambient, 220);
     } else if (this.resumeProceduralAmbientAfterRoute) {
       this.startProceduralAmbientFallback();
     }
@@ -167,7 +157,7 @@ export class AudioDirector {
 
   duckBgm(duck: boolean) {
     this.playbackPolicy = setLoopDucked(this.playbackPolicy, "bgm", duck);
-    if (!this.bgm || !canStartAsyncAudio(this.playbackPolicy)) return;
+    if (!this.bgm?.howl.playing() || this.bgm.starting || !canStartAsyncAudio(this.playbackPolicy)) return;
     const target = effectiveLoopVolume(this.playbackPolicy, "bgm", this.volumes.bgm);
     this.bgm.howl.fade(this.bgm.howl.volume(), target, 180);
   }
@@ -176,7 +166,7 @@ export class AudioDirector {
     this.playbackPolicy = setLoopDucked(this.playbackPolicy, "ambient", duck);
     if (!canStartAsyncAudio(this.playbackPolicy)) return;
     const target = effectiveLoopVolume(this.playbackPolicy, "ambient", this.volumes.ambient);
-    if (this.ambient) {
+    if (this.ambient?.howl.playing() && !this.ambient.starting) {
       this.ambient.howl.fade(this.ambient.howl.volume(), target, 220);
     }
     this.proceduralAmbient?.setVolume(this.proceduralAmbientVolume());
@@ -249,11 +239,37 @@ export class AudioDirector {
     );
   }
 
+  private startLoop(kind: "bgm" | "ambient", loop: Playing, fadeMs: number) {
+    const { howl } = loop;
+    if (loop.starting || howl.playing() || !canStartAsyncAudio(this.playbackPolicy)) return;
+    loop.starting = true;
+    if (howl.state() === "loaded") howl.volume(0);
+
+    // HTML5 play() is asynchronous. A fade issued while Howler holds its
+    // play lock can stay queued forever, leaving the first visit silent.
+    const onPlay = () => {
+      howl.off("playerror", onError);
+      loop.starting = false;
+      if (this[kind] !== loop || !canStartAsyncAudio(this.playbackPolicy)) {
+        howl.pause();
+        return;
+      }
+      const target = effectiveLoopVolume(this.playbackPolicy, kind, this.volumes[kind]);
+      if (target > 0) howl.fade(0, target, fadeMs);
+    };
+    const onError = () => {
+      howl.off("play", onPlay);
+      loop.starting = false;
+    };
+    howl.once("play", onPlay);
+    howl.once("playerror", onError);
+    howl.play();
+  }
+
   private async swapLoop(
     kind: "bgm" | "ambient",
     zone: string,
     url: string | undefined,
-    volume: number,
   ) {
     const current = kind === "bgm" ? this.bgm : this.ambient;
     if (current?.zone === zone) return;
@@ -302,26 +318,17 @@ export class AudioDirector {
       setTimeout(() => current.howl.unload(), 700);
     }
 
-    const playing: Playing = { zone, howl: next };
+    const playing: Playing = { zone, howl: next, starting: false };
     if (kind === "bgm") {
       this.bgm = playing;
       this.bgmStartTimer = setTimeout(() => {
         this.bgmStartTimer = null;
         if (this.bgm?.howl !== next) return;
-        if (!canStartAsyncAudio(this.playbackPolicy)) return;
-        next.play();
-        next.fade(
-          0,
-          effectiveLoopVolume(this.playbackPolicy, "bgm", this.volumes.bgm),
-          SPACE_BGM_FADE_IN_MS,
-        );
+        this.startLoop("bgm", playing, SPACE_BGM_FADE_IN_MS);
       }, SPACE_BGM_FADE_IN_DELAY_MS);
     } else {
-      if (canStartAsyncAudio(this.playbackPolicy)) {
-        next.play();
-        next.fade(0, effectiveLoopVolume(this.playbackPolicy, "ambient", volume), 650);
-      }
       this.ambient = playing;
+      this.startLoop("ambient", playing, 650);
       this.stopProceduralAmbient();
     }
   }

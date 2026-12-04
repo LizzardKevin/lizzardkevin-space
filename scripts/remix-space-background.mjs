@@ -7,7 +7,7 @@ import ffmpegPath from "ffmpeg-static";
 const defaultSource = path.join(os.homedir(), "Downloads", "星屑の館.mp3");
 const sourcePath = path.resolve(process.argv[2] ?? process.env.SPACE_BGM_SOURCE ?? defaultSource);
 const outputPath = path.resolve(
-  process.argv[3] ?? process.env.SPACE_BGM_OUTPUT ?? "apps/web/public/audio/space_background_looped.mp3",
+  process.argv[3] ?? process.env.SPACE_BGM_OUTPUT ?? path.join(os.tmpdir(), "space_background_looped.mp3"),
 );
 
 if (!ffmpegPath) {
