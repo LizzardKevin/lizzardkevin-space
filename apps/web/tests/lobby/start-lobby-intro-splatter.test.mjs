@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { FontLoader } from "three/addons/loaders/FontLoader.js";
-import { Euler, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from "three";
+import { Euler, Matrix4, Mesh, MeshToonMaterial, Object3D, PerspectiveCamera, Quaternion, Scene, Vector3, Vector4 } from "three";
+import { createLobbySignatureFocus } from "../../src/lobby/startLobbySignatureFocus.ts";
 import {
   START_LOBBY_INTRO_ASSEMBLED_CLOCK_S,
   START_LOBBY_INTRO_TOTAL_MS,
   START_LOBBY_INTRO_WIPE_MS,
+  applyLobbySignatureScale,
   planLobbyShardFlight,
   resolveLobbyIntroWipe,
   sampleLobbyIntroDefocus,
@@ -295,11 +297,65 @@ test("every real shard starts wholly beyond the viewport and is translucent duri
   }
 });
 
-test("the signature fades in as the shards land, after they cross its line", () => {
+test("the signature visibly grows and sharpens while it fades in during the shard landings", () => {
   assert.equal(sampleLobbySignatureIntro(1450).alpha, 0);
-  const { alpha } = sampleLobbySignatureIntro(1740);
-  assert.ok(alpha > 0 && alpha < 1);
-  assert.equal(sampleLobbySignatureIntro(2000).alpha, 1);
+  let previous = sampleLobbySignatureIntro(1510);
+  for (let elapsed = 1540; elapsed <= 1990; elapsed += 30) {
+    const pose = sampleLobbySignatureIntro(elapsed);
+    assert.ok(pose.alpha > previous.alpha && pose.alpha < 1);
+    assert.ok(pose.scale > previous.scale && pose.scale < 1);
+    assert.ok(pose.defocus < previous.defocus && pose.defocus > 0);
+    previous = pose;
+  }
+  const early = sampleLobbySignatureIntro(1740);
+  const later = sampleLobbySignatureIntro(1860);
+  assert.ok(early.alpha >= 0.4 && early.scale <= 0.65, "the shorter signature is visible mid-entry");
+  assert.ok(later.alpha >= 0.75 && later.scale - early.scale > 0.12, "the visible signature continues growing");
+  assert.equal(sampleLobbySignatureIntro(2020).alpha, 1);
+  assert.equal(sampleLobbySignatureIntro(2070).defocus, 0);
+});
+
+test("the extruded signature grows around its final projected center without banking", () => {
+  const geometry = createCenteredLobbyTextGeometry("LIZZARDKEVIN", font, 0.38, 0.32);
+  const centerDepth = geometry.boundingBox.getCenter(new Vector3()).z;
+  const signatureY = 0.58;
+  const camera = new PerspectiveCamera(34, 1, 0.1, 40);
+  camera.position.set(0, 0.1, 11.5);
+  camera.updateMatrixWorld();
+  const word = new Object3D();
+  const vertex = new Vector3();
+  const position = geometry.getAttribute("position");
+  for (const aspect of [9 / 19, 16 / 9, 32 / 9]) {
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    for (const tilt of [-Math.PI / 30, 0, Math.PI / 30]) {
+      const orientation = new Quaternion().setFromEuler(new Euler(tilt, -tilt, 0));
+      const parent = new Matrix4().compose(new Vector3(), orientation, new Vector3().setScalar(Math.min(1, aspect / 1.18)));
+      const finalAnchor = new Vector3(0, signatureY, centerDepth).applyMatrix4(parent).project(camera);
+      let previousWidth = 0;
+      for (const elapsed of [1600, 1740, 1860, 2020, START_LOBBY_INTRO_TOTAL_MS]) {
+        const { scale } = sampleLobbySignatureIntro(elapsed);
+        applyLobbySignatureScale(word, signatureY, centerDepth, scale);
+        word.updateMatrix();
+        assert.equal(word.quaternion.angleTo(new Quaternion()), 0);
+        assert.equal(word.position.y, signatureY);
+        const anchor = new Vector3(0, 0, centerDepth).applyMatrix4(word.matrix).applyMatrix4(parent).project(camera);
+        assert.ok(anchor.distanceTo(finalAnchor) < 1e-12, "the center does not travel across the screen");
+        let left = Infinity;
+        let right = -Infinity;
+        for (let index = 0; index < position.count; index += 1) {
+          vertex.fromBufferAttribute(position, index).applyMatrix4(word.matrix).applyMatrix4(parent).project(camera);
+          left = Math.min(left, vertex.x);
+          right = Math.max(right, vertex.x);
+        }
+        assert.ok(right - left > previousWidth);
+        previousWidth = right - left;
+      }
+      assert.deepEqual(word.position.toArray(), [0, signatureY, 0]);
+      assert.deepEqual(word.scale.toArray(), [1, 1, 1]);
+    }
+  }
+  geometry.dispose();
 });
 
 test("the arriving shards sharpen continuously before the first landing and signature", () => {
@@ -315,9 +371,51 @@ test("the arriving shards sharpen continuously before the first landing and sign
   assert.equal(sampleLobbyIntroDefocus(START_LOBBY_INTRO_TOTAL_MS), 0);
 });
 
+test("only the signature receives the local defocus pass and the sharp mesh takes over at rest", () => {
+  const focus = createLobbySignatureFocus();
+  const scene = new Scene();
+  const word = new Mesh(createCenteredLobbyTextGeometry("LIZZARDKEVIN", font, 0.38, 0.32), new MeshToonMaterial());
+  const camera = new PerspectiveCamera(34, 16 / 9, 0.1, 40);
+  camera.position.z = 11.5;
+  scene.add(word, focus.quad);
+  const viewport = new Vector4(0, 0, 1920, 1080);
+  const scissor = viewport.clone();
+  let scissorTest = false;
+  let copies = 0;
+  const renderer = {
+    domElement: { width: 1920, height: 1080 },
+    getPixelRatio: () => 1,
+    getViewport: out => out.copy(viewport),
+    getScissor: out => out.copy(scissor),
+    getScissorTest: () => scissorTest,
+    setViewport: (...args) => args.length === 1 ? viewport.copy(args[0]) : viewport.set(...args),
+    setScissor: (...args) => args.length === 1 ? scissor.copy(args[0]) : scissor.set(...args),
+    setScissorTest: enabled => { scissorTest = enabled; },
+    render: (_, cropCamera) => {
+      assert.ok(word.layers.test(cropCamera.layers));
+      assert.ok(!focus.quad.layers.test(cropCamera.layers));
+      assert.ok(!word.layers.test(camera.layers));
+      assert.ok(scissorTest && scissor.z < 1920 && scissor.w < 1080);
+    },
+    copyFramebufferToTexture: () => { copies++; },
+  };
+  focus.render(renderer, scene, camera, word, 1920, 1080, 4, 0.5);
+  assert.deepEqual(viewport.toArray(), [0, 0, 1920, 1080]);
+  assert.deepEqual(scissor.toArray(), viewport.toArray());
+  assert.equal(scissorTest, false);
+  assert.equal(word.material.opacity, 0.5);
+  assert.ok(focus.quad.visible);
+  focus.render(renderer, scene, camera, word, 1920, 1080, 0, 1);
+  assert.equal(copies, 1);
+  assert.ok(!focus.quad.visible && word.layers.test(camera.layers));
+  focus.dispose();
+  word.material.dispose();
+  word.geometry.dispose();
+});
+
 test("skipping, revisiting and reduced motion use the same exact intact end pose", () => {
   assert.equal(START_LOBBY_INTRO_ASSEMBLED_CLOCK_S, START_LOBBY_INTRO_TOTAL_MS / 1000);
-  assert.deepEqual(sampleLobbySignatureIntro(0), { alpha: 0, open: 1, lift: 1 });
+  assert.deepEqual(sampleLobbySignatureIntro(0), { alpha: 0, scale: 0.23, defocus: 1 });
   const home = { x: 0.34, y: -0.16 };
   const terminal = { ...home, depth: 0, pitch: 0, yaw: 0, roll: 0, alpha: 1, settled: true };
   for (let letter = 0; letter < 5; letter += 1) {
@@ -326,7 +424,7 @@ test("skipping, revisiting and reduced motion use the same exact intact end pose
       assert.deepEqual(sampleLobbyShardFlight(flight, home, START_LOBBY_INTRO_TOTAL_MS), terminal);
     }
   }
-  assert.deepEqual(sampleLobbySignatureIntro(START_LOBBY_INTRO_TOTAL_MS), { alpha: 1, open: 0, lift: 0 });
+  assert.deepEqual(sampleLobbySignatureIntro(START_LOBBY_INTRO_TOTAL_MS), { alpha: 1, scale: 1, defocus: 0 });
 });
 
 test("the opening white field clears before the title assembles", () => {

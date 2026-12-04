@@ -19,6 +19,7 @@ import {
   Matrix4,
   Mesh,
   MeshToonMaterial,
+  PerspectiveCamera,
   Vector3,
   WebGLRenderer,
   type BufferGeometry,
@@ -28,6 +29,7 @@ import helvetikerFontUrl from "three/examples/fonts/helvetiker_bold.typeface.jso
 import { resolveStartLobbyTilt } from "./startLobbyHandoff";
 import {
   START_LOBBY_INTRO_ASSEMBLED_CLOCK_S,
+  applyLobbySignatureScale,
   planLobbyShardFlight,
   sampleLobbyShardFlight,
   sampleLobbySignatureIntro,
@@ -47,6 +49,7 @@ import { releaseStartLobbyRouteRenderer } from "./startLobbyRendererRelease";
 import { syncStartLobbyViewport } from "./startLobbyViewport";
 import { StartLobbyBarrage, type StartLobbyBarrageHandle } from "./StartLobbyBarrage";
 import { StartLobbyIntro } from "./StartLobbyIntro";
+import { createLobbySignatureFocus, SIGNATURE_CAPTURE_LAYER } from "./startLobbySignatureFocus";
 import "./startLobby.css";
 
 extend({
@@ -71,6 +74,7 @@ type StartLobbyProps = {
 type LobbyWordReady = (word: string) => void;
 
 const START_LOBBY_WORD_COUNT = 2;
+const LOBBY_LIGHT_LAYER_MASK = 1 | (1 << SIGNATURE_CAPTURE_LAYER);
 const LOBBY_SPACE_KERNING = { PA: -0.08, AC: -0.07 };
 const LOBBY_SURFACE_COLORS = [new Color("#f3f0e7"), new Color("#182b2d"), new Color("#77b3a4")];
 
@@ -111,20 +115,32 @@ function LobbyWord({
   }, [font, size, text]);
   const material = useLobbyTypeMaterial();
   const wordRef = useRef<Mesh<BufferGeometry, MeshToonMaterial>>(null);
+  const focus = useMemo(() => shatterClock.playIntro ? createLobbySignatureFocus() : null, [shatterClock.playIntro]);
+  const bounds = geometry.boundingBox;
+  const centerDepth = bounds ? (bounds.min.z + bounds.max.z) / 2 : 0;
   useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => focus?.dispose(), [focus]);
   useEffect(() => onReady(), [onReady]);
 
-  useFrame(() => {
+  useFrame(({ gl, scene, camera, size: viewport }) => {
     const word = wordRef.current;
     if (!word) return;
-    const { alpha, open, lift } = sampleLobbySignatureIntro(shatterClock.value * 1000);
+    const { alpha, scale, defocus } = sampleLobbySignatureIntro(shatterClock.value * 1000);
     word.visible = alpha > 0;
-    word.position.set(0, y + 0.77 * lift, -0.92 * open);
-    word.rotation.y = -0.38 * open;
+    applyLobbySignatureScale(word, y, centerDepth, scale);
     word.material.opacity = alpha;
+    if (focus && camera instanceof PerspectiveCamera) {
+      const radius = Math.min(9, Math.min(viewport.width, viewport.height) * 0.009) * defocus;
+      focus.render(gl, scene, camera, word, viewport.width, viewport.height, radius, alpha);
+    }
   });
 
-  return <mesh ref={wordRef} geometry={geometry} material={material} visible={!shatterClock.playIntro} />;
+  return (
+    <>
+      <mesh ref={wordRef} geometry={geometry} material={material} position={[0, y, 0]} visible={!shatterClock.playIntro} />
+      {focus && <primitive object={focus.quad} />}
+    </>
+  );
 }
 
 type LobbyLetterGeometry = {
@@ -315,8 +331,8 @@ function LobbyScene({
   return (
     <>
       <fog attach="fog" args={["#69827e", 8, 18]} />
-      <ambientLight intensity={1.9} />
-      <directionalLight position={[-3, 5, 7]} intensity={2.4} />
+      <ambientLight intensity={1.9} layers-mask={LOBBY_LIGHT_LAYER_MASK} />
+      <directionalLight position={[-3, 5, 7]} intensity={2.4} layers-mask={LOBBY_LIGHT_LAYER_MASK} />
       <Suspense fallback={null}>
         <LobbyTypography artRef={artRef} shatterClock={shatterClock} onWordReady={onWordReady} />
       </Suspense>

@@ -1,4 +1,4 @@
-import type { Camera, Matrix4, Vector3 } from "three";
+import type { Camera, Matrix4, Object3D, Vector3 } from "three";
 
 export const START_LOBBY_INTRO_WIPE_MS = 390;
 export const START_LOBBY_INTRO_SETTLE_HOLD_MS = 240;
@@ -39,13 +39,24 @@ export function sampleLobbyIntroDefocus(elapsedMs: number) {
 }
 
 export function sampleLobbySignatureIntro(elapsedMs: number) {
-  // Reveal the signature once the upper shards have crossed its line.
-  const turn = smoothstep((elapsedMs - 1390) / 580);
+  const growthStart = 1490;
+  const growth = clampUnit((elapsedMs - growthStart) / (START_LOBBY_INTRO_TOTAL_MS - growthStart));
   return {
-    alpha: smoothstep((elapsedMs - 1510) / 460),
-    open: 1 - turn,
-    lift: 1 - smoothstep((elapsedMs - 1340) / 640),
+    alpha: smoothstep((elapsedMs - 1510) / 500),
+    scale: 0.23 + 0.77 * (1 - (1 - growth) ** 1.65),
+    defocus: 1 - smoothstep((elapsedMs - 1420) / 650),
   };
+}
+
+/** Scale around the glyphs' volume center while preserving their original full-size position. */
+export function applyLobbySignatureScale(
+  word: Pick<Object3D, "position" | "scale">,
+  y: number,
+  centerDepth: number,
+  scale: number,
+) {
+  word.position.set(0, y, centerDepth * (1 - scale));
+  word.scale.setScalar(scale);
 }
 
 function cubic(start: number, first: number, second: number, end: number, t: number) {
