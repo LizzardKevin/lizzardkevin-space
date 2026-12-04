@@ -1,5 +1,7 @@
+import type { SelectorSlot } from "../scenes/gallery/exhibitSelectorMotion.ts";
+
 /**
- * Web Audio 占位：当 Howl 资源缺失或加载失败时使用。
+ * 展品确认音、环境音及脚步回退共用手势解锁的 Web Audio 上下文。
  * 音量由调用方传入（已含 master × 通道）。
  */
 
@@ -108,35 +110,47 @@ export function playProceduralFootstep(gain: number) {
   };
 }
 
+export type ExhibitCue = { kind: "projector" } | { kind: "selector"; slot: SelectorSlot };
 
-let projectorSwitchBuffer: AudioBuffer | null = null;
+const cueBuffers: Partial<Record<ExhibitCue["kind"], AudioBuffer>> = {};
+const selectorSemitones = [0, 2, 4, 5] as const;
 
-export function playProceduralProjectorSwitch(
+function strike(time: number, hz: number, decay: number, partial: number) {
+  if (time < 0) return 0;
+  const phase = 2 * Math.PI * hz * time;
+  const envelope = (1 - Math.exp(-time * 350)) * Math.exp(-time * decay);
+  return envelope * (0.78 * Math.sin(phase) + 0.22 * Math.exp(-time * 25) * Math.sin(phase * partial));
+}
+
+function cueBuffer(ctx: AudioContext, kind: ExhibitCue["kind"]) {
+  const cached = cueBuffers[kind];
+  if (cached) return cached;
+  const duration = kind === "projector" ? 0.105 : 0.125;
+  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) {
+    const time = i / ctx.sampleRate;
+    const tone = kind === "projector"
+      ? 0.77 * strike(time, 215, 68, 2.17) + 0.23 * strike(time - 0.045, 290, 74, 2.17)
+      : 0.59 * strike(time, 880, 44, 1.53) + 0.14 * strike(time, 176, 90, 2.64);
+    // Let the resonator reach zero before the buffer ends.
+    samples[i] = tone * Math.min(1, (samples.length - 1 - i) / (ctx.sampleRate * 0.008));
+  }
+  cueBuffers[kind] = buffer;
+  return buffer;
+}
+
+export function playProceduralExhibitCue(
+  cue: ExhibitCue,
   gain: number,
   onEnded: () => void,
 ): ProceduralAmbientHandle | null {
   const ctx = sharedCtx;
   if (!ctx || ctx.state !== "running" || gain <= 0) return null;
-  if (!projectorSwitchBuffer) {
-    projectorSwitchBuffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.33), ctx.sampleRate);
-    const samples = projectorSwitchBuffer.getChannelData(0);
-    for (const [offset, pitch, level] of [[0, 215, 0.85], [0.25, 290, 0.55]]) {
-      const start = Math.round(offset * ctx.sampleRate);
-      const length = Math.round(0.075 * ctx.sampleRate);
-      for (let i = 0; i < length; i++) {
-        const time = i / ctx.sampleRate;
-        const envelope = (1 - Math.exp(-time * 310)) * Math.exp(-time * 65);
-        samples[start + i] = level * envelope * (
-          0.75 * Math.sin(2 * Math.PI * pitch * time) +
-          0.25 * Math.sin(2 * Math.PI * pitch * 2.17 * time)
-        );
-      }
-    }
-  }
-
   const source = ctx.createBufferSource();
   const output = ctx.createGain();
-  source.buffer = projectorSwitchBuffer;
+  source.buffer = cueBuffer(ctx, cue.kind);
+  if (cue.kind === "selector") source.playbackRate.value = 2 ** (selectorSemitones[cue.slot] / 12);
   output.gain.value = gain;
   source.connect(output);
   output.connect(ctx.destination);

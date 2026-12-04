@@ -167,13 +167,14 @@ test("projector waits for decode and commits the new slide once while the projec
   requests[1].resolve();
   await Promise.resolve();
   player.advance(0);
-  assert.equal(fx.sounds, 1);
+  assert.equal(fx.sounds, 0, "the outgoing slide is still on screen");
   player.advance(165);
   assert(frames.at(-1).height < 0.02 && frames.at(-1).opacity > 0);
   assert.equal(opened.length, 1);
   player.advance(15);
   assert.deepEqual(frames.at(-1), { height: 0, opacity: 0 });
   assert.deepEqual(opened[1], { id: "second", changed: true });
+  assert.equal(fx.sounds, 1);
   assert(requests[0].texture.disposed);
   player.advance(69);
   assert.equal(frames.at(-1).opacity, 0);
@@ -183,6 +184,24 @@ test("projector waits for decode and commits the new slide once while the projec
   assert.deepEqual(frames.at(-1), { height: 1, opacity: 1 });
   player.dispose();
   assert(requests[1].texture.disposed);
+});
+
+test("leaving before the screen changes cancels the confirmation sound", async () => {
+  const fx = projectorMachineFixture();
+  fx.requests[0].resolve();
+  await Promise.resolve();
+  fx.player.advance(0);
+  fx.player.request({ direction: "next", nonce: 1 });
+  fx.requests[1].resolve();
+  await Promise.resolve();
+  fx.player.advance(0);
+  fx.player.advance(100);
+  fx.player.setHidden(true);
+  fx.player.setHidden(false);
+  fx.player.advance(500);
+  assert.equal(fx.opened.length, 1);
+  assert.equal(fx.sounds, 0);
+  fx.player.dispose();
 });
 
 test("projector skips a failed photo and releases cancelled or superseded textures", async () => {

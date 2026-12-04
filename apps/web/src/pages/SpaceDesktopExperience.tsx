@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { SpaceCanvasHost } from "../space/SpaceCanvasHost";
 import { SpaceHud } from "../space/SpaceHud";
+import { useAudioDirector } from "../audio/useAudioDirector";
 import { generatedExhibitLabels } from "../generated/exhibitLabels.generated";
 import { STORYBOOK_EXHIBIT_ID, STORYBOOK_INITIAL_PAGE, STORYBOOK_PAGE_COUNT, STORYBOOK_PAGE_EVENT } from "../storybook/storybookAssets";
 import {
@@ -92,6 +93,7 @@ export function SpaceDesktopExperience({
   const attemptId = bootState.attemptId;
   const [exhibitTarget, setExhibitTarget] = useState<ExhibitTarget | null>(null);
   const { t, i18n } = useTranslation();
+  const audio = useAudioDirector();
   const [manifestResult, setManifestResult] = useState<{
     attemptId: number;
     exhibits: ExhibitManifestItem[];
@@ -380,11 +382,13 @@ export function SpaceDesktopExperience({
         setToast({ key: "space.selector.occupied" });
         return;
       }
-      exhibitSelector.request(direction);
+      if (exhibitSelector.request(direction)) {
+        audio.playExhibitCue({ kind: "selector", slot: exhibitSelector.getSnapshot().target });
+      }
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [pointerLocked, controlsEnabled, onboardingEnabled, selectorTargeted]);
+  }, [audio, pointerLocked, controlsEnabled, onboardingEnabled, selectorTargeted]);
 
   useEffect(() => {
     if (!projectorHintVisible) return;

@@ -10,9 +10,10 @@ import { primeSpaceAudioOnGesture } from "./audioUnlock";
 import { chooseFootstepUrl, playFootstepClip, preloadFootstepClips } from "./footstepPlayer";
 import {
   playProceduralFootstep,
-  playProceduralProjectorSwitch,
+  playProceduralExhibitCue,
   startProceduralAmbient,
   type ProceduralAmbientHandle,
+  type ExhibitCue,
 } from "./proceduralAudio";
 import {
   canStartAsyncAudio,
@@ -52,7 +53,7 @@ export class AudioDirector {
   private bgm: Playing | null = null;
   private ambient: Playing | null = null;
   private proceduralAmbient: ProceduralAmbientHandle | null = null;
-  private projectorSwitch: ProceduralAmbientHandle | null = null;
+  private exhibitCue: { kind: ExhibitCue["kind"]; handle: ProceduralAmbientHandle } | null = null;
   private bgmStartTimer: ReturnType<typeof setTimeout> | null = null;
   private lastFootstepUrl: string | undefined;
   private useProceduralFootsteps = false;
@@ -109,7 +110,7 @@ export class AudioDirector {
     this.volumes[key] = clamp01(value);
     if (key === "master") Howler.volume(this.volumes.master);
     if (key === "master" || key === "sfx") {
-      this.projectorSwitch?.setVolume(this.projectorSwitchGain());
+      this.exhibitCue?.handle.setVolume(this.exhibitCueGain());
     }
     if ((key === "master" || key === "ambient") && this.proceduralAmbient) {
       this.proceduralAmbient.setVolume(this.proceduralAmbientVolume());
@@ -135,7 +136,7 @@ export class AudioDirector {
     this.playbackPolicy = updateRoutePaused(this.playbackPolicy, paused);
 
     if (paused) {
-      this.stopProjectorSwitch();
+      this.stopExhibitCue();
       if (this.bgm && !this.bgm.starting) this.bgm.howl.pause();
       if (this.ambient && !this.ambient.starting) this.ambient.howl.pause();
       this.resumeProceduralAmbientAfterRoute = this.proceduralAmbient !== null;
@@ -198,20 +199,21 @@ export class AudioDirector {
     playFootstepClip(this.jumpLandUrl, this.channelVolume("sfx") * JUMP_SFX_GAIN);
   }
 
-  playProjectorSwitch() {
+  playExhibitCue(cue: ExhibitCue) {
     if (!this.unlocked || !canStartAsyncAudio(this.playbackPolicy) || document.hidden) return;
-    this.stopProjectorSwitch();
-    this.projectorSwitch = playProceduralProjectorSwitch(this.projectorSwitchGain(), () => {
-      this.projectorSwitch = null;
+    this.stopExhibitCue();
+    const handle = playProceduralExhibitCue(cue, this.exhibitCueGain(), () => {
+      this.exhibitCue = null;
     });
+    if (handle) this.exhibitCue = { kind: cue.kind, handle };
   }
 
-  stopProjectorSwitch() {
-    this.projectorSwitch?.stop();
-    this.projectorSwitch = null;
+  stopExhibitCue(kind?: ExhibitCue["kind"]) {
+    if (kind && this.exhibitCue?.kind !== kind) return;
+    this.exhibitCue?.handle.stop();
   }
 
-  private projectorSwitchGain() {
+  private exhibitCueGain() {
     return this.channelVolume("sfx") * 0.055;
   }
 
