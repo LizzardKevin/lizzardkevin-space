@@ -10,14 +10,19 @@
         {
           "type": "limited-dissolve",
           "angleDegrees": 1.5,
-          "before": 228310,
-          "after": 128283
+          "before": 228230,
+          "after": 128362
         },
         {
           "type": "collapse",
-          "ratio": 0.3761215437743115,
-          "before": 128283,
-          "after": 48250
+          "ratio": 0.37567956248734047,
+          "before": 128362,
+          "after": 48222
+        },
+        {
+          "step": "UABB_plinth",
+          "replacedSourceNode": "MODEL_WHITE_005",
+          "trianglesAdded": 28
         }
       ],
       "materialAssignment": {
@@ -40,19 +45,19 @@
       },
       "joined": {
         "meshCount": 1,
-        "materialCount": 3,
-        "vertexCount": 219123,
-        "faceCount": 228310,
-        "triangleCount": 228310
+        "materialCount": 4,
+        "vertexCount": 219027,
+        "faceCount": 228230,
+        "triangleCount": 228230
       },
       "after": {
         "meshCount": 1,
-        "materialCount": 3,
-        "vertexCount": 67680,
-        "faceCount": 48250,
+        "materialCount": 5,
+        "vertexCount": 67634,
+        "faceCount": 48232,
         "triangleCount": 48250
       },
-      "fileSizeBytes": 2804108,
+      "fileSizeBytes": 2803904,
       "manualReviewRequired": true
     },
     {
