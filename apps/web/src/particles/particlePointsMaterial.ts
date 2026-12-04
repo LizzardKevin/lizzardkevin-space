@@ -103,8 +103,8 @@ export function createParticleUniforms() {
      * 置 0 并由渲染闭环按 dt 推进,播完置 1 后不再写。
      */
     introProgress: uniform(1),
-    /** 入场生成色(页面提示黄 #e8d44d):单点生成瞬间着色,随后混回灰阶白。 */
-    introColor: uniform(new Color(0xe8d44d)),
+    /** 入场生成色(页面冰蓝 #9bbfea):单点生成瞬间着色,随后混回灰阶白。 */
+    introColor: uniform(new Color(0x9bbfea)),
     /**
      * 入场高度归一化区间(局部 y,模型最低点到模型顶):intro reveal 的
      * "从下往上"轴按 (y − introYMin) / (introYMax − introYMin) 归一化。
@@ -256,8 +256,8 @@ export function createParticlePointsMaterial(
   // 入场揭示(introReveal.ts 的 shader 镜像):排序键 = 深度项(morph 后位置的视距深度
   // 归一化,复用 depthFade 区间 = 视距∓包围球半径;远点先出)与高度项(morph 后位置 y 按
   // introYMin/introYMax 归一化;低点先出)按 INTRO_HEIGHT_WEIGHT 等权混合,rand 抖动打散切片;
-  // 单点在 INTRO_REVEAL_WINDOW 进度窗内完成 隐藏→黄→白。introProgress=1 时 introT≡1,
-  // 透明度系数为 1、黄色权重为 0,表现与未启用入场完全一致。
+  // 单点在 INTRO_REVEAL_WINDOW 进度窗内完成 隐藏→蓝→白。introProgress=1 时 introT≡1,
+  // 透明度系数为 1、入场色权重为 0,表现与未启用入场完全一致。
   const introViewPosition = modelViewMatrix.mul(vec4(finalPos, 1.0));
   const introDepthNorm = clamp(
     introViewPosition.z
@@ -299,7 +299,7 @@ export function createParticlePointsMaterial(
   material.sizeNode = mix(uniforms.pointSizeBase, floorSize, groundWeight)
     .mul(uniforms.pixelRatio)
     .mul(float(1.0).add(uniforms.cursorSizeGain.mul(cursorResponse)));
-  // 生成瞬间着提示黄(乘 0.5+brightness,微闪/人浪在黄色阶段照常调制),随后混回灰阶白。
+  // 生成瞬间着冰蓝(乘 0.5+brightness,微闪/人浪在入场色阶段照常调制),随后混回灰阶白。
   material.colorNode = mix(
     vec3(brightnessV),
     uniforms.introColor.mul(float(0.5).add(brightnessV)),

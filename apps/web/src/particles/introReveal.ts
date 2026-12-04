@@ -1,14 +1,14 @@
 /**
  * 入场揭示(intro reveal)的纯函数层:作品页点云按"离相机远→近"与"从下往上"
- * 双轴混合依次生成,生成瞬间着提示黄(#e8d44d),随后混回灰阶白。
+ * 双轴混合依次生成,生成瞬间着冰蓝(#9bbfea),随后混回灰阶白。
  *
  * 这里只放与 shader 镜像的标量数学,供 Node 单测直接验证;
  * 着色器实现(TSL)在 particlePointsMaterial.ts,常量从本模块单向流入,勿复制数值。
  *
  * 时间轴:introProgress 0→1 扫过全场(默认 INTRO_DURATION_SEC≈2.2s,线性);
- * 单点在 INTRO_REVEAL_WINDOW 进度窗(0.2 × 2.2s ≈ 0.44s)内完成 隐藏→黄→白。
+ * 单点在 INTRO_REVEAL_WINDOW 进度窗(0.2 × 2.2s ≈ 0.44s)内完成 隐藏→蓝→白。
  * 排序键 = 深度项(远→近)与高度项(下→上)按 INTRO_HEIGHT_WEIGHT 等权混合:
- * 高瘦建筑的顶部不再因离相机远而在第一时间闪黄出现。
+ * 高瘦建筑的顶部不再因离相机远而在第一时间显色出现。
  */
 
 /** 入场揭示总时长(秒)。 */
@@ -54,7 +54,7 @@ export function introAlpha(revealT: number): number {
   return smoothstep(0, 0.4, revealT);
 }
 
-/** 黄色权重:reveal 0.25→1 区间由 1→0(1=纯提示黄,0=灰阶白)。 */
-export function introYellowWeight(revealT: number): number {
+/** 入场色权重:reveal 0.25→1 区间由 1→0(1=纯冰蓝,0=灰阶白)。 */
+export function introAccentWeight(revealT: number): number {
   return 1 - smoothstep(0.25, 1, revealT);
 }

@@ -11,7 +11,7 @@ import {
   introAlpha,
   introPointReveal,
   introRevealThreshold,
-  introYellowWeight,
+  introAccentWeight,
 } from "../../src/particles/introReveal.ts";
 
 const particlesDir = resolve(dirname(fileURLToPath(import.meta.url)), "../../src/particles");
@@ -86,7 +86,7 @@ test("intro ordering: far points reveal before near points (wave sweeps far→ne
 });
 
 test("intro ordering: low points reveal before high points at equal depth (tall-building wave)", () => {
-  // 高瘦建筑场景:同深度时低处先出、顶部最后,顶部不再随远点第一时间闪黄。
+  // 高瘦建筑场景:同深度时低处先出、顶部最后,顶部不再随远点第一时间显色。
   for (const depthNorm of DEPTH_GRID) {
     for (const rand of RAND_GRID) {
       const low = introRevealThreshold(depthNorm, 0, rand);
@@ -131,29 +131,29 @@ test("intro endpoints: progress 0 = fully hidden, progress 1 = fully revealed", 
         assert.ok(atEnd > 0.9999, `progress=1 must be fully revealed, got ${atEnd}`);
         assert.equal(introAlpha(atEnd), 1, "progress=1 must be fully opaque");
         assert.ok(
-          introYellowWeight(atEnd) < 0.001,
-          `progress=1 must settle back to grayscale white, yellow weight ${introYellowWeight(atEnd)}`,
+          introAccentWeight(atEnd) < 0.001,
+          `progress=1 must settle back to grayscale white, accent weight ${introAccentWeight(atEnd)}`,
         );
       }
     }
   }
 });
 
-test("intro color curve: yellow at birth, grayscale white when settled", () => {
-  assert.equal(introYellowWeight(0), 1, "newborn point is pure accent yellow");
-  assert.equal(introYellowWeight(1), 0, "settled point shows no yellow");
+test("intro color curve: ice blue at birth, grayscale white when settled", () => {
+  assert.equal(introAccentWeight(0), 1, "newborn point is the intro accent");
+  assert.equal(introAccentWeight(1), 0, "settled point shows no intro accent");
   assert.equal(introAlpha(0), 0);
   assert.equal(introAlpha(1), 1);
-  // 淡入(0→0.4)与转白(0.25→1)有重叠但淡入先完成:点一出现就是黄色,
-  // 到 revealT=0.4 时已完全不透明且仍接近纯黄,之后才混回灰阶白。
-  assert.ok(introAlpha(0.25) > 0.6, "point is mostly visible before the yellow→white blend starts");
+  // 淡入(0→0.4)与转白(0.25→1)有重叠但淡入先完成:点一出现就是入场色,
+  // 到 revealT=0.4 时已完全不透明且仍接近冰蓝,之后才混回灰阶白。
+  assert.ok(introAlpha(0.25) > 0.6, "point is mostly visible before the accent-to-white blend starts");
   assert.equal(introAlpha(0.4), 1, "fade-in completes at revealT=0.4");
   assert.ok(
-    introYellowWeight(0.4) > 0.85,
-    "point is still accent yellow right after the fade-in completes",
+    introAccentWeight(0.4) > 0.85,
+    "point is still ice blue right after the fade-in completes",
   );
   for (const t of [-0.5, 0, 0.1, 0.4, 0.7, 1, 1.5]) {
-    assert.ok(Number.isFinite(introAlpha(t)) && Number.isFinite(introYellowWeight(t)));
+    assert.ok(Number.isFinite(introAlpha(t)) && Number.isFinite(introAccentWeight(t)));
   }
 });
 
@@ -185,7 +185,7 @@ test("renderer frame loop: no per-frame heap allocation in update/updateCameraPo
 test("intro wiring: uniforms in material, reveal driven by morph-后 depth+height, CPU only writes introProgress", () => {
   const material = readSource(resolve(particlesDir, "particlePointsMaterial.ts"));
   assert.match(material, /introProgress:\s*uniform\(1\)/, "introProgress defaults to 1 (revealed)");
-  assert.match(material, /introColor:\s*uniform\(new Color\(0xe8d44d\)\)/, "accent yellow intro color");
+  assert.match(material, /introColor:\s*uniform\(new Color\(0x9bbfea\)\)/, "ice blue intro color");
   // reveal 深度基于 morph 后位置(finalPos),高度取 finalPos.y 按 introYMin/Max 归一化,
   // 每点 rand 参与阈值,深度/高度双轴按 INTRO_HEIGHT_WEIGHT 混合。
   assert.match(material, /modelViewMatrix\.mul\(vec4\(finalPos,\s*1\.0\)\)/);
