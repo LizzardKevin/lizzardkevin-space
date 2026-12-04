@@ -7,6 +7,7 @@ export const runtimeResourceAugmentation = {
   en: {
     settings: {
       quality: "Effects",
+      replayControls: "Replay movement tutorial",
       backgroundMusic: "Gallery music",
       qualityFull: "Full",
       qualitySimplified: "Simplified",
@@ -16,6 +17,7 @@ export const runtimeResourceAugmentation = {
     },
     space: {
       rendererUnavailableTitle: "Renderer unavailable",
+      resumeControls: "Release Alt or click the gallery to continue",
       loadingGallery: "Loading the gallery",
       readyToEnter: "Ready to enter",
       bootFailed: "The gallery could not load.",
@@ -40,6 +42,7 @@ export const runtimeResourceAugmentation = {
   zh: {
     settings: {
       quality: "效果",
+      replayControls: "重看操作教学",
       backgroundMusic: "展厅配乐",
       qualityFull: "完整",
       qualitySimplified: "简化",
@@ -49,6 +52,7 @@ export const runtimeResourceAugmentation = {
     },
     space: {
       rendererUnavailableTitle: "渲染器不可用",
+      resumeControls: "松开 Alt 或点击展厅继续",
       loadingGallery: "加载场馆",
       readyToEnter: "准备进入",
       bootFailed: "暂时无法加载场馆。",

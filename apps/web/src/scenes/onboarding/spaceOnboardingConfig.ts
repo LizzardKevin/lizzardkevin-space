@@ -3,6 +3,14 @@ import { GALLERY_SPAWN } from "../gallery/galleryConfig.ts";
 
 export type SpaceOnboardingStepId = "move" | "look" | "complete";
 export type SpaceOnboardingSignStepId = Exclude<SpaceOnboardingStepId, "complete">;
+export const SPACE_ONBOARDING_REPLAY_EVENT = "space:replay-onboarding";
+
+export type SpaceOnboardingRun = {
+  revision: number;
+  step: SpaceOnboardingStepId;
+  canPractice: boolean;
+  onStepChange: (step: SpaceOnboardingStepId) => void;
+};
 
 export type SpaceOnboardingSign = {
   id: SpaceOnboardingSignStepId;

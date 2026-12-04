@@ -15,6 +15,7 @@ import { WallPicture } from "./gallery/WallPicture";
 import { WallStorybook } from "./gallery/WallStorybook";
 import { STORYBOOK_EXHIBIT_ID } from "../storybook/storybookAssets";
 import { SpaceOnboarding } from "./onboarding/SpaceOnboarding";
+import type { SpaceOnboardingRun } from "./onboarding/spaceOnboardingConfig";
 import type { SpacePlayerPose } from "../space/spaceDailyResume";
 import type { SpaceQualityConfig } from "../space/spaceVisualSettings";
 import type { RendererProfile } from "../rendering/rendererProfile";
@@ -42,7 +43,7 @@ type SpaceSceneProps = {
   onboardingEnabled: boolean;
   initialPose?: SpacePlayerPose | null;
   onPoseSample?: (pose: SpacePlayerPose) => void;
-  onOnboardingCompleted?: () => void;
+  onboardingRun: SpaceOnboardingRun;
   quality: SpaceQualityConfig;
   profile: RendererProfile;
 };
@@ -67,7 +68,7 @@ function SpaceSceneContent({
   onboardingEnabled,
   initialPose,
   onPoseSample,
-  onOnboardingCompleted,
+  onboardingRun,
   quality,
   profile,
 }: SpaceSceneProps) {
@@ -145,8 +146,9 @@ function SpaceSceneContent({
 
       <ExhibitHoverHighlight target={controlsEnabled ? exhibitTarget : null} />
       <SpaceOnboarding
+        key={onboardingRun.revision}
         enabled={onboardingEnabled}
-        onCompleted={onOnboardingCompleted}
+        run={onboardingRun}
       />
       <ExhibitRaycast
         focusSampleRef={focusSampleRef}

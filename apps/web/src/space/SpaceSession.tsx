@@ -16,6 +16,7 @@ import {
 import { GALLERY_KEY_LIGHT_NAME } from "../scenes/gallery/galleryShadow.ts";
 import type { ProjectorReadout, ProjectorSlideCommand } from "../scenes/projector/projectorSlides";
 import type { SpacePlayerPose } from "./spaceDailyResume";
+import type { SpaceOnboardingRun } from "../scenes/onboarding/spaceOnboardingConfig";
 import type { SpaceQualityConfig } from "./spaceVisualSettings";
 import type { ExhibitFocusSample } from "../rendering/exhibitFocusDepth";
 
@@ -54,7 +55,7 @@ export type SpaceSessionProps = {
   onboardingEnabled: boolean;
   initialPose: SpacePlayerPose | null;
   onPoseSample: (pose: SpacePlayerPose) => void;
-  onOnboardingCompleted: () => void;
+  onboardingRun: SpaceOnboardingRun;
 };
 
 const FRAME_BUDGET_WINDOW_SECONDS = 1.25;

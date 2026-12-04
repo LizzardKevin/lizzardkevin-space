@@ -23,7 +23,8 @@ import {
   writeSpaceDailyResume,
   type SpacePlayerPose,
 } from "../space/spaceDailyResume";
-import { clearSpaceSessionPose, readSpaceSessionPose, writeSpaceSessionPose } from "../space/spaceSessionPose";
+import { clearSpaceSessionPose, readSpaceSessionResume, writeSpaceSessionPose } from "../space/spaceSessionPose";
+import { SPACE_ONBOARDING_REPLAY_EVENT, type SpaceOnboardingStepId } from "../scenes/onboarding/spaceOnboardingConfig";
 import { flushSpacePoseOnPageHide } from "../space/spacePosePageHide";
 import { spaceExplorationStore } from "../space/quests/spaceQuests";
 import {
@@ -50,15 +51,13 @@ type SpaceToastState = {
   values?: Record<string, string>;
 };
 
-function readInitialDailyResumePose(params: URLSearchParams) {
+function readInitialResume(params: URLSearchParams) {
   if (params.get(SPACE_DAILY_RESUME_RESET_PARAM) === "1") {
     clearSpaceDailyResume();
-    // 会话位姿(sessionStorage)同样决定 onboardingCompleted;只清 daily resume
-    // 无法真正重走 onboarding,必须一并清掉。
     clearSpaceSessionPose();
-    return null;
+    return { dailyResumePose: null, sessionResume: null };
   }
-  return readSpaceDailyResume();
+  return { dailyResumePose: readSpaceDailyResume(), sessionResume: readSpaceSessionResume() };
 }
 
 function readDevFocusExhibitId(params: URLSearchParams) {
@@ -106,19 +105,34 @@ export function SpaceDesktopExperience({
   const [pointerLocked, setPointerLocked] = useState(false);
   const [pointerLockUnavailable, setPointerLockUnavailable] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
-  const [dailyResumePose] = useState<SpacePlayerPose | null>(() =>
-    readInitialDailyResumePose(searchParams),
-  );
-  const [sessionResumePose] = useState<SpacePlayerPose | null>(() => readSpaceSessionPose());
-  const initialResumePose = sessionResumePose ?? dailyResumePose;
+  const [{ dailyResumePose, sessionResume }] = useState(() => readInitialResume(searchParams));
+  const initialResumePose = sessionResume?.pose ?? dailyResumePose;
   const [devFocusExhibitId] = useState<string | null>(() => readDevFocusExhibitId(searchParams));
-  const [onboardingCompleted, setOnboardingCompleted] = useState(initialResumePose !== null);
+  const [onboardingStep, setOnboardingStep] = useState<SpaceOnboardingStepId>(
+    sessionResume?.onboardingStep ?? (dailyResumePose === null ? "move" : "complete"),
+  );
+  const [guideRevision, setGuideRevision] = useState(0);
+  const stepRef = useRef(onboardingStep);
+  const onboardingCompleted = onboardingStep === "complete";
   const lastExplorationPoseAtRef = useRef(0);
   const latestSpacePoseRef = useRef<SpacePlayerPose | null>(initialResumePose);
   const lastDailyResumeSaveAtRef = useRef(0);
   const lastSessionPoseSaveAtRef = useRef(0);
   const projectorSlideCommandNonceRef = useRef(0);
   const devFocusOpenedRef = useRef(false);
+  const changeOnboardingStep = useCallback((step: SpaceOnboardingStepId) => {
+    stepRef.current = step;
+    setOnboardingStep(step);
+    if (latestSpacePoseRef.current) writeSpaceSessionPose(undefined, latestSpacePoseRef.current, step);
+  }, []);
+  useEffect(() => {
+    const replay = () => {
+      changeOnboardingStep("move");
+      setGuideRevision(revision => revision + 1);
+    };
+    window.addEventListener(SPACE_ONBOARDING_REPLAY_EVENT, replay);
+    return () => window.removeEventListener(SPACE_ONBOARDING_REPLAY_EVENT, replay);
+  }, [changeOnboardingStep]);
   useEffect(() => {
     if (searchParams.get(SPACE_DAILY_RESUME_RESET_PARAM) !== "1") return;
     const next = new URLSearchParams(searchParams);
@@ -273,7 +287,7 @@ export function SpaceDesktopExperience({
         );
       }
       if (nowMs - lastSessionPoseSaveAtRef.current >= SPACE_DAILY_RESUME_SAVE_INTERVAL_MS) {
-        writeSpaceSessionPose(undefined, pose);
+        writeSpaceSessionPose(undefined, pose, stepRef.current);
         lastSessionPoseSaveAtRef.current = nowMs;
       }
       if (!canSaveDailyResume) return;
@@ -297,7 +311,7 @@ export function SpaceDesktopExperience({
         dailyResumeEnabled: dailyResumeSavingEnabled,
         pose: latestSpacePoseRef.current,
         writeDaily: (pose) => writeSpaceDailyResume(undefined, pose),
-        writeSession: (pose) => writeSpaceSessionPose(undefined, pose),
+        writeSession: (pose) => writeSpaceSessionPose(undefined, pose, stepRef.current),
       });
     };
     window.addEventListener("pagehide", saveBeforePageHide);
@@ -334,7 +348,7 @@ export function SpaceDesktopExperience({
     spaceSurfaceVisible && !pointerLockUnavailable;
   const pointerControlsEnabled = controlsEnabled;
   const onboardingEnabled =
-    controlsEnabled && dailyResumePose === null && !onboardingCompleted;
+    controlsEnabled && !onboardingCompleted;
   const projectorHintVisible =
     pointerLocked &&
     controlsEnabled &&
@@ -433,7 +447,7 @@ export function SpaceDesktopExperience({
           onEmptyClick: handleEmptyClick,
           onboardingEnabled,
           onPoseSample: handleSpacePoseSample,
-          onOnboardingCompleted: () => setOnboardingCompleted(true),
+          onboardingRun: { revision: guideRevision, step: onboardingStep, canPractice: pointerLocked, onStepChange: changeOnboardingStep },
         }}
         renderSurfaces={({ error, loading }) => (
           <>

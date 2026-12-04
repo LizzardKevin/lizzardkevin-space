@@ -1,4 +1,5 @@
 import type { SpacePlayerPose } from "./spaceDailyResume";
+import type { SpaceOnboardingStepId } from "../scenes/onboarding/spaceOnboardingConfig";
 
 export const SPACE_SESSION_POSE_STORAGE_KEY = "spaceSessionPoseV1";
 
@@ -7,6 +8,7 @@ type SpaceSessionPoseRecord = {
   position: [number, number, number];
   yaw: number;
   pitch: number;
+  onboardingStep?: "move" | "look";
 };
 
 type SpaceSessionStorage = Pick<Storage, "getItem" | "setItem"> | null | undefined;
@@ -40,27 +42,32 @@ function isRecord(value: unknown): value is SpaceSessionPoseRecord {
   );
 }
 
-export function readSpaceSessionPose(
+export function readSpaceSessionResume(
   storage: SpaceSessionStorage = defaultSessionStorage(),
-): SpacePlayerPose | null {
+): { pose: SpacePlayerPose; onboardingStep: SpaceOnboardingStepId } | null {
   try {
     const raw = storage?.getItem(SPACE_SESSION_POSE_STORAGE_KEY);
     if (!raw) return null;
     const record: unknown = JSON.parse(raw);
     if (!isRecord(record)) return null;
     return {
-      position: [...record.position],
-      yawRad: record.yaw,
-      pitchRad: record.pitch,
+      pose: { position: [...record.position], yawRad: record.yaw, pitchRad: record.pitch },
+      onboardingStep: record.onboardingStep === "move" || record.onboardingStep === "look"
+        ? record.onboardingStep : "complete",
     };
   } catch {
     return null;
   }
 }
 
+export function readSpaceSessionPose(storage: SpaceSessionStorage = defaultSessionStorage()) {
+  return readSpaceSessionResume(storage)?.pose ?? null;
+}
+
 export function writeSpaceSessionPose(
   storage: SpaceSessionStorage = defaultSessionStorage(),
   pose: SpacePlayerPose,
+  onboardingStep: SpaceOnboardingStepId = "complete",
 ) {
   try {
     const record: SpaceSessionPoseRecord = {
@@ -68,6 +75,7 @@ export function writeSpaceSessionPose(
       position: [...pose.position],
       yaw: pose.yawRad,
       pitch: pose.pitchRad,
+      ...(onboardingStep === "complete" ? {} : { onboardingStep }),
     };
     if (!isRecord(record)) return;
     storage?.setItem(SPACE_SESSION_POSE_STORAGE_KEY, JSON.stringify(record));
