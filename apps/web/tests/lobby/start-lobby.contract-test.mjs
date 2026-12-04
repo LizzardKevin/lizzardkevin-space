@@ -121,10 +121,9 @@ test("StartLobby assembles solid font pieces and retains its intact title and sk
 
   assert.match(cuts, /new TextGeometry/);
   assert.match(source, /splitLobbyGlyphGeometry\(geometry, glyphCuts\[character\]/);
-  assert.match(source, /const landed = elapsedMs >= letter.landMs/);
-  assert.match(source, /assembled.visible = landed/);
-  assert.match(source, /cuts.visible = !landed/);
-  assert.match(source, /<mesh ref=\{assembledRef\}[^>]+visible=\{letter.pieces.length === 0\}/);
+  assert.match(source, /assembled.visible = !open/);
+  assert.match(source, /cuts.visible = open/);
+  assert.match(source, /<mesh ref=\{assembledRef\}[^>]+visible=\{!shatterClock.playIntro\}/);
   assert.match(intro, /paintScene\(0\);\s*window.addEventListener\("pointerdown"/);
   assert.match(source, /START_LOBBY_INTRO_ASSEMBLED_CLOCK_S/);
   assert.match(intro, /\.invalidate\s*\(/);

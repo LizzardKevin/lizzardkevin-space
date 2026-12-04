@@ -1,5 +1,5 @@
 import "../runtime/suppressThirdPartyDeprecationWarnings";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
   createRoot,
   extend,
@@ -26,6 +26,7 @@ import {
 import { FontLoader } from "three/addons/loaders/FontLoader.js";
 import helvetikerFontUrl from "three/examples/fonts/helvetiker_bold.typeface.json?url";
 import { createLobbyLetterLayout } from "./startLobbyLetterLayout";
+import { LobbyTypeHover, poseLobbyHoverShard } from "./startLobbyTypeHover";
 import { resolveStartLobbyTilt } from "./startLobbyHandoff";
 import {
   START_LOBBY_INTRO_ASSEMBLED_CLOCK_S,
@@ -93,10 +94,9 @@ function useLobbyTypeMaterial() {
 
 type LobbyLetterGeometry = {
   geometry: ReturnType<typeof createCenteredLobbyTextGeometry>;
-  pieces: (ReturnType<typeof splitLobbyGlyphGeometry>[number] & { flight: ReturnType<typeof planLobbyShardFlight> })[];
+  makePieces(): (ReturnType<typeof splitLobbyGlyphGeometry>[number] & { flight: ReturnType<typeof planLobbyShardFlight> })[];
   x: number;
   y: number;
-  landMs: number;
 };
 
 function LobbyFlyingShard({ geometry }: { geometry: BufferGeometry }) {
@@ -107,26 +107,56 @@ function LobbyFlyingShard({ geometry }: { geometry: BufferGeometry }) {
 function LobbySculpturalLetter({
   letter,
   shatterClock,
+  hover,
 }: {
   letter: LobbyLetterGeometry;
   shatterClock: LobbyShatterClock;
+  hover: LobbyTypeHover;
 }) {
   const material = useLobbyTypeMaterial();
   const letterRef = useRef<Group>(null);
   const assembledRef = useRef<Mesh<BufferGeometry, MeshToonMaterial>>(null);
   const cutsRef = useRef<Group>(null);
   const projection = useMemo(() => ({ home: new Vector3(), worldToLetter: new Matrix4() }), []);
+  // A returning visitor only needs the cuts of letters they actually touch.
+  const [needPieces, setNeedPieces] = useState(shatterClock.playIntro);
+  const pieces = useMemo(() => needPieces ? letter.makePieces() : [], [letter, needPieces]);
+  const landMs = useMemo(() => Math.max(0, ...pieces.map(({ flight }) => flight.endMs)), [pieces]);
+  const strengthsRef = useRef<number[]>([]);
+  const height = letter.geometry.boundingBox!.max.y - letter.geometry.boundingBox!.min.y;
+  useLayoutEffect(() => hover.register(assembledRef.current!), [hover]);
+  useEffect(() => () => pieces.forEach(({ geometry }) => geometry.dispose()), [pieces]);
 
-  useFrame(({ camera, size }) => {
+  useFrame(({ camera, size, clock, invalidate }, delta) => {
     const group = letterRef.current;
     const assembled = assembledRef.current;
     const cuts = cutsRef.current;
     if (!group || !assembled || !cuts) return;
     const elapsedMs = shatterClock.value * 1000;
-    const landed = elapsedMs >= letter.landMs;
-    assembled.visible = landed;
-    cuts.visible = !landed;
-    if (landed) return;
+    const meshes = cuts.children as Mesh<BufferGeometry, MeshToonMaterial>[];
+    if (elapsedMs >= landMs) {
+      const strengths = strengthsRef.current;
+      const contact = hover.surface === assembled ? hover.contact : null;
+      if (contact && !needPieces) setNeedPieces(true);
+      let open = false;
+      if (hover.reducedMotion) strengths.fill(0);
+      else if (contact || strengths.some(value => value > 0)) {
+        for (const [i, mesh] of meshes.entries()) {
+          strengths[i] = poseLobbyHoverShard(
+            mesh, pieces[i].pivot, contact, height, i, strengths[i] ?? 0, delta, clock.elapsedTime,
+          );
+          mesh.visible = true;
+          mesh.material.opacity = 1;
+          if (strengths[i] > 0) open = true;
+        }
+      }
+      assembled.visible = !open;
+      cuts.visible = open;
+      if (open) invalidate();
+      return;
+    }
+    assembled.visible = false;
+    cuts.visible = true;
 
     // Project the final pivot through the same live camera and tilt the complete word uses.
     camera.updateWorldMatrix(true, false);
@@ -134,9 +164,8 @@ function LobbySculpturalLetter({
     const { home, worldToLetter } = projection;
     worldToLetter.copy(group.matrixWorld).invert();
     const aspect = Math.max(1, size.width) / Math.max(1, size.height);
-    const pieces = cuts.children as Mesh<BufferGeometry, MeshToonMaterial>[];
-    for (const [i, piece] of pieces.entries()) {
-      const { pivot, flight } = letter.pieces[i];
+    for (const [i, piece] of meshes.entries()) {
+      const { pivot, flight } = pieces[i];
       home.copy(pivot).applyMatrix4(group.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
       const restDepth = home.z;
       home.applyMatrix4(camera.projectionMatrix);
@@ -151,9 +180,9 @@ function LobbySculpturalLetter({
 
   return (
     <group ref={letterRef} position={[letter.x, letter.y, 0]}>
-      <mesh ref={assembledRef} geometry={letter.geometry} material={material} visible={letter.pieces.length === 0} />
+      <mesh ref={assembledRef} geometry={letter.geometry} material={material} visible={!shatterClock.playIntro} />
       <group ref={cutsRef} visible={false}>
-        {letter.pieces.map(({ geometry }, i) => (
+        {pieces.map(({ geometry }, i) => (
           <LobbyFlyingShard key={i} geometry={geometry} />
         ))}
       </group>
@@ -169,6 +198,7 @@ function LobbyFlyingWord({
   pairGapAdjustments,
   y,
   shatterClock,
+  hover,
   onReady,
 }: {
   text: string;
@@ -178,32 +208,25 @@ function LobbyFlyingWord({
   pairGapAdjustments?: Readonly<Record<string, number>>;
   y: number;
   shatterClock: LobbyShatterClock;
+  hover: LobbyTypeHover;
   onReady(): void;
 }) {
   const font = useLoader(FontLoader, helvetikerFontUrl);
-  const playIntro = shatterClock.playIntro;
   const letters = useMemo(() => {
     return createLobbyLetterLayout(text, font, size, letterGap, pairGapAdjustments).map(({ character, geometry, x, y }, index) => {
       colorLobbySurface(geometry);
-      if (!playIntro) return { geometry, x, y, pieces: [], landMs: 0 };
-      const pieces = splitLobbyGlyphGeometry(geometry, glyphCuts[character]).map((piece, i) => {
+      const makePieces = () => splitLobbyGlyphGeometry(geometry, glyphCuts[character]).map((piece, i) => {
         colorLobbySurface(piece.geometry);
         const { x: px, y: py, z: pz } = piece.pivot;
         piece.geometry.translate(-px, -py, -pz);
         return { ...piece, flight: planLobbyShardFlight(index, i, piece.pivot, text.length, size) };
       });
-      const landMs = Math.max(...pieces.map(({ flight }) => flight.endMs));
-      return { geometry, x, y, pieces, landMs };
+      return { geometry, x, y, makePieces };
     });
-  }, [font, glyphCuts, letterGap, pairGapAdjustments, playIntro, size, text]);
+  }, [font, glyphCuts, letterGap, pairGapAdjustments, size, text]);
 
   useEffect(
-    () => () => {
-      for (const { geometry, pieces } of letters) {
-        geometry.dispose();
-        pieces.forEach(({ geometry: pieceGeometry }) => pieceGeometry.dispose());
-      }
-    },
+    () => () => letters.forEach(({ geometry }) => geometry.dispose()),
     [letters],
   );
   useEffect(() => onReady(), [onReady]);
@@ -211,7 +234,7 @@ function LobbyFlyingWord({
   return (
     <group name={text} position={[0, y, 0]}>
       {letters.map((letter, index) => (
-        <LobbySculpturalLetter key={index} letter={letter} shatterClock={shatterClock} />
+        <LobbySculpturalLetter key={index} letter={letter} shatterClock={shatterClock} hover={hover} />
       ))}
     </group>
   );
@@ -220,15 +243,20 @@ function LobbyFlyingWord({
 function LobbyTypography({
   artRef,
   shatterClock,
+  hover,
   onWordReady,
 }: {
   artRef: RefObject<Group | null>;
   shatterClock: LobbyShatterClock;
+  hover: LobbyTypeHover;
   onWordReady: LobbyWordReady;
 }) {
   const scale = useThree(({ size }) => Math.min(1, size.width / Math.max(1, size.height) / 1.18));
   const handleTitleReady = useCallback(() => onWordReady("title"), [onWordReady]);
   const handleSpaceReady = useCallback(() => onWordReady("space"), [onWordReady]);
+  useFrame(({ camera, size }) => {
+    if (shatterClock.value >= START_LOBBY_INTRO_ASSEMBLED_CLOCK_S) hover.pick(camera, size.width, size.height);
+  }, -1);
   return (
     <group ref={artRef} rotation={[-0.025, 0.035, 0]} scale={scale}>
       <LobbyFlyingWord
@@ -237,6 +265,7 @@ function LobbyTypography({
         size={0.38}
         y={0.58}
         shatterClock={shatterClock}
+        hover={hover}
         onReady={handleTitleReady}
       />
       <LobbyFlyingWord
@@ -247,6 +276,7 @@ function LobbyTypography({
         pairGapAdjustments={LOBBY_SPACE_KERNING}
         y={-0.72}
         shatterClock={shatterClock}
+        hover={hover}
         onReady={handleSpaceReady}
       />
     </group>
@@ -256,10 +286,12 @@ function LobbyTypography({
 function LobbyScene({
   artRef,
   shatterClock,
+  hover,
   onWordReady,
 }: {
   artRef: RefObject<Group | null>;
   shatterClock: LobbyShatterClock;
+  hover: LobbyTypeHover;
   onWordReady: LobbyWordReady;
 }) {
   return (
@@ -268,7 +300,7 @@ function LobbyScene({
       <ambientLight intensity={1.9} />
       <directionalLight position={[-3, 5, 7]} intensity={2.4} />
       <Suspense fallback={null}>
-        <LobbyTypography artRef={artRef} shatterClock={shatterClock} onWordReady={onWordReady} />
+        <LobbyTypography artRef={artRef} shatterClock={shatterClock} hover={hover} onWordReady={onWordReady} />
       </Suspense>
     </>
   );
@@ -299,6 +331,7 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed, repl
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const barrageRef = useRef<StartLobbyBarrageHandle>(null);
   const artRef = useRef<Group>(null);
+  const [hover] = useState(() => new LobbyTypeHover());
   const storeRef = useRef<RootStore | null>(null);
   const rendererRef = useRef<WebGLRenderer | null>(null);
   const rootOwnerRef = useRef<StartLobbyRootOwner<LobbyRoot> | null>(null);
@@ -378,6 +411,7 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed, repl
             <LobbyScene
               artRef={artRef}
               shatterClock={shatterClockRef.current}
+              hover={hover}
               onWordReady={handleWordReady}
             />,
           );
@@ -396,7 +430,7 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed, repl
       effectMountedRef.current = false;
       rootOwner.scheduleUnmount();
     };
-  }, [handleWordReady]);
+  }, [handleWordReady, hover]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -439,25 +473,51 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed, repl
     fadeReleaseRef.current = startRelease;
   }, [disposing, onDisposed]);
 
-  const applyPointerTilt = useCallback((clientX: number, clientY: number) => {
+  const applyPointerTilt = useCallback((clientX: number, clientY: number, pointerType: string) => {
+    if (disposing) return;
     barrageRef.current?.setPointer(clientX, clientY);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (hover.reducedMotion) return;
+    if (pointerType === "touch") hover.clear();
+    else hover.move(clientX, clientY);
     const art = artRef.current;
     const store = storeRef.current;
     if (!art || !store) return;
     const tilt = resolveStartLobbyTilt(clientX, clientY, window.innerWidth, window.innerHeight);
     art.rotation.set(tilt.x, tilt.y, 0);
+    art.position.set(tilt.y * art.scale.x, tilt.x * 0.65 * art.scale.y, 0);
     store.getState().invalidate();
-  }, []);
+  }, [disposing, hover]);
 
   const resetPointerTilt = useCallback(() => {
+    hover.clear();
     barrageRef.current?.resetPointer();
     const art = artRef.current;
     const store = storeRef.current;
-    if (!art || !store || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!art || !store) return;
     art.rotation.set(-0.025, 0.035, 0);
+    art.position.set(0, 0, 0);
     store.getState().invalidate();
-  }, []);
+  }, [hover]);
+
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncMotion = () => {
+      hover.setReducedMotion(preference.matches);
+      resetPointerTilt();
+    };
+    const resetWhenHidden = () => {
+      if (document.hidden) resetPointerTilt();
+    };
+    syncMotion();
+    preference.addEventListener("change", syncMotion);
+    window.addEventListener("blur", resetPointerTilt);
+    document.addEventListener("visibilitychange", resetWhenHidden);
+    return () => {
+      preference.removeEventListener("change", syncMotion);
+      window.removeEventListener("blur", resetPointerTilt);
+      document.removeEventListener("visibilitychange", resetWhenHidden);
+    };
+  }, [hover, resetPointerTilt]);
 
   return (
     <main
@@ -466,9 +526,10 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed, repl
       data-disposing={disposing ? "true" : "false"}
       data-intro={introActive && !disposing ? "active" : "settled"}
       data-intro-replay={introReplayed ? "true" : undefined}
-      onPointerMove={(event) => applyPointerTilt(event.clientX, event.clientY)}
-      onPointerDown={(event) => applyPointerTilt(event.clientX, event.clientY)}
+      onPointerMove={(event) => applyPointerTilt(event.clientX, event.clientY, event.pointerType)}
+      onPointerDown={(event) => applyPointerTilt(event.clientX, event.clientY, event.pointerType)}
       onPointerLeave={resetPointerTilt}
+      onPointerCancel={resetPointerTilt}
       onAnimationEnd={(event) => {
         if (event.animationName !== "startLobbyFadeToWhite") return;
         fadeReleaseRef.current?.();
@@ -492,6 +553,7 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed, repl
         type="button"
         disabled={disposing}
         onClick={() => {
+          hover.clear();
           shatterClockRef.current.value = START_LOBBY_INTRO_ASSEMBLED_CLOCK_S;
           storeRef.current?.getState().invalidate();
           markLobbyIntroSeen();

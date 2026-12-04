@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { FontLoader } from "three/addons/loaders/FontLoader.js";
-import { Euler, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from "three";
+import { Euler, Matrix4, Mesh, PerspectiveCamera, Quaternion, Vector3 } from "three";
+import { LobbyTypeHover, poseLobbyHoverShard } from "../../src/lobby/startLobbyTypeHover.ts";
 import { createLobbyLetterLayout } from "../../src/lobby/startLobbyLetterLayout.ts";
 import {
   START_LOBBY_INTRO_ASSEMBLED_CLOCK_S,
@@ -399,4 +400,72 @@ test("the opening white field clears before the title assembles", () => {
   assert.deepEqual(resolveLobbyIntroWipe(START_LOBBY_INTRO_WIPE_MS), { opacity: 0, active: false });
   const flight = planLobbyShardFlight(0, 0, { x: 0.2, y: 0.2 });
   assert.equal(sampleLobbyShardFlight(flight, { x: 0, y: 0 }, START_LOBBY_INTRO_WIPE_MS).settled, false);
+});
+
+test("hover follows the solid stroke through a tilt and leaves the P counter empty", () => {
+  const center = new Vector3();
+  const geometry = createCenteredLobbyTextGeometry("P", font, 1.24, 0.32, center);
+  const surface = new Mesh(geometry);
+  surface.rotation.y = 0.08;
+  surface.position.set(-0.5, 0.4, 0);
+  surface.visible = false; // The cut pieces are currently on screen.
+  surface.updateMatrixWorld();
+  const hover = new LobbyTypeHover();
+  const remove = hover.register(surface);
+  const camera = new PerspectiveCamera(34, 1.6, 0.1, 40);
+  camera.position.z = 8;
+  camera.updateMatrixWorld();
+  const moveTo = (x, y) => {
+    const ndc = surface.localToWorld(new Vector3(x, y, 0.345)).project(camera);
+    hover.move((1 + ndc.x) * 800, (1 - ndc.y) * 500);
+    hover.pick(camera, 1600, 1000);
+  };
+  moveTo(-0.35, -0.32);
+  assert.equal(hover.surface, surface);
+  assert.ok(Math.abs(hover.contact.x + 0.35) < 0.005);
+  const hole = font.generateShapes("P", 1.24)[0].holes[0].getPoints();
+  const mid = axis => (Math.min(...hole.map(p => p[axis])) + Math.max(...hole.map(p => p[axis]))) / 2;
+  moveTo(mid("x") - center.x, mid("y") - center.y);
+  assert.equal(hover.surface, null);
+  remove();
+  moveTo(-0.35, -0.32);
+  assert.equal(hover.surface, null);
+  geometry.dispose();
+  surface.material.dispose();
+});
+
+test("only nearby original shards open, quiver and return exactly to their pivots", () => {
+  for (const [character, size, cuts] of [["S", 1.24, SPACE_GLYPH_CUTS.S], ["L", 0.38, SIGNATURE_GLYPH_CUTS.L]]) {
+    const geometry = createCenteredLobbyTextGeometry(character, font, size, 0.32);
+    const height = geometry.boundingBox.max.y - geometry.boundingBox.min.y;
+    const shards = splitLobbyGlyphGeometry(geometry, cuts);
+    const contact = shards[0].pivot;
+    const strengths = shards.map(({ geometry: piece, pivot }, index) => {
+      piece.translate(-pivot.x, -pivot.y, -pivot.z);
+      const mesh = new Mesh(piece);
+      let strength = 0;
+      for (let frame = 0; frame < 30; frame++) {
+        strength = poseLobbyHoverShard(mesh, pivot, contact, height, index, strength, 1 / 60, frame / 60);
+      }
+      const open = strength;
+      assert.ok(mesh.position.distanceTo(pivot) < height * 0.07);
+      if (index === 0) {
+        const tilt = mesh.rotation.z;
+        strength = poseLobbyHoverShard(mesh, pivot, contact, height, index, strength, 1 / 60, 0.57);
+        assert.notEqual(mesh.rotation.z, tilt);
+      }
+      for (let frame = 0; frame < 40; frame++) {
+        strength = poseLobbyHoverShard(mesh, pivot, null, height, index, strength, 1 / 60, 1 + frame / 60);
+      }
+      assert.equal(strength, 0);
+      assert.ok(mesh.position.equals(pivot));
+      assert.ok(Math.hypot(mesh.rotation.x, mesh.rotation.y, mesh.rotation.z) === 0);
+      mesh.material.dispose();
+      piece.dispose();
+      return open;
+    });
+    assert.ok(strengths[0] > 0.95);
+    assert.ok(Math.min(...strengths) < 0.05, character + " must retain anchored parts");
+    geometry.dispose();
+  }
 });
