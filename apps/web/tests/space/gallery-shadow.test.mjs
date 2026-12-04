@@ -75,6 +75,7 @@ test("static shadow refresh marks the named key light instead of renderer-global
   const scene = new THREE.Scene();
   const light = new THREE.DirectionalLight("#ffffff", 1);
   light.name = GALLERY_KEY_LIGHT_NAME;
+  light.castShadow = true;
   light.shadow.autoUpdate = false;
   light.shadow.needsUpdate = false;
   scene.add(light);
@@ -82,6 +83,64 @@ test("static shadow refresh marks the named key light instead of renderer-global
   refreshStaticShadowMap(scene);
 
   assert.equal(light.shadow.needsUpdate, true);
+
+  light.castShadow = false;
+  light.shadow.needsUpdate = false;
+  refreshStaticShadowMap(scene);
+  assert.equal(light.shadow.needsUpdate, false, "simplified has no map to invalidate");
+});
+
+test("the atrium diffuser passes light inside its footprint and keeps the roof perimeter opaque", async () => {
+  const { mountAtriumShadowAperture } = await importSourceModule("scenes/gallery/galleryShadow.ts");
+  const root = new THREE.Group();
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(24, 0.4, 16), new THREE.MeshToonMaterial());
+  roof.name = "ARCH_CEILING_PLASTER_WHITE_002";
+  roof.castShadow = true;
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(12, 0.01, 8));
+  panel.name = "LIGHT_GENERIC_LIGHT_146";
+  root.position.set(-20, 40, -5);
+  root.add(roof, panel);
+  const key = new THREE.DirectionalLight();
+  const dispose = mountAtriumShadowAperture(root, key.shadow.camera);
+  const clip = roof.children[0];
+  const caster = clip.children[0];
+  assert.equal(roof.visible, true);
+  assert.equal(roof.castShadow, false);
+  assert.equal(caster.geometry, roof.geometry);
+  assert.equal(caster.material, roof.material);
+  assert.equal(caster.castShadow, true);
+  assert.equal(caster.layers.test(new THREE.PerspectiveCamera().layers), false);
+  assert.equal(caster.layers.test(key.shadow.camera.layers), true);
+  assert.equal(clip.clipShadows && clip.clipIntersection, true);
+  const removed = (x, z) =>
+    clip.clippingPlanes.every(plane => plane.distanceToPoint(new THREE.Vector3(x, 40, z)) < 0);
+  assert.ok(removed(-20, -5));
+  for (const [x, z] of [[-27, -5], [-13, -5], [-20, 0], [-20, -10]]) {
+    assert.equal(removed(x, z), false);
+  }
+  dispose();
+  assert.equal(roof.castShadow, true);
+  assert.equal(roof.children.length, 0);
+  assert.equal(key.shadow.camera.layers.mask, 1);
+  root.remove(panel);
+  assert.equal(mountAtriumShadowAperture(root, key.shadow.camera), undefined);
+  assert.equal(roof.castShadow, true);
+});
+
+test("the moving selector limits intermediate refreshes and always refreshes its final transform", async () => {
+  const { nextSelectorShadowRefresh } = await importSourceModule("scenes/gallery/galleryShadow.ts");
+  let next = 0;
+  let refreshes = 0;
+  for (let frame = 0; frame < 360; frame++) {
+    const due = nextSelectorShadowRefresh(frame / 60, next, false);
+    if (due !== null) {
+      next = due;
+      refreshes++;
+    }
+  }
+  assert.ok(refreshes >= 70 && refreshes <= 91);
+  assert.equal(nextSelectorShadowRefresh(6, 6.04, false), null);
+  assert.equal(nextSelectorShadowRefresh(6, 6.04, true), 0);
 });
 
 test("opaque exhibit meshes cast and receive while glass and emissive meshes stay excluded", async () => {

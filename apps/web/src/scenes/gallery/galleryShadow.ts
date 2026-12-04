@@ -1,8 +1,60 @@
 import * as THREE from "three";
+import { ClippingGroup } from "three/webgpu";
 import { GALLERY_SHADOW } from "./galleryConfig.ts";
 
 /** Name of the SpaceSession key light so the gallery can fit its shadow camera without prop drilling. */
 export const GALLERY_KEY_LIGHT_NAME = "space_gallery_key_light";
+
+/** The walking camera uses layer 0. Only the sun's depth camera sees this copy. */
+const ROOF_SHADOW_LAYER = 1;
+
+/**
+ * The atrium's luminous ceiling has an opaque backing in the export. Admit
+ * daylight through the diffuser while retaining the real roof outside its
+ * footprint. The mullions, overhangs and exhibits still cast their own shadows.
+ */
+export function mountAtriumShadowAperture(root: THREE.Object3D, shadowCamera: THREE.Camera) {
+  const roof = root.getObjectByName("ARCH_CEILING_PLASTER_WHITE_002");
+  const diffuser = root.getObjectByName("LIGHT_GENERIC_LIGHT_146");
+  if (!(roof instanceof THREE.Mesh) || !roof.castShadow || !(diffuser instanceof THREE.Mesh)) return;
+
+  diffuser.updateWorldMatrix(true, false);
+  const footprint = new THREE.Box3().setFromObject(diffuser);
+  if (footprint.isEmpty()) return;
+  const { min, max } = footprint;
+  const aperture = new ClippingGroup();
+  aperture.clipShadows = true;
+  aperture.clipIntersection = true;
+  aperture.clippingPlanes = [
+    new THREE.Plane(new THREE.Vector3(-1, 0, 0), min.x),
+    new THREE.Plane(new THREE.Vector3(1, 0, 0), -max.x),
+    new THREE.Plane(new THREE.Vector3(0, 0, -1), min.z),
+    new THREE.Plane(new THREE.Vector3(0, 0, 1), -max.z),
+  ];
+
+  const caster = new THREE.Mesh(roof.geometry, roof.material);
+  caster.name = "atrium_roof_shadow";
+  caster.castShadow = true;
+  caster.layers.set(ROOF_SHADOW_LAYER);
+  caster.raycast = () => {};
+  const layerWasEnabled = shadowCamera.layers.isEnabled(ROOF_SHADOW_LAYER);
+  shadowCamera.layers.enable(ROOF_SHADOW_LAYER);
+  roof.castShadow = false;
+  roof.add(aperture);
+  aperture.add(caster);
+
+  return () => {
+    roof.remove(aperture);
+    roof.castShadow = true;
+    if (!layerWasEnabled) shadowCamera.layers.disable(ROOF_SHADOW_LAYER);
+  };
+}
+
+/** Finish on the exact settled pose even if the previous refresh was one frame ago. */
+export function nextSelectorShadowRefresh(now: number, next: number, settled: boolean) {
+  if (settled) return 0;
+  return now >= next ? now + 1 / 15 : null;
+}
 
 /**
  * Fit a directional light's orthographic shadow camera to the gallery bounds in
@@ -76,7 +128,7 @@ export function fitDirectionalShadowCamera(
  */
 export function refreshStaticShadowMap(root: THREE.Object3D): void {
   const light = root.getObjectByName(GALLERY_KEY_LIGHT_NAME) as THREE.DirectionalLight | undefined;
-  if (light?.isDirectionalLight && !light.shadow.autoUpdate) {
+  if (light?.isDirectionalLight && light.castShadow && !light.shadow.autoUpdate) {
     light.shadow.needsUpdate = true;
   }
 }

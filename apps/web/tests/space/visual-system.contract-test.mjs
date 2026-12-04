@@ -41,7 +41,7 @@ assert.deepEqual(SPACE_VISUAL_TOKENS.fog, {
 assert.deepEqual(SPACE_VISUAL_TOKENS.lighting, {
   ambientIntensity: 0.28,
   hemisphere: { sky: "#dce9e4", ground: "#3f4d4d", intensity: 0.55 },
-  key: { position: [-5, 10, 4], color: "#f3f0e7", intensity: 1 },
+  key: { position: [2, 10, -2], color: "#f3f0e7", intensity: 1.08 },
   fill: { position: [5, 3, -7], color: "#67c2be", intensity: 0.22 },
 });
 assert.deepEqual(SPACE_VISUAL_TOKENS.hud, {

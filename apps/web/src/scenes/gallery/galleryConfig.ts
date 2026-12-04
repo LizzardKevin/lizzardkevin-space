@@ -91,6 +91,9 @@ export const ENABLE_GALLERY_RUNTIME_SHADOWS = true;
 /** Sharp key-light shadow preset for the full profile. */
 export const GALLERY_SHADOW = {
   mapSize: 4096,
+  /** PCF radius in shadow texels. The narrow filter keeps handrail silhouettes legible. */
+  radius: 1.55,
+  intensity: 0.8,
   /**
    * Offsets wall surfaces out of their own shadow depth — kills shadow acne.
    * Keep small: the offset follows each surface normal, so perpendicular walls

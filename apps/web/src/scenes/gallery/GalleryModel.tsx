@@ -1,6 +1,6 @@
 import { useGLTF } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { ColColliders } from "../collision/colColliders";
 import { ExhibitPlacement } from "../exhibits/SceneExhibitPlacement";
@@ -20,7 +20,7 @@ import {
   GLTF_DRACO_DECODER_PATH,
   USE_OUTSIDE_GALLERY_SPAWN,
 } from "./galleryConfig";
-import { fitDirectionalShadowCamera, GALLERY_KEY_LIGHT_NAME } from "./galleryShadow.ts";
+import { fitDirectionalShadowCamera, GALLERY_KEY_LIGHT_NAME, mountAtriumShadowAperture } from "./galleryShadow.ts";
 import { prepareGalleryScene } from "./prepareGalleryScene";
 import {
   resolveGallerySafetyCenter,
@@ -163,11 +163,13 @@ export function GalleryModel({
   }, [gltf.scene, quality.lighting.lightEmissiveIntensity]);
 
   const scene = useThree((state) => state.scene);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!profile.shadows) return;
     const keyLight = scene.getObjectByName(GALLERY_KEY_LIGHT_NAME) as THREE.DirectionalLight | undefined;
-    if (!keyLight) return;
+    if (!keyLight?.castShadow) return;
+    const releaseAperture = mountAtriumShadowAperture(gltf.scene, keyLight.shadow.camera);
     fitDirectionalShadowCamera(keyLight, new THREE.Box3().setFromObject(gltf.scene));
+    return releaseAperture;
   }, [gltf.scene, profile.shadows, scene]);
 
   return (
