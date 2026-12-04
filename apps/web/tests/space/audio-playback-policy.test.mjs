@@ -8,7 +8,7 @@ import {
   effectiveLoopVolume,
   resolveAmbientLoadErrorAction,
   setLoopDucked,
-  setRoutePaused,
+  PAGE_BGM_RATIO,
 } from "../../src/audio/audioPlaybackPolicy.ts";
 import { readSourceFile } from "../helpers/projectPaths.mjs";
 
@@ -45,23 +45,27 @@ export { PLAYBACK_KEYBOARD_STEP_SECONDS, resolvePlaybackKeyboardSeek };`;
   return import(`data:text/javascript;base64,${encoded}`);
 }
 
-test("route resume restores the effective ducked channel targets", () => {
+test("other pages soften the score and preserve both mute and foreground media ducking", () => {
   let policy = createAudioPlaybackPolicy();
   policy = setLoopDucked(policy, "bgm", true);
   policy = setLoopDucked(policy, "ambient", true);
-  policy = setRoutePaused(policy, true);
-  policy = setRoutePaused(policy, false);
-
+  const page = { ...policy, scene: "page" };
+  assert.equal(effectiveLoopVolume(page, "bgm", 0.6), 0.6 * PAGE_BGM_RATIO * 0.45);
+  assert.equal(effectiveLoopVolume(page, "bgm", 0), 0);
   assert.equal(effectiveLoopVolume(policy, "bgm", 0.6), 0.27);
   assert.equal(effectiveLoopVolume(policy, "ambient", 0.6), 0.21);
 });
 
-test("async play and fallback paths remain blocked while a route is paused", () => {
-  const paused = setRoutePaused(createAudioPlaybackPolicy(), true);
+test("only the score may start away from SPACE, and a hidden tab silences both loops", () => {
+  const paused = { ...createAudioPlaybackPolicy(), scene: "hidden" };
   assert.equal(canStartAsyncAudio(paused), false);
+  assert.equal(canStartAsyncAudio(paused, "bgm"), false);
   assert.equal(resolveAmbientLoadErrorAction(paused, true), "defer-fallback");
   assert.equal(resolveAmbientLoadErrorAction(paused, false), "ignore");
-  assert.equal(canStartAsyncAudio(setRoutePaused(paused, false)), true);
+  const page = { ...paused, scene: "page" };
+  assert.equal(canStartAsyncAudio(page, "bgm"), true);
+  assert.equal(canStartAsyncAudio(page, "ambient"), false);
+  assert.equal(resolveAmbientLoadErrorAction(page, true), "defer-fallback");
 });
 
 test("procedural ambient fallback preserves master volume and ambient ducking", () => {

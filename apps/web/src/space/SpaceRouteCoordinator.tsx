@@ -2,33 +2,26 @@ import { useEffect } from "react";
 import { useAudioDirector } from "../audio/useAudioDirector";
 import { releaseSpacePointerLock } from "./requestSpacePointerLock";
 
-export function SpaceRouteCoordinator({
-  pauseMainAudio: routePausesAudio,
-  routeBlocked,
-}: {
-  pauseMainAudio: boolean;
-  routeBlocked: boolean;
-}) {
+export function SpaceRouteCoordinator({ routeBlocked, started }: { routeBlocked: boolean; started: boolean }) {
   const audio = useAudioDirector();
+  const inGallery = started && !routeBlocked;
 
   useEffect(() => {
-    if (routeBlocked) {
+    if (started && routeBlocked) {
       releaseSpacePointerLock();
     }
-  }, [routeBlocked]);
+  }, [routeBlocked, started]);
 
   useEffect(() => {
     const syncAudio = () => {
-      const pauseMainAudio = routePausesAudio || document.hidden;
-      audio.setRoutePaused(pauseMainAudio);
+      audio.setListeningScene(document.hidden ? "hidden" : inGallery ? "gallery" : "page");
     };
     syncAudio();
     document.addEventListener("visibilitychange", syncAudio);
-    return () => {
-      document.removeEventListener("visibilitychange", syncAudio);
-      audio.setRoutePaused(true);
-    };
-  }, [audio, routePausesAudio]);
+    return () => document.removeEventListener("visibilitychange", syncAudio);
+  }, [audio, inGallery]);
+
+  useEffect(() => () => audio.setListeningScene("hidden"), [audio]);
 
   return null;
 }

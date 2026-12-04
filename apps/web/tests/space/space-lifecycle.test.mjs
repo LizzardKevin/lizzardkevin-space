@@ -66,10 +66,9 @@ test("the production host boundary preserves one React host instance across rout
   }
 });
 
-test("works pauses the main runtime without pausing Focus playback", () => {
+test("works suspends the gallery renderer and keeps content playback available", () => {
   assert.deepEqual(resolveSpaceRouteRuntimePolicy("work"), {
     routeBlocked: true,
-    pauseMainAudio: true,
     pauseContentPlayback: false,
   });
   assert.equal(resolveSpaceRouteRuntimePolicy("profile").pauseContentPlayback, false);

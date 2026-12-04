@@ -1,7 +1,9 @@
 export type AudioLoopKind = "bgm" | "ambient";
+export type AudioScene = "gallery" | "page" | "hidden";
+export const PAGE_BGM_RATIO = 0.36;
 
 export type AudioPlaybackPolicy = {
-  routePaused: boolean;
+  scene: AudioScene;
   bgmDucked: boolean;
   ambientDucked: boolean;
 };
@@ -12,11 +14,7 @@ const DUCK_RATIOS: Record<AudioLoopKind, number> = {
 };
 
 export function createAudioPlaybackPolicy(): AudioPlaybackPolicy {
-  return { routePaused: false, bgmDucked: false, ambientDucked: false };
-}
-
-export function setRoutePaused(policy: AudioPlaybackPolicy, routePaused: boolean): AudioPlaybackPolicy {
-  return { ...policy, routePaused };
+  return { scene: "gallery", bgmDucked: false, ambientDucked: false };
 }
 
 export function setLoopDucked(
@@ -33,11 +31,12 @@ export function effectiveLoopVolume(
   baseVolume: number,
 ) {
   const ducked = kind === "bgm" ? policy.bgmDucked : policy.ambientDucked;
-  return ducked ? baseVolume * DUCK_RATIOS[kind] : baseVolume;
+  const pageGain = policy.scene === "page" && kind === "bgm" ? PAGE_BGM_RATIO : 1;
+  return baseVolume * pageGain * (ducked ? DUCK_RATIOS[kind] : 1);
 }
 
-export function canStartAsyncAudio(policy: AudioPlaybackPolicy) {
-  return !policy.routePaused;
+export function canStartAsyncAudio(policy: AudioPlaybackPolicy, kind: AudioLoopKind = "ambient") {
+  return policy.scene === "gallery" || (kind === "bgm" && policy.scene === "page");
 }
 
 export function effectiveProceduralAmbientGain(

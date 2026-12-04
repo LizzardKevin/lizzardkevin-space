@@ -1,5 +1,5 @@
 import { Html } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import * as THREE from "three";
@@ -11,6 +11,7 @@ import {
   type SpaceOnboardingSign,
 } from "./spaceOnboardingConfig.ts";
 import { createInitialSpaceOnboardingState, reduceSpaceOnboardingState } from "./spaceOnboardingState.ts";
+import { projectOnboardingSign } from "./projectOnboardingSign.ts";
 
 function SpaceOnboardingSignText({ sign, active, exiting, canPractice }: {
   sign: SpaceOnboardingSign;
@@ -20,23 +21,7 @@ function SpaceOnboardingSignText({ sign, active, exiting, canPractice }: {
 }) {
   const { t } = useTranslation();
   const lng = usePageLanguage();
-  const anchor = useMemo(() => new THREE.Vector3(...sign.position), [sign]);
-  const screen = useMemo(() => new THREE.Vector3(), []);
-  const group = useRef<THREE.Group>(null);
-
-  useFrame(({ camera }) => {
-    if (!group.current) return;
-    // Use the authored corridor position while it is in reading range. A
-    // visitor who turns away or replays elsewhere can still see the gesture.
-    screen.copy(anchor).applyMatrix4(camera.matrixWorldInverse);
-    const inRange = screen.z < -0.6 && screen.z > -9;
-    screen.applyMatrix4(camera.projectionMatrix);
-    if (inRange && Math.abs(screen.x) < 0.70 && Math.abs(screen.y) < 0.55) {
-      group.current.position.copy(anchor);
-    } else {
-      group.current.position.copy(screen.set(0, -0.36, 0.5).unproject(camera));
-    }
-  });
+  const calculatePosition = useMemo(() => projectOnboardingSign(sign.position), [sign]);
 
   const className = [
     "space-onboarding-sign",
@@ -45,23 +30,23 @@ function SpaceOnboardingSignText({ sign, active, exiting, canPractice }: {
   ].filter(Boolean).join(" ");
 
   return (
-    <group ref={group} position={sign.position}>
-      <Html center wrapperClass="space-onboarding-anchor" zIndexRange={[8, 1]}>
-        <div className={className} aria-hidden={!active} data-step={sign.id}>
-          <span className="space-onboarding-sign__text">{t(sign.textKey, { lng })}</span>
-          {sign.keycaps && (
-            <span className="space-onboarding-sign__keycaps" aria-hidden>
-              {sign.keycaps.map(cap => <kbd key={cap} className="space-onboarding-sign__keycap">{cap}</kbd>)}
-            </span>
-          )}
-          {!canPractice && <span className="space-onboarding-sign__resume">{t("space.resumeControls", { lng })}</span>}
-        </div>
-      </Html>
-    </group>
+    <Html center position={[0, 0, -1]} calculatePosition={calculatePosition}
+      wrapperClass="space-onboarding-anchor" zIndexRange={[8, 1]}>
+      <div className={className} aria-hidden={!active} data-step={sign.id}>
+        <span className="space-onboarding-sign__text">{t(sign.textKey, { lng })}</span>
+        {sign.keycaps && (
+          <span className="space-onboarding-sign__keycaps" aria-hidden>
+            {sign.keycaps.map(cap => <kbd key={cap} className="space-onboarding-sign__keycap">{cap}</kbd>)}
+          </span>
+        )}
+        {!canPractice && <span className="space-onboarding-sign__resume">{t("space.resumeControls", { lng })}</span>}
+      </div>
+    </Html>
   );
 }
 
 export function SpaceOnboarding({ enabled, run }: { enabled: boolean; run: SpaceOnboardingRun }) {
+  const camera = useThree(state => state.camera);
   const { step, canPractice, onStepChange } = run;
   const moveStartRef = useRef<THREE.Vector3 | null>(null);
   const lookStartQuaternionRef = useRef<THREE.Quaternion | null>(null);
@@ -96,12 +81,12 @@ export function SpaceOnboarding({ enabled, run }: { enabled: boolean; run: Space
   });
 
   if (!enabled) return null;
-  return (
+  return createPortal(
     <group name="space_onboarding">
       {Object.values(SPACE_ONBOARDING_SIGNS).map(sign => (
         <SpaceOnboardingSignText key={sign.id} sign={sign} active={!exiting && step === sign.id}
           exiting={exiting && sign.id === "look"} canPractice={canPractice} />
       ))}
-    </group>
+    </group>, camera,
   );
 }

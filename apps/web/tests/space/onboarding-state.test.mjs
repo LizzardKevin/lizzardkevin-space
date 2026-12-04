@@ -1,6 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { Object3D, PerspectiveCamera } from "three";
+import { projectOnboardingSign } from "../../src/scenes/onboarding/projectOnboardingSign.ts";
 import { importSourceModule } from "../helpers/projectPaths.mjs";
+
+test("the reading position stays continuous as the visitor walks through and past a sign", (t) => {
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const camera = new PerspectiveCamera(65, 16 / 9, 0.1, 100);
+  const object = new Object3D();
+  const place = projectOnboardingSign([0, 1.6, 0]);
+  let previousY;
+  for (let frame = 0; frame <= 290; frame++) {
+    now += 1000 / 60;
+    camera.position.set(0, 1.6 + Math.sin(frame / 6) * 0.035, 7 - frame * 0.035);
+    camera.updateMatrixWorld();
+    const [x, y] = place(object, camera, { width: 1600, height: 900 });
+    assert.equal(x, 800);
+    assert.ok(y >= 445 && y < 490);
+    if (previousY !== undefined) assert.ok(Math.abs(y - previousY) < 2, "one walking frame must not displace the text");
+    previousY = y;
+  }
+});
 
 test("space onboarding advances only through move, look, and complete", async () => {
   const config = await importSourceModule("scenes/onboarding/spaceOnboardingConfig.ts");

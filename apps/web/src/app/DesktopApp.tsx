@@ -27,6 +27,7 @@ import {
   useSpacePointerLockGuard,
 } from "../space/useSpacePointerLockGuard";
 import { PersistentSpaceHostBoundary } from "../space/PersistentSpaceHostBoundary";
+import { SpaceRouteCoordinator } from "../space/SpaceRouteCoordinator";
 import { resolveSpaceRouteRuntimePolicy, type SpaceRouteKind } from "../space/routeRuntimePolicy";
 import { NotFound, ProfileAliasRoute, SpaceAliasRoute } from "./appRoutes";
 import { APP_ROUTE_PATHS, resolveAppRoute, workRoute } from "./routeConfig";
@@ -221,7 +222,6 @@ export default function DesktopApp() {
   }, []);
 
   const resetToLobby = () => {
-    void audio.setZone("lobby");
     boot.reset();
     setSpaceStarted(false);
     setMinWhiteElapsed(false);
@@ -261,6 +261,7 @@ export default function DesktopApp() {
         overflow: "hidden",
       }}
     >
+      <SpaceRouteCoordinator routeBlocked={routeBlocked} started={spaceStarted} />
       {spaceStarted && entered && route.kind === "space" ? (
         <Suspense fallback={null}>
           <DesktopTopBar
@@ -322,7 +323,6 @@ export default function DesktopApp() {
               boot={boot}
               entered={entered}
               onNavigateToWork={(exhibitId) => navigate(workRoute(exhibitId))}
-              pauseMainAudio={routePolicy.pauseMainAudio}
               routeBlocked={routeBlocked}
             />
           ) : null

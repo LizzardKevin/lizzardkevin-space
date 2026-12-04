@@ -22,7 +22,7 @@ import {
   effectiveProceduralAmbientGain,
   resolveAmbientLoadErrorAction,
   setLoopDucked,
-  setRoutePaused as updateRoutePaused,
+  type AudioScene,
 } from "./audioPlaybackPolicy";
 
 export type VolumeKey = "master" | "bgm" | "ambient" | "sfx" | "exhibit";
@@ -131,13 +131,21 @@ export class AudioDirector {
     ]);
   }
 
-  setRoutePaused(paused: boolean) {
-    if (paused === this.playbackPolicy.routePaused) return;
-    this.playbackPolicy = updateRoutePaused(this.playbackPolicy, paused);
+  setListeningScene(scene: AudioScene) {
+    const previous = this.playbackPolicy.scene;
+    if (scene === previous) return;
+    this.playbackPolicy = { ...this.playbackPolicy, scene };
 
-    if (paused) {
-      this.stopExhibitCue();
+    if (scene === "hidden") {
       if (this.bgm && !this.bgm.starting) this.bgm.howl.pause();
+    } else if (this.bgm && !this.bgmStartTimer && this.unlocked) {
+      if (this.bgm.howl.playing()) this.fadeBgmToMix();
+      else this.startLoop("bgm", this.bgm, 420);
+    }
+
+    if (scene !== "gallery") {
+      if (previous !== "gallery") return;
+      this.stopExhibitCue();
       if (this.ambient && !this.ambient.starting) this.ambient.howl.pause();
       this.resumeProceduralAmbientAfterRoute = this.proceduralAmbient !== null;
       this.stopProceduralAmbient();
@@ -145,9 +153,6 @@ export class AudioDirector {
     }
 
     if (!this.unlocked) return;
-    if (this.bgm && !this.bgmStartTimer) {
-      this.startLoop("bgm", this.bgm, 180);
-    }
     if (this.ambient) {
       this.startLoop("ambient", this.ambient, 220);
     } else if (this.resumeProceduralAmbientAfterRoute) {
@@ -158,9 +163,15 @@ export class AudioDirector {
 
   duckBgm(duck: boolean) {
     this.playbackPolicy = setLoopDucked(this.playbackPolicy, "bgm", duck);
-    if (!this.bgm?.howl.playing() || this.bgm.starting || !canStartAsyncAudio(this.playbackPolicy)) return;
+    this.fadeBgmToMix();
+  }
+
+  private fadeBgmToMix() {
+    if (!this.bgm?.howl.playing() || this.bgm.starting || !canStartAsyncAudio(this.playbackPolicy, "bgm")) return;
     const target = effectiveLoopVolume(this.playbackPolicy, "bgm", this.volumes.bgm);
-    this.bgm.howl.fade(this.bgm.howl.volume(), target, 180);
+    const current = this.bgm.howl.volume();
+    if (current === target) this.bgm.howl.volume(target);
+    else this.bgm.howl.fade(current, target, 420);
   }
 
   duckAmbient(duck: boolean) {
@@ -243,7 +254,7 @@ export class AudioDirector {
 
   private startLoop(kind: "bgm" | "ambient", loop: Playing, fadeMs: number) {
     const { howl } = loop;
-    if (loop.starting || howl.playing() || !canStartAsyncAudio(this.playbackPolicy)) return;
+    if (loop.starting || howl.playing() || !canStartAsyncAudio(this.playbackPolicy, kind)) return;
     loop.starting = true;
     if (howl.state() === "loaded") howl.volume(0);
 
@@ -252,7 +263,7 @@ export class AudioDirector {
     const onPlay = () => {
       howl.off("playerror", onError);
       loop.starting = false;
-      if (this[kind] !== loop || !canStartAsyncAudio(this.playbackPolicy)) {
+      if (this[kind] !== loop || !canStartAsyncAudio(this.playbackPolicy, kind)) {
         howl.pause();
         return;
       }

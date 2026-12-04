@@ -196,7 +196,6 @@ test("Profile and DevStories navigate after the top bar plate covers the gallery
   assert.match(desktop, /event\.animationName === "desktopArchiveCover"[\s\S]*?navigate\(topBarTransition\.path\)/);
   assert.doesNotMatch(desktop, /beginOverlayClose|closingOverlay|ClosingOverlay|presentedOverlayTab/);
   assert.match(desktop, /routeBlocked=\{routeBlocked\}/);
-  assert.match(desktop, /pauseMainAudio=\{routePolicy\.pauseMainAudio\}/);
 });
 
 test("the return handoff clears on SPACE commit and pointer-lock failure or cancellation", () => {

@@ -9,9 +9,9 @@ import { resolveAtriumDiffuserFootprint } from "../scenes/gallery/galleryShadow.
 
 const SCALE = 1 / 3;
 const APERTURES = [
-  { diffuser: "LIGHT_GENERIC_LIGHT_146", floor: "ARCH_FLOOR_PLASTER_WHITE_001", steps: 16, density: 0.0058, jitter: 0.28, motes: 1800 },
-  { diffuser: "LIGHT_GENERIC_LIGHT_198", floor: "ARCH_FLOOR_PLASTER_WHITE_012", steps: 12, density: 0.0076, jitter: 0.045, motes: 420 },
-  { diffuser: "LIGHT_GENERIC_LIGHT_199", floor: "ARCH_FLOOR_PLASTER_WHITE_016", steps: 10, density: 0.012, jitter: 0.045, motes: 280 },
+  { diffuser: "LIGHT_GENERIC_LIGHT_146", floor: "ARCH_FLOOR_PLASTER_WHITE_001", steps: 16, density: 0.0058, worldStep: 0, motes: 1800, moteOpacity: 0.32 },
+  { diffuser: "LIGHT_GENERIC_LIGHT_198", floor: "ARCH_FLOOR_PLASTER_WHITE_012", steps: 12, density: 0.0048, worldStep: 0.85, motes: 310, moteOpacity: 0.19 },
+  { diffuser: "LIGHT_GENERIC_LIGHT_199", floor: "ARCH_FLOOR_PLASTER_WHITE_016", steps: 10, density: 0.0072, worldStep: 0.70, motes: 205, moteOpacity: 0.18 },
 ] as const;
 const RANGE = 44;
 const VISIBLE_FROM = 22;
@@ -66,7 +66,7 @@ export function createAtriumScattering(
     const reciprocal = vec3(inverse(ray.x), inverse(ray.y), inverse(ray.z));
     const opticalDepth = float(0).toVar();
 
-    for (const { aperture, top, bottom, steps, density, jitter, strength } of apertures) {
+    for (const { aperture, top, bottom, steps, density, worldStep, strength } of apertures) {
       If(strength.greaterThan(0), () => {
         const shear = (p: Node<"vec3">) => vec3(p.xz.add(slope.mul(float(top).sub(p.y))), p.y);
         const source = shear(origin).toConst();
@@ -80,18 +80,27 @@ export function createAtriumScattering(
         const stop = min(min(far.x, far.y), min(far.z, min(view.length(), RANGE))).toConst();
 
         If(stop.greaterThan(start), () => {
-          const stride = stop.sub(start).div(steps).toConst();
-          const sampleOffset = interleavedGradientNoise(screenCoordinate.xy).sub(0.5).mul(jitter).add(0.5);
-          const first = start.add(stride.mul(sampleOffset)).toConst();
-          const contribution = stride.mul(density).mul(strength);
+          const span = stop.sub(start);
+          const stride = (worldStep ? max(worldStep, span.div(steps - 1)) : span.div(steps)).toConst();
+          // Anchor short shafts to the building. As we walk across a shadow, the
+          // entering and departing sample cells gain or lose weight continuously.
+          const center = vec3((aperture.min.x + aperture.max.x) / 2, (top + bottom) / 2, (aperture.min.z + aperture.max.z) / 2);
+          const along = dot(origin.sub(center), directionWorld).add(start);
+          const first = (worldStep
+            ? start.sub(fract(along.div(stride)).mul(stride))
+            : start.add(stride.mul(interleavedGradientNoise(screenCoordinate.xy).sub(0.5).mul(0.28).add(0.5)))).toConst();
           Loop(steps, ({ i }) => {
-            const p = origin.add(directionWorld.mul(first.add(float(i).mul(stride)))).toConst();
+            const cell = first.add(float(i).mul(stride)).toConst();
+            const begin = max(cell, start);
+            const length = worldStep ? max(0, min(cell.add(stride), stop).sub(begin)) : stride;
+            const sampleDistance = worldStep ? begin.add(length.mul(0.5)) : cell;
+            const p = origin.add(directionWorld.mul(sampleDistance)).toConst();
             const edge = shear(p).toConst();
             const wall = min(edge.xy.sub(boundsMin.xy), boundsMax.xy.sub(edge.xy)).toConst();
-            const apertureFade = smoothstep(0, 0.55, min(wall.x, wall.y));
+            const apertureFade = smoothstep(0, worldStep ? 0.95 : 0.55, min(wall.x, wall.y));
             const heightFade = smoothstep(0.05, 2, p.y.sub(bottom)).mul(smoothstep(0, 1.1, float(top).sub(p.y)));
             const drift = sin(dot(p, vec3(0.27, 0.13, 0.35)).add(time.mul(0.32))).mul(0.12).add(0.88);
-            opticalDepth.addAssign(lightAt(p, 0.00005).mul(apertureFade).mul(heightFade).mul(drift).mul(contribution));
+            opticalDepth.addAssign(lightAt(p, 0.00005).mul(apertureFade).mul(heightFade).mul(drift).mul(length.mul(density).mul(strength)));
           });
         });
       });
@@ -147,17 +156,17 @@ export function createAtriumScattering(
   const dustCount = apertures.reduce((sum, aperture) => sum + aperture.motes, 0);
   const seeds = new Float32Array(dustCount * 3);
   const footprints = new Float32Array(dustCount * 4);
-  const heights = new Float32Array(dustCount * 2);
+  const moteBands = new Float32Array(dustCount * 3);
   let random = 18631;
   let index = 0;
-  for (const { aperture, top, bottom, motes } of apertures) {
+  for (const { aperture, top, bottom, motes, moteOpacity } of apertures) {
     for (let i = 0; i < motes; i++, index++) {
       for (let axis = 0; axis < 3; axis++) {
         random = (Math.imul(1664525, random) + 1013904223) >>> 0;
         seeds[index * 3 + axis] = random / 0x100000000;
       }
       footprints.set([aperture.min.x, aperture.min.z, aperture.max.x, aperture.max.z], index * 4);
-      heights.set([bottom, top], index * 2);
+      moteBands.set([bottom, top, moteOpacity], index * 3);
     }
   }
   dust.instanceCount = dustCount;
@@ -165,7 +174,7 @@ export function createAtriumScattering(
   moteMaterial.name = "Gallery skylight dust";
   const seed = instancedBufferAttribute(new THREE.InstancedBufferAttribute(seeds, 3)) as Node<"vec3">;
   const footprint = instancedBufferAttribute(new THREE.InstancedBufferAttribute(footprints, 4)) as Node<"vec4">;
-  const band = instancedBufferAttribute(new THREE.InstancedBufferAttribute(heights, 2)) as Node<"vec2">;
+  const band = instancedBufferAttribute(new THREE.InstancedBufferAttribute(moteBands, 3)) as Node<"vec3">;
   const p = vec3(
     mix(footprint.x.add(0.4), footprint.z.sub(0.4), seed.x).add(sin(time.mul(0.38).add(seed.y.mul(6.28))).mul(0.38)),
     mix(band.x.add(0.7), band.y.sub(0.6), fract(seed.y.add(time.mul(0.002)))),
@@ -184,7 +193,7 @@ export function createAtriumScattering(
     .mul(smoothstep(17, 28, distanceToMote).oneMinus())
     .mul(smoothstep(moteBand.x.add(0.7), moteBand.x.add(1.8), motePosition.y))
     .mul(smoothstep(moteBand.y.sub(1.7), moteBand.y.sub(0.6), motePosition.y).oneMinus())
-    .mul(lightAt(motePosition, 0.00005)).mul(0.32);
+    .mul(lightAt(motePosition, 0.00005)).mul(moteBand.z);
   const motes = new THREE.Mesh(dust, moteMaterial);
   motes.name = "Gallery skylight dust";
   motes.frustumCulled = false;

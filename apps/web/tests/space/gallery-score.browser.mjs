@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { AUDIO_PATHS, DEFAULT_VOLUMES } from "../../src/audio/audioConfig.ts";
+import { PAGE_BGM_RATIO } from "../../src/audio/audioPlaybackPolicy.ts";
 
 // Use the same external Playwright installation as the SPACE performance probe.
 const url = new URL(process.argv[2]);
@@ -17,26 +18,30 @@ try {
     if (new URL(request.url()).pathname.endsWith("/" + score)) requests.push(request.url());
   });
   await page.addInitScript((filename) => {
-    const nodes = new Set();
+    const nodes = new Map();
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function (...args) {
-      if (this.src.endsWith("/" + filename)) nodes.add(this);
+      if (this.src.endsWith("/" + filename) && !nodes.has(this)) {
+        nodes.set(this, 0);
+        this.addEventListener("pause", () => nodes.set(this, nodes.get(this) + 1));
+      }
       return play.apply(this, args);
     };
-    window.readScore = () => [...nodes].map((el) => ({
-      playing: !el.paused, volume: el.volume, muted: el.muted, time: el.currentTime,
+    window.readScore = () => [...nodes].map(([el, pauses]) => ({
+      playing: !el.paused, volume: el.volume, muted: el.muted, time: el.currentTime, pauses,
     }));
   }, score);
   await page.goto(url.href);
   const enter = page.getByRole("button", { name: "Enter", exact: true });
   await enter.waitFor();
   assert.deepEqual(requests, [], "the lobby must not request the score");
+  const scoreRequested = page.waitForRequest(request => request.url().endsWith("/" + score));
   await enter.click();
 
-  const waitForLevel = () => page.waitForFunction((gain) => {
+  const waitForLevel = (gain = target) => page.waitForFunction((gain) => {
     const [music] = window.readScore();
     return music?.playing && !music.muted && music.time > 0 && Math.abs(music.volume - gain) < 0.001;
-  }, target, { timeout: 60_000 });
+  }, gain, { timeout: 60_000 });
   const waitForPause = () => page.waitForFunction(() => window.readScore().every((el) => !el.playing));
   const navigate = (route) => page.evaluate((path) => {
     history.pushState(null, "", path);
@@ -48,6 +53,12 @@ try {
     document.dispatchEvent(new Event("visibilitychange"));
   }, value);
 
+  // Navigate during the initial delay: the first play callback must use the current mix.
+  await scoreRequested;
+  await navigate("profile");
+  const pageGain = target * PAGE_BGM_RATIO;
+  await waitForLevel(pageGain);
+  await navigate("./");
   await waitForLevel();
   const initial = await page.evaluate(() => window.readScore());
   assert.equal(initial.length, 1);
@@ -70,23 +81,52 @@ try {
   await note.click();
   await page.waitForFunction(() => window.readScore()[0]?.volume === 0);
   assert.equal(await note.getAttribute("aria-pressed"), "false");
+  await navigate("works/arch_treehabitat");
+  await waitForLevel(0);
+  await navigate("./");
+  await note.waitFor();
   await note.press("Space");
   await waitForLevel();
   assert.equal(await note.getAttribute("aria-pressed"), "true",
     "let Space activate the focused music button while the pointer is unlocked");
-  await settings.click();
+  if (await panel.isVisible()) await settings.click();
+  await page.getByRole("button", { name: /^lizzardkevin$/i }).click();
+  await page.waitForURL("**/profile");
   await page.keyboard.up("Alt");
+  const pages = [];
+  for (const path of ["profile", "devstories", "works/arch_treehabitat"]) {
+    if (path !== "profile") await navigate(path);
+    if (path.startsWith("works/")) await page.locator("#work-hero").waitFor();
+    else await page.locator(`.ark-hub[data-archive-visible="${path}"]`).waitFor();
+    await waitForLevel(pageGain);
+    const [music] = await page.evaluate(() => window.readScore());
+    assert.equal(music.pauses, initial[0].pauses, path + " must not interrupt the song");
+    assert.ok(music.time > initial[0].time);
+    pages.push({ path, music });
+  }
   await setHidden(true);
   await waitForPause();
-  await navigate("works");
+  await navigate("devstories");
   await setHidden(false);
-  await waitForPause();
+  await waitForLevel(pageGain);
   await navigate("./");
   await waitForLevel();
   const resumed = await page.evaluate(() => window.readScore());
   assert.equal(resumed.length, 1, "return to the existing loop");
   assert.ok(resumed[0].time >= initial[0].time, "resume from the paused position");
-  console.log(JSON.stringify({ score, initial, resumed, visibility: "simulated", route: "works" }));
+  await page.keyboard.down("Alt");
+  await page.waitForFunction(() => !document.pointerLockElement);
+  await page.locator(".topbar").getByRole("button", { name: /^space$/i }).click();
+  await page.keyboard.up("Alt");
+  await enter.waitFor();
+  await waitForLevel(pageGain);
+  await enter.click();
+  await waitForLevel();
+  const reentered = await page.evaluate(() => window.readScore());
+  assert.equal(reentered.length, 1);
+  assert.equal(reentered[0].pauses, resumed[0].pauses, "returning to the entrance must preserve the same playing score");
+  assert.ok(reentered[0].time > resumed[0].time);
+  console.log(JSON.stringify({ score, initial, pages, resumed, reentered, visibility: "simulated" }));
 } finally {
   await browser.close();
 }

@@ -73,7 +73,7 @@ for (const [name, source] of [
 
 assert.match(coordinator, /routeBlocked/);
 assert.match(coordinator, /releaseSpacePointerLock/);
-assert.match(coordinator, /setRoutePaused\(pauseMainAudio\)/);
+assert.match(coordinator, /audio\.setListeningScene/);
 assert.match(canvasHost, /frameloop=\{paused\s*\?\s*["']never["']\s*:\s*["']always["']\}/);
 assert.match(session, /pointerControlsEnabled/);
 assert.match(session, /controlsEnabled/);
