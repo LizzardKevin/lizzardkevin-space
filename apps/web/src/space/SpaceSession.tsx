@@ -137,6 +137,8 @@ export function SpaceSession({
             shadow-mapSize-height={GALLERY_SHADOW.mapSize}
             shadow-normalBias={GALLERY_SHADOW.normalBias}
             shadow-bias={GALLERY_SHADOW.bias}
+            shadow-radius={GALLERY_SHADOW.radius}
+            shadow-intensity={GALLERY_SHADOW.intensity}
             shadow-autoUpdate={false}
           />
           <directionalLight

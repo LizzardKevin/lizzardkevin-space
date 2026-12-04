@@ -22,7 +22,7 @@ export const SPACE_VISUAL_TOKENS = Object.freeze({
   lighting: Object.freeze({
     ambientIntensity: 0.28,
     hemisphere: Object.freeze({ sky: "#dce9e4", ground: "#3f4d4d", intensity: 0.55 }),
-    key: Object.freeze({ position: [-5, 10, 4] as const, color: "#f3f0e7", intensity: 1 }),
+    key: Object.freeze({ position: [2, 10, -2] as const, color: "#f3f0e7", intensity: 1.08 }),
     fill: Object.freeze({ position: [5, 3, -7] as const, color: "#67c2be", intensity: 0.22 }),
   }),
   hud: Object.freeze({
