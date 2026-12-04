@@ -229,19 +229,23 @@ export function TopBar({
               </button>
             </div>
           </div>
-          <div className="topbar__settingsRow">
-            <span>{t("settings.backgroundMusic")}</span>
-            <div className="topbar__settingsSegment" role="group" aria-label={t("settings.backgroundMusic")}>
-              <button type="button" aria-pressed={bgmEnabled} onClick={() => changeBgmEnabled(true)}>
-                {motionBlurOnLabel}
-              </button>
-              <button type="button" aria-pressed={!bgmEnabled} onClick={() => changeBgmEnabled(false)}>
-                {motionBlurOffLabel}
-              </button>
-            </div>
-          </div>
         </div>
       </div>
+      <button
+        type="button"
+        className="topbar__music"
+        aria-label={t("settings.backgroundMusic")}
+        title={t("settings.backgroundMusic")}
+        aria-pressed={bgmEnabled}
+        onClick={() => changeBgmEnabled(!bgmEnabled)}
+      >
+        <span aria-hidden="true">♫</span>
+        {bgmEnabled && (
+          <span className="topbar__musicNotes" aria-hidden="true">
+            <i>♪</i><i>♫</i><i>♪</i>
+          </span>
+        )}
+      </button>
     </div>
   );
 }

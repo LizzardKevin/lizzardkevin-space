@@ -175,7 +175,9 @@ export function PlayerController({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!enabledRef.current) return;
-      if (e.code !== "Space") return;
+      if (e.code !== "Space" || e.defaultPrevented) return;
+      if (!document.pointerLockElement && e.target instanceof Element &&
+          e.target.closest("button, a[href], input, select, textarea, [contenteditable=true]")) return;
       e.preventDefault();
       if (e.repeat) return;
       pendingJumpRef.current = true;

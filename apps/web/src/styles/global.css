@@ -1840,7 +1840,8 @@ button {
 
 /* Cut only the background, so the hit areas and focus outlines stay intact. */
 .topbar__cluster::before,
-.topbar__settings::before {
+.topbar__settings::before,
+.topbar__settingsPanel::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -1889,27 +1890,11 @@ button {
 
 .topbar__settings {
   --settings-width: 210px;
-  --settings-height: 144px;
   position: relative;
   isolation: isolate;
   flex: 0 0 32px;
   height: 32px;
   margin-left: 10px;
-}
-
-.topbar__settings::before {
-  inset: 0 auto auto 0;
-  inline-size: 32px;
-  block-size: 32px;
-  transition: inline-size 240ms cubic-bezier(0.45, 0, 0.75, 0.4),
-    block-size 240ms cubic-bezier(0.45, 0, 0.75, 0.4);
-}
-
-.topbar__settings[data-open="true"]::before {
-  inline-size: var(--settings-width);
-  block-size: var(--settings-height);
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: 0s;
 }
 
 .topbar__settingsButton {
@@ -2011,24 +1996,93 @@ button {
   box-sizing: border-box;
   width: var(--settings-width);
   gap: 6px;
-  padding: 0 12px 18px;
+  padding: 10px 12px;
   color: var(--space-paper);
   font-size: 12px;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 145ms ease-in, visibility 0s 145ms;
+  isolation: isolate;
+  transform: translateY(-3px);
+  transition: opacity 145ms ease-in, transform 145ms ease-in, visibility 0s 145ms;
 }
 
 .topbar__settings[data-open="true"] .topbar__settingsPanel {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity 155ms ease-out 140ms, visibility 0s;
+  transform: none;
+  transition: opacity 155ms ease-out, transform 155ms ease-out, visibility 0s;
 }
 
-.topbar__settings[data-open="true"] .topbar__settingsPanel:focus-within {
-  transition-delay: 0s;
+.topbar__music {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #9aa5aa;
+  font: 20px/1 "Segoe UI Symbol", "Apple Symbols", sans-serif;
+  text-shadow: 0 1px 2px rgb(10 16 20 / 90%);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.topbar__music[aria-pressed="true"] {
+  color: #fff;
+  text-shadow: 0 1px 2px #182326, 0 0 5px rgb(255 255 255 / 48%);
+}
+
+.topbar__music:focus-visible {
+  outline: 2px solid var(--space-paper);
+  outline-offset: 2px;
+}
+
+.topbar__musicNotes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.topbar__musicNotes i {
+  --drift-x: 15px;
+  --drift-y: -10px;
+  --drift-turn: 17deg;
+  position: absolute;
+  left: 58%;
+  top: 40%;
+  font-size: 10px;
+  font-style: normal;
+  opacity: 0;
+  animation: space-music-note 3.8s ease-out infinite;
+}
+
+.topbar__musicNotes i:nth-child(2) {
+  --drift-x: 21px;
+  --drift-y: 4px;
+  --drift-turn: -13deg;
+  animation-delay: -2.5s;
+}
+
+.topbar__musicNotes i:nth-child(3) {
+  --drift-x: 11px;
+  --drift-y: -15px;
+  --drift-turn: -9deg;
+  animation-delay: -1.3s;
+}
+
+@keyframes space-music-note {
+  0% { opacity: 0; transform: scale(0.65); }
+  16% { opacity: 0.62; }
+  68%, 100% { opacity: 0; transform: translate(var(--drift-x), var(--drift-y)) rotate(var(--drift-turn)) scale(0.88); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar__musicNotes { display: none; }
+  .topbar__musicNotes i { animation: none; }
 }
 
 .topbar__settingsRow {
@@ -2039,14 +2093,12 @@ button {
 }
 
 @media (max-width: 720px) {
-  .topbar__settings::before,
   .topbar__settingsPanel { right: 0; left: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .topbar__settings::before,
   .topbar__settings[data-open="true"] .topbar__settingsPanel,
-  .topbar__settingsPanel { transition: none; }
+  .topbar__settingsPanel { transition: none; transform: none; }
 }
 
 .topbar__settingsRow > span {
@@ -2465,20 +2517,20 @@ button {
   }
   .topbar__settings {
     --settings-width: clamp(210px, 10.9375vw, 262.5px);
-    --settings-height: clamp(144px, 7.5vw, 180px);
     flex-basis: clamp(32px, 1.6667vw, 40px);
     height: clamp(32px, 1.6667vw, 40px);
     margin-left: clamp(10px, 0.5208vw, 12.5px);
   }
-  .topbar__settings::before, .topbar__settingsButton {
+  .topbar__music, .topbar__settingsButton {
     inline-size: clamp(32px, 1.6667vw, 40px);
     block-size: clamp(32px, 1.6667vw, 40px);
   }
+  .topbar__music { font-size: clamp(20px, 1.0417vw, 25px); }
   .topbar__settingsIcon { width: clamp(16px, 0.8333vw, 20px); gap: clamp(4px, 0.2083vw, 5px); }
   .topbar__settingsPanel {
     inset: clamp(36px, 1.875vw, 45px) auto auto 0;
     gap: clamp(6px, 0.3125vw, 7.5px);
-    padding: 0 clamp(12px, 0.625vw, 15px) clamp(18px, 0.9375vw, 22.5px);
+    padding: clamp(10px, 0.5208vw, 12.5px) clamp(12px, 0.625vw, 15px);
     font-size: clamp(12px, 0.625vw, 15px);
   }
   .topbar__settingsRow { grid-template-columns: clamp(68px, 3.5417vw, 85px) minmax(0, 1fr); }
