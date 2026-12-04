@@ -211,7 +211,7 @@ test("authored UABB roles survive in the source and the UABB and printing models
     const space = readGlbJson(path + "/space_" + id + ".glb");
     const focus = readGlbJson(path + "/focus_" + id + ".glb");
     const neutralSlots = ["mat_treehabitat_glass_frosted", "mat_treehabitat_white_matte"];
-    const sceneSlots = id === "arch_uabb_exhibit" ? ["UABB_Plan", "UABB_Plinth_White"] : [];
+    const sceneSlots = id === "arch_uabb_exhibit" ? ["UABB_Plan", "UABB_Column_Pink"] : [];
     const usedSlots = (glb) => glb.meshes.flatMap(mesh =>
       mesh.primitives.map(primitive => glb.materials[primitive.material].name)).sort();
     assert.equal(space.meshes.length, 1);

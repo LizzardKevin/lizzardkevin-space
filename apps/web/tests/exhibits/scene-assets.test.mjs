@@ -237,56 +237,82 @@ test("UABB uses generated SPACE model from the named source model", () => {
   assert.ok(namedNodes.length > 0, "UABB source GLB should preserve authored mesh/node names");
 });
 
-test("UABB has a closed white plinth above the actual gallery floor and below its plan", async () => {
+function loadUabbSceneWithoutBrowserTexture(bytes) {
+  return new GLTFLoader().register(() => ({
+    name: "uabb-test-floor-texture",
+    loadTexture: async () => new THREE.Texture(),
+  })).parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
+}
+
+test("UABB retains its ten pink column groups and renders the floor diagram on a single thin layer", async () => {
   const id = "arch_uabb_exhibit";
-  const bytes = fs.readFileSync(publicPath("exhibits", id, "space_" + id + ".glb"));
-  const load = (data) => new GLTFLoader().parseAsync(
-    data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), "",
-  );
-  const [exhibit, gallery] = await Promise.all([load(bytes), load(fs.readFileSync(publicPath("models", "space_main.glb")))]);
-  const findMaterialMesh = (name) => {
-    let mesh;
-    exhibit.scene.traverse(object => {
-      if (object.isMesh && object.material.name === name) mesh = object;
-    });
-    assert.ok(mesh, `Missing ${name} in the UABB scene asset`);
-    return mesh;
+  const assetPath = publicPath("exhibits", id, "space_" + id + ".glb");
+  const load = (file) => {
+    const bytes = fs.readFileSync(file);
+    return new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
   };
-  const plinth = findMaterialMesh("UABB_Plinth_White");
-  const plan = findMaterialMesh("UABB_Plan");
-  assert.equal(plinth.material.color.getHex(), 0xffffff);
-  assert.equal(plinth.material.transparent, false);
-  assert.equal(plinth.material.depthWrite, true);
+  const [exhibit, source, gallery] = await Promise.all([
+    loadUabbSceneWithoutBrowserTexture(fs.readFileSync(assetPath)),
+    load(publicPath("exhibits", id, id + ".source.glb")),
+    load(publicPath("models", "space_main.glb")),
+  ]);
+  const meshes = new Map();
+  exhibit.scene.traverse(object => {
+    if (object.isMesh) meshes.set(object.material.name, object);
+  });
+  const plan = meshes.get("UABB_Plan");
+  const columns = meshes.get("UABB_Column_Pink");
+  assert.ok(plan && columns);
+  assert.equal(meshes.has("UABB_Plinth_White"), false);
+  assert.equal(columns.material.color.getHex(), 0xffc8c8);
 
   const floor = gallery.scene.getObjectByName("ARCH_FLOOR_PLASTER_WHITE_001");
   assert.ok(floor?.isMesh);
   gallery.scene.updateMatrixWorld(true);
-  const bounds = new THREE.Box3().setFromObject(plinth);
-  const center = bounds.getCenter(new THREE.Vector3());
-  const ray = new THREE.Raycaster(new THREE.Vector3(center.x, 25, center.z), new THREE.Vector3(0, -1, 0));
-  const floorY = ray.intersectObject(floor)[0].point.y;
-  assert.ok(floorY >= bounds.min.y && floorY - bounds.min.y < 0.005);
-  assert.ok(bounds.max.y - floorY > 0.18 && bounds.max.y - floorY < 0.21);
-  assert.ok(new THREE.Box3().setFromObject(plan).min.y > bounds.max.y + 0.0005);
+  const probe = new THREE.Raycaster(new THREE.Vector3(-19.76, 25, -2.1), new THREE.Vector3(0, -1, 0));
+  const floorY = probe.intersectObject(floor)[0].point.y;
+  const planBounds = new THREE.Box3().setFromObject(plan);
+  assert.ok(Math.abs(planBounds.min.y - floorY - 0.003) < 0.0001);
+  assert.ok(planBounds.max.y - planBounds.min.y < 0.00001, "the plan must be a single flat layer");
 
-  // glTF splits the normals at the sharp rim. Count edges by position so
-  // missing caps or gaps still fail even though those vertices are duplicated.
-  const positions = plinth.geometry.getAttribute("position");
-  const indices = plinth.geometry.index.array;
-  const edgeCounts = new Map();
-  const vertexKey = (index) => [positions.getX(index), positions.getY(index), positions.getZ(index)].join(",");
-  assert.equal(indices.length / 3, 28);
-  for (let i = 0; i < indices.length; i += 3) {
-    for (let j = 0; j < 3; j++) {
-      const key = [vertexKey(indices[i + j]), vertexKey(indices[i + (j + 1) % 3])].sort().join("|");
-      edgeCounts.set(key, (edgeCounts.get(key) ?? 0) + 1);
+  assert.equal(plan.geometry.index.count / 3, 2);
+  assert.ok(plan.material.transparent && plan.material.map, "the diagram must use a transparent image");
+  assert.equal(plan.material.depthWrite, false, "transparent margins must let the gallery show through");
+  const glb = readGlbJson(assetPath);
+  const overlay = glb.materials.find(material => material.name === "UABB_Plan");
+  assert.equal(overlay.alphaMode, "BLEND");
+  const image = glb.images[glb.textures[overlay.pbrMetallicRoughness.baseColorTexture.index].source];
+  assert.equal(image.mimeType, "image/png", "lossless alpha protects the original drawing");
+  assert.ok(glb.bufferViews[image.bufferView].byteLength < 320_000, "keep the embedded floor image under 320 kB");
+  assert.ok(fs.statSync(assetPath).size < 2_800_000, "keep the full scene model below the former plinth asset budget");
+  assert.ok(countGlbTriangles(assetPath) <= 40_000);
+  const vertices = columns.geometry.attributes.position;
+  let sourceTriangles = 0;
+  for (let index = 715; index <= 726; index++) {
+    // Three adjacent pieces (720–722) are one column group.
+    const piece = source.scene.getObjectByName(`MODEL_WHITE_${index}`);
+    assert.ok(piece?.isMesh);
+    sourceTriangles += piece.geometry.index.count / 3;
+    const original = new THREE.Box3().setFromObject(piece);
+    const local = new THREE.Box3();
+    const point = new THREE.Vector3();
+    for (let i = 0; i < vertices.count; i++) {
+      point.fromBufferAttribute(vertices, i);
+      if (point.x >= original.min.x - 0.0001 && point.x <= original.max.x + 0.0001 &&
+          point.z >= original.min.z - 0.0001 && point.z <= original.max.z + 0.0001) local.expandByPoint(point);
     }
+    assert.ok(Math.abs(local.min.y - floorY) < 0.0001, `column ${index} must meet the actual floor`);
+    assert.ok(local.min.distanceTo(original.min) < 0.0001 && local.max.distanceTo(original.max) < 0.0001,
+      `column ${index} must retain its position and volume`);
   }
-  assert.ok([...edgeCounts.values()].every(count => count === 2));
-  for (const [x, z] of [[center.x, center.z], [center.x - 2, center.z], [center.x + 2, center.z]]) {
-    ray.ray.origin.set(x, 25, z);
-    assert.ok(Math.abs(ray.intersectObject(plinth)[0].point.y - bounds.max.y) < 0.0001);
-  }
+  assert.equal(columns.geometry.index.count / 3, sourceTriangles);
+
+  const report = JSON.parse(fs.readFileSync(publicPath("exhibits", id, id + ".report.json"), "utf8"));
+  const generated = report.outputs.find(output => output.variant === "space");
+  assert.equal(generated.floorGraphic.columnGroups, 10);
+  assert.equal(generated.floorGraphic.columnMeshes, 12);
+  assert.equal(generated.floorGraphic.planTriangles, plan.geometry.index.count / 3);
+  assert.equal(generated.after.triangleCount, countGlbTriangles(assetPath));
 });
 
 test("scene and focus exhibit models stay within triangle budgets", () => {
@@ -362,7 +388,9 @@ test("mounted exhibition finishes follow the original Home Alive solids and pale
   for (const id of ["arch_treehabitat", "arch_lunar_station", "arch_uabb_exhibit",
     "arch_mongolia_new_city", "arch_3d_printing_architecture"]) {
     const bytes = fs.readFileSync(publicPath("exhibits", id, `space_${id}.glb`));
-    const gltf = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
+    const gltf = id === "arch_uabb_exhibit"
+      ? await loadUabbSceneWithoutBrowserTexture(bytes)
+      : await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
     const release = mountExhibitMaterials(gltf.scene, id);
     gltf.scene.traverse(mesh => {
       if (!mesh.isMesh) return;

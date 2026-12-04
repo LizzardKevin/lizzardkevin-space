@@ -5,24 +5,26 @@
     {
       "variant": "space",
       "path": "apps/web/public/exhibits/arch_uabb_exhibit/space_arch_uabb_exhibit.glb",
-      "targetTriangles": 50000,
+      "targetTriangles": 40000,
+      "floorGraphic": {
+        "planSourceObjects": 713,
+        "planTriangles": 2,
+        "columnMeshes": 12,
+        "columnGroups": 10,
+        "floorClearanceMetres": 0.003
+      },
       "reductionSteps": [
         {
           "type": "limited-dissolve",
           "angleDegrees": 1.5,
-          "before": 228230,
-          "after": 128362
+          "before": 193586,
+          "after": 94992
         },
         {
           "type": "collapse",
-          "ratio": 0.37567956248734047,
-          "before": 128362,
-          "after": 48222
-        },
-        {
-          "step": "UABB_plinth",
-          "replacedSourceNode": "MODEL_WHITE_005",
-          "trianglesAdded": 28
+          "ratio": 0.3948909381842681,
+          "before": 94992,
+          "after": 37511
         }
       ],
       "materialAssignment": {
@@ -45,19 +47,19 @@
       },
       "joined": {
         "meshCount": 1,
-        "materialCount": 4,
-        "vertexCount": 219027,
-        "faceCount": 228230,
-        "triangleCount": 228230
+        "materialCount": 5,
+        "vertexCount": 185145,
+        "faceCount": 193586,
+        "triangleCount": 193586
       },
       "after": {
         "meshCount": 1,
         "materialCount": 5,
-        "vertexCount": 67634,
-        "faceCount": 48232,
-        "triangleCount": 48250
+        "vertexCount": 53282,
+        "faceCount": 38638,
+        "triangleCount": 38639
       },
-      "fileSizeBytes": 2803904,
+      "fileSizeBytes": 2566956,
       "manualReviewRequired": true
     },
     {

@@ -14,8 +14,8 @@ from pathlib import Path
 import sys
 
 import bpy
-from mathutils import Vector
-from mathutils.geometry import convex_hull_2d, intersect_point_line
+import numpy as np
+from mathutils import Color, Vector
 
 
 MODEL_TARGET_TRIANGLES = {
@@ -327,89 +327,116 @@ def export_glb(output: Path) -> None:
     )
 
 
-# UABB's imported Rhino export is already in the gallery world frame.
-# Blender's glTF importer converts glTF (X, Y, Z) to Blender (X, -Z, Y).
-UABB_GALLERY_FLOOR = 21.976776
-UABB_PLINTH_LIFT = 0.20
-UABB_PLINTH_TRIANGLES = 28
-UABB_WHITE_PLINTH = "UABB_Plinth_White"
+# The ground plan and the column feet are keyed to ARCH_FLOOR_PLASTER_WHITE_001.
+# The glTF importer converts world (X, Y, Z) to Blender (X, -Z, Y).
+UABB_FLOOR_Y = 21.976776
+UABB_PLAN_CLEARANCE = 0.003
+UABB_SPACE_TRIANGLE_TARGET = 40_000
 UABB_PLAN = "UABB_Plan"
+UABB_COLUMNS = "UABB_Column_Pink"
+# The three adjacent round parts (720 to 722) form one column group.
+UABB_COLUMN_NAMES = {f"MODEL_WHITE_{index:03d}" for index in range(715, 727)}
 
 
-def prepare_uabb_plinth() -> list[Vector]:
-    objects = mesh_objects()
-    authored = bpy.data.objects.get("MODEL_WHITE_005")
-    if authored not in objects:
-        raise ValueError("UABB source is missing the authored base MODEL_WHITE_005")
-    outline = [(authored.matrix_world @ v.co).to_2d() for v in authored.data.vertices]
-    footprint = [outline[index] for index in convex_hull_2d(outline)]
-    # The original rim is a chamfered rectangle. Weld tiny kinks from export
-    # precision while retaining its eight intentional corners.
-    while len(footprint) > 8:
-        deviations = [
-            (point - intersect_point_line(
-                point, footprint[i - 1], footprint[(i + 1) % len(footprint)],
-            )[0]).length
-            for i, point in enumerate(footprint)
-        ]
-        nearest = min(range(len(footprint)), key=deviations.__getitem__)
-        if deviations[nearest] > 0.0015:
-            break
-        footprint.pop(nearest)
-    if len(footprint) != 8:
-        raise ValueError(f"Expected an eight-corner UABB base, found {len(footprint)}")
-
-    diagram = ensure_principled_material(UABB_PLAN, {
-        **DEFAULT_MATTE_MATERIAL_SPEC,
-        "base_color": (0.24, 0.28, 0.32, 1),
-    })
+def make_uabb_floor_graphic(objects: list[bpy.types.Object]) -> bpy.types.Object:
+    size = 2048
+    triangles = []
     for obj in objects:
-        if obj == authored:
+        obj.data.calc_loop_triangles()
+        points = np.array([tuple((obj.matrix_world @ v.co).to_2d()) for v in obj.data.vertices])
+        triangles.extend(points[list(loop.vertices)] for loop in obj.data.loop_triangles)
+    source = np.asarray(triangles)
+    lo = source.min(axis=(0, 1))
+    hi = source.max(axis=(0, 1))
+    border = (hi - lo) / size * 2
+    lo -= border
+    hi += border
+    pixels = (source - lo) / (hi - lo) * size
+    # Rasterize the projected union at 2×, then downsample its coverage. Stacked
+    # source faces produce one texel, with no competing depth or blend layers.
+    coverage = np.zeros((size * 2, size * 2), dtype=np.bool_)
+    for tri in pixels * 2:
+        low = np.maximum(0, np.floor(tri.min(axis=0)).astype(int))
+        high = np.minimum(size * 2, np.ceil(tri.max(axis=0)).astype(int))
+        if np.any(high <= low):
             continue
-        bounds = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
-        # Mounted sample fragments sit on the separate wall board beyond the
-        # stand's back edge. It is fitted to the gallery wall at its old height.
-        if all(corner.y < -1.29 for corner in bounds):
-            continue
-        obj.location.z += UABB_PLINTH_LIFT
-        if max(corner.z for corner in bounds) < 22.001:
-            replace_object_material(obj, diagram)
-    bpy.data.objects.remove(authored, do_unlink=True)
-    bpy.context.view_layer.update()
-    return footprint
+        x, y = np.meshgrid(np.arange(low[0], high[0]) + 0.5, np.arange(low[1], high[1]) + 0.5)
+        edges = [(v[0]-u[0])*(y-u[1]) - (v[1]-u[1])*(x-u[0])
+                 for u, v in zip(tri, np.roll(tri, -1, axis=0))]
+        area = (tri[1, 0]-tri[0, 0])*(tri[2, 1]-tri[0, 1]) - (tri[1, 1]-tri[0, 1])*(tri[2, 0]-tri[0, 0])
+        if abs(area) > 1e-8:
+            coverage[low[1]:high[1], low[0]:high[0]] |= np.all(np.sign(area) * np.asarray(edges) >= 0, axis=0)
 
+    image = bpy.data.images.new("UABB plan coverage", width=size, height=size, alpha=True)
+    rgba = np.ones((size, size, 4), dtype=np.float32)
+    rgba[:, :, 3] = coverage.reshape(size, 2, size, 2).mean(axis=(1, 3))
+    image.pixels.foreach_set(rgba.ravel())
+    image.pack()
 
-def add_uabb_plinth(footprint: list[Vector]) -> None:
-    # Seat the underside in the existing floor and give the drawing real depth
-    # separation from the plinth top. Derive that top from the reduced plan.
-    plan_bottom = min(
-        (obj.matrix_world @ obj.data.vertices[index].co).z
-        for obj in mesh_objects()
-        for polygon in obj.data.polygons
-        if obj.data.materials[polygon.material_index].name == UABB_PLAN
-        for index in polygon.vertices
-    )
-    bottom = UABB_GALLERY_FLOOR - 0.002
-    top = plan_bottom - 0.001
-    count = len(footprint)
-    winding = sum(p.cross(footprint[(i + 1) % count]) for i, p in enumerate(footprint))
-    if winding < 0:
-        footprint.reverse()
-    vertices = [(p.x, p.y, height) for height in (bottom, top) for p in footprint]
-    faces = [tuple(reversed(range(count))), tuple(range(count, 2 * count))]
-    for start in range(count):
-        end = (start + 1) % count
-        faces.append((start, end, end + count, start + count))
-    mesh = bpy.data.meshes.new("UABB plinth")
-    mesh.from_pydata(vertices, [], faces)
-    mesh.update()
-    material = ensure_principled_material(UABB_WHITE_PLINTH, {
+    material = ensure_principled_material(UABB_PLAN, {
         **DEFAULT_MATTE_MATERIAL_SPEC,
-        "base_color": (1, 1, 1, 1),
+        "base_color": (0.13, 0.17, 0.21, 1),
+        "blend_method": "BLEND",
     })
+    lookup = material.node_tree.nodes.new("ShaderNodeTexImage")
+    lookup.image = image
+    surface = material.node_tree.nodes.get("Principled BSDF")
+    material.node_tree.links.new(lookup.outputs["Alpha"], surface.inputs["Alpha"])
+
+    z = UABB_FLOOR_Y + UABB_PLAN_CLEARANCE
+    mesh = bpy.data.meshes.new("UABB floor drawing")
+    mesh.from_pydata([(lo[0], lo[1], z), (hi[0], lo[1], z), (hi[0], hi[1], z), (lo[0], hi[1], z)],
+                     [], [(0, 1, 2, 3)])
+    uv_layer = mesh.uv_layers.new()
+    for index, uv in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))):
+        uv_layer.uv[index].vector = uv
+    mesh.update()
     mesh.materials.append(material)
-    plinth = bpy.data.objects.new("UABB plinth", mesh)
-    bpy.context.scene.collection.objects.link(plinth)
+    return bpy.data.objects.new("UABB floor drawing", mesh)
+
+
+def prepare_uabb_floor() -> tuple[list[bpy.types.Object], dict]:
+    plan_objects = []
+    columns = []
+    old_base = bpy.data.objects.get("MODEL_WHITE_005")
+    if not old_base or old_base.type != "MESH":
+        raise ValueError("UABB source is missing the original base MODEL_WHITE_005")
+    bpy.data.objects.remove(old_base, do_unlink=True)
+
+    for obj in mesh_objects():
+        if obj.name in UABB_COLUMN_NAMES:
+            columns.append(obj)
+            continue
+        top = max((obj.matrix_world @ Vector(corner)).z for corner in obj.bound_box)
+        if top < 22.001:
+            plan_objects.append(obj)
+    if len(columns) != len(UABB_COLUMN_NAMES) or not plan_objects:
+        raise ValueError("Expected the UABB source's twelve column meshes and floor diagram")
+
+    graphic = make_uabb_floor_graphic(plan_objects)
+    for obj in plan_objects:
+        bpy.data.objects.remove(obj, do_unlink=True)
+
+    palette_path = Path(__file__).resolve().parents[1] / "apps/web/src/scenes/exhibits/homeAliveFinishes.json"
+    blush = json.loads(palette_path.read_text(encoding="utf8"))["finishes"]["blush"]
+    channels = bytes.fromhex(blush["color"][1:])
+    pink = Color(tuple(value / 255 for value in channels)).from_srgb_to_scene_linear()
+    column_finish = ensure_principled_material(UABB_COLUMNS, {
+        **DEFAULT_MATTE_MATERIAL_SPEC,
+        "base_color": (*pink, 1),
+        "roughness": blush["roughness"],
+    })
+    for obj in columns:
+        replace_object_material(obj, column_finish)
+        for collection in list(obj.users_collection):
+            collection.objects.unlink(obj)
+    return [graphic, *columns], {
+        "planSourceObjects": len(plan_objects),
+        "planTriangles": triangle_count(graphic),
+        "columnMeshes": len(columns),
+        "columnGroups": 10,
+        "floorClearanceMetres": UABB_PLAN_CLEARANCE,
+    }
 
 
 def output_name(exhibit_id: str, variant: str) -> str:
@@ -440,19 +467,20 @@ def main() -> None:
         material_assignment = assign_treehabitat_materials(exhibit_id, variant)
         default_material_assignment = assign_default_material_if_missing(exhibit_id)
         before = count_mesh_stats()
-        uabb_footprint = prepare_uabb_plinth() if exhibit_id == "arch_uabb_exhibit" and variant == "space" else None
+        is_uabb_space = exhibit_id == "arch_uabb_exhibit" and variant == "space"
+        if is_uabb_space:
+            target_triangles = UABB_SPACE_TRIANGLE_TARGET
+        preserved, floor_report = prepare_uabb_floor() if is_uabb_space else ([], {})
         join_mesh_objects_for_variant(exhibit_id, variant)
         joined = count_mesh_stats()
-        reserved_triangles = UABB_PLINTH_TRIANGLES if uabb_footprint else 0
-        reduction_steps = reduce_to_triangle_budget(target_triangles - reserved_triangles)
-        if uabb_footprint:
-            add_uabb_plinth(uabb_footprint)
+        reserved = sum(triangle_count(obj) for obj in preserved)
+        if reserved >= target_triangles:
+            raise ValueError("UABB floor drawing and columns exceed the SPACE budget")
+        reduction_steps = reduce_to_triangle_budget(target_triangles - reserved)
+        if preserved:
+            for obj in preserved:
+                bpy.context.scene.collection.objects.link(obj)
             join_mesh_objects_for_variant(exhibit_id, variant)
-            reduction_steps.append({
-                "step": "UABB_plinth",
-                "replacedSourceNode": "MODEL_WHITE_005",
-                "trianglesAdded": reserved_triangles,
-            })
         after = count_mesh_stats()
         output = output_dir / output_name(exhibit_id, variant)
         export_glb(output)
@@ -462,6 +490,7 @@ def main() -> None:
                 **({"source": str(source)} if focus_only else {}),
                 "path": str(output),
                 "targetTriangles": target_triangles,
+                **({"floorGraphic": floor_report} if floor_report else {}),
                 "reductionSteps": reduction_steps,
                 "materialAssignment": material_assignment,
                 "defaultMaterialAssignment": default_material_assignment,
