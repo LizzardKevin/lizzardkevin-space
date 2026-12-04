@@ -8,6 +8,14 @@ export const GALLERY_KEY_LIGHT_NAME = "space_gallery_key_light";
 /** The walking camera uses layer 0. Only the sun's depth camera sees this copy. */
 const ROOF_SHADOW_LAYER = 1;
 
+export function resolveAtriumDiffuserFootprint(root: THREE.Object3D) {
+  const diffuser = root.getObjectByName("LIGHT_GENERIC_LIGHT_146");
+  if (!(diffuser instanceof THREE.Mesh)) return null;
+  diffuser.updateWorldMatrix(true, false);
+  const footprint = new THREE.Box3().setFromObject(diffuser);
+  return footprint.isEmpty() ? null : footprint;
+}
+
 /**
  * The atrium's luminous ceiling has an opaque backing in the export. Admit
  * daylight through the diffuser while retaining the real roof outside its
@@ -15,12 +23,9 @@ const ROOF_SHADOW_LAYER = 1;
  */
 export function mountAtriumShadowAperture(root: THREE.Object3D, shadowCamera: THREE.Camera) {
   const roof = root.getObjectByName("ARCH_CEILING_PLASTER_WHITE_002");
-  const diffuser = root.getObjectByName("LIGHT_GENERIC_LIGHT_146");
-  if (!(roof instanceof THREE.Mesh) || !roof.castShadow || !(diffuser instanceof THREE.Mesh)) return;
-
-  diffuser.updateWorldMatrix(true, false);
-  const footprint = new THREE.Box3().setFromObject(diffuser);
-  if (footprint.isEmpty()) return;
+  if (!(roof instanceof THREE.Mesh) || !roof.castShadow) return;
+  const footprint = resolveAtriumDiffuserFootprint(root);
+  if (!footprint) return;
   const { min, max } = footprint;
   const aperture = new ClippingGroup();
   aperture.clipShadows = true;
