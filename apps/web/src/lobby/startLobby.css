@@ -26,6 +26,11 @@
 
 .start-lobby__barrage {
   z-index: 0;
+  transition: opacity 460ms ease;
+}
+
+.start-lobby[data-intro="active"] .start-lobby__barrage {
+  opacity: 0.65;
 }
 
 .start-lobby__canvas {

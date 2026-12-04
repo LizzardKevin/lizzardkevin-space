@@ -18,7 +18,7 @@ export type StartLobbyIntroStore = Readonly<{
 export type StartLobbyIntroProps = {
   /** 3D 标题几何已挂载(字体加载完成);超时未到也会兜底开播。 */
   ready: boolean;
-  /** 共享 shatter 时钟(秒):0=完全炸开,≥ 终态=完整聚合。 */
+  /** 共享组装时钟（秒），终态显示完整字形。 */
   clockRef: RefObject<LobbyShatterClock>;
   storeRef: RefObject<StartLobbyIntroStore | null>;
   onSettled(): void;
@@ -58,8 +58,7 @@ export function StartLobbyIntro({ ready, clockRef, storeRef, onSettled, onExited
       wipe.style.opacity = String(state.opacity);
     }
 
-    // 每帧推进共享时钟并 invalidate:demand 渲染的 R3F 标题因此连续重绘,
-    // 碎片位移/自旋/淡入全部在 GPU 由 uShatterClock 驱动,CPU 不改任何 attribute。
+    // 推进字块组装与白场渐隐时钟，按需重绘标题。
     function paintScene(elapsedMs: number) {
       clock.value = elapsedMs / 1000;
       invalidateScene();

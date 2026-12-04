@@ -19,7 +19,7 @@ test("StartLobby is a demand-rendered raw R3F canvas with one native Enter", () 
   assert.match(source, /<canvas[\s\S]*aria-hidden=["']true["']/);
   assert.equal((source.match(/<button\b/g) ?? []).length, 1);
   assert.match(source, /<button[\s\S]*type=["']button["'][\s\S]*>\s*Enter\s*<\/button>/);
-  assert.doesNotMatch(source, /<Canvas\b|useFrame\s*\(|requestAnimationFrame|setInterval\s*\(/);
+  assert.doesNotMatch(source, /<Canvas\b|requestAnimationFrame|setInterval\s*\(/);
 });
 
 test("raw R3F registers its exact Three JSX catalog and reuses a StrictMode-safe root owner", () => {
@@ -65,8 +65,9 @@ test("StartLobby uses real extruded text and the approved restrained palette", (
   );
   assert.match(
     source,
-    /<LobbyEvenlySpacedWord[\s\S]*?text="SPACE"[\s\S]*?letterGap=\{0\.1\}[\s\S]*?pairGapAdjustments=\{\{ PA: -0\.08, AC: -0\.07 \}\}[\s\S]*?\/>/,
+    /<LobbyEvenlySpacedWord[\s\S]*?text="SPACE"[\s\S]*?letterGap=\{0\.1\}[\s\S]*?pairGapAdjustments=\{LOBBY_SPACE_KERNING\}[\s\S]*?\/>/,
   );
+  assert.match(source, /LOBBY_SPACE_KERNING = \{ PA: -0\.08, AC: -0\.07 \}/);
   assert.match(source, /pairGapAdjustments\?\.\[pair\]\s*\?\?\s*0/);
   assert.match(source, /const gaps = Array\.from/);
   assert.match(source, /cursor \+= width \+ \(gaps\[index\] \?\? 0\)/);
@@ -115,26 +116,20 @@ test("StartLobby hides the native cursor while the barrage owns the visible poin
   assert.equal(declarationValue(cssRule(css,'.start-lobby__pointer'),'pointer-events'), 'none');
 });
 
-test("StartLobby intro shatters the 3D text model itself instead of sampling 2D type", () => {
+test("StartLobby assembles solid font pieces and retains its intact title and skip control", () => {
   const source = readSource("lobby/StartLobby.tsx");
   const intro = readSource("lobby/StartLobbyIntro.tsx");
-  const shatter = readSource("lobby/startLobbyShatterMaterial.ts");
+  const cuts = readSource("lobby/startLobbyGlyphCuts.ts");
   const css = readSource("lobby/startLobby.css");
 
-  // 3D 标题逐面爆炸:几何预写逐面 attribute,材质注入 uShatterClock,demand 渲染逐帧 invalidate。
-  assert.match(source, /prepareLobbyShatterGeometry/);
-  assert.match(source, /injectLobbyShatterMaterial/);
+  assert.match(cuts, /new TextGeometry/);
+  assert.match(source, /splitLobbyGlyphGeometry\(geometry, SPACE_GLYPH_CUTS/);
+  assert.match(source, /assembled.visible = open === 0/);
+  assert.match(source, /cuts.visible = open > 0/);
   assert.match(source, /START_LOBBY_INTRO_ASSEMBLED_CLOCK_S/);
-  assert.match(shatter, /uShatterClock/);
-  assert.match(shatter, /aFaceCenter/);
-  assert.match(shatter, /aScatter/);
-  assert.match(shatter, /#include <beginnormal_vertex>/);
-  assert.match(shatter, /#include <begin_vertex>/);
-  assert.match(shatter, /vShatterAlpha/);
   assert.match(intro, /\.invalidate\s*\(/);
   assert.match(intro, /pointerdown/);
 
-  // 不再有 2D 文字点阵采样:intro 只剩白场 wipe DOM 覆盖层 + 时钟驱动。
   assert.doesNotMatch(intro, /fillText|getImageData|createElement\(\s*["']canvas["']\)/);
   assert.equal(
     existsSync(sourceUrl("lobby/startLobbyIntroSplatter.ts")),

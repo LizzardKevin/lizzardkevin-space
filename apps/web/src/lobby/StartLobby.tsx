@@ -4,7 +4,9 @@ import {
   createRoot,
   extend,
   unmountComponentAtNode,
+  useFrame,
   useLoader,
+  useThree,
   type RootStore,
 } from "@react-three/fiber";
 import {
@@ -16,20 +18,20 @@ import {
   MeshToonMaterial,
   WebGLRenderer,
 } from "three";
-import { FontLoader, type Font } from "three/addons/loaders/FontLoader.js";
-import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
+import { FontLoader } from "three/addons/loaders/FontLoader.js";
 import helvetikerFontUrl from "three/examples/fonts/helvetiker_bold.typeface.json?url";
 import { resolveStartLobbyTilt } from "./startLobbyHandoff";
 import {
   START_LOBBY_INTRO_ASSEMBLED_CLOCK_S,
-  START_LOBBY_INTRO_LETTER_STAGGER_MS,
-  START_LOBBY_INTRO_SPACE_DELAY_MS,
+  sampleLobbyLetterIntro,
+  sampleLobbySignatureIntro,
   type LobbyShatterClock,
 } from "./startLobbyIntroShatter";
 import {
-  injectLobbyShatterMaterial,
-  prepareLobbyShatterGeometry,
-} from "./startLobbyShatterMaterial";
+  createCenteredLobbyTextGeometry,
+  SPACE_GLYPH_CUTS,
+  splitLobbyGlyphGeometry,
+} from "./startLobbyGlyphCuts";
 import {
   createStartLobbyRootOwner,
   type StartLobbyRootOwner,
@@ -59,68 +61,117 @@ type StartLobbyProps = {
   holdIntro: boolean;
 };
 
-function createCenteredTextGeometry(text: string, font: Font, size: number, depth: number) {
-  const geometry = new TextGeometry(text, {
-    font,
-    size,
-    depth,
-    curveSegments: 3,
-    bevelEnabled: true,
-    bevelSegments: 1,
-    bevelSize: 0.025,
-    bevelThickness: 0.025,
-  });
-  geometry.computeBoundingBox();
-  const bounds = geometry.boundingBox;
-  if (bounds) {
-    geometry.translate(
-      -(bounds.min.x + bounds.max.x) / 2,
-      -(bounds.min.y + bounds.max.y) / 2,
-      0,
-    );
-  }
-  return geometry;
-}
-
 type LobbyWordReady = (word: string) => void;
 
 const START_LOBBY_WORD_COUNT = 2;
+const LOBBY_SPACE_KERNING = { PA: -0.08, AC: -0.07 };
+const LOBBY_LETTER_SPREAD = [0.68, 0.64, 0.78, 0.71, 0.59];
+
+function useLobbyTypeMaterials(cutFace = false) {
+  const materials = useMemo(() => {
+    const colors = cutFace ? ["#f3f0e7", "#182b2d", "#77b3a4"] : ["#f3f0e7", "#182b2d"];
+    return colors.map((color) => new MeshToonMaterial({ color, transparent: true }));
+  }, [cutFace]);
+  useEffect(() => () => materials.forEach((material) => material.dispose()), [materials]);
+  return materials;
+}
 
 function LobbyWord({
   text,
   size,
   y,
   shatterClock,
-  wordDelayMs = 0,
   onReady,
 }: {
   text: string;
   size: number;
   y: number;
   shatterClock: LobbyShatterClock;
-  wordDelayMs?: number;
   onReady(): void;
 }) {
   const font = useLoader(FontLoader, helvetikerFontUrl);
-  const geometry = useMemo(
-    () =>
-      prepareLobbyShatterGeometry(createCenteredTextGeometry(text, font, size, 0.32), {
-        seed: 11,
-        wordDelayMs,
-      }),
-    [font, size, text, wordDelayMs],
-  );
-
+  const geometry = useMemo(() => createCenteredLobbyTextGeometry(text, font, size, 0.32), [font, size, text]);
+  const materials = useLobbyTypeMaterials();
+  const wordRef = useRef<Mesh>(null);
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => onReady(), [onReady]);
 
-  const onBeforeCompile = useMemo(() => injectLobbyShatterMaterial(shatterClock), [shatterClock]);
+  useFrame(() => {
+    const word = wordRef.current;
+    if (!word) return;
+    const { alpha, open, lift } = sampleLobbySignatureIntro(shatterClock.value * 1000);
+    word.visible = alpha > 0;
+    word.position.set(0, y + 0.77 * lift, -0.92 * open);
+    word.rotation.y = -0.38 * open;
+    materials.forEach((material) => { material.opacity = alpha; });
+  });
+
+  return <mesh ref={wordRef} geometry={geometry} material={materials} />;
+}
+
+type LobbyLetterGeometry = {
+  geometry: ReturnType<typeof createCenteredLobbyTextGeometry>;
+  pieces: ReturnType<typeof splitLobbyGlyphGeometry>;
+  x: number;
+};
+
+function LobbySculpturalLetter({
+  letter,
+  index,
+  shatterClock,
+}: {
+  letter: LobbyLetterGeometry;
+  index: number;
+  shatterClock: LobbyShatterClock;
+}) {
+  const materials = useLobbyTypeMaterials(true);
+  const letterRef = useRef<Group>(null);
+  const assembledRef = useRef<Mesh>(null);
+  const cutsRef = useRef<Group>(null);
+
+  useFrame(() => {
+    const group = letterRef.current;
+    const assembled = assembledRef.current;
+    const cuts = cutsRef.current;
+    if (!group || !assembled || !cuts) return;
+    const { alpha, open } = sampleLobbyLetterIntro(index, shatterClock.value * 1000);
+    group.visible = alpha > 0;
+    assembled.visible = open === 0;
+    cuts.visible = open > 0;
+    if (!group.visible) return;
+    materials.forEach((material) => { material.opacity = alpha; });
+    if (!cuts.visible) return;
+
+    const sweep = (index - 2) * open;
+    const spread = LOBBY_LETTER_SPREAD[index] * open;
+    const arc = Math.sin(Math.PI * open) * open;
+    for (const [side, piece] of cuts.children.entries()) {
+      const sign = side === 0 ? 1 : -1;
+      const pivot = letter.pieces[side].pivot;
+      piece.position.set(
+        pivot.x + sweep * 0.18 + sign * (0.15 * open + 0.12 * arc),
+        pivot.y + sweep * 0.115 + sign * spread * 0.91,
+        pivot.z + sign * (0.48 * open + 0.3 * arc),
+      );
+      piece.rotation.set(
+        -sign * 0.77 * open,
+        sign * 0.22 * open + sweep * 0.075,
+        sign * 0.19 * open + sweep * 0.055,
+      );
+    }
+  });
 
   return (
-    <mesh geometry={geometry} position={[0, y, 0]}>
-      <meshToonMaterial attach="material-0" color="#f3f0e7" transparent onBeforeCompile={onBeforeCompile} />
-      <meshToonMaterial attach="material-1" color="#182b2d" transparent onBeforeCompile={onBeforeCompile} />
-    </mesh>
+    <group ref={letterRef} position={[letter.x, 0, 0]}>
+      <mesh ref={assembledRef} geometry={letter.geometry} material={materials} />
+      <group ref={cutsRef} visible={false}>
+        {letter.pieces.map(({ geometry, pivot }, side) => (
+          <group key={side}>
+            <mesh geometry={geometry} material={materials} position={[-pivot.x, -pivot.y, -pivot.z]} />
+          </group>
+        ))}
+      </group>
+    </group>
   );
 }
 
@@ -131,7 +182,6 @@ function LobbyEvenlySpacedWord({
   pairGapAdjustments,
   y,
   shatterClock,
-  wordDelayMs = 0,
   onReady,
 }: {
   text: string;
@@ -140,13 +190,12 @@ function LobbyEvenlySpacedWord({
   pairGapAdjustments?: Readonly<Record<string, number>>;
   y: number;
   shatterClock: LobbyShatterClock;
-  wordDelayMs?: number;
   onReady(): void;
 }) {
   const font = useLoader(FontLoader, helvetikerFontUrl);
   const letters = useMemo(() => {
     const geometries = Array.from(text, (letter) =>
-      createCenteredTextGeometry(letter, font, size, 0.32),
+      createCenteredLobbyTextGeometry(letter, font, size, 0.32),
     );
     const widths = geometries.map((geometry) => {
       const bounds = geometry.boundingBox;
@@ -165,33 +214,25 @@ function LobbyEvenlySpacedWord({
       const width = widths[index] ?? size;
       const x = cursor + width / 2;
       cursor += width + (gaps[index] ?? 0);
-      return {
-        geometry: prepareLobbyShatterGeometry(geometry, {
-          seed: 23 + index * 101,
-          wordDelayMs: wordDelayMs + index * START_LOBBY_INTRO_LETTER_STAGGER_MS,
-        }),
-        x,
-      };
+      return { geometry, x, pieces: splitLobbyGlyphGeometry(geometry, SPACE_GLYPH_CUTS[text[index]]) };
     });
-  }, [font, letterGap, pairGapAdjustments, size, text, wordDelayMs]);
+  }, [font, letterGap, pairGapAdjustments, size, text]);
 
   useEffect(
     () => () => {
-      letters.forEach(({ geometry }) => geometry.dispose());
+      for (const { geometry, pieces } of letters) {
+        geometry.dispose();
+        pieces.forEach(({ geometry: pieceGeometry }) => pieceGeometry.dispose());
+      }
     },
     [letters],
   );
   useEffect(() => onReady(), [onReady]);
 
-  const onBeforeCompile = useMemo(() => injectLobbyShatterMaterial(shatterClock), [shatterClock]);
-
   return (
     <group position={[0, y, 0]}>
-      {letters.map(({ geometry, x }, index) => (
-        <mesh key={`${text}-${index}`} geometry={geometry} position={[x, 0, 0]}>
-          <meshToonMaterial attach="material-0" color="#f3f0e7" transparent onBeforeCompile={onBeforeCompile} />
-          <meshToonMaterial attach="material-1" color="#182b2d" transparent onBeforeCompile={onBeforeCompile} />
-        </mesh>
+      {letters.map((letter, index) => (
+        <LobbySculpturalLetter key={index} letter={letter} index={index} shatterClock={shatterClock} />
       ))}
     </group>
   );
@@ -206,10 +247,11 @@ function LobbyTypography({
   shatterClock: LobbyShatterClock;
   onWordReady: LobbyWordReady;
 }) {
+  const scale = useThree(({ size }) => Math.min(1, size.width / Math.max(1, size.height) / 1.18));
   const handleTitleReady = useCallback(() => onWordReady("title"), [onWordReady]);
   const handleSpaceReady = useCallback(() => onWordReady("space"), [onWordReady]);
   return (
-    <group ref={artRef} rotation={[-0.025, 0.035, 0]}>
+    <group ref={artRef} rotation={[-0.025, 0.035, 0]} scale={scale}>
       <LobbyWord
         text="LIZZARDKEVIN"
         size={0.38}
@@ -221,10 +263,9 @@ function LobbyTypography({
         text="SPACE"
         size={1.24}
         letterGap={0.1}
-        pairGapAdjustments={{ PA: -0.08, AC: -0.07 }}
+        pairGapAdjustments={LOBBY_SPACE_KERNING}
         y={-0.72}
         shatterClock={shatterClock}
-        wordDelayMs={START_LOBBY_INTRO_SPACE_DELAY_MS}
         onReady={handleSpaceReady}
       />
     </group>
