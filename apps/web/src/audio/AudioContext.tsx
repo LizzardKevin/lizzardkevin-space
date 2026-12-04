@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { AudioDirector } from "./AudioDirector";
 import { AUDIO_PATHS, DEFAULT_VOLUMES } from "./audioConfig";
+import { readBgmMuted } from "./bgmPreference";
 import { AudioDirectorContext } from "./AudioDirectorContext";
 
 export function AudioProvider({ children }: { children: React.ReactNode }) {
@@ -12,7 +13,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         footstepUrls: [...AUDIO_PATHS.footstepUrls],
         jumpStartUrl: AUDIO_PATHS.jumpStartUrl,
         jumpLandUrl: AUDIO_PATHS.jumpLandUrl,
-        defaultVolumes: { ...DEFAULT_VOLUMES },
+        defaultVolumes: { ...DEFAULT_VOLUMES, bgm: readBgmMuted() ? 0 : DEFAULT_VOLUMES.bgm },
       }),
     [],
   );

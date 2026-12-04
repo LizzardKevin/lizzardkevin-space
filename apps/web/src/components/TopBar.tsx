@@ -2,6 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useTranslation } from "react-i18next";
 import { isSpacePointerLockActive, resolveSpacePointerLockTarget } from "../space/spacePointerLockTarget";
 import { useSpaceVisualSettings } from "../space/spaceVisualSettings";
+import { useAudioDirector } from "../audio/useAudioDirector";
+import { DEFAULT_VOLUMES } from "../audio/audioConfig";
+import { storeBgmMuted } from "../audio/bgmPreference";
 
 type SupportedLanguage = "zh" | "en";
 
@@ -48,6 +51,13 @@ export function TopBar({
   onPlateReady?: (plate: TopBarPlate) => void;
 }) {
   const { i18n, t } = useTranslation();
+  const audio = useAudioDirector();
+  const [bgmEnabled, setBgmEnabled] = useState(() => audio.getVolume("bgm") > 0);
+  function changeBgmEnabled(enabled: boolean) {
+    audio.setVolume("bgm", enabled ? DEFAULT_VOLUMES.bgm : 0);
+    storeBgmMuted(!enabled);
+    setBgmEnabled(enabled);
+  }
   const { settings, setQualityPreset, setMotionBlurEnabled } = useSpaceVisualSettings();
   const [activeLanguage, setActiveLanguage] = useState<SupportedLanguage>(() =>
     normalizeLanguage(i18n.resolvedLanguage ?? i18n.language),
@@ -215,6 +225,17 @@ export function TopBar({
                 aria-pressed={!settings.motionBlur}
                 onClick={() => setMotionBlurEnabled(false)}
               >
+                {motionBlurOffLabel}
+              </button>
+            </div>
+          </div>
+          <div className="topbar__settingsRow">
+            <span>{t("settings.backgroundMusic")}</span>
+            <div className="topbar__settingsSegment" role="group" aria-label={t("settings.backgroundMusic")}>
+              <button type="button" aria-pressed={bgmEnabled} onClick={() => changeBgmEnabled(true)}>
+                {motionBlurOnLabel}
+              </button>
+              <button type="button" aria-pressed={!bgmEnabled} onClick={() => changeBgmEnabled(false)}>
                 {motionBlurOffLabel}
               </button>
             </div>

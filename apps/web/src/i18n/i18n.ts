@@ -7,6 +7,7 @@ export const runtimeResourceAugmentation = {
   en: {
     settings: {
       quality: "Effects",
+      backgroundMusic: "Gallery music",
       qualityFull: "Full",
       qualitySimplified: "Simplified",
       motionBlur: "Motion blur",
@@ -39,6 +40,7 @@ export const runtimeResourceAugmentation = {
   zh: {
     settings: {
       quality: "效果",
+      backgroundMusic: "展厅配乐",
       qualityFull: "完整",
       qualitySimplified: "简化",
       motionBlur: "动态模糊",
