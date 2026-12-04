@@ -11,6 +11,10 @@ const PIECE_STAGGER_MS = 44;
 const MIN_FLIGHT_MS = 1510;
 const FLIGHT_VARIANCE_STEP_MS = 40;
 const ENTRY_EDGE = 1.34;
+const APPROACH_END = 0.80;
+const REBOUND_SCREEN_HEIGHT = 0.012;
+const REBOUND_DISTANCE_RATIO = 0.012;
+const END_CONTROL_DISTANCE = 0.18;
 
 export const START_LOBBY_INTRO_TOTAL_MS =
   FIRST_FLIGHT_MS + (SPACE_LETTER_COUNT - 1) * LETTER_STAGGER_MS + MIN_FLIGHT_MS +
@@ -27,6 +31,11 @@ function clampUnit(value: number) {
 function smoothstep(value: number) {
   const t = clampUnit(value);
   return t * t * (3 - 2 * t);
+}
+
+/** The transparent type layer comes into focus before the signature appears. */
+export function sampleLobbyIntroDefocus(elapsedMs: number) {
+  return 1 - smoothstep((elapsedMs - 140) / 1110);
 }
 
 export function sampleLobbySignatureIntro(elapsedMs: number) {
@@ -74,26 +83,40 @@ export function planLobbyShardFlight(letter: number, shard: number, pivot: { x: 
 type LobbyShardFlight = ReturnType<typeof planLobbyShardFlight>;
 type ScreenPoint = { x: number; y: number };
 
-export function sampleLobbyShardFlight(flight: LobbyShardFlight, home: ScreenPoint, elapsedMs: number) {
+export function sampleLobbyShardFlight(flight: LobbyShardFlight, home: ScreenPoint, elapsedMs: number, aspect = 1) {
   if (elapsedMs >= flight.endMs) {
     return { x: home.x, y: home.y, depth: 0, pitch: 0, yaw: 0, roll: 0, alpha: 1, settled: true };
   }
   const progress = clampUnit((elapsedMs - flight.startMs) / (flight.endMs - flight.startMs));
-  const t = smoothstep(progress);
   const dx = home.x - flight.entryX;
   const dy = home.y - flight.entryY;
-  const turn = flight.bend / Math.max(0.01, Math.hypot(dx, dy));
-  const bendX = -dy * turn;
-  const bendY = dx * turn;
-  const bank = Math.sin(Math.PI * t) * (1 - t);
+  const screenDistance = Math.max(0.01, Math.hypot(dx * aspect, dy));
+  const amplitude = Math.min(REBOUND_SCREEN_HEIGHT, screenDistance * REBOUND_DISTANCE_RATIO);
+  const bend = Math.sign(flight.bend) * Math.min(Math.abs(flight.bend), screenDistance * 0.30);
+  const bendX = -dy * bend / (aspect * screenDistance);
+  const bendY = dx * aspect * bend / screenDistance;
+
+  const reboundDuration = 1 - APPROACH_END;
+  // Match the approach's final tangent velocity to the rebound's velocity at the crossing.
+  const crossingSpeed = 4 * amplitude / reboundDuration;
+  const remainingSpeed = crossingSpeed * APPROACH_END / (3 * END_CONTROL_DISTANCE * screenDistance);
+  const approachLeft = 1 - clampUnit(progress / APPROACH_END);
+  const t = 1 - approachLeft * (remainingSpeed + (1 - remainingSpeed) * approachLeft);
+  const reboundTime = clampUnit((progress - APPROACH_END) / reboundDuration);
+  const reboundDistance = reboundTime < 0.5
+    ? amplitude * (1 - (1 - 2 * reboundTime) ** 2)
+    : amplitude * (1 - smoothstep(2 * reboundTime - 1));
+  const rebound = reboundDistance / screenDistance;
+  const rotationLeft = 1 - smoothstep(t);
+  const bank = Math.sin(Math.PI * t) * rotationLeft;
   return {
-    x: cubic(flight.entryX, flight.entryX + dx * 0.48 + bendX, home.x - dx * 0.18, home.x, t),
-    y: cubic(flight.entryY, flight.entryY + dy * 0.48 + bendY, home.y - dy * 0.18, home.y, t),
-    depth: flight.depth * (1 - t) + 0.34 * bank,
-    pitch: flight.pitch * (1 - t) + bank * 0.40,
-    yaw: flight.yaw * (1 - t) + bank * flight.bend,
-    roll: flight.roll * (1 - t),
-    alpha: smoothstep((progress - 0.19) / 0.34),
+    x: cubic(flight.entryX, flight.entryX + dx * 0.48 + bendX, home.x - dx * END_CONTROL_DISTANCE, home.x, t) + dx * rebound,
+    y: cubic(flight.entryY, flight.entryY + dy * 0.48 + bendY, home.y - dy * END_CONTROL_DISTANCE, home.y, t) + dy * rebound,
+    depth: flight.depth * rotationLeft + 0.34 * bank,
+    pitch: flight.pitch * rotationLeft + bank * 0.40,
+    yaw: flight.yaw * rotationLeft + bank * flight.bend,
+    roll: flight.roll * rotationLeft,
+    alpha: smoothstep((progress - 0.025) / 0.365),
     settled: false,
   };
 }

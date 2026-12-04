@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   START_LOBBY_INTRO_SETTLE_HOLD_MS,
   START_LOBBY_INTRO_TOTAL_MS,
+  sampleLobbyIntroDefocus,
   resolveLobbyIntroWipe,
   type LobbyShatterClock,
 } from "./startLobbyIntroShatter.ts";
@@ -19,12 +20,13 @@ export type StartLobbyIntroProps = {
   ready: boolean;
   /** 共享组装时钟（秒），终态显示完整字形。 */
   clockRef: RefObject<LobbyShatterClock>;
+  canvasRef: RefObject<HTMLCanvasElement | null>;
   storeRef: RefObject<StartLobbyIntroStore | null>;
   onSettled(): void;
   onExited(): void;
 };
 
-export function StartLobbyIntro({ ready, clockRef, storeRef, onSettled, onExited }: StartLobbyIntroProps) {
+export function StartLobbyIntro({ ready, clockRef, canvasRef, storeRef, onSettled, onExited }: StartLobbyIntroProps) {
   const wipeRef = useRef<HTMLDivElement>(null);
   const [fontDelayed, setFontDelayed] = useState(false);
   const settledRef = useRef(false);
@@ -48,6 +50,8 @@ export function StartLobbyIntro({ ready, clockRef, storeRef, onSettled, onExited
     let exitTimerId: number | null = null;
     let fallbackTimerId: number | null = null;
     const clock = clockRef.current;
+    const typeCanvas = canvasRef.current;
+    const initialBlurPx = Math.min(11, Math.max(4, Math.min(window.innerWidth, window.innerHeight) * 0.011));
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     function invalidateScene() {
@@ -62,6 +66,8 @@ export function StartLobbyIntro({ ready, clockRef, storeRef, onSettled, onExited
     // 推进字块组装与白场渐隐时钟，按需重绘标题。
     function paintScene(elapsedMs: number) {
       clock.value = elapsedMs / 1000;
+      const blurPx = initialBlurPx * sampleLobbyIntroDefocus(elapsedMs);
+      if (typeCanvas) typeCanvas.style.filter = blurPx >= 0.1 ? `blur(${blurPx.toFixed(2)}px)` : "";
       invalidateScene();
       paintWipe(elapsedMs);
     }
@@ -137,6 +143,7 @@ export function StartLobbyIntro({ ready, clockRef, storeRef, onSettled, onExited
 
     return () => {
       destroyed = true;
+      typeCanvas?.style.removeProperty("filter");
       if (rafId !== null) cancelAnimationFrame(rafId);
       if (exitTimerId !== null) window.clearTimeout(exitTimerId);
       if (fallbackTimerId !== null) window.clearTimeout(fallbackTimerId);
@@ -145,7 +152,7 @@ export function StartLobbyIntro({ ready, clockRef, storeRef, onSettled, onExited
       motionPreference.removeEventListener("change", onMotionPreferenceChange);
       controlsRef.current = null;
     };
-  }, [clockRef, storeRef]);
+  }, [canvasRef, clockRef, storeRef]);
 
   useEffect(() => {
     if (ready) controlsRef.current?.setReady();

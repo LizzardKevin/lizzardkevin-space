@@ -9,6 +9,7 @@ import {
   START_LOBBY_INTRO_WIPE_MS,
   planLobbyShardFlight,
   resolveLobbyIntroWipe,
+  sampleLobbyIntroDefocus,
   sampleLobbyShardFlight,
   setLobbyShardLocalPosition,
   sampleLobbySignatureIntro,
@@ -151,10 +152,85 @@ test("shards enter in a staggered nonlinear flight without a preassembled title"
     assert.ok(first.alpha > 0 && first.alpha < second.alpha);
     const chord = (first.x - start.x) * (end.y - start.y) - (first.y - start.y) * (end.x - start.x);
     assert.ok(Math.abs(chord) > 0.01, "the moving piece leaves the straight path");
-    assert.ok(Math.hypot(first.x - start.x, first.y - start.y) < Math.hypot(second.x - first.x, second.y - first.y));
+    let previous = start;
+    let previousDistance = Infinity;
+    for (let step = 1; step <= 8; step += 1) {
+      const pose = sampleLobbyShardFlight(flight, home, flight.startMs + (flight.endMs - flight.startMs) * step / 10);
+      const distance = Math.hypot(pose.x - previous.x, pose.y - previous.y);
+      assert.ok(distance < previousDistance, "equal time steps cover progressively less distance");
+      previous = pose;
+      previousDistance = distance;
+    }
     assert.deepEqual(end, { ...home, depth: 0, pitch: 0, yaw: 0, roll: 0, alpha: 1, settled: true });
   }
   assert.equal(directions.size, 4);
+});
+
+test("each shard makes one small rebound of the same screen height in portrait and ultrawide", () => {
+  const home = { x: 0.23, y: -0.18 };
+  for (const aspect of [9 / 19, 1, 16 / 9, 32 / 9]) {
+    for (let letter = 0; letter < 5; letter += 1) {
+      for (let shard = 0; shard < 7; shard += 1) {
+        const flight = planLobbyShardFlight(letter, shard, { x: (shard % 3 - 1) / 3, y: (shard % 4 - 1.5) / 3 });
+        const towardHomeX = home.x - flight.entryX;
+        const towardHomeY = home.y - flight.entryY;
+        const duration = flight.endMs - flight.startMs;
+        const crossing = flight.startMs + duration * 0.8;
+        const deltaTime = duration * 1e-4;
+        const justBefore = sampleLobbyShardFlight(flight, home, crossing - deltaTime, aspect);
+        const justAfter = sampleLobbyShardFlight(flight, home, crossing + deltaTime, aspect);
+        const approachMotion = { x: (home.x - justBefore.x) * aspect, y: home.y - justBefore.y };
+        const reboundMotion = { x: (justAfter.x - home.x) * aspect, y: justAfter.y - home.y };
+        const approachDistance = Math.hypot(approachMotion.x, approachMotion.y);
+        assert.ok(approachDistance > 1e-6, "cross the landing point with nonzero speed");
+        assert.ok(
+          Math.hypot(approachMotion.x - reboundMotion.x, approachMotion.y - reboundMotion.y) < approachDistance * 0.01,
+          "velocity stays continuous through the crossing",
+        );
+        for (const pose of [justBefore, justAfter]) {
+          assert.ok(Math.max(Math.abs(pose.depth), Math.abs(pose.pitch), Math.abs(pose.yaw), Math.abs(pose.roll)) < 1e-5);
+        }
+        const travel = [];
+        for (let step = 0; step <= 40; step += 1) {
+          const elapsed = flight.startMs + (flight.endMs - flight.startMs) * step / 40;
+          const pose = sampleLobbyShardFlight(flight, home, elapsed, aspect);
+          travel.push({
+            forward: (pose.x - home.x) * towardHomeX * aspect ** 2 + (pose.y - home.y) * towardHomeY,
+            distance: Math.hypot((pose.x - home.x) * aspect, pose.y - home.y),
+          });
+        }
+        assert.ok(travel.slice(0, 32).every((pose) => pose.forward < 0), "never overshoot during the approach");
+        assert.ok(travel[32].distance < 1e-10, "reach exact alignment once at the end of the approach");
+        assert.ok(travel.slice(33, 40).every((pose) => pose.forward > 0), "rebound always stays beyond the landing point");
+        assert.ok(travel.slice(33, 37).every((pose, i) => pose.distance > travel[32 + i].distance));
+        assert.ok(travel.slice(37).every((pose, i) => pose.distance < travel[36 + i].distance));
+        const screenDistance = Math.hypot(towardHomeX * aspect, towardHomeY);
+        assert.ok(travel[36].distance > 0.006, "the overshoot is visible");
+        assert.ok(travel[36].distance <= Math.min(0.012, screenDistance * 0.012) + 1e-10, "one gentle overshoot");
+        assert.equal(travel[40].distance, 0);
+      }
+    }
+  }
+});
+
+test("the approach decelerates in projected screen pixels at narrow and ultrawide aspects", () => {
+  for (const aspect of [9 / 19, 1, 16 / 9, 32 / 9]) {
+    for (let letter = 0; letter < 5; letter += 1) {
+      for (let shard = 0; shard < 7; shard += 1) {
+        const flight = planLobbyShardFlight(letter, shard, { x: (shard % 3 - 1) / 3, y: (shard % 4 - 1.5) / 3 });
+        const home = { x: (letter - 2) * Math.min(0.32, 0.24 / aspect), y: -0.25 };
+        let last = sampleLobbyShardFlight(flight, home, 0, aspect);
+        let lastDistance = Infinity;
+        for (let step = 1; step <= 80; step += 1) {
+          const pose = sampleLobbyShardFlight(flight, home, flight.startMs + (flight.endMs - flight.startMs) * step * 0.01, aspect);
+          const distance = Math.hypot((pose.x - last.x) * aspect, pose.y - last.y);
+          assert.ok(distance < lastDistance, "flight continually slows in screen pixels at aspect " + aspect);
+          last = pose;
+          lastDistance = distance;
+        }
+      }
+    }
+  }
 });
 
 test("every real shard starts wholly beyond the viewport and is translucent during entry", () => {
@@ -183,7 +259,7 @@ test("every real shard starts wholly beyond the viewport and is translucent duri
           const restDepth = from.z;
           from.applyMatrix4(camera.projectionMatrix);
           const flight = planLobbyShardFlight(letter, shard, pivot);
-          const start = sampleLobbyShardFlight(flight, from, 0);
+          const start = sampleLobbyShardFlight(flight, from, 0, aspect);
           const local = new Vector3();
           const rotation = new Euler(start.pitch, start.yaw, start.roll);
           const position = geometry.getAttribute("position");
@@ -198,9 +274,9 @@ test("every real shard starts wholly beyond the viewport and is translucent duri
           }
 
           let enteredWhileFading = false;
-          for (let travel = 0.22; travel < 0.53 && !enteredWhileFading; travel += 0.03) {
+          for (let travel = 0.04; travel < 0.39 && !enteredWhileFading; travel += 0.02) {
             const elapsed = flight.startMs + travel * (flight.endMs - flight.startMs);
-            const pose = sampleLobbyShardFlight(flight, from, elapsed);
+            const pose = sampleLobbyShardFlight(flight, from, elapsed, aspect);
             setLobbyShardLocalPosition(local, pose, restDepth, camera, worldToLetter);
             rotation.set(pose.pitch, pose.yaw, pose.roll);
             for (let vertex = 0; vertex < position.count; vertex += 1) {
@@ -224,6 +300,19 @@ test("the signature fades in as the shards land, after they cross its line", () 
   const { alpha } = sampleLobbySignatureIntro(1740);
   assert.ok(alpha > 0 && alpha < 1);
   assert.equal(sampleLobbySignatureIntro(2000).alpha, 1);
+});
+
+test("the arriving shards sharpen continuously before the first landing and signature", () => {
+  assert.equal(sampleLobbyIntroDefocus(0), 1);
+  let previous = 1;
+  for (let ms = 160; ms <= 1240; ms += 20) {
+    const defocus = sampleLobbyIntroDefocus(ms);
+    assert.ok(defocus >= 0 && defocus < previous);
+    previous = defocus;
+  }
+  assert.ok(sampleLobbyIntroDefocus(500) > 0.5);
+  assert.equal(sampleLobbyIntroDefocus(1250), 0);
+  assert.equal(sampleLobbyIntroDefocus(START_LOBBY_INTRO_TOTAL_MS), 0);
 });
 
 test("skipping, revisiting and reduced motion use the same exact intact end pose", () => {

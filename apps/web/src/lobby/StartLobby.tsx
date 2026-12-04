@@ -152,7 +152,7 @@ function LobbySculpturalLetter({
   const cutsRef = useRef<Group>(null);
   const projection = useMemo(() => ({ home: new Vector3(), worldToLetter: new Matrix4() }), []);
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera, size }) => {
     const group = letterRef.current;
     const assembled = assembledRef.current;
     const cuts = cutsRef.current;
@@ -168,13 +168,14 @@ function LobbySculpturalLetter({
     group.updateWorldMatrix(true, false);
     const { home, worldToLetter } = projection;
     worldToLetter.copy(group.matrixWorld).invert();
+    const aspect = Math.max(1, size.width) / Math.max(1, size.height);
     const pieces = cuts.children as Mesh<BufferGeometry, MeshToonMaterial>[];
     for (const [i, piece] of pieces.entries()) {
       const { pivot, flight } = letter.pieces[i];
       home.copy(pivot).applyMatrix4(group.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
       const restDepth = home.z;
       home.applyMatrix4(camera.projectionMatrix);
-      const pose = sampleLobbyShardFlight(flight, home, elapsedMs);
+      const pose = sampleLobbyShardFlight(flight, home, elapsedMs, aspect);
       if (pose.settled) piece.position.copy(pivot);
       else setLobbyShardLocalPosition(piece.position, pose, restDepth, camera, worldToLetter);
       piece.rotation.set(pose.pitch, pose.yaw, pose.roll);
@@ -530,6 +531,7 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed, repl
         <StartLobbyIntro
           ready={typographyReady}
           clockRef={shatterClockRef}
+          canvasRef={canvasRef}
           storeRef={storeRef}
           onSettled={handleIntroSettled}
           onExited={handleIntroExited}
