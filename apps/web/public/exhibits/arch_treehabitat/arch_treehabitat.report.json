@@ -106,7 +106,7 @@
         ]
       },
       "fileSizeBytes": 1789540,
-      "sha256": "e78ca426ec250916410098cb0a7c71fe6b9c02a7d1bfe5a5f2f62575f2448d97",
+      "sha256": "13ece0ea74787f70143f98bd0588071a3c6027bf9f1935aa3c6bed830fa0bbf6",
       "perFamily": {
         "floor": {
           "objects": 181,
@@ -129,43 +129,43 @@
           "minimumFractionOfOriginalHeight": 1.0
         },
         "core": {
-          "objects": 12,
+          "objects": 13,
           "slot": "TreeHabitat_core",
           "sourceObjectMaterials": {
-            "(unassigned)": 3,
+            "(unassigned)": 4,
             "concrete cores": 3,
             "plaster": 6
           },
           "originalObjectTypes": {
             "Extrusion": 3,
-            "Brep": 9
+            "Brep": 10
           },
-          "originalGeometryTriangles": 35130,
+          "originalGeometryTriangles": 36144,
           "derivedGuardTriangles": 0,
-          "weldedNondegenerateTriangles": 30838,
-          "finalTriangles": 4174,
-          "minimumFinalTrianglesPerPart": 112,
+          "weldedNondegenerateTriangles": 31577,
+          "finalTriangles": 4276,
+          "minimumFinalTrianglesPerPart": 102,
           "p95AabbChangeMeters": 0.0,
           "maxAabbChangeMeters": 0.0,
           "minimumFractionOfOriginalHeight": 1.0
         },
         "support": {
-          "objects": 127,
+          "objects": 126,
           "slot": "TreeHabitat_support",
           "sourceObjectMaterials": {
             "steel frame": 5,
             "concrete columns-secondary": 115,
-            "(unassigned)": 7
+            "(unassigned)": 6
           },
           "originalObjectTypes": {
-            "Brep": 67,
+            "Brep": 66,
             "Extrusion": 54,
             "SubD": 6
           },
-          "originalGeometryTriangles": 880515,
+          "originalGeometryTriangles": 879501,
           "derivedGuardTriangles": 0,
-          "weldedNondegenerateTriangles": 880135,
-          "finalTriangles": 20104,
+          "weldedNondegenerateTriangles": 879396,
+          "finalTriangles": 20002,
           "minimumFinalTrianglesPerPart": 42,
           "p95AabbChangeMeters": 0.0,
           "maxAabbChangeMeters": 0.0,
@@ -219,7 +219,7 @@
         "glazing": "#dcddde"
       },
       "glassAlpha": 0.19,
-      "geometryNotes": "All 181 floor and stair parts, 127 support parts (including six SubD roots), twelve core/cladding parts, 146 canopy study meshes and all 32 glazed elements receive separate geometry allocations before merging by finish."
+      "geometryNotes": "All 181 floor and stair parts, 126 support parts (including six SubD roots), thirteen core/cladding parts, 146 canopy study meshes and all 32 glazed elements receive separate geometry allocations before merging by finish."
     },
     {
       "variant": "focus",

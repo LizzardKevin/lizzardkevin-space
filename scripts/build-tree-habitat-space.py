@@ -519,7 +519,10 @@ def run(args):
     targets = distribute(parts)
     reduced, full, metrics = defaultdict(list), defaultdict(list), defaultdict(list)
     for p, (v, f) in zip(parts, simplify(parts, targets)):
-        slot = "core" if p.family == "canopy" else p.family
+        # The straight lower cladding at 11780 continues the blue tower core.
+        # Assign its finish after reduction to preserve the original mesh budgets.
+        family = "core" if p.index == 11780 else p.family
+        slot = "core" if family == "canopy" else family
         source_bounds = bounds(p.verts)
         if not len(f) or not np.all(np.isfinite(v)):
             raise ValueError(f"Empty or invalid part {p.index}")
@@ -536,7 +539,7 @@ def run(args):
                 rendered_count = len(tris)
             vertices, indices, normals = split_normals(xyz, tris)
             destination[slot].append((vertices.astype("f4"), indices.astype("i4"), normals.astype("f4")))
-        metrics[p.family].append(
+        metrics[family].append(
             {
                 "raw": p.raw_triangles,
                 "original": len(p.faces),
@@ -649,14 +652,14 @@ def run(args):
                 "perFamily": per_family,
                 "paletteSRGB": {k: v["color"] for k, v in SLOTS.items()},
                 "glassAlpha": SLOTS["glazing"]["opacity"],
-                "geometryNotes": "All 181 floor and stair parts, 127 support parts (including six SubD roots), twelve core/cladding parts, 146 canopy study meshes and all 32 glazed elements receive separate geometry allocations before merging by finish.",
+                "geometryNotes": "All 181 floor and stair parts, 126 support parts (including six SubD roots), thirteen core/cladding parts, 146 canopy study meshes and all 32 glazed elements receive separate geometry allocations before merging by finish.",
             },
             focus,
         ],
         "focusMethod": "Existing Blender Focus export from the author's exhibit GLB (150k target). This build only regenerates SPACE.",
     }
     glb_path.write_bytes(output)
-    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(
         json.dumps(
             {

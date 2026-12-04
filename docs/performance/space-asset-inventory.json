@@ -12,7 +12,7 @@
   "totals": {
     "assets": {
       "files": 282,
-      "bytes": 273883298
+      "bytes": 273883028
     },
     "publicShipping": {
       "files": 238,
@@ -20,7 +20,7 @@
     },
     "sourceOnly": {
       "files": 44,
-      "bytes": 96914707
+      "bytes": 96914437
     },
     "imageDecodedExposure": {
       "files": 212,
@@ -153,7 +153,7 @@
       },
       "source-only": {
         "files": 44,
-        "bytes": 96914707
+        "bytes": 96914437
       }
     },
     "byType": {
@@ -167,7 +167,7 @@
       },
       "data/interface": {
         "files": 18,
-        "bytes": 330271
+        "bytes": 330001
       },
       "documentation/license": {
         "files": 4,
@@ -1390,8 +1390,8 @@
       "path": "apps/web/public/exhibits/arch_treehabitat/arch_treehabitat.report.json",
       "type": "data/interface",
       "phase": "source-only",
-      "bytes": 9495,
-      "sha256": "f79d92a5e6e7bfd2418d5c7cf20e6be89df4857fa7dab08aae9cd174b5ba762a",
+      "bytes": 9225,
+      "sha256": "e5d23aa77ecd4b6359abbf5eaa15ef8fa9a5ac997e5a0d5a45994f3715d3bee0",
       "public": true,
       "sourceOnly": true,
       "shipping": false,
@@ -1882,7 +1882,7 @@
       "type": "3d",
       "phase": "boot/world",
       "bytes": 1789540,
-      "sha256": "e78ca426ec250916410098cb0a7c71fe6b9c02a7d1bfe5a5f2f62575f2448d97",
+      "sha256": "13ece0ea74787f70143f98bd0588071a3c6027bf9f1935aa3c6bed830fa0bbf6",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
