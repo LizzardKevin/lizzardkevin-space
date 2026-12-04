@@ -2044,6 +2044,11 @@ button {
   text-shadow: 0 1px 2px #182326, 0 0 5px rgb(255 255 255 / 48%);
 }
 
+.topbar__music > span:first-child {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.3px rgb(17 28 35 / 90%);
+}
+
 .topbar__music:focus-visible {
   outline: 2px solid var(--space-paper);
   outline-offset: 2px;
