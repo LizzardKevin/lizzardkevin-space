@@ -2,21 +2,20 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { FontLoader } from "three/addons/loaders/FontLoader.js";
-import { Euler, Matrix4, Mesh, MeshToonMaterial, Object3D, PerspectiveCamera, Quaternion, Scene, Vector3, Vector4 } from "three";
-import { createLobbySignatureFocus } from "../../src/lobby/startLobbySignatureFocus.ts";
+import { Euler, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from "three";
+import { createLobbyLetterLayout } from "../../src/lobby/startLobbyLetterLayout.ts";
 import {
   START_LOBBY_INTRO_ASSEMBLED_CLOCK_S,
   START_LOBBY_INTRO_TOTAL_MS,
   START_LOBBY_INTRO_WIPE_MS,
-  applyLobbySignatureScale,
   planLobbyShardFlight,
   resolveLobbyIntroWipe,
   sampleLobbyIntroDefocus,
   sampleLobbyShardFlight,
   setLobbyShardLocalPosition,
-  sampleLobbySignatureIntro,
 } from "../../src/lobby/startLobbyIntroShatter.ts";
 import {
+  SIGNATURE_GLYPH_CUTS,
   SPACE_GLYPH_CUTS,
   createCenteredLobbyTextGeometry,
   splitLobbyGlyphGeometry,
@@ -101,11 +100,12 @@ function inspectGlyphShell(geometry) {
   return { connected: visited.size, vertices: points.length, openEdges: seams.size };
 }
 
-test("each real SPACE glyph fractures into seven connected volumes with substantial cut faces", () => {
-  for (const letter of "SPACE") {
-    const original = createCenteredLobbyTextGeometry(letter, font, 1.24, 0.32);
+function assertSolidGlyphFragments(text, size, recipes) {
+  assert.deepEqual(Object.keys(recipes).sort(), [...new Set(text)].sort());
+  for (const letter of text) {
+    const original = createCenteredLobbyTextGeometry(letter, font, size, 0.32);
     const originalVolume = signedVolume(original);
-    const pieces = splitLobbyGlyphGeometry(original, SPACE_GLYPH_CUTS[letter]);
+    const pieces = splitLobbyGlyphGeometry(original, recipes[letter]);
     assert.equal(pieces.length, 7, letter + " fragment count");
     const volumes = [];
     const cutDirections = new Set();
@@ -124,12 +124,22 @@ test("each real SPACE glyph fractures into seven connected volumes with substant
         cutDirections.add(Math.round(((direction + Math.PI) % Math.PI) * 180 / Math.PI));
       }
       assert.ok(pivot.toArray().every(Number.isFinite));
+      geometry.dispose();
     }
     assert.ok(Math.max(...volumes) / Math.min(...volumes) > 1.65, letter + " has visibly varied sizes");
     assert.ok(cutDirections.size >= 4, letter + " cut faces follow multiple directions");
     const volume = volumes.reduce((sum, pieceVolume) => sum + pieceVolume, 0);
     assert.ok(Math.abs(volume - originalVolume) < 2e-6, letter + " preserves the font geometry's volume");
+    original.dispose();
   }
+}
+
+test("each real SPACE glyph fractures into seven connected volumes with substantial cut faces", () => {
+  assertSolidGlyphFragments("SPACE", 1.24, SPACE_GLYPH_CUTS);
+});
+
+test("each real LIZZARDKEVIN glyph fractures into seven connected volumes at signature size", () => {
+  assertSolidGlyphFragments("LIZZARDKEVIN", 0.38, SIGNATURE_GLYPH_CUTS);
 });
 
 test("shards enter in a staggered nonlinear flight without a preassembled title", () => {
@@ -297,68 +307,63 @@ test("every real shard starts wholly beyond the viewport and is translucent duri
   }
 });
 
-test("the signature visibly grows and sharpens while it fades in during the shard landings", () => {
-  assert.equal(sampleLobbySignatureIntro(1450).alpha, 0);
-  let previous = sampleLobbySignatureIntro(1510);
-  for (let elapsed = 1540; elapsed <= 1990; elapsed += 30) {
-    const pose = sampleLobbySignatureIntro(elapsed);
-    assert.ok(pose.alpha > previous.alpha && pose.alpha < 1);
-    assert.ok(pose.scale > previous.scale && pose.scale < 1);
-    assert.ok(pose.defocus < previous.defocus && pose.defocus > 0);
-    previous = pose;
-  }
-  const early = sampleLobbySignatureIntro(1740);
-  const later = sampleLobbySignatureIntro(1860);
-  assert.ok(early.alpha >= 0.4 && early.scale <= 0.65, "the shorter signature is visible mid-entry");
-  assert.ok(later.alpha >= 0.75 && later.scale - early.scale > 0.12, "the visible signature continues growing");
-  assert.equal(sampleLobbySignatureIntro(2020).alpha, 1);
-  assert.equal(sampleLobbySignatureIntro(2070).defocus, 0);
-});
-
-test("the extruded signature grows around its final projected center without banking", () => {
-  const geometry = createCenteredLobbyTextGeometry("LIZZARDKEVIN", font, 0.38, 0.32);
-  const centerDepth = geometry.boundingBox.getCenter(new Vector3()).z;
-  const signatureY = 0.58;
-  const camera = new PerspectiveCamera(34, 1, 0.1, 40);
-  camera.position.set(0, 0.1, 11.5);
-  camera.updateMatrixWorld();
-  const word = new Object3D();
-  const vertex = new Vector3();
-  const position = geometry.getAttribute("position");
-  for (const aspect of [9 / 19, 16 / 9, 32 / 9]) {
-    camera.aspect = aspect;
-    camera.updateProjectionMatrix();
-    for (const tilt of [-Math.PI / 30, 0, Math.PI / 30]) {
-      const orientation = new Quaternion().setFromEuler(new Euler(tilt, -tilt, 0));
-      const parent = new Matrix4().compose(new Vector3(), orientation, new Vector3().setScalar(Math.min(1, aspect / 1.18)));
-      const finalAnchor = new Vector3(0, signatureY, centerDepth).applyMatrix4(parent).project(camera);
-      let previousWidth = 0;
-      for (const elapsed of [1600, 1740, 1860, 2020, START_LOBBY_INTRO_TOTAL_MS]) {
-        const { scale } = sampleLobbySignatureIntro(elapsed);
-        applyLobbySignatureScale(word, signatureY, centerDepth, scale);
-        word.updateMatrix();
-        assert.equal(word.quaternion.angleTo(new Quaternion()), 0);
-        assert.equal(word.position.y, signatureY);
-        const anchor = new Vector3(0, 0, centerDepth).applyMatrix4(word.matrix).applyMatrix4(parent).project(camera);
-        assert.ok(anchor.distanceTo(finalAnchor) < 1e-12, "the center does not travel across the screen");
-        let left = Infinity;
-        let right = -Infinity;
-        for (let index = 0; index < position.count; index += 1) {
-          vertex.fromBufferAttribute(position, index).applyMatrix4(word.matrix).applyMatrix4(parent).project(camera);
-          left = Math.min(left, vertex.x);
-          right = Math.max(right, vertex.x);
-        }
-        assert.ok(right - left > previousWidth);
-        previousWidth = right - left;
-      }
-      assert.deepEqual(word.position.toArray(), [0, signatureY, 0]);
-      assert.deepEqual(word.scale.toArray(), [1, 1, 1]);
+test("the assembled signature matches the original one-piece font advances and baseline", () => {
+  const text = "LIZZARDKEVIN";
+  const original = createCenteredLobbyTextGeometry(text, font, 0.38, 0.32);
+  const letters = createLobbyLetterLayout(text, font, 0.38);
+  const layoutPoints = [];
+  for (const { geometry, x, y } of letters) {
+    const positions = geometry.getAttribute("position");
+    for (let i = 0; i < positions.count; i++) {
+      layoutPoints.push(new Vector3(positions.getX(i) + x, positions.getY(i) + y, positions.getZ(i)));
     }
+    geometry.dispose();
   }
-  geometry.dispose();
+  const source = original.getAttribute("position");
+  assert.equal(layoutPoints.length, source.count);
+  const point = new Vector3();
+  for (let i = 0; i < source.count; i++) {
+    point.fromBufferAttribute(source, i);
+    assert.ok(layoutPoints.some(p => p.distanceToSquared(point) < 1e-10), "the assembled silhouette and bevel retain the original vertices");
+  }
+  original.dispose();
 });
 
-test("the arriving shards sharpen continuously before the first landing and signature", () => {
+test("SPACE keeps its original optical gaps and centered resting position", () => {
+  const line = createLobbyLetterLayout("SPACE", font, 1.24, 0.1, { PA: -0.08, AC: -0.07 });
+  const bounds = line.map(({ geometry, x, y }) => {
+    assert.ok(Math.abs(y) < 1e-6);
+    return [x + geometry.boundingBox.min.x, x + geometry.boundingBox.max.x];
+  });
+  for (const [i, gap] of [0.1, 0.02, 0.03, 0.1].entries()) {
+    assert.ok(Math.abs(bounds[i+1][0] - bounds[i][1] - gap) < 1e-6);
+  }
+  assert.ok(Math.abs(bounds[0][0] + bounds.at(-1)[1]) < 1e-6);
+  line.forEach(({ geometry }) => geometry.dispose());
+});
+
+test("both words fly during the same interval and all pieces reach their own home when skipped", () => {
+  const windows = ["SPACE", "LIZZARDKEVIN"].map(word => {
+    const size = word === "SPACE" ? 1.24 : 0.38;
+    const flights = [...word].flatMap((_, i) => Array.from({ length: 7 }, (_, shard) =>
+      planLobbyShardFlight(i, shard, { x: 0.12, y: -0.04 }, word.length, size)));
+    const home = { x: 0.21, y: -0.07 };
+    for (const flight of flights) {
+      const initial = sampleLobbyShardFlight(flight, home, 0);
+      assert.equal(initial.alpha, 0);
+      assert.ok(Math.max(Math.abs(initial.x), Math.abs(initial.y)) > 1);
+      const peakMs = flight.startMs + (flight.endMs - flight.startMs) * 0.9;
+      const peak = sampleLobbyShardFlight(flight, home, peakMs);
+      assert.ok(Math.hypot(peak.x - home.x, peak.y - home.y) <= 0.012 * size / 1.24 + 1e-8);
+      assert.deepEqual(sampleLobbyShardFlight(flight, home, START_LOBBY_INTRO_TOTAL_MS),
+        { ...home, depth: 0, pitch: 0, yaw: 0, roll: 0, alpha: 1, settled: true });
+    }
+    return [Math.min(...flights.map(f => f.startMs)), Math.max(...flights.map(f => f.endMs))];
+  });
+  assert.deepEqual(windows[0], windows[1], "word length cannot delay either the start or final landing");
+});
+
+test("both rows sharpen continuously before their first landing", () => {
   assert.equal(sampleLobbyIntroDefocus(0), 1);
   let previous = 1;
   for (let ms = 160; ms <= 1240; ms += 20) {
@@ -371,51 +376,8 @@ test("the arriving shards sharpen continuously before the first landing and sign
   assert.equal(sampleLobbyIntroDefocus(START_LOBBY_INTRO_TOTAL_MS), 0);
 });
 
-test("only the signature receives the local defocus pass and the sharp mesh takes over at rest", () => {
-  const focus = createLobbySignatureFocus();
-  const scene = new Scene();
-  const word = new Mesh(createCenteredLobbyTextGeometry("LIZZARDKEVIN", font, 0.38, 0.32), new MeshToonMaterial());
-  const camera = new PerspectiveCamera(34, 16 / 9, 0.1, 40);
-  camera.position.z = 11.5;
-  scene.add(word, focus.quad);
-  const viewport = new Vector4(0, 0, 1920, 1080);
-  const scissor = viewport.clone();
-  let scissorTest = false;
-  let copies = 0;
-  const renderer = {
-    domElement: { width: 1920, height: 1080 },
-    getPixelRatio: () => 1,
-    getViewport: out => out.copy(viewport),
-    getScissor: out => out.copy(scissor),
-    getScissorTest: () => scissorTest,
-    setViewport: (...args) => args.length === 1 ? viewport.copy(args[0]) : viewport.set(...args),
-    setScissor: (...args) => args.length === 1 ? scissor.copy(args[0]) : scissor.set(...args),
-    setScissorTest: enabled => { scissorTest = enabled; },
-    render: (_, cropCamera) => {
-      assert.ok(word.layers.test(cropCamera.layers));
-      assert.ok(!focus.quad.layers.test(cropCamera.layers));
-      assert.ok(!word.layers.test(camera.layers));
-      assert.ok(scissorTest && scissor.z < 1920 && scissor.w < 1080);
-    },
-    copyFramebufferToTexture: () => { copies++; },
-  };
-  focus.render(renderer, scene, camera, word, 1920, 1080, 4, 0.5);
-  assert.deepEqual(viewport.toArray(), [0, 0, 1920, 1080]);
-  assert.deepEqual(scissor.toArray(), viewport.toArray());
-  assert.equal(scissorTest, false);
-  assert.equal(word.material.opacity, 0.5);
-  assert.ok(focus.quad.visible);
-  focus.render(renderer, scene, camera, word, 1920, 1080, 0, 1);
-  assert.equal(copies, 1);
-  assert.ok(!focus.quad.visible && word.layers.test(camera.layers));
-  focus.dispose();
-  word.material.dispose();
-  word.geometry.dispose();
-});
-
 test("skipping, revisiting and reduced motion use the same exact intact end pose", () => {
   assert.equal(START_LOBBY_INTRO_ASSEMBLED_CLOCK_S, START_LOBBY_INTRO_TOTAL_MS / 1000);
-  assert.deepEqual(sampleLobbySignatureIntro(0), { alpha: 0, scale: 0.23, defocus: 1 });
   const home = { x: 0.34, y: -0.16 };
   const terminal = { ...home, depth: 0, pitch: 0, yaw: 0, roll: 0, alpha: 1, settled: true };
   for (let letter = 0; letter < 5; letter += 1) {
@@ -424,7 +386,6 @@ test("skipping, revisiting and reduced motion use the same exact intact end pose
       assert.deepEqual(sampleLobbyShardFlight(flight, home, START_LOBBY_INTRO_TOTAL_MS), terminal);
     }
   }
-  assert.deepEqual(sampleLobbySignatureIntro(START_LOBBY_INTRO_TOTAL_MS), { alpha: 1, scale: 1, defocus: 0 });
 });
 
 test("the opening white field clears before the title assembles", () => {

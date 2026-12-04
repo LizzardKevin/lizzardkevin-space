@@ -5039,7 +5039,7 @@
     "available": true,
     "manifest": null,
     "entrypoints": [
-      "apps/web/dist/assets/index-CAJuh4Yz.js",
+      "apps/web/dist/assets/index-ByfrVUWX.js",
       "apps/web/dist/assets/index-CbxhYVop.css"
     ],
     "files": [
@@ -5052,36 +5052,28 @@
         "sha256": "353b20d83311b86729cf9d7285a93b5ffdfc68844d568a5676162c0262cc6cc4"
       },
       {
-        "path": "apps/web/dist/assets/ArchiveHub-DtYcBklo.js",
+        "path": "apps/web/dist/assets/ArchiveHub-DsQ18L8O.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 62823,
-        "gzipBytes": 25797,
-        "sha256": "56d4e0a0e060ee4301d1674e713728162799aaf0c7c3de8c3033f2f3408be958"
+        "gzipBytes": 25799,
+        "sha256": "c4be2ddcbfc2513d6c0d93d6eabeea636dfd56e164472784fad41565418876bc"
       },
       {
-        "path": "apps/web/dist/assets/DesktopApp-Be88n3J_.js",
+        "path": "apps/web/dist/assets/DesktopApp-D3DYHPUj.js",
         "type": "javascript",
         "phase": "shared/app-shell",
         "bytes": 12299,
-        "gzipBytes": 4145,
-        "sha256": "7d9983348085ee4999685b36c0e5873fdac585599f071edbfe107f4970128234"
+        "gzipBytes": 4147,
+        "sha256": "7fd531565719987a11ac0d35f486458f63167c394195b26a2726e813b67f8e7c"
       },
       {
-        "path": "apps/web/dist/assets/DesktopTopBar-BwgYFcG8.js",
+        "path": "apps/web/dist/assets/DesktopTopBar-CZoq7WaO.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 4950,
-        "gzipBytes": 1672,
-        "sha256": "48baadad96ccd97ef8aa53df4798b408609060e9ed3733b0a61a084256e00edf"
-      },
-      {
-        "path": "apps/web/dist/assets/MobileApp-BJeK2LEK.js",
-        "type": "javascript",
-        "phase": "mobile/cold",
-        "bytes": 55265,
-        "gzipBytes": 18406,
-        "sha256": "463ce4e109b2c2650efdda5ff1969cbcc910f8b528e232e0460476869938aca8"
+        "gzipBytes": 1671,
+        "sha256": "5cba0fbbacef971b9c13162ae6b7c7fc6dd54155750ab15a21f5f6c6f7e8df65"
       },
       {
         "path": "apps/web/dist/assets/MobileApp-Cii-SrYT.css",
@@ -5090,6 +5082,14 @@
         "bytes": 2749,
         "gzipBytes": 1025,
         "sha256": "7a9d8dc80390e823743d4dcc380fcaf70781a1554fc963b425835f167ba534fe"
+      },
+      {
+        "path": "apps/web/dist/assets/MobileApp-WvCVxDlm.js",
+        "type": "javascript",
+        "phase": "mobile/cold",
+        "bytes": 55265,
+        "gzipBytes": 18405,
+        "sha256": "fcd8b62c9e656b2b597181d5ebb9e379bd0872a26b444c24fedcec268ea489fb"
       },
       {
         "path": "apps/web/dist/assets/ParticleDepthPicker-BUgcDZQF.js",
@@ -5108,20 +5108,20 @@
         "sha256": "23c0cb72dba554c9cce0b71a9282a6cff1dfddbe9b28c5bb25774155a23071bb"
       },
       {
-        "path": "apps/web/dist/assets/ProfileParticleHost-Bu3RqoHJ.js",
+        "path": "apps/web/dist/assets/ProfileParticleHost-mMRhF6X8.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 38281,
-        "gzipBytes": 13555,
-        "sha256": "52e2b60c085b694ed4fdd38272c1c23cd672f35fd3f0af917366ba0686a14d13"
+        "gzipBytes": 13552,
+        "sha256": "dfb3791f20e6e10e9ca0db3d873be9586035a4e537d366118ba92b92a870d933"
       },
       {
-        "path": "apps/web/dist/assets/SpaceHost-6jTXWlDP.js",
+        "path": "apps/web/dist/assets/SpaceHost-BNr-h_-B.js",
         "type": "javascript",
         "phase": "boot/world",
         "bytes": 170824,
-        "gzipBytes": 58760,
-        "sha256": "8005fe81794515900932f61350c81e20967a1e2fc4d50338fb18314c5d7fc493"
+        "gzipBytes": 58758,
+        "sha256": "72b005ed6b99fd960d500c3f4b4c72c40ce27059cf468941b7d11ae349bfedcd"
       },
       {
         "path": "apps/web/dist/assets/SpacePage-CsVrGjRF.css",
@@ -5132,20 +5132,12 @@
         "sha256": "e22f269e7b4236ac1ac22810b3f5bb1e5fbc885554c6c08c1273930e8eed8206"
       },
       {
-        "path": "apps/web/dist/assets/SpacePage-eHytf50f.js",
+        "path": "apps/web/dist/assets/SpacePage-Dv0_e_T2.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 29836,
-        "gzipBytes": 11898,
-        "sha256": "667b9b6c7ab1feb34d1a9b90368733dac7623f0148a966678da7aeebdf8758be"
-      },
-      {
-        "path": "apps/web/dist/assets/WorkDetailPage-3zwkLUZF.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 42211,
-        "gzipBytes": 15222,
-        "sha256": "b423b5666959d0907226db1348f686048262a8e7f9ef285424a2601463ece994"
+        "bytes": 28498,
+        "gzipBytes": 10989,
+        "sha256": "0301934a7ae6386a7b798ca611e25d1e019d040d73e256da86760d26d7822d6a"
       },
       {
         "path": "apps/web/dist/assets/WorkDetailPage-Cm85pGzb.css",
@@ -5156,28 +5148,36 @@
         "sha256": "48a8cfef064a8ccb33bc0975289b1067f8d6829f3483ae2a6172ab5d6e7c2ac1"
       },
       {
-        "path": "apps/web/dist/assets/appRoutes-BXqTJISV.js",
+        "path": "apps/web/dist/assets/WorkDetailPage-D0PdihmC.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 42211,
+        "gzipBytes": 15220,
+        "sha256": "9529b70451b10eb0d8dcbc29231ef3a825dfa1e2e308fb5c07d185b3221a6b1e"
+      },
+      {
+        "path": "apps/web/dist/assets/appRoutes-DVlT1zeh.js",
         "type": "javascript",
         "phase": "shared/app-shell",
         "bytes": 858,
-        "gzipBytes": 471,
-        "sha256": "fca4cc0713538a2f3a53074a8c8ae3777d8c9272a05a3680605a272ad771dae3"
+        "gzipBytes": 472,
+        "sha256": "2e39c92895862fb4ecc805985251dab4a0dea87c2fb82e2dc8c5d4a057fa7aa1"
       },
       {
-        "path": "apps/web/dist/assets/createWebGPURenderer-CwYVQ-Ko.js",
+        "path": "apps/web/dist/assets/createWebGPURenderer-D2sViwV4.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 2751,
         "gzipBytes": 1265,
-        "sha256": "093495f6741b9090a5ca72cd626e0c43c84c55282850deca7555da957157c19b"
+        "sha256": "8acf9928ec75c89542e83e06867709d0b95456bda63c9cd3a9739d1028018fbd"
       },
       {
-        "path": "apps/web/dist/assets/galleryConfig-BLBQZjfJ.js",
+        "path": "apps/web/dist/assets/galleryConfig-D61YQC80.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 2396,
-        "gzipBytes": 1165,
-        "sha256": "1ed21460b93e54b991685adcc2216b314172b4b8b015ad71a397185db03b3488"
+        "gzipBytes": 1163,
+        "sha256": "e8be1370fd828f050774742b89b9b62d8af2ae52848e8189eb793c13daf69652"
       },
       {
         "path": "apps/web/dist/assets/helvetiker_bold.typeface-DtA4BcQz.json",
@@ -5188,12 +5188,12 @@
         "sha256": "bd68159ee0b8d10fe24b9daa2e32f19686f9d8269a79dc8d44203a66298bfa2f"
       },
       {
-        "path": "apps/web/dist/assets/index-CAJuh4Yz.js",
+        "path": "apps/web/dist/assets/index-ByfrVUWX.js",
         "type": "javascript",
         "phase": "shared/app-shell",
         "bytes": 151928,
-        "gzipBytes": 47462,
-        "sha256": "fe533b6c10e59888e34d3bab8449ceb39776cb4f6b00445c590b05d04b03e48b"
+        "gzipBytes": 47465,
+        "sha256": "d2a2ac50b3a1bbe25264175d9f5d89db2781946b6cc147f723ea48edc0d15cfc"
       },
       {
         "path": "apps/web/dist/assets/index-CbxhYVop.css",
@@ -5220,12 +5220,12 @@
         "sha256": "46f0f11c04128e9578f077c3290d4af13e711c48ccefaf4fe78e704a98f36862"
       },
       {
-        "path": "apps/web/dist/assets/primitives-BLf-P6fy.js",
+        "path": "apps/web/dist/assets/primitives-CJ1-18V0.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 155469,
-        "gzipBytes": 57557,
-        "sha256": "a8ec1684aa1501087f13c624bd48e163a7bdafc191167640b490984ab6609190"
+        "gzipBytes": 57556,
+        "sha256": "a0552ed6c5f99b58ea796fa0367775e6c991ef5c382db958b8a714b82956dddb"
       },
       {
         "path": "apps/web/dist/assets/primitives-b-9n4C-E.css",
@@ -5268,12 +5268,12 @@
         "sha256": "5db5ba82eef00d1dee7e86e663098c9427d01183a88d357437daff295aec3e75"
       },
       {
-        "path": "apps/web/dist/assets/spaceOnboardingConfig-t4bAE9Hm.js",
+        "path": "apps/web/dist/assets/spaceOnboardingConfig-D7nFnepL.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 5862,
         "gzipBytes": 2514,
-        "sha256": "c98fde71f69012e26512521e3530fde1e2775201384d098cbab85224319d7643"
+        "sha256": "8582b56a1feaecdc11ae1bf34fdf652e82904dc798c9d525428fb3a5d38f89b5"
       },
       {
         "path": "apps/web/dist/assets/spacePointerLockTarget-BpZOEIGp.js",
@@ -5300,12 +5300,12 @@
         "sha256": "0800224d596dadc824e9d4d4a4f3069a7e28e0e6af9761776ff7f04f1169fa2b"
       },
       {
-        "path": "apps/web/dist/assets/storybookAssets-Cmnhtp-f.js",
+        "path": "apps/web/dist/assets/storybookAssets-C1gNQ3XY.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 1735,
         "gzipBytes": 952,
-        "sha256": "6d72ae36984813e084406ac1a78580bb7b42aa9f4f50e0d1fac360d6f455a588"
+        "sha256": "9c3276db97c804bc99fbdcb675e25f6562e876a90a8a42927c89970613e7b0d8"
       },
       {
         "path": "apps/web/dist/assets/suppressThirdPartyDeprecationWarnings-DF_BW4MH.js",
@@ -5436,20 +5436,20 @@
         "sha256": "8592457ad306e39d22d1c47b7a845b5fbff827cc032331323e1bbba762dcb05a"
       },
       {
-        "path": "apps/web/dist/assets/usePageLanguage-BGrdldvS.js",
+        "path": "apps/web/dist/assets/usePageLanguage-CuyztAma.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 458,
         "gzipBytes": 292,
-        "sha256": "17d7f1f19e6f1646fc0f4e008b28563215a8ef406b4f06dad8e26abaf93b458b"
+        "sha256": "95d932a734fef04b0171e4f471da7a0a1e5966bc340610a188c980eb3dd1b686"
       },
       {
-        "path": "apps/web/dist/assets/useTranslation-CTmyHfJK.js",
+        "path": "apps/web/dist/assets/useTranslation-Z3xhB8_w.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 3929,
-        "gzipBytes": 1680,
-        "sha256": "f70bfe1b852be1c08c79eb62f9984c499db5e35ccdb907e8ffcefceb61b1a970"
+        "gzipBytes": 1681,
+        "sha256": "955f500c6a38ce7c68e8f557d78e0105b0ec282000d2ba678e601083cac692a7"
       },
       {
         "path": "apps/web/dist/assets/vite-preload-helper-CwQZjUKM.js",
@@ -5464,14 +5464,14 @@
         "type": "html",
         "phase": "shared/other",
         "bytes": 992,
-        "gzipBytes": 568,
-        "sha256": "640861ac8078423cad3f6f52af6eb611ae88807d1401ffe64c635ae9671d6e7e"
+        "gzipBytes": 569,
+        "sha256": "98f459c7eb5e76bb2265bf9eec1b0a6b481395154de73e1fe67de5845623b3e1"
       }
     ],
     "totals": {
       "files": 53,
-      "bytes": 4992040,
-      "gzipBytes": 1655406,
+      "bytes": 4990702,
+      "gzipBytes": 1654495,
       "byPhase": {
         "boot/world": {
           "files": 2,
@@ -5491,7 +5491,7 @@
         },
         "shared/other": {
           "files": 43,
-          "bytes": 1994676
+          "bytes": 1993338
         }
       }
     }

@@ -19,25 +19,24 @@ import {
   Matrix4,
   Mesh,
   MeshToonMaterial,
-  PerspectiveCamera,
   Vector3,
   WebGLRenderer,
   type BufferGeometry,
 } from "three";
 import { FontLoader } from "three/addons/loaders/FontLoader.js";
 import helvetikerFontUrl from "three/examples/fonts/helvetiker_bold.typeface.json?url";
+import { createLobbyLetterLayout } from "./startLobbyLetterLayout";
 import { resolveStartLobbyTilt } from "./startLobbyHandoff";
 import {
   START_LOBBY_INTRO_ASSEMBLED_CLOCK_S,
-  applyLobbySignatureScale,
   planLobbyShardFlight,
   sampleLobbyShardFlight,
-  sampleLobbySignatureIntro,
   setLobbyShardLocalPosition,
   type LobbyShatterClock,
 } from "./startLobbyIntroShatter";
 import {
   createCenteredLobbyTextGeometry,
+  SIGNATURE_GLYPH_CUTS,
   SPACE_GLYPH_CUTS,
   splitLobbyGlyphGeometry,
 } from "./startLobbyGlyphCuts";
@@ -49,7 +48,6 @@ import { releaseStartLobbyRouteRenderer } from "./startLobbyRendererRelease";
 import { syncStartLobbyViewport } from "./startLobbyViewport";
 import { StartLobbyBarrage, type StartLobbyBarrageHandle } from "./StartLobbyBarrage";
 import { StartLobbyIntro } from "./StartLobbyIntro";
-import { createLobbySignatureFocus, SIGNATURE_CAPTURE_LAYER } from "./startLobbySignatureFocus";
 import "./startLobby.css";
 
 extend({
@@ -74,7 +72,6 @@ type StartLobbyProps = {
 type LobbyWordReady = (word: string) => void;
 
 const START_LOBBY_WORD_COUNT = 2;
-const LOBBY_LIGHT_LAYER_MASK = 1 | (1 << SIGNATURE_CAPTURE_LAYER);
 const LOBBY_SPACE_KERNING = { PA: -0.08, AC: -0.07 };
 const LOBBY_SURFACE_COLORS = [new Color("#f3f0e7"), new Color("#182b2d"), new Color("#77b3a4")];
 
@@ -94,59 +91,11 @@ function useLobbyTypeMaterial() {
   return material;
 }
 
-function LobbyWord({
-  text,
-  size,
-  y,
-  shatterClock,
-  onReady,
-}: {
-  text: string;
-  size: number;
-  y: number;
-  shatterClock: LobbyShatterClock;
-  onReady(): void;
-}) {
-  const font = useLoader(FontLoader, helvetikerFontUrl);
-  const geometry = useMemo(() => {
-    const word = createCenteredLobbyTextGeometry(text, font, size, 0.32);
-    colorLobbySurface(word);
-    return word;
-  }, [font, size, text]);
-  const material = useLobbyTypeMaterial();
-  const wordRef = useRef<Mesh<BufferGeometry, MeshToonMaterial>>(null);
-  const focus = useMemo(() => shatterClock.playIntro ? createLobbySignatureFocus() : null, [shatterClock.playIntro]);
-  const bounds = geometry.boundingBox;
-  const centerDepth = bounds ? (bounds.min.z + bounds.max.z) / 2 : 0;
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  useEffect(() => () => focus?.dispose(), [focus]);
-  useEffect(() => onReady(), [onReady]);
-
-  useFrame(({ gl, scene, camera, size: viewport }) => {
-    const word = wordRef.current;
-    if (!word) return;
-    const { alpha, scale, defocus } = sampleLobbySignatureIntro(shatterClock.value * 1000);
-    word.visible = alpha > 0;
-    applyLobbySignatureScale(word, y, centerDepth, scale);
-    word.material.opacity = alpha;
-    if (focus && camera instanceof PerspectiveCamera) {
-      const radius = Math.min(9, Math.min(viewport.width, viewport.height) * 0.009) * defocus;
-      focus.render(gl, scene, camera, word, viewport.width, viewport.height, radius, alpha);
-    }
-  });
-
-  return (
-    <>
-      <mesh ref={wordRef} geometry={geometry} material={material} position={[0, y, 0]} visible={!shatterClock.playIntro} />
-      {focus && <primitive object={focus.quad} />}
-    </>
-  );
-}
-
 type LobbyLetterGeometry = {
   geometry: ReturnType<typeof createCenteredLobbyTextGeometry>;
   pieces: (ReturnType<typeof splitLobbyGlyphGeometry>[number] & { flight: ReturnType<typeof planLobbyShardFlight> })[];
   x: number;
+  y: number;
   landMs: number;
 };
 
@@ -201,7 +150,7 @@ function LobbySculpturalLetter({
   });
 
   return (
-    <group ref={letterRef} position={[letter.x, 0, 0]}>
+    <group ref={letterRef} position={[letter.x, letter.y, 0]}>
       <mesh ref={assembledRef} geometry={letter.geometry} material={material} visible={letter.pieces.length === 0} />
       <group ref={cutsRef} visible={false}>
         {letter.pieces.map(({ geometry }, i) => (
@@ -212,9 +161,10 @@ function LobbySculpturalLetter({
   );
 }
 
-function LobbyEvenlySpacedWord({
+function LobbyFlyingWord({
   text,
   size,
+  glyphCuts,
   letterGap,
   pairGapAdjustments,
   y,
@@ -223,7 +173,8 @@ function LobbyEvenlySpacedWord({
 }: {
   text: string;
   size: number;
-  letterGap: number;
+  glyphCuts: typeof SPACE_GLYPH_CUTS;
+  letterGap?: number;
   pairGapAdjustments?: Readonly<Record<string, number>>;
   y: number;
   shatterClock: LobbyShatterClock;
@@ -232,38 +183,19 @@ function LobbyEvenlySpacedWord({
   const font = useLoader(FontLoader, helvetikerFontUrl);
   const playIntro = shatterClock.playIntro;
   const letters = useMemo(() => {
-    const geometries = Array.from(text, (letter) =>
-      createCenteredLobbyTextGeometry(letter, font, size, 0.32),
-    );
-    const widths = geometries.map((geometry) => {
-      const bounds = geometry.boundingBox;
-      return bounds ? bounds.max.x - bounds.min.x : size;
-    });
-    const gaps = Array.from({ length: Math.max(0, text.length - 1) }, (_, index) => {
-      const pair = `${text[index]}${text[index + 1]}`;
-      return letterGap + (pairGapAdjustments?.[pair] ?? 0);
-    });
-    const totalWidth =
-      widths.reduce((sum, width) => sum + width, 0) +
-      gaps.reduce((sum, gap) => sum + gap, 0);
-    let cursor = -totalWidth / 2;
-
-    return geometries.map((geometry, index) => {
-      const width = widths[index] ?? size;
-      const x = cursor + width / 2;
-      cursor += width + (gaps[index] ?? 0);
+    return createLobbyLetterLayout(text, font, size, letterGap, pairGapAdjustments).map(({ character, geometry, x, y }, index) => {
       colorLobbySurface(geometry);
-      if (!playIntro) return { geometry, x, pieces: [], landMs: 0 };
-      const pieces = splitLobbyGlyphGeometry(geometry, SPACE_GLYPH_CUTS[text[index]]).map((piece, i) => {
+      if (!playIntro) return { geometry, x, y, pieces: [], landMs: 0 };
+      const pieces = splitLobbyGlyphGeometry(geometry, glyphCuts[character]).map((piece, i) => {
         colorLobbySurface(piece.geometry);
         const { x: px, y: py, z: pz } = piece.pivot;
         piece.geometry.translate(-px, -py, -pz);
-        return { ...piece, flight: planLobbyShardFlight(index, i, piece.pivot) };
+        return { ...piece, flight: planLobbyShardFlight(index, i, piece.pivot, text.length, size) };
       });
       const landMs = Math.max(...pieces.map(({ flight }) => flight.endMs));
-      return { geometry, x, pieces, landMs };
+      return { geometry, x, y, pieces, landMs };
     });
-  }, [font, letterGap, pairGapAdjustments, playIntro, size, text]);
+  }, [font, glyphCuts, letterGap, pairGapAdjustments, playIntro, size, text]);
 
   useEffect(
     () => () => {
@@ -277,7 +209,7 @@ function LobbyEvenlySpacedWord({
   useEffect(() => onReady(), [onReady]);
 
   return (
-    <group position={[0, y, 0]}>
+    <group name={text} position={[0, y, 0]}>
       {letters.map((letter, index) => (
         <LobbySculpturalLetter key={index} letter={letter} shatterClock={shatterClock} />
       ))}
@@ -299,15 +231,17 @@ function LobbyTypography({
   const handleSpaceReady = useCallback(() => onWordReady("space"), [onWordReady]);
   return (
     <group ref={artRef} rotation={[-0.025, 0.035, 0]} scale={scale}>
-      <LobbyWord
+      <LobbyFlyingWord
         text="LIZZARDKEVIN"
+        glyphCuts={SIGNATURE_GLYPH_CUTS}
         size={0.38}
         y={0.58}
         shatterClock={shatterClock}
         onReady={handleTitleReady}
       />
-      <LobbyEvenlySpacedWord
+      <LobbyFlyingWord
         text="SPACE"
+        glyphCuts={SPACE_GLYPH_CUTS}
         size={1.24}
         letterGap={0.1}
         pairGapAdjustments={LOBBY_SPACE_KERNING}
@@ -331,8 +265,8 @@ function LobbyScene({
   return (
     <>
       <fog attach="fog" args={["#69827e", 8, 18]} />
-      <ambientLight intensity={1.9} layers-mask={LOBBY_LIGHT_LAYER_MASK} />
-      <directionalLight position={[-3, 5, 7]} intensity={2.4} layers-mask={LOBBY_LIGHT_LAYER_MASK} />
+      <ambientLight intensity={1.9} />
+      <directionalLight position={[-3, 5, 7]} intensity={2.4} />
       <Suspense fallback={null}>
         <LobbyTypography artRef={artRef} shatterClock={shatterClock} onWordReady={onWordReady} />
       </Suspense>

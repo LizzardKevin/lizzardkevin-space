@@ -1,4 +1,4 @@
-import type { Camera, Matrix4, Object3D, Vector3 } from "three";
+import type { Camera, Matrix4, Vector3 } from "three";
 
 export const START_LOBBY_INTRO_WIPE_MS = 390;
 export const START_LOBBY_INTRO_SETTLE_HOLD_MS = 240;
@@ -33,30 +33,9 @@ function smoothstep(value: number) {
   return t * t * (3 - 2 * t);
 }
 
-/** The transparent type layer comes into focus before the signature appears. */
+/** Both rows share one focus pull on the transparent type layer. */
 export function sampleLobbyIntroDefocus(elapsedMs: number) {
   return 1 - smoothstep((elapsedMs - 140) / 1110);
-}
-
-export function sampleLobbySignatureIntro(elapsedMs: number) {
-  const growthStart = 1490;
-  const growth = clampUnit((elapsedMs - growthStart) / (START_LOBBY_INTRO_TOTAL_MS - growthStart));
-  return {
-    alpha: smoothstep((elapsedMs - 1510) / 500),
-    scale: 0.23 + 0.77 * (1 - (1 - growth) ** 1.65),
-    defocus: 1 - smoothstep((elapsedMs - 1420) / 650),
-  };
-}
-
-/** Scale around the glyphs' volume center while preserving their original full-size position. */
-export function applyLobbySignatureScale(
-  word: Pick<Object3D, "position" | "scale">,
-  y: number,
-  centerDepth: number,
-  scale: number,
-) {
-  word.position.set(0, y, centerDepth * (1 - scale));
-  word.scale.setScalar(scale);
 }
 
 function cubic(start: number, first: number, second: number, end: number, t: number) {
@@ -65,23 +44,32 @@ function cubic(start: number, first: number, second: number, end: number, t: num
 }
 
 /** Flight entries use camera coordinates, so a wider window cannot expose a waiting shard. */
-export function planLobbyShardFlight(letter: number, shard: number, pivot: { x: number; y: number }) {
-  const phase = (letter + 1) * 1.73 + (shard + 1) * 2.40;
+export function planLobbyShardFlight(
+  letter: number, shard: number, pivot: { x: number; y: number },
+  letterCount = SPACE_LETTER_COUNT, glyphSize = 1.24,
+) {
+  // Use the same duration for both rows while distributing each row's letters over its full width.
+  const across = letter * (SPACE_LETTER_COUNT - 1) / Math.max(1, letterCount - 1);
+  const beat = Math.round(across);
+  const seed = letter + letterCount - SPACE_LETTER_COUNT;
+  const phase = (seed + 1) * 1.73 + (shard + 1) * 2.40;
   const twist = Math.sin(phase);
   const slant = Math.cos(phase);
-  const entryLane = (shard + letter * 2) % LETTER_PIECE_COUNT;
-  const horizontalSide = [-1, 1, Math.sign(letter - 2)][entryLane] ?? 0;
+  const entryLane = (shard + seed * 2) % LETTER_PIECE_COUNT;
+  const horizontalSide = [-1, 1, Math.sign(across - 2)][entryLane] ?? 0;
   const verticalSide = pivot.y + 0.16 * twist >= 0 ? 1 : -1;
-  const startMs = FIRST_FLIGHT_MS + letter * LETTER_STAGGER_MS +
-    ((shard * 3 + letter * 2) % LETTER_PIECE_COUNT) * PIECE_STAGGER_MS;
+  const startMs = FIRST_FLIGHT_MS + across * LETTER_STAGGER_MS +
+    ((shard * 3 + beat * 2) % LETTER_PIECE_COUNT) * PIECE_STAGGER_MS;
   const endMs = startMs + MIN_FLIGHT_MS +
-    ((shard * 5 + letter * 3) % LETTER_PIECE_COUNT) * FLIGHT_VARIANCE_STEP_MS;
+    ((shard * 5 + beat * 3) % LETTER_PIECE_COUNT) * FLIGHT_VARIANCE_STEP_MS;
   return {
     startMs,
     endMs,
+    // The same small rebound relative to cap height on both lines.
+    reboundScale: glyphSize / 1.24,
     entryX: horizontalSide
       ? horizontalSide * ENTRY_EDGE
-      : (letter - 2) * 0.17 + pivot.x * 0.48 + twist * 0.23,
+      : (across - 2) * 0.17 + pivot.x * 0.48 + twist * 0.23,
     entryY: horizontalSide ? pivot.y * 0.79 + slant * 0.33 : verticalSide * ENTRY_EDGE,
     bend: (twist >= 0 ? 1 : -1) * (0.28 + 0.25 * Math.abs(slant)),
     depth: 0.24 + 0.87 * Math.cos(phase * 1.53),
@@ -102,7 +90,7 @@ export function sampleLobbyShardFlight(flight: LobbyShardFlight, home: ScreenPoi
   const dx = home.x - flight.entryX;
   const dy = home.y - flight.entryY;
   const screenDistance = Math.max(0.01, Math.hypot(dx * aspect, dy));
-  const amplitude = Math.min(REBOUND_SCREEN_HEIGHT, screenDistance * REBOUND_DISTANCE_RATIO);
+  const amplitude = Math.min(REBOUND_SCREEN_HEIGHT * flight.reboundScale, screenDistance * REBOUND_DISTANCE_RATIO);
   const bend = Math.sign(flight.bend) * Math.min(Math.abs(flight.bend), screenDistance * 0.30);
   const bendX = -dy * bend / (aspect * screenDistance);
   const bendY = dx * aspect * bend / screenDistance;

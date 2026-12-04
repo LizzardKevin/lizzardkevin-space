@@ -61,16 +61,13 @@ test("StartLobby uses real extruded text and the approved restrained palette", (
   assert.match(source, /SPACE/);
   assert.match(
     source,
-    /<LobbyWord[\s\S]*?text="LIZZARDKEVIN"[\s\S]*?size=\{0\.38\}[\s\S]*?y=\{0\.58\}[\s\S]*?\/>/,
+    /<LobbyFlyingWord\s+text="LIZZARDKEVIN"\s+glyphCuts=\{SIGNATURE_GLYPH_CUTS\}[\s\S]*?size=\{0\.38\}[\s\S]*?y=\{0\.58\}[\s\S]*?\/>/,
   );
   assert.match(
     source,
-    /<LobbyEvenlySpacedWord[\s\S]*?text="SPACE"[\s\S]*?letterGap=\{0\.1\}[\s\S]*?pairGapAdjustments=\{LOBBY_SPACE_KERNING\}[\s\S]*?\/>/,
+    /<LobbyFlyingWord\s+text="SPACE"\s+glyphCuts=\{SPACE_GLYPH_CUTS\}[\s\S]*?letterGap=\{0\.1\}[\s\S]*?pairGapAdjustments=\{LOBBY_SPACE_KERNING\}[\s\S]*?\/>/,
   );
   assert.match(source, /LOBBY_SPACE_KERNING = \{ PA: -0\.08, AC: -0\.07 \}/);
-  assert.match(source, /pairGapAdjustments\?\.\[pair\]\s*\?\?\s*0/);
-  assert.match(source, /const gaps = Array\.from/);
-  assert.match(source, /cursor \+= width \+ \(gaps\[index\] \?\? 0\)/);
   assert.deepEqual(
     [threeFog?.[1], fieldColor?.[1]],
     ["#69827e", "#69827e"],
@@ -123,7 +120,7 @@ test("StartLobby assembles solid font pieces and retains its intact title and sk
   const css = readSource("lobby/startLobby.css");
 
   assert.match(cuts, /new TextGeometry/);
-  assert.match(source, /splitLobbyGlyphGeometry\(geometry, SPACE_GLYPH_CUTS/);
+  assert.match(source, /splitLobbyGlyphGeometry\(geometry, glyphCuts\[character\]/);
   assert.match(source, /const landed = elapsedMs >= letter.landMs/);
   assert.match(source, /assembled.visible = landed/);
   assert.match(source, /cuts.visible = !landed/);

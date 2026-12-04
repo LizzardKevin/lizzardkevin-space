@@ -6,6 +6,90 @@ type GlyphCut = Readonly<{ piece: number; angle: number; offset: number }>;
 type CutVertex = { position: Vector3; normal: Vector3 };
 type CutTriangles = { positions: number[]; normals: number[] };
 
+// The signature uses a smaller font with the same bevel and extrusion as the main title.
+export const SIGNATURE_GLYPH_CUTS: Readonly<Record<string, readonly GlyphCut[]>> = {
+  L: [
+    { piece: 0, angle: 111, offset: 0 },
+    { piece: 1, angle: 139, offset: -0.04 },
+    { piece: 0, angle: 66, offset: 0.0638 },
+    { piece: 3, angle: 66, offset: -0.1504 },
+    { piece: 1, angle: 154, offset: 0.1039 },
+    { piece: 4, angle: 22, offset: 0.0332 },
+  ],
+  I: [
+    { piece: 0, angle: 83, offset: 0.0224 },
+    { piece: 1, angle: 125, offset: -0.1043 },
+    { piece: 0, angle: 37, offset: 0.0638 },
+    { piece: 2, angle: 154, offset: -0.0031 },
+    { piece: 0, angle: 96, offset: 0.1497 },
+    { piece: 4, angle: 53, offset: -0.029 },
+  ],
+  Z: [
+    { piece: 0, angle: 96, offset: -0.0469 },
+    { piece: 0, angle: 154, offset: -0.0008 },
+    { piece: 2, angle: 66, offset: -0.1451 },
+    { piece: 0, angle: 53, offset: 0.111 },
+    { piece: 1, angle: 125, offset: 0.1252 },
+    { piece: 4, angle: 22, offset: 0.0188 },
+  ],
+  A: [
+    { piece: 0, angle: 66, offset: -0.0537 },
+    { piece: 0, angle: 22, offset: 0.0724 },
+    { piece: 2, angle: 154, offset: 0.0229 },
+    { piece: 1, angle: 111, offset: 0.094 },
+    { piece: 4, angle: 22, offset: -0.0083 },
+    { piece: 2, angle: 154, offset: -0.0148 },
+  ],
+  R: [
+    { piece: 0, angle: 111, offset: 0.0269 },
+    { piece: 1, angle: 154, offset: -0.0976 },
+    { piece: 0, angle: 37, offset: 0.0637 },
+    { piece: 2, angle: 66, offset: -0.1285 },
+    { piece: 1, angle: 154, offset: 0.1482 },
+    { piece: 3, angle: 83, offset: -0.0182 },
+  ],
+  D: [
+    { piece: 0, angle: 83, offset: 0.0333 },
+    { piece: 1, angle: 154, offset: 0.04 },
+    { piece: 0, angle: 37, offset: 0.0581 },
+    { piece: 3, angle: 37, offset: 0.0142 },
+    { piece: 0, angle: 169, offset: -0.0419 },
+    { piece: 5, angle: 111, offset: -0.1471 },
+  ],
+  K: [
+    { piece: 0, angle: 125, offset: 0.0037 },
+    { piece: 0, angle: 53, offset: -0.0007 },
+    { piece: 2, angle: 169, offset: -0.0125 },
+    { piece: 0, angle: 22, offset: 0.0606 },
+    { piece: 2, angle: 154, offset: 0.1244 },
+    { piece: 5, angle: 53, offset: -0.037 },
+  ],
+  E: [
+    { piece: 0, angle: 96, offset: -0.0234 },
+    { piece: 0, angle: 154, offset: 0.0959 },
+    { piece: 2, angle: 37, offset: -0.1163 },
+    { piece: 1, angle: 66, offset: 0.1418 },
+    { piece: 3, angle: 125, offset: -0.1498 },
+    { piece: 2, angle: 53, offset: 0.025 },
+  ],
+  V: [
+    { piece: 0, angle: 169, offset: -0.0374 },
+    { piece: 0, angle: 139, offset: 0.0966 },
+    { piece: 2, angle: 53, offset: 0.0568 },
+    { piece: 1, angle: 83, offset: -0.0883 },
+    { piece: 3, angle: 83, offset: 0.1392 },
+    { piece: 1, angle: 154, offset: 0.0457 },
+  ],
+  N: [
+    { piece: 0, angle: 22, offset: -0.0251 },
+    { piece: 0, angle: 139, offset: -0.1023 },
+    { piece: 2, angle: 37, offset: -0.1191 },
+    { piece: 0, angle: 53, offset: 0.1541 },
+    { piece: 1, angle: 169, offset: -0.0237 },
+    { piece: 4, angle: 96, offset: 0.1011 },
+  ],
+};
+
 export const SPACE_GLYPH_CUTS: Readonly<Record<string, readonly GlyphCut[]>> = {
   S: [
     { piece: 0, angle: 104.6, offset: 0.0174 },
@@ -49,7 +133,7 @@ export const SPACE_GLYPH_CUTS: Readonly<Record<string, readonly GlyphCut[]>> = {
   ],
 };
 
-export function createCenteredLobbyTextGeometry(text: string, font: Font, size: number, depth: number) {
+export function createCenteredLobbyTextGeometry(text: string, font: Font, size: number, depth: number, center?: Vector3) {
   const geometry = new TextGeometry(text, {
     font,
     size,
@@ -63,6 +147,7 @@ export function createCenteredLobbyTextGeometry(text: string, font: Font, size: 
   geometry.computeBoundingBox();
   const bounds = geometry.boundingBox;
   if (bounds) {
+    if (center) bounds.getCenter(center);
     geometry.translate(
       -(bounds.min.x + bounds.max.x) / 2,
       -(bounds.min.y + bounds.max.y) / 2,
