@@ -363,6 +363,18 @@
         ],
         "webpBytes": 53746,
         "webpSha256": "be80a0eefce9a7305cb9321110dd9874e908d915ae089118bd69f38c54f22809"
+      },
+      {
+        "path": "个人简历&作品集/素材/08 Sovereignty of Voices/KD modified again.jpg",
+        "bytes": 8028757,
+        "sha256": "9019783c0bc4dc2799b269c9b051a89247c52fbf737a6bd741a8e46f8fccc652",
+        "webp": "07-waterfront-axon-section.webp",
+        "webpSize": [
+          3200,
+          2976
+        ],
+        "webpBytes": 1416000,
+        "webpSha256": "99db6e1de046c74560e9756d360628026c9a253658dd29c389d1621a25390c3a"
       }
     ]
   }

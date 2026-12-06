@@ -121,6 +121,17 @@ test("the gallery keeps flowing on hover and keyboard focus, carries reverse dra
   trackEvents.get("pointerenter")?.({pointerType:"mouse"});
   const hovered=track.scrollLeft;for(let i=0;i<10;i++)step();
   assert.ok(track.scrollLeft>hovered, "hover must not stop the automatic flow");
+  const motion = refs.find(ref => typeof ref.current?.setPaused === "function").current;
+  motion.setPaused(true);
+  const atOpen = track.scrollLeft;
+  document.hidden=true;docEvents.get("visibilitychange")();
+  document.hidden=false;docEvents.get("visibilitychange")();
+  for(let i=0;i<30;i++)step();
+  assert.equal(frames.size,0);assert.equal(track.scrollLeft,atOpen);
+  motion.setPaused(false);
+  step();assert.equal(track.scrollLeft,atOpen,"resume starts at the paused frame");
+  for(let i=0;i<240;i++)step();
+  assert.ok(track.scrollLeft>atOpen);
   keyboard=true;const focused=track.scrollLeft;for(let i=0;i<10;i++)step();
   assert.ok(track.scrollLeft>focused, "keyboard focus must not stop the automatic flow");keyboard=false;
   trackEvents.get("pointerdown")({pointerId:6,pointerType:"mouse",button:0,clientX:300,timeStamp:now});

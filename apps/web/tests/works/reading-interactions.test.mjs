@@ -124,7 +124,7 @@ test("work history resets new entries, restores Back, and leaves language rerend
 
 test("lightbox isolates background, contains both Tab directions and restores trigger without scrolling", () => {
   const docEvents=new Map(), windowEvents=new Map();
-  let active, timer, closed=0;
+  let active, closed=0;
   class Element {
     constructor(parent=null) { this.parentElement=parent; this.children=[]; this.inert=false; this.isConnected=true; this.events=new Map(); parent?.children.push(this); }
     focus(options) { active=this; this.focusOptions=options; }
@@ -139,15 +139,22 @@ test("lightbox isolates background, contains both Tab directions and restores tr
   const refs=[], effects=[];
   const document={body,querySelector:()=>null,get activeElement(){return active;},addEventListener:(t,f)=>docEvents.set(t,f),removeEventListener:t=>docEvents.delete(t)};
   const render = vm.runInNewContext(component("scroll/ImageLightbox.tsx","ImageLightbox"), {
-    React, createPortal:child=>child, HTMLElement:Element, Node:Element, document, CLOSE_MS:180,
-    useState:value=>[value,()=>{}], usePageLanguage:()=>"en", useRef:value=>{const ref={current:value};refs.push(ref);return ref;},
-    useEffect:fn=>effects.push(fn),useCallback:fn=>fn,prefersReducedMotion:()=>false,
-    requestAnimationFrame:()=>1,cancelAnimationFrame(){},
-    window:{setTimeout:fn=>{timer=fn;return 1;},clearTimeout(){timer=null;},addEventListener:(t,f)=>windowEvents.set(t,f),removeEventListener:t=>windowEvents.delete(t)},
+    React, createPortal:child=>child, HTMLElement:Element, Node:Element, document,
+    useState:value=>[value,()=>{}], useRef:value=>{const ref={current:value};refs.push(ref);return ref;},
+    useEffect:fn=>effects.push(fn),useLayoutEffect:fn=>effects.push(fn),useCallback:fn=>fn,prefersReducedMotion:()=>false,
+    thumbnailFrame:()=>({transform:"scale(.4)",clipPath:"inset(0px)"}),getComputedStyle:()=>({transform:"scale(.7)",clipPath:"inset(0px)"}),
+    window:{addEventListener:(t,f)=>windowEvents.set(t,f),removeEventListener:t=>windowEvents.delete(t)},
   });
-  render({src:"image.webp",alt:"Drawing",onClose:()=>closed++});
+  const attributes=new Map(), flights=[];
+  const source={setAttribute:(key,value)=>attributes.set(key,value),removeAttribute:key=>attributes.delete(key)};
+  const tree=render({src:"image.webp",source,alt:"Drawing",language:"en",onClose:()=>closed++});
+  const stage=React.Children.toArray(tree.props.children).find(child=>child.type==="figure");
+  assert.deepEqual(React.Children.toArray(stage.props.children).map(child=>child.type),["img"],"the drawing has no visible caption");
   refs[0].current=root; refs[1].current=close;
+  refs[3].current={complete:true,naturalWidth:1000,parentElement:{},removeEventListener(){},
+    animate(frames){const animation={frames,cancel(){this.cancelled=true;}};flights.push(animation);return animation;}};
   const cleanups=effects.map(fn=>fn());
+  assert.equal(flights.length,1); assert.ok(attributes.has("data-lightbox-source"));
   assert.equal(active,close); assert.equal(background.inert,true); assert.equal(trigger.inert,true);
   for(const shiftKey of [false,true]) {
     let prevented=false;
@@ -165,8 +172,11 @@ test("lightbox isolates background, contains both Tab directions and restores tr
   root.events.get("wheel")({preventDefault(){defaultPrevented=true;},stopPropagation(){stopped=true;}});
   assert.equal(stopped,true); assert.equal(defaultPrevented,true);
   windowEvents.get("keydown")({key:"Escape",preventDefault(){},stopPropagation(){}});
-  assert.equal(closed,0); timer(); assert.equal(closed,1);
+  assert.equal(closed,0); assert.equal(flights[0].cancelled,true);
+  assert.equal(flights[1].frames[0].transform,"scale(.7)","interrupted entry closes from the displayed frame");
+  flights[1].onfinish(); assert.equal(closed,1);
   cleanups.reverse().forEach(fn=>fn?.());
+  assert.equal(attributes.size,0);
   assert.equal(background.inert,false); assert.equal(trigger.inert,false); assert.equal(preserved.inert,true);
   assert.equal(active,trigger); assert.equal(trigger.focusOptions.preventScroll,true);
   assert.equal(docEvents.size,0); assert.equal(windowEvents.size,0); assert.equal(root.events.size,0);

@@ -23,6 +23,8 @@ import {
 import { publicAssetUrl } from "../platform/publicAssets.ts";
 import type { MobileRouteView } from "../mobile/mobileRouteView";
 import { useGalleryAutoFlow } from "./works/useGalleryAutoFlow";
+import { ImageLightbox } from "../scroll/ImageLightbox";
+import { readGalleryImage, type GalleryImage } from "../scroll/galleryImageFlight";
 
 const BOOT_MIN_DURATION_MS = 0;
 const BOOT_MAX_DURATION_MS = 10000;
@@ -868,9 +870,11 @@ function ProjectDetailView({
   const story = project.story?.[language];
   const lunar = project.id === "arch_lunar_station";
   const storybook = project.id === "photo_nyc_storybook";
+  const [selection, setSelection] = useState<GalleryImage | null>(null);
   const { galleryRef, galleryCopies, looping, edges } = useGalleryAutoFlow({
     itemCount: project.imageUrls?.length ?? 0,
     identity: project.id,
+    paused: Boolean(selection),
   });
 
   return (
@@ -901,19 +905,26 @@ function ProjectDetailView({
             >
               {Array.from({ length: galleryCopies }, (_, copyIndex) => project.imageUrls?.map((url, index) => {
                 const caption = project.imageCaptions?.[language][index];
-                const image = <img
-                  key={`${copyIndex}:${url}`}
-                  src={publicAssetUrl(url)}
-                  data-book-cover={storybook && (index === 0 || index === (project.imageUrls?.length ?? 0) - 1) || undefined}
-                  alt={caption ?? `${title} ${copy.projectDetails.imageAlt} ${index + 1}`}
-                  aria-hidden={!lunar && copyIndex > 0 || undefined}
-                  loading="lazy"
-                  decoding="async"
-                  draggable={false}
-                />;
-                return lunar || caption
-                  ? <a key={`${copyIndex}:${url}`} data-drawing={caption ? true : undefined} href={publicAssetUrl(url)} target="_blank" rel="noreferrer" aria-hidden={copyIndex > 0 || undefined} tabIndex={copyIndex > 0 ? -1 : 0}>{image}</a>
-                  : image;
+                return (
+                  <button
+                    key={`${copyIndex}:${url}`}
+                    type="button"
+                    className="mobile-project-detail__zoom"
+                    data-drawing={caption ? true : undefined}
+                    aria-hidden={copyIndex > 0 || undefined}
+                    tabIndex={copyIndex > 0 ? -1 : 0}
+                    onClick={event => setSelection(readGalleryImage(event.currentTarget))}
+                  >
+                    <img
+                      src={publicAssetUrl(url)}
+                      data-book-cover={storybook && (index === 0 || index === (project.imageUrls?.length ?? 0) - 1) || undefined}
+                      alt={caption ?? `${title} ${copy.projectDetails.imageAlt} ${index + 1}`}
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                    />
+                  </button>
+                );
               }))}
             </div>
           ) : null}
@@ -934,6 +945,7 @@ function ProjectDetailView({
           </div>
         </dl>
       </div>
+      {selection && <ImageLightbox {...selection} language={language} showOriginal onClose={() => setSelection(null)} />}
     </article>
   );
 }

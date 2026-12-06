@@ -39,7 +39,7 @@ export function LunarStationStory({
   galleryRef: (node: HTMLDivElement | null) => void;
   galleryCopies: number;
   edges: { left: boolean; right: boolean };
-  onOpenImage: (src: string, alt: string) => void;
+  onOpenImage: (button: HTMLButtonElement) => void;
 }) {
   return (
     <section className="lunar-story" id="work-media" aria-label={language === "zh" ? "空间站视角与建筑分析" : "Station views and architectural analysis"}>
@@ -51,27 +51,21 @@ export function LunarStationStory({
         const isSources = src.includes("11-sources");
         return (
           <figure className="lunar-story__frame" key={`${copyIndex}:${src}`} aria-hidden={copyIndex > 0 || undefined}>
-            {isSources ? (
-              <>
-                <img src={src} alt={alt} width="1920" height="1080" loading="lazy" draggable={false} />
-                {references.map((reference, referenceIndex) => (
-                  <a
-                    key={reference.url}
-                    className="lunar-story__source"
-                    style={{ top: `${19.35 + referenceIndex * 14.35}%` }}
-                    href={reference.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    tabIndex={copyIndex > 0 ? -1 : 0}
-                    aria-label={reference.title}
-                  />
-                ))}
-              </>
-            ) : (
-              <button type="button" className="lunar-story__open" tabIndex={copyIndex > 0 ? -1 : 0} aria-label={`${language === "zh" ? "放大" : "Enlarge"}：${alt}`} onClick={() => onOpenImage(src, alt)}>
-                <img src={src} alt={alt} width="1920" height="1080" loading="lazy" draggable={false} />
-              </button>
-            )}
+            <button type="button" className="lunar-story__open" tabIndex={copyIndex > 0 ? -1 : 0} aria-label={`${language === "zh" ? "放大" : "Enlarge"}：${alt}`} onClick={event => onOpenImage(event.currentTarget)}>
+              <img src={src} alt={alt} width="1920" height="1080" loading="lazy" draggable={false} />
+            </button>
+            {isSources && references.map((reference, referenceIndex) => (
+              <a
+                key={reference.url}
+                className="lunar-story__source"
+                style={{ top: `${19.35 + referenceIndex * 14.35}%` }}
+                href={reference.url}
+                target="_blank"
+                rel="noreferrer"
+                tabIndex={copyIndex > 0 ? -1 : 0}
+                aria-label={reference.title}
+              />
+            ))}
           </figure>
         );
       }))}

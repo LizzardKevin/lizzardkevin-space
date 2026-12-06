@@ -1236,7 +1236,18 @@ button {
   scroll-snap-align: start;
 }
 
-.mobile-project-detail__imageRail a[data-drawing] img {
+.mobile-project-detail__zoom {
+  display: grid;
+  align-self: start;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  scroll-snap-align: start;
+}
+
+.mobile-project-detail__imageRail [data-drawing] img {
   object-fit: contain;
   background: #fff;
 }
@@ -1268,7 +1279,7 @@ button {
 
 .mobile-project-detail__media--lunar .mobile-project-detail__imageRail::-webkit-scrollbar { display: none; }
 
-.mobile-project-detail__media--lunar .mobile-project-detail__imageRail a,
+.mobile-project-detail__media--lunar .mobile-project-detail__zoom,
 .mobile-project-detail__media--lunar .mobile-project-detail__imageRail img {
   display: block;
   width: 100%;

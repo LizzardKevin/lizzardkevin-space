@@ -18,9 +18,9 @@ import { AsciiContext } from "../../scroll/asciiContext";
 import { Reveal } from "../../scroll/Reveal";
 import { MosaicTitle } from "../../scroll/MosaicTitle";
 import { ImageLightbox } from "../../scroll/ImageLightbox";
+import { readGalleryImage, type GalleryImage } from "../../scroll/galleryImageFlight";
 import { DataStrip, SectionHeader } from "../../scroll/primitives";
 import { gsap } from "../../scroll/scrollGsap";
-import "../../styles/scroll-lightbox.css";
 import { useWorkDetail } from "./useWorkDetail";
 import { useGalleryAutoFlow } from "./useGalleryAutoFlow";
 import { WorkParticleHost } from "./WorkParticleHost";
@@ -93,7 +93,7 @@ export default function WorkDetailPage({
   const state = useWorkDetail(requestedId, language);
   const exhibitId = state.status === "ready" ? state.exhibit.exhibitId : requestedId;
   const heroTitleRef = useRef<HTMLDivElement | null>(null);
-  const [imageSelection, setSelectedImage] = useState<{ exhibitId: string; src: string; alt: string } | null>(null);
+  const [imageSelection, setSelectedImage] = useState<(GalleryImage & { exhibitId: string }) | null>(null);
   const selectedImage = imageSelection?.exhibitId === exhibitId ? imageSelection : null;
   const [galleryExhibitId, setGalleryExhibitId] = useState(exhibitId);
   if (galleryExhibitId !== exhibitId) {
@@ -131,6 +131,7 @@ export default function WorkDetailPage({
   const { galleryRef, galleryCopies, edges } = useGalleryAutoFlow({
     itemCount: galleryImageCount,
     identity: state.status === "ready" ? state.exhibit.exhibitId : undefined,
+    paused: Boolean(selectedImage),
   });
   useScrubSections(
     [
@@ -188,6 +189,7 @@ export default function WorkDetailPage({
   const isMongolia = exhibitId === "arch_mongolia_new_city";
 
   const title = resolveWorkTitle(exhibitId, content, language);
+  const openImage = (button: HTMLButtonElement) => setSelectedImage({ exhibitId, ...readGalleryImage(button) });
   const galleryAlt = (index: number) => content?.imageCaptions?.[index] ?? `${title} — ${index + 1}`;
   const subtitle = content?.subtitle;
   const heroMetadata = (content?.metadata ?? []).filter(item => ["Year", "Role", "年份", "角色"].includes(item.label));
@@ -265,7 +267,7 @@ export default function WorkDetailPage({
           galleryRef={galleryRef}
           galleryCopies={galleryCopies}
           edges={edges}
-          onOpenImage={(src, alt) => setSelectedImage({ exhibitId, src, alt })}
+          onOpenImage={openImage}
         />
       ) : hasMedia ? (
         <section className="ark-wmedia" id="work-media">
@@ -320,10 +322,7 @@ export default function WorkDetailPage({
                           className="ark-wgallery__zoom"
                           aria-label={`${language === "zh" ? "放大" : "Enlarge"} ${galleryAlt(i)}`}
                           tabIndex={copyIndex > 0 ? -1 : 0}
-                          onClick={(event) => {
-                            event.currentTarget.focus({ preventScroll: true });
-                            setSelectedImage({ exhibitId, src: url, alt: galleryAlt(i) });
-                          }}
+                          onClick={event => openImage(event.currentTarget)}
                         >
                         <img
                           src={url}
@@ -346,10 +345,7 @@ export default function WorkDetailPage({
                   type="button"
                   className="ark-wgallery__zoom"
                   aria-label={`${language === "zh" ? "放大" : "Enlarge"} ${title}`}
-                  onClick={(event) => {
-                    event.currentTarget.focus({ preventScroll: true });
-                    setSelectedImage({ exhibitId, src: images[0], alt: content?.imageCaptions?.[0] ?? title });
-                  }}
+                  onClick={event => openImage(event.currentTarget)}
                 >
                 <img
                   src={images[0]}
@@ -367,8 +363,8 @@ export default function WorkDetailPage({
 
       {selectedImage ? (
         <ImageLightbox
-          src={selectedImage.src}
-          alt={selectedImage.alt}
+          {...selectedImage}
+          language={language}
           showOriginal={Boolean(content?.imageCaptions?.length)}
           onClose={() => setSelectedImage(null)}
         />

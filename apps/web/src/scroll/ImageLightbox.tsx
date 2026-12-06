@@ -2,64 +2,81 @@ import { createPortal } from "react-dom";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type JSX,
 } from "react";
-import { prefersReducedMotion } from "./useLenisScroll";
-import { usePageLanguage } from "./usePageLanguage";
+import { prefersReducedMotion } from "./prefersReducedMotion";
+import { thumbnailFrame, type GalleryImage } from "./galleryImageFlight";
+import "../styles/scroll-lightbox.css";
 
-/** 退场等待时长，与 scroll-lightbox.css 中 180ms 过渡一致。 */
-const CLOSE_MS = 180;
-
-/**
- * 全屏图片灯箱。
- * - data-open 驱动进场/退场过渡（opacity + 图片 scale 0.98→1），父组件按选中图条件渲染即可
- * - 点空白区域关闭（点图片本身不关闭）；Escape 关闭——capture 阶段监听并 stopPropagation，
- *   壳层另有 window 冒泡阶段的全局 ESC→SPACE 导航，灯箱打开时 ESC 只能关灯箱；
- *   根元素带 data-ark-lightbox="true"，壳层也可据此抑制自身 ESC 导航
- * - 进场聚焦 overlay，卸载时焦点还原到打开前的触发元素
- */
 export function ImageLightbox({
   src,
   alt,
+  source,
+  language,
   showOriginal = false,
   onClose,
-}: {
-  src: string;
-  alt: string;
+}: GalleryImage & {
+  language: "zh" | "en";
   showOriginal?: boolean;
   onClose: () => void;
 }): JSX.Element {
-  const [open, setOpen] = useState(false);
-  const language = usePageLanguage();
+  const [open, setOpen] = useState(true);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const originalRef = useRef<HTMLAnchorElement | null>(null);
+  const imageRef = useRef<HTMLImageElement | null>(null);
+  const flight = useRef<Animation | null>(null);
   const onCloseRef = useRef(onClose);
   const closingRef = useRef(false);
-  const closeTimerRef = useRef(0);
 
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  // 进场：首帧 data-open=false，下一帧翻 true 以触发 CSS 过渡。
-  useEffect(() => {
-    const raf = requestAnimationFrame(() => setOpen(true));
-    return () => cancelAnimationFrame(raf);
-  }, []);
+  useLayoutEffect(() => {
+    const image = imageRef.current;
+    if (!image) return;
+    const enter = () => {
+      if (closingRef.current || !image.parentElement) return;
+      source.setAttribute("data-lightbox-source", "");
+      if (prefersReducedMotion()) return;
+      const from = thumbnailFrame(source, image.parentElement);
+      if (from) flight.current = image.animate([
+        from, { transform: "none", clipPath: "inset(0px round 0px)" },
+      ], { duration: 580, easing: "cubic-bezier(.2,.78,.19,1)" });
+    };
+    if (image.complete && image.naturalWidth) enter();
+    else image.addEventListener("load", enter, { once: true });
+    return () => {
+      image.removeEventListener("load", enter);
+      flight.current?.cancel();
+      source.removeAttribute("data-lightbox-source");
+    };
+  }, [source]);
 
   const requestClose = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
     setOpen(false);
-    if (prefersReducedMotion()) {
+    const image = imageRef.current;
+    const to = image?.parentElement && thumbnailFrame(source, image.parentElement);
+    if (!image || !to || prefersReducedMotion()) {
       onCloseRef.current();
       return;
     }
-    closeTimerRef.current = window.setTimeout(() => onCloseRef.current(), CLOSE_MS);
-  }, []);
+    // Closing during entry continues from the visible frame; resizing remeasures the landing.
+    const style = getComputedStyle(image);
+    const from = { transform: style.transform, clipPath: style.clipPath };
+    flight.current?.cancel();
+    const returning = image.animate([from, to], {
+      duration: 420, easing: "cubic-bezier(.45,.04,.18,1)", fill: "both",
+    });
+    flight.current = returning;
+    returning.onfinish = () => onCloseRef.current();
+  }, [source]);
 
   // 焦点管理 + 原生 wheel 拦截。React 合成事件经根节点委托，其 stopPropagation
   // 晚于祖先 .ark-scroll 上 Lenis 的原生 wheel 监听，故在 overlay 上直接拦，
@@ -99,7 +116,6 @@ export function ImageLightbox({
       root.removeEventListener("wheel", stopWheel);
       document.removeEventListener("focusin", containFocus);
       for (const { element, inert } of isolated) element.inert = inert;
-      window.clearTimeout(closeTimerRef.current);
       if (trigger?.isConnected && !trigger.closest("[inert]")) trigger.focus({ preventScroll: true });
     };
   }, []);
@@ -149,8 +165,7 @@ export function ImageLightbox({
         </a>
       )}
       <figure className="ark-lightbox__stage">
-        <img className="ark-lightbox__img" src={src} alt={alt} draggable={false} />
-        <figcaption className="ark-lightbox__label">{alt}</figcaption>
+        <img ref={imageRef} className="ark-lightbox__img" src={src} alt={alt} draggable={false} />
       </figure>
     </div>,
     document.querySelector(".ark-page") ?? document.body,

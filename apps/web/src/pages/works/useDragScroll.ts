@@ -12,10 +12,11 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
   itemCount: number; looping: boolean; reduced: boolean;
   onCopyCount: (count: number) => void; onMotionChange: () => void;
   onEdgesChange: (edges: { left: boolean; right: boolean }) => void;
-}): () => void {
+}) {
   let period = 0, position = 0, written = 0, velocity = looping ? WORK_GALLERY_FLOW_SPEED_PX_S : 0;
   let pointer: number | null = null, startX = 0, lastX = 0, lastMove = 0, moved = false;
   let suppressClickUntil = 0, raf = 0, lastAt = 0, visible = true;
+  let paused = false;
   let lastLeft: boolean | null = null, lastRight: boolean | null = null;
   const reportEdges = () => {
     const edges = galleryOverflowEdges(track.scrollLeft, track.scrollWidth, track.clientWidth, looping);
@@ -57,7 +58,7 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
     if (visible && !document.hidden) raf = requestAnimationFrame(tick);
   };
   const resume = () => {
-    if (document.hidden || !visible) { cancelAnimationFrame(raf); raf = 0; lastAt = 0; }
+    if (paused || document.hidden || !visible) { cancelAnimationFrame(raf); raf = 0; lastAt = 0; }
     else if (!raf) { lastAt = 0; raf = requestAnimationFrame(tick); }
   };
   const onDown = (event: PointerEvent) => {
@@ -105,12 +106,25 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
   window.addEventListener("pointercancel", end);
   track.addEventListener("click", click, true);
   measure(); resume();
-  return () => {
+  const dispose = () => {
     cancelAnimationFrame(raf); resize.disconnect(); stopObserving();
     motion.removeEventListener("change", motionChanged);
     track.removeEventListener("pointerdown", onDown); track.removeEventListener("pointermove", onMove);
     track.removeEventListener("scroll", reportEdges);
     window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end);
     track.removeEventListener("click", click, true);
+  };
+  return {
+    dispose,
+    setPaused(next: boolean) {
+      if (next === paused) return;
+      paused = next;
+      if (paused) {
+        velocity = 0;
+        track.dataset.flowVelocity = "0";
+        track.dataset.flowState = "paused";
+      }
+      resume();
+    },
   };
 }
