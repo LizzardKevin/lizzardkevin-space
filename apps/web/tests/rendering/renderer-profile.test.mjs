@@ -314,3 +314,20 @@ test("visual settings default and legacy storage normalize to the full preset", 
   assert.deepEqual(visual.normalizeSpaceVisualSettings({ antialias: false }), { qualityPreset: "full", motionBlur: false });
   assert.deepEqual(visual.normalizeSpaceVisualSettings({ qualityPreset: "simplified" }), { qualityPreset: "simplified", motionBlur: false });
 });
+test("overlapping gallery configurations share one renderer per canvas, including after initialization", async () => {
+  const { getCanvasRenderer } = await importSourceModule("rendering/rendererLifecycle.ts");
+  const pending = Promise.withResolvers();
+  const cache = new WeakMap();
+  const canvas = {};
+  let devices = 0;
+  const init = () => { devices++; return pending.promise; };
+  const first = getCanvasRenderer(cache, canvas, init);
+  assert.equal(getCanvasRenderer(cache, canvas, init), first);
+  pending.resolve({ device: "gallery" });
+  await first;
+  assert.equal(getCanvasRenderer(cache, canvas, init), first);
+  assert.equal(devices, 1);
+  const replacement = {};
+  await getCanvasRenderer(cache, replacement, init);
+  assert.equal(devices, 2, "a replacement canvas gets its own renderer");
+});

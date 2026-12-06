@@ -33,6 +33,7 @@ import {
 } from "../rendering/rendererProfile";
 import {
   bridgeRendererInitialization,
+  getCanvasRenderer,
   reportRendererInitializationErrorIfMounted,
 } from "../rendering/rendererLifecycle";
 import {
@@ -148,6 +149,7 @@ export function SpaceCanvasHost({
   const rendererOwnerMountedRef = useRef(true);
   const rendererLossCleanupRef = useRef<(() => void) | null>(null);
   const ownedRendererRef = useRef<DisposableBootRenderer | null>(null);
+  const canvasRenderers = useRef(new WeakMap<HTMLCanvasElement, ReturnType<typeof createWebGPURenderer>>());
   const bootReportingScopeRef = useRef({ attemptId, phase: bootState.phase });
 
   useLayoutEffect(() => {
@@ -215,7 +217,7 @@ export function SpaceCanvasHost({
             id="space-canvas"
             style={{ position: "absolute", inset: 0 }}
             dpr={canvasDpr}
-            gl={(props) =>
+            gl={(props) => getCanvasRenderer(canvasRenderers.current, props.canvas as HTMLCanvasElement, () =>
               bridgeRendererInitialization(
                 createWebGPURenderer({
                   canvas: props.canvas as HTMLCanvasElement,
@@ -308,7 +310,7 @@ export function SpaceCanvasHost({
                   );
                 },
               )
-            }
+            )}
             camera={{
               fov: 70,
               near: 0.01,

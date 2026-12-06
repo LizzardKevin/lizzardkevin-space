@@ -54,6 +54,8 @@ assert.match(topbar, /qualityPreset === "full"/);
 assert.match(topbar, /qualityPreset === "simplified"/);
 assert.doesNotMatch(topbar, /toggleAntialias|type="checkbox"/);
 assert.match(canvasHost, /bridgeRendererInitialization\(/);
+assert.match(canvasHost, /gl=\{\(props\) => getCanvasRenderer\(canvasRenderers\.current, props\.canvas/,
+  "concurrent R3F configuration must share the renderer for the same gallery canvas");
 assert.match(canvasHost, /reportRendererInitializationErrorIfMounted\(/);
 assert.doesNotMatch(
   readProjectFile("apps/web/src/rendering/rendererLifecycle.ts"),
