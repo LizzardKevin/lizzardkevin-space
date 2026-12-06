@@ -56,6 +56,8 @@ assert.doesNotMatch(topbar, /toggleAntialias|type="checkbox"/);
 assert.match(canvasHost, /bridgeRendererInitialization\(/);
 assert.match(canvasHost, /gl=\{\(props\) => getCanvasRenderer\(canvasRenderers\.current, props\.canvas/,
   "concurrent R3F configuration must share the renderer for the same gallery canvas");
+assert.match(canvasHost, /const \[view\] = useState\([\s\S]*?return \{ camera, scene: new Scene\(\) \};[\s\S]*?camera=\{view\.camera\} scene=\{view\.scene\}/,
+  "keep one camera and scene per gallery canvas so a late configure cannot replace the sized camera");
 assert.match(canvasHost, /reportRendererInitializationErrorIfMounted\(/);
 assert.doesNotMatch(
   readProjectFile("apps/web/src/rendering/rendererLifecycle.ts"),

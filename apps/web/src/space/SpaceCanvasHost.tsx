@@ -1,6 +1,7 @@
 import "../runtime/suppressThirdPartyDeprecationWarnings";
 import { Canvas } from "@react-three/fiber";
-import { PCFShadowMap } from "three";
+import type { CanvasProps } from "@react-three/fiber";
+import { PCFShadowMap, PerspectiveCamera, Scene } from "three";
 import {
   useCallback,
   useEffect,
@@ -64,6 +65,19 @@ type SpaceCanvasSessionProps = Omit<
   SpaceSessionProps,
   "profile" | "quality" | "motionBlurEnabled" | "initialPose" | "focusVignetteRef" | "suspended" | BootOwnedSessionCallbacks
 >;
+
+// R3F snapshots scene and camera before awaiting its renderer. Give overlapping
+// configurations the same objects so the first viewport measurement stays valid.
+function GalleryCanvas(props: Omit<CanvasProps, "camera" | "scene">) {
+  const [view] = useState(() => {
+    const camera = new PerspectiveCamera(70, 1, 0.01, 200);
+    if (ENABLE_GALLERY_GLB) camera.position.fromArray(spawnToCameraPosition(GALLERY_SPAWN));
+    else camera.position.set(0, 1.6, 6);
+    camera.lookAt(0, 0, 0);
+    return { camera, scene: new Scene() };
+  });
+  return <Canvas {...props} camera={view.camera} scene={view.scene} />;
+}
 
 export function SpaceCanvasHost({
   boot,
@@ -211,7 +225,7 @@ export function SpaceCanvasHost({
           <div
           className={`space-canvasWrap${paused ? " space-canvasWrap--disabled" : ""}`}
         >
-          <Canvas
+          <GalleryCanvas
             key={`space-canvas-${attemptId}-${requestedProfile}`}
             frameloop={paused ? "never" : "always"}
             id="space-canvas"
@@ -311,14 +325,6 @@ export function SpaceCanvasHost({
                 },
               )
             )}
-            camera={{
-              fov: 70,
-              near: 0.01,
-              far: 200,
-              position: ENABLE_GALLERY_GLB
-                ? spawnToCameraPosition(GALLERY_SPAWN)
-                : [0, 1.6, 6],
-            }}
             shadows={resolvedProfile && resolvedProfile.shadows && useShadows ? { type: PCFShadowMap } : false}
           >
             {resolvedProfile ? (
@@ -339,7 +345,7 @@ export function SpaceCanvasHost({
                 initialPose={rendererRuntime.initialPose}
               />
             ) : null}
-          </Canvas>
+          </GalleryCanvas>
           <div ref={focusVignetteRef} className="space-focus-vignette" aria-hidden="true" />
           </div>
         )}
