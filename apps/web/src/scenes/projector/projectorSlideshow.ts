@@ -23,13 +23,13 @@ export type ProjectorPresentation = {
 };
 
 export function createProjectorSlideshow(
-  slides: ProjectorSlide[],
+  slides: readonly ProjectorSlide[],
   view: ProjectorPresentation,
   loadTexture: (url: string, signal: AbortSignal) => Promise<Texture>,
   reducedMotion: () => boolean,
   random = Math.random,
 ) {
-  const playlist = createProjectorPlaylist(slides.length, random, slides.filter(slide => slide.exhibitId).length);
+  const playlist = createProjectorPlaylist(slides.length, random);
   let current: Texture | null = null;
   let loading: Loading | null = null;
   let cached: Change | null = null;

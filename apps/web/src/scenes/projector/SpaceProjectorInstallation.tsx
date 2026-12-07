@@ -1,11 +1,8 @@
-import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { fitProjectorImageToScreen } from "./projectorLayout.ts";
 import { useAudioDirector } from "../../audio/useAudioDirector";
-import { buildProjectorSlides, buildExhibitProjectorSlides, type ProjectorReadout, type ProjectorSlide, type ProjectorSlideCommand } from "./projectorSlides";
-import type { ExhibitManifestItem } from "../../exhibits/manifest";
-import { generatedExhibitLabels } from "../../generated/exhibitLabels.generated";
-import { exhibitSelector, SELECTOR_EXHIBIT_IDS } from "../gallery/exhibitSelectorMotion";
+import { PROJECTOR_SLIDES, type ProjectorReadout, type ProjectorSlide, type ProjectorSlideCommand } from "./projectorSlides";
 import { useProjectorSlideshow } from "./useProjectorSlideshow";
 import type { ProjectorFrame } from "./projectorTransition";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
@@ -98,13 +95,11 @@ function createProjectorScanlineTexture() {
 
 export function SpaceProjectorInstallation({
   root,
-  exhibits,
   interactive,
   command,
   onReadout,
 }: {
   root: THREE.Object3D;
-  exhibits: ExhibitManifestItem[] | null;
   interactive: boolean;
   command: ProjectorSlideCommand | null;
   onReadout: (readout: ProjectorReadout | null) => void;
@@ -112,19 +107,12 @@ export function SpaceProjectorInstallation({
   const audio = useAudioDirector();
   const screen = useMemo(() => findProjectorScreen(root), [root]);
   const layout = useMemo(() => (screen ? resolveProjectorLayout(screen) : null), [screen]);
-  const slot = useSyncExternalStore(exhibitSelector.subscribe, exhibitSelector.getPresentedSlot);
-  const id = slot === null ? null : SELECTOR_EXHIBIT_IDS[slot];
-  const selected = exhibits?.find(item => item.exhibitId === id);
-  const slides = useMemo(() => [
-    ...(selected && id ? buildExhibitProjectorSlides(selected, generatedExhibitLabels[id]) : []),
-    ...buildProjectorSlides(),
-  ], [id, selected]);
   const projection = useRef<THREE.Group>(null);
   const image = useRef<THREE.MeshBasicMaterial>(null);
   const scanlines = useRef<THREE.MeshBasicMaterial>(null);
   const fittedSize = useRef<[number, number]>([1, 1]);
-  const mounted = Boolean(layout && slides.length > 0);
-  const canControl = mounted && interactive && slides.length > 1;
+  const mounted = Boolean(layout && PROJECTOR_SLIDES.length > 0);
+  const canControl = mounted && interactive && PROJECTOR_SLIDES.length > 1;
 
   useLayoutEffect(() => {
     const material = scanlines.current;
@@ -187,7 +175,7 @@ export function SpaceProjectorInstallation({
   }, [audio, layout, onReadout]);
 
   useRegisterExhibitInteractionTarget(screen, canControl);
-  useProjectorSlideshow(slides, command, canControl, view);
+  useProjectorSlideshow(PROJECTOR_SLIDES, command, canControl, view);
 
   if (!layout || !mounted) return null;
   return (

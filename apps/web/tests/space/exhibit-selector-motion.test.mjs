@@ -104,17 +104,16 @@ test("Home Alive rides the B support and is targetable only when B is raised and
 
 test("C and D rise upright on the same face as B and present only the finished selection", () => {
   const selector = createExhibitSelector();
-  assert.equal(selector.getPresentedSlot(), null, "the original photography collection opens the gallery");
+  assert.equal(selector.getSnapshot().slot, 0);
   for (const direction of [-1, -1, 1, 1, 1, 1]) {
     const from = selector.getSnapshot().slot;
-    const previous = selector.getPresentedSlot();
     assert.ok(selector.request(direction));
     for (let i = 0; i < 59; i++) selector.advance(.1);
-    assert.equal(selector.getPresentedSlot(), previous);
+    assert.equal(selector.getSnapshot().slot, from);
     for (const id of SELECTOR_EXHIBIT_IDS) assert.equal(isSelectorExhibitActive(id, selector.getSnapshot()), false);
     for (let i = 0; i < 3; i++) selector.advance(.1);
     const slot = (from + direction + 4) % 4;
-    assert.equal(selector.getPresentedSlot(), slot);
+    assert.equal(selector.getSnapshot().slot, slot);
     SELECTOR_EXHIBIT_IDS.forEach((id, index) => assert.equal(isSelectorExhibitActive(id, selector.getSnapshot()), index === slot));
     if (slot < 2) continue;
     const model = new THREE.Object3D();

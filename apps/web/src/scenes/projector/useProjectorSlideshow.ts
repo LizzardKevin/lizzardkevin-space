@@ -6,7 +6,7 @@ import { createProjectorSlideshow, type ProjectorPresentation } from "./projecto
 import { loadProjectorImageTexture } from "./projectorTexture";
 
 export function useProjectorSlideshow(
-  slides: ProjectorSlide[],
+  slides: readonly ProjectorSlide[],
   command: ProjectorSlideCommand | null,
   interactive: boolean,
   view: ProjectorPresentation | null,

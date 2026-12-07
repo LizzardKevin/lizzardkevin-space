@@ -60,13 +60,13 @@ assert(
 );
 assert(
   slides.includes("PROJECTOR_IMAGE_FILES") &&
-    slides.includes("buildExhibitProjectorSlides") &&
-    projector.includes("exhibitSelector.getPresentedSlot") &&
+    projector.includes("useProjectorSlideshow(PROJECTOR_SLIDES,") &&
+    !projector.includes("exhibitSelector") &&
     directory.includes("PROJECTOR_IMAGE_DIRECTORY_WORKSPACE_PATH") &&
     directory.includes("PROJECTOR_IMAGE_FILES") &&
     directory.includes("SPACE selected/") &&
     !directory.includes('".jpg"'),
-  "the wall must retain its curated photographs and follow the settled exhibit for work slides",
+  "Pass the curated photo collection directly to the wall player so changing exhibits cannot replace or restart its slides.",
 );
 assert(
   !slides.includes("PROJECTOR_SLIDE_DURATION_MS") &&

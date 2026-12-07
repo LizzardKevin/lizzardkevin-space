@@ -74,7 +74,6 @@ export function selectorOpeningOccupied(position: readonly [number, number, numb
 
 /** The store is shared by the canvas and HUD; only stage changes re-render React. */
 export function createExhibitSelector() {
-  let presentedSlot: SelectorSlot | null = null;
   let slot: SelectorSlot = 0;
   let angleIndex = 0;
   let moving: { from: SelectorSlot; direction: SelectorDirection; elapsed: number } | null = null;
@@ -87,7 +86,6 @@ export function createExhibitSelector() {
   };
   return {
     getSnapshot: () => snapshot,
-    getPresentedSlot: () => presentedSlot,
     getFrame: () => frame,
     subscribe(listener: () => void) { listeners.add(listener); return () => listeners.delete(listener); },
     request(direction: SelectorDirection) {
@@ -105,7 +103,6 @@ export function createExhibitSelector() {
       frame = sampleSelectorMotion(moving.from, angleIndex, moving.direction, moving.elapsed);
       if (moving.elapsed >= SELECTOR_TOTAL_SECONDS) {
         slot = wrapSlot(moving.from + moving.direction);
-        presentedSlot = slot;
         angleIndex += moving.direction;
         moving = null;
         publish({ slot, target: slot, busy: false, phase: "idle" });

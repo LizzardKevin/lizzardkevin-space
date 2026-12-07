@@ -43,21 +43,20 @@ function readWebpSize(filePath) {
   throw new Error(`${filePath} does not contain a readable WebP image chunk`);
 }
 
-test("projection uses only the selected photos and their captions", async () => {
-  const { buildProjectorSlides } = await importSourceModule("scenes/projector/projectorSlides.ts");
-  const { PROJECTOR_IMAGE_FILES } = await importSourceModule("scenes/projector/projectorImageDirectory.ts");
-
-  assert.ok(PROJECTOR_IMAGE_FILES.length > 0);
+test("the wall projects exactly the reviewed photo selection with bilingual captions", async () => {
+  const { PROJECTOR_SLIDES } = await importSourceModule("scenes/projector/projectorSlides.ts");
+  const selectedFiles = Array.from({ length: 96 }, (_, i) => i + 1)
+    .filter((id) => id !== 53 && id !== 85)
+    .map((id) => `slide_${String(id).padStart(3, "0")}.webp`);
   const gallery = publicPath("exhibits", "projector-selection", "SPACE selected");
   const files = readdirSync(gallery).filter((file) => file.endsWith(".webp")).sort();
-  assert.deepEqual(PROJECTOR_IMAGE_FILES, files.map((file) => `SPACE selected/${file}`));
-  assert(buildProjectorSlides().every((slide) => slide.caption?.zh && slide.caption?.en));
-  assert.deepEqual(buildProjectorSlides().map((slide) => slide.imageUrl),
-    PROJECTOR_IMAGE_FILES.map((file) => "/exhibits/projector-selection/" + file));
-  assert.deepEqual(buildProjectorSlides(["life/optimized/evening.webp", "", "life/optimized/train.webp"]), [
-    { imageUrl: "/exhibits/projector-selection/life/optimized/evening.webp" },
-    { imageUrl: "/exhibits/projector-selection/life/optimized/train.webp" },
-  ]);
+  assert.deepEqual(files, selectedFiles, "Keep the original photo numbers in the projector selection directory.");
+  assert.deepEqual(
+    PROJECTOR_SLIDES.map((slide) => slide.imageUrl),
+    selectedFiles.map((file) => `/exhibits/projector-selection/SPACE selected/${file}`),
+    "Use only the 94 reviewed photographs for the wall. Keep work images in their own galleries.",
+  );
+  assert(PROJECTOR_SLIDES.every((slide) => slide.caption?.zh && slide.caption?.en));
 });
 
 test("default projector selection image files exist in public assets", async () => {
@@ -109,44 +108,28 @@ test("projector image plane fits source aspect ratio inside the wall screen", as
 
 test("shuffle shows every image once per cycle without repeating at the boundary", async () => {
   const { createProjectorPlaylist } = await importSourceModule("scenes/projector/projectorPlaylist.ts");
+  const { PROJECTOR_SLIDES } = await importSourceModule("scenes/projector/projectorSlides.ts");
+  const count = PROJECTOR_SLIDES.length;
   let seed = 729;
   const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-  const playlist = createProjectorPlaylist(97, random);
+  const playlist = createProjectorPlaylist(count, random);
   const shown = [];
-  for (let i = 0; i < 97 * 3; i++) {
+  for (let i = 0; i < count * 3; i++) {
     const target = playlist.next();
     assert(target);
     shown.push(target.index);
     playlist.commit(target);
   }
   for (let cycle = 0; cycle < 3; cycle++) {
-    assert.equal(new Set(shown.slice(cycle * 97, (cycle + 1) * 97)).size, 97);
-    if (cycle) assert.notEqual(shown[cycle * 97], shown[cycle * 97 - 1]);
+    assert.equal(new Set(shown.slice(cycle * count, (cycle + 1) * count)).size, count);
+    if (cycle) assert.notEqual(shown[cycle * count], shown[cycle * count - 1]);
   }
-  assert.notDeepEqual(shown.slice(0, 97), [...Array(97).keys()]);
+  assert.notDeepEqual(shown.slice(0, count), [...Array(count).keys()]);
   const previous = playlist.previous();
   assert.equal(previous.index, shown.at(-2));
   playlist.commit(previous);
   const forward = playlist.next();
   assert.equal(forward.index, shown.at(-1));
-});
-
-test("a selected work projects in drawing order before the shuffled photography collection", async () => {
-  const { createProjectorPlaylist } = await importSourceModule("scenes/projector/projectorPlaylist.ts");
-  const deck = createProjectorPlaylist(8, () => 0.2, 4);
-  const shown = [];
-  for (let i = 0; i < 9; i++) {
-    const next = deck.next();
-    shown.push(next.index);
-    deck.commit(next);
-  }
-  assert.deepEqual(shown.slice(0, 4), [0, 1, 2, 3]);
-  assert.deepEqual(shown.slice(4, 8).sort(), [4, 5, 6, 7]);
-  assert.equal(shown[8], 0);
-  const previous = deck.previous();
-  deck.commit(previous);
-  assert.equal(previous.index, shown[7]);
-  assert.equal(deck.next().index, 0);
 });
 
 function projectorMachineFixture(reducedMotion = false) {

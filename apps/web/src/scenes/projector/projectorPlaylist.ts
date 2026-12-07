@@ -4,7 +4,7 @@ export type ProjectorPlaylistTarget = { index: number; position: number };
  * A shuffled bag supplies each forward cycle. History makes Q and E retrace
  * visited photos while keeping the next new photo reserved for preloading.
  */
-export function createProjectorPlaylist(count: number, random = Math.random, exhibitSlides = 0) {
+export function createProjectorPlaylist(count: number, random = Math.random) {
   const failed = new Set<number>();
   const history: number[] = [];
   let remaining: number[] = [];
@@ -12,10 +12,8 @@ export function createProjectorPlaylist(count: number, random = Math.random, exh
 
   function refill(avoid: number | undefined) {
     remaining = Array.from({ length: count }, (_, index) => index).filter((index) => !failed.has(index));
-    // After a wheel selection, project its drawings first, then the photography collection.
-    const firstPhoto = remaining.filter(index => index < exhibitSlides).length;
-    for (let i = remaining.length - 1; i > firstPhoto; i -= 1) {
-      const j = firstPhoto + Math.floor(random() * (i + 1 - firstPhoto));
+    for (let i = remaining.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(random() * (i + 1));
       [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
     }
     if (remaining.length > 1 && remaining[0] === avoid) {
