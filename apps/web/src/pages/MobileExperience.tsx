@@ -201,17 +201,15 @@ export function MobileExperience({
   onCloseProject,
   returnToProfile,
   onNavigateToProject,
-  onNavigateToProfile,
+  onNavigateTab,
   onNavigateToRoot,
-  onNavigateToWorks,
 }: {
   routeView: MobileRouteView;
-  onCloseProject?: () => void;
+  onCloseProject: () => void;
   returnToProfile?: boolean;
-  onNavigateToProject?: (projectId: string) => void;
-  onNavigateToProfile?: () => void;
-  onNavigateToRoot?: () => void;
-  onNavigateToWorks?: () => void;
+  onNavigateToProject: (projectId: string) => void;
+  onNavigateTab: (tab: MobileTabId) => void;
+  onNavigateToRoot: () => void;
 }) {
   const { i18n, t } = useTranslation();
   const terminalRootRef = useRef<HTMLDivElement | null>(null);
@@ -222,9 +220,7 @@ export function MobileExperience({
   const docSwipeFrameRef = useRef<number | null>(null);
   const suppressSwipeClickRef = useRef(false);
   const [bootLanguage] = useState<MobileTerminalLanguage>(() => readStoredLanguage());
-  const [localActiveTab, setActiveTab] = useState<MobileTabId | null>("projects");
   const [foldState, setFoldState] = useState<TerminalFoldState>({ "projects:Education": true });
-  const [localSelectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [viewLoadKey, setViewLoadKey] = useState(0);
   const [language, setLanguageState] = useState<MobileTerminalLanguage>(() => readStoredLanguage());
   const [theme, setThemeState] = useState<MobileTerminalTheme>(() => readStoredTheme());
@@ -234,14 +230,12 @@ export function MobileExperience({
   const [themeReveal, setThemeReveal] = useState<ThemeRevealState | null>(null);
   const themeRevealTimeoutRef = useRef<number | null>(null);
   const copy = mobileTerminalCopy[language];
-  const activeTab = routeView.kind === "work"
+  const activeTab: MobileTabId | null = routeView.kind === "work" || routeView.kind === "root"
     ? "projects"
-    : routeView.kind === "profile"
-      ? "soul"
-      : routeView.kind === "root"
-        ? localActiveTab
-        : null;
-  const selectedProjectId = routeView.kind === "work" ? routeView.projectId : localSelectedProjectId;
+    : routeView.kind === "profile" ? "soul"
+    : routeView.kind === "skills" || routeView.kind === "contact" ? routeView.kind : null;
+  const chapter = routeView.kind === "profile" ? routeView.chapter : undefined;
+  const selectedProjectId = routeView.kind === "work" ? routeView.projectId : null;
   const selectedProject = selectedProjectId ? getProjectItem(selectedProjectId) : null;
   usePageTitle(selectedProject
     ? (language === "zh" ? selectedProject.titleZh ?? selectedProject.title : selectedProject.title)
@@ -253,7 +247,7 @@ export function MobileExperience({
       : undefined);
   const documentKey = selectedProject
     ? `project-${selectedProject.id}-${language}-${viewLoadKey}`
-    : `${activeTab ?? "idle"}-${language}-${viewLoadKey}`;
+    : `${chapter ?? activeTab ?? "idle"}-${language}-${viewLoadKey}`;
   const documentLabel = activeTab ? TERMINAL_LABELS[TAB_ORDER.indexOf(activeTab)] : copy.aria.idle;
 
   useEffect(() => {
@@ -375,14 +369,22 @@ export function MobileExperience({
   };
 
   const readingPositions = useRef(new Map<string, number>());
-  const pageId = selectedProject?.id ?? activeTab ?? routeView.kind;
+  const pageId = selectedProject?.id ?? chapter ?? activeTab ?? routeView.kind;
   useLayoutEffect(() => {
     const shell = terminalShellRef.current;
     if (!shell || booting) return;
-    const restore = selectedProject ? 0 : readingPositions.current.get(pageId) ?? 0;
+    const saved = readingPositions.current.get(pageId);
+    let restore = selectedProject ? 0 : saved ?? 0;
     // The detail page has a shorter header and no tab bar. Measure the
     // newly mounted chrome before assigning a near-bottom scroll position.
     applyTerminalScrollState(terminalRootRef.current, 0);
+    if (saved === undefined && chapter) {
+      const target = shell.querySelector<HTMLElement>(`[data-profile-anchor="${chapter}"]`);
+      if (target) {
+        applyTerminalScrollState(terminalRootRef.current, HEADER_COLLAPSE_DISTANCE_PX);
+        restore = Math.max(0, target.getBoundingClientRect().top - shell.getBoundingClientRect().top + shell.scrollTop - 12);
+      }
+    }
     if (restore) applyTerminalScrollState(terminalRootRef.current, restore);
     shell.scrollTop = restore;
     terminalCollapseRef.current = Math.min(1, shell.scrollTop / HEADER_COLLAPSE_DISTANCE_PX);
@@ -390,7 +392,7 @@ export function MobileExperience({
     return () => {
       if (terminalSnapFrameRef.current !== null) cancelAnimationFrame(terminalSnapFrameRef.current);
     };
-  }, [pageId, booting, selectedProject]);
+  }, [pageId, booting, selectedProject, chapter]);
 
   const handleDocumentScroll = (event: UIEvent<HTMLElement>) => {
     if (!selectedProject) readingPositions.current.set(pageId, event.currentTarget.scrollTop);
@@ -437,7 +439,10 @@ export function MobileExperience({
 
   const snapTerminalCollapseToNearest = () => {
     const targetProgress = terminalCollapseRef.current >= 0.5 ? 1 : 0;
-    window.requestAnimationFrame(() => animateTerminalCollapseTo(targetProgress));
+    window.requestAnimationFrame(() => {
+      const shell = terminalShellRef.current;
+      if (shell && shell.scrollTop < HEADER_COLLAPSE_DISTANCE_PX) animateTerminalCollapseTo(targetProgress);
+    });
   };
 
   const setDocSwipeOffset = (value: number) => {
@@ -568,39 +573,14 @@ export function MobileExperience({
     }
 
     setSettingsOpen(false);
-    if (tabId === "soul" && onNavigateToProfile) {
-      onNavigateToProfile();
-      return;
-    }
-    if (routeView.kind !== "root") (onNavigateToWorks ?? onNavigateToRoot)?.();
-    setActiveTab(tabId);
-    setSelectedProjectId(null);
     setViewLoadKey((key) => key + 1);
-    setSettingsOpen(false);
-    snapTerminalCollapseToNearest();
-  };
-
-  const openProject = (projectId: string) => {
-    if (onNavigateToProject) {
-      onNavigateToProject(projectId);
-      return;
-    }
-    setSelectedProjectId(projectId);
-    setViewLoadKey((key) => key + 1);
+    onNavigateTab(tabId);
     snapTerminalCollapseToNearest();
   };
 
   const closeProject = () => {
-    setActiveTab("projects");
     setSettingsOpen(false);
-    const goBack = onCloseProject ?? onNavigateToWorks ?? onNavigateToRoot;
-    if (goBack) {
-      goBack();
-      return;
-    }
-    setSelectedProjectId(null);
-    setViewLoadKey((key) => key + 1);
-    snapTerminalCollapseToNearest();
+    onCloseProject();
   };
 
   return (
@@ -705,14 +685,14 @@ export function MobileExperience({
           >
             {routeView.kind === "journal" ? (
               <Suspense fallback={<div role="status" className="mobile-terminal-command">…</div>}>
-                <BuildJournal language={language} />
+                <BuildJournal language={language} storyId={routeView.storyId} />
               </Suspense>
             ) : routeView.kind === "not-found" ? (
               <section className="mobile-terminal-document" data-route-not-found="true">
                 <div className="mobile-terminal-loadLayer mobile-terminal-document--loading">
                   <div className="mobile-terminal-command">{t("route.notFoundTerminal")}</div>
                   <div className="mobile-terminal-recovery">
-                    <button type="button" className="mobile-terminal-back" onClick={onNavigateToWorks ?? onNavigateToRoot}>
+                    <button type="button" className="mobile-terminal-back" onClick={() => onNavigateTab("projects")}>
                       {t("route.browseWorks")}
                     </button>
                     <button type="button" className="mobile-terminal-back" onClick={onNavigateToRoot}>
@@ -742,7 +722,7 @@ export function MobileExperience({
                       language={language}
                       foldState={foldState}
                       onFoldExpandedChange={handleFoldExpandedChange}
-                      onSelectProject={openProject}
+                      onSelectProject={onNavigateToProject}
                     />
                   ) : null}
                   {activeTab === "skills" ? (
@@ -755,6 +735,7 @@ export function MobileExperience({
                   ) : null}
                   {activeTab === "soul" ? (
                     <SoulDocument
+                      chapter={chapter}
                       copy={copy.soul}
                       language={language}
                       foldState={foldState}
@@ -852,6 +833,7 @@ function TerminalSettings({
 }
 
 function TerminalFold({
+  anchor,
   className,
   expanded,
   foldId,
@@ -859,6 +841,7 @@ function TerminalFold({
   summary,
   children,
 }: {
+  anchor?: string;
   className: string;
   expanded: boolean;
   foldId: string;
@@ -867,7 +850,7 @@ function TerminalFold({
   children: ReactNode;
 }) {
   return (
-    <details open className={className} data-fold-id={foldId} data-fold-state={expanded ? "open" : "closed"}>
+    <details open data-profile-anchor={anchor} className={className} data-fold-id={foldId} data-fold-state={expanded ? "open" : "closed"}>
       <summary
         aria-expanded={expanded}
         onClick={(event) => {
@@ -1139,11 +1122,13 @@ function CulturalSequence({language}:{language:MobileTerminalLanguage}) {
 }
 
 function SoulDocument({
+  chapter,
   copy,
   language,
   foldState,
   onFoldExpandedChange,
 }: {
+  chapter?: string;
   copy: typeof mobileTerminalCopy.en.soul;
   language: MobileTerminalLanguage;
   foldState: TerminalFoldState;
@@ -1157,9 +1142,10 @@ function SoulDocument({
       <div className="mobile-resume-list">
         {copy.sections.map((section, index) => (
           <TerminalFold
-            key={section.title}
+            key={section.id}
+            anchor={section.id}
             className="mobile-terminal-fold mobile-terminal-fold--soul mobile-resume-block"
-            expanded={getFoldExpanded(foldState, `soul:${index}`)}
+            expanded={(foldState[`soul:${index}`] ?? chapter === section.id)}
             foldId={`soul:${index}`}
             onExpandedChange={(expanded) => onFoldExpandedChange(`soul:${index}`, expanded)}
             summary={
@@ -1170,7 +1156,7 @@ function SoulDocument({
             }
           >
             <div>
-              {getFoldExpanded(foldState,`soul:${index}`) && (index === 4 ? <CulturalSequence language={language}/> :
+              {(foldState[`soul:${index}`] ?? chapter === section.id) && (index === 4 ? <CulturalSequence language={language}/> :
                 <PocketCloud interactive id={["arch_treehabitat","arch_uabb_exhibit","dumbo","music_peekaboo_live","","game_detective_study"][index]}
                   photo={index === 3 ? workCover("music_peekaboo_live") : undefined} />)}
               <p>{section.summary}</p>

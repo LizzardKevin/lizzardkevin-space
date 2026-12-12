@@ -3,7 +3,18 @@ import { createElement, useEffect, useRef } from "react";
 import { act, create } from "react-test-renderer";
 import test from "node:test";
 import { PersistentMobileExperienceBoundary } from "../../src/mobile/PersistentMobileExperienceBoundary.ts";
-import { resolveMobileRouteView } from "../../src/mobile/mobileRouteView.ts";
+import { resolveMobileRouteView, terminalPaths } from "../../src/mobile/mobileRouteView.ts";
+
+test("tab links and shared desktop chapters resolve without depending on previous tab state", () => {
+  for (const [tab,kind] of [["projects","root"],["skills","skills"],["soul","profile"],["contact","contact"]]) {
+    const url = new URL(terminalPaths[tab], "https://space.test");
+    const route = { kind: url.pathname.slice(1) };
+    assert.deepEqual(resolveMobileRouteView(route,url.hash),{ kind });
+  }
+  assert.deepEqual(resolveMobileRouteView({kind:"profile"},"#profile-culture"),{kind:"profile",chapter:"profile-culture"});
+  assert.deepEqual(resolveMobileRouteView({kind:"devstories"},"#devlog-03"),{kind:"journal",storyId:"devlog-03"});
+  assert.deepEqual(resolveMobileRouteView({kind:"profile"},"#other"),{kind:"profile"});
+});
 
 test("one mobile experience preserves mount and boot state across canonical route history", async () => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;

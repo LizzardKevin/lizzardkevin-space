@@ -62,6 +62,7 @@ export const generatedMobileTerminalCopy = {
       "bio": "I design buildings at Aedas in Shenzhen and lead our AI visualization work. I studied architecture at Pratt and Columbia. Here you can walk through my models, turn the pages of my photographs and visit the games I build after hours.",
       "sections": [
         {
+          "id": "profile-education",
           "title": "Education",
           "meta": "Pratt Institute · Columbia University GSAPP",
           "summary": "At Pratt I studied how rooms fit together. At Columbia the questions moved outdoors, from a lawn at the United Nations to a research station in Antarctica.",
@@ -78,6 +79,7 @@ export const generatedMobileTerminalCopy = {
           ]
         },
         {
+          "id": "profile-architecture",
           "title": "Professional practice",
           "meta": "Aedas · Shenzhen · September 2023–present",
           "summary": "At Aedas I work on architectural concepts and lead the team that turns models into stills and animation with AI.",
@@ -90,24 +92,28 @@ export const generatedMobileTerminalCopy = {
           ]
         },
         {
+          "id": "profile-photography",
           "title": "Photography",
           "meta": "Memory Capsule · New York",
           "summary": "I paired photographs I took in New York with short texts for Memory Capsule. Turning a page moves the reader from one small encounter to the next.",
           "details": []
         },
         {
+          "id": "profile-music",
           "title": "Music / Band",
           "meta": "PeeKaBoo · Bass",
           "summary": "I play bass in PeeKaBoo. In these live cuts, the view shifts from the hands on the strings to the whole band and the crowd.",
           "details": []
         },
         {
+          "id": "profile-culture",
           "title": "Visual culture",
           "meta": "Light and gesture",
           "summary": "Penguins glide past the glass. A bassist leans into the light. I split six photographs into points and gave them depth so the outlines shift as you move.",
           "details": []
         },
         {
+          "id": "profile-experiments",
           "title": "Experiments",
           "meta": "Game worlds · Shenzhen and a snowbound manor",
           "summary": "I built three stretches of Shenzhen’s waterfront for a fishing game. In a second game, a desk and a bookcase become clues, and an AI detective has to make sense of the player’s choices.",
@@ -209,6 +215,7 @@ export const generatedMobileTerminalCopy = {
       "bio": "我在深圳 Aedas 做建筑设计，负责团队的 AI 视觉创作。曾就读于普瑞特艺术学院和哥伦比亚大学。这里收录了我的建筑模型、摄影书和工作之余做的游戏。",
       "sections": [
         {
+          "id": "profile-education",
           "title": "教育经历",
           "meta": "Pratt Institute · Columbia University GSAPP",
           "summary": "在普瑞特，我从房间和室内动线入手。到了哥伦比亚大学，设计题目走出建筑，来到联合国北草坪和南极的科考站。",
@@ -225,6 +232,7 @@ export const generatedMobileTerminalCopy = {
           ]
         },
         {
+          "id": "profile-architecture",
           "title": "职业实践",
           "meta": "Aedas · 深圳 · 2023 年 9 月至今",
           "summary": "我在 Aedas 参与建筑概念设计，也带领团队用 AI 把建筑模型做成效果图和动画。",
@@ -237,24 +245,28 @@ export const generatedMobileTerminalCopy = {
           ]
         },
         {
+          "id": "profile-photography",
           "title": "摄影",
           "meta": "记忆胶囊 · 纽约",
           "summary": "我把在纽约拍的照片和短文排成《Memory Capsule》。有些记忆来自一段街景，有些只是一团旧电线。",
           "details": []
         },
         {
+          "id": "profile-music",
           "title": "音乐 / 乐队",
           "meta": "PeeKaBoo · 贝斯",
           "summary": "我在 PeeKaBoo 乐队弹贝斯。剪现场时，我把拨弦的手、舞台全景和台下的人群放在同一段节奏里。",
           "details": []
         },
         {
+          "id": "profile-culture",
           "title": "视觉文化",
           "meta": "动作与光",
           "summary": "企鹅从水面下游过，贝斯手的肩膀迎着舞台的光。我把六张照片拆成点，拉开它们的前后距离。换个角度，轮廓也跟着动。",
           "details": []
         },
         {
+          "id": "profile-experiments",
           "title": "交互实验",
           "meta": "游戏空间 · 深圳水岸与雪夜庄园",
           "summary": "我把深圳的三段水岸做成可以散步和垂钓的游戏场景。在另一款推理游戏里，玩家从书房寻找线索，交给 AI 侦探推演案情。",

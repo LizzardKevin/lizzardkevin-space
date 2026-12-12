@@ -111,7 +111,7 @@ export type MobileTerminalCopy = Record<
     soul: {
       command: string;
       bio: string;
-      sections: { title: string; meta: string; summary: string; details: string[] }[];
+      sections: { id: string; title: string; meta: string; summary: string; details: string[] }[];
     };
     contact: { command: string; name: string; roleLine: string; lines: MobileContactLine[] };
   }

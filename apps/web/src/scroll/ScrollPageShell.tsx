@@ -275,7 +275,8 @@ export function ScrollPageShell({
   useEffect(() => {
     if (!scroller || !scrollReady) return;
     if (navigation === "POP" && scroller.scrollTop > 0) return;
-    const section = anchors.find((anchor) => "#" + encodeURIComponent(anchor.id) === hash);
+    const anchorHash = hash === "#skills" ? "#profile-architecture" : hash;
+    const section = anchors.find((anchor) => "#" + encodeURIComponent(anchor.id) === anchorHash);
     if (section) scrollToTarget(section.id);
   }, [anchors, hash, navigation, scroller, scrollReady, scrollToTarget]);
 

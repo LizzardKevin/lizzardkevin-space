@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { mobileProjectItems } from "../mobile/mobileArchiveData";
 import { MobileStartMenu } from "../mobile/MobileStartMenu";
 import { PersistentMobileExperienceBoundary } from "../mobile/PersistentMobileExperienceBoundary";
-import { resolveMobileRouteView } from "../mobile/mobileRouteView";
+import { resolveMobileRouteView, terminalPaths } from "../mobile/mobileRouteView";
 import { MobileExperience } from "../pages/MobileExperience";
 import { resolveAppRoute, workRoute } from "./routeConfig";
 
@@ -13,8 +13,9 @@ export default function MobileApp() {
   const navigate = useNavigate();
   const route = resolveAppRoute(location.pathname);
   const source = location.state?.workSource;
+  const suffix = location.search + location.hash;
   const aliasRedirectTo =
-    route.kind === "space-alias" ? "/" : route.kind === "profile-alias" ? "/profile" : null;
+    route.kind === "space-alias" ? "/" + suffix : route.kind === "profile-alias" ? "/profile" + suffix : null;
 
   const handleEnter = () => {
     setMobileStarted(true);
@@ -25,7 +26,7 @@ export default function MobileApp() {
     if (route.kind === "space") return <MobileStartMenu onEnter={handleEnter} />;
   }
 
-  const resolvedView = resolveMobileRouteView(route);
+  const resolvedView = resolveMobileRouteView(route, location.hash);
   const view = resolvedView.kind === "work" && !mobileProjectItems.some((item) => item.id === resolvedView.projectId)
     ? { kind: "not-found" as const }
     : resolvedView;
@@ -42,9 +43,8 @@ export default function MobileApp() {
               if(source === "profile" || source === "projects") navigate(-1);
               else navigate("/works",{replace:true});
             }}
-            onNavigateToProfile={() => navigate("/profile")}
+            onNavigateTab={(tab) => navigate(terminalPaths[tab])}
             onNavigateToRoot={() => navigate("/")}
-            onNavigateToWorks={() => navigate("/works")}
           />
         }
       />

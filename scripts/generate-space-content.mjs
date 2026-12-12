@@ -568,6 +568,7 @@ function buildOutputs(rows) {
       ...mobile.soul,
       bio: profile.identity.bio,
       sections: profile.sections.map((section) => ({
+        id: section.id,
         title: section.title,
         meta: section.subtitle,
         summary: section.summary,
