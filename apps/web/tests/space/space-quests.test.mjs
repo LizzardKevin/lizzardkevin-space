@@ -59,7 +59,7 @@ test("走廊范围与实测坡道一致:出生点/远点排除,坡道内命中",
 
 test("active 前 dispatch 无效;完成后幂等;快照不可变", () => {
   const store = createSpaceExplorationStore();
-  store.dispatch({ type: "closed-zone-hint-shown", zoneId: "z" }, 1000);
+  store.dispatch({ type: "gallery-screen-viewed", zoneId: "z" }, 1000);
   assert.equal(store.getState().doneCount, 0, "disabled 阶段事件无效");
 
   activateStore(store, 3);
@@ -67,7 +67,7 @@ test("active 前 dispatch 无效;完成后幂等;快照不可变", () => {
   // 只保留一次事件即完成的瞬时任务;three_encounters 需 3 个唯一 ID,属累计型,不在此列
   const eventFor = {
     next_scene: { type: "projector-slide-changed", slideId: "s1" },
-    beyond_the_barrier: { type: "closed-zone-hint-shown", zoneId: "z" },
+    beyond_the_barrier: { type: "gallery-screen-viewed", zoneId: "z" },
   };
   // 找一个能一次性完成的瞬时任务来验证幂等
   const instantId = ids.find((id) => eventFor[id]);

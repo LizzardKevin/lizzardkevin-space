@@ -1,0 +1,82 @@
+{
+  "title": {
+    "en": "Storyline Studio",
+    "zh": "Storyline Studio"
+  },
+  "subtitle": {
+    "en": "Film studio in Manhattan",
+    "zh": "曼哈顿电影工作室"
+  },
+  "overview": {
+    "en": "A mid-rise film studio translating parallel cinematic timelines into spatial organization, testing the relationship between narrow circulation spaces and larger rooms for collective activity.",
+    "zh": "将电影中平行时间线的叙事转译为空间组织，研究狭长动线与集体活动大空间之间关系的中层电影工作室设计。"
+  },
+  "storyHtml": {
+    "en": "<p>The hand-drawn section follows the route from a narrow staircase to the stepped cinema. The physical model tests what a person can see through the glass along the way.</p>",
+    "zh": "<p>手绘剖面沿着狭窄的楼梯，一直画到敞开的阶梯放映厅。实体模型用来推敲走到不同位置时，隔着玻璃能看见什么。</p>"
+  },
+  "imageCaptions": {
+    "en": [
+      "Screening room model",
+      "Exploded axonometric of the studio",
+      "Massing and construction sketches",
+      "Hand-drawn section",
+      "Steps seen through glass",
+      "Stepped seating",
+      "Stairwell from above",
+      "Screen and seating"
+    ],
+    "zh": [
+      "放映空间实体模型",
+      "工作室分层轴测图",
+      "形体与构造草图",
+      "手绘剖面",
+      "隔着玻璃看阶梯",
+      "阶梯座席",
+      "俯看楼梯间",
+      "银幕与看台"
+    ]
+  },
+  "tags": {
+    "en": [
+      "Film",
+      "Section",
+      "Model"
+    ],
+    "zh": [
+      "电影",
+      "剖面",
+      "模型"
+    ]
+  },
+  "metadata": {
+    "en": [
+      {
+        "label": "Year",
+        "value": "2019"
+      },
+      {
+        "label": "Role",
+        "value": "Pratt ARCH 202 · Individual work"
+      },
+      {
+        "label": "Authors",
+        "value": "Tianyi WANG"
+      }
+    ],
+    "zh": [
+      {
+        "label": "年份",
+        "value": "2019"
+      },
+      {
+        "label": "角色",
+        "value": "Pratt ARCH 202 · 个人作品"
+      },
+      {
+        "label": "作者",
+        "value": "Tianyi WANG"
+      }
+    ]
+  }
+}

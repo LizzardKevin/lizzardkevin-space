@@ -502,6 +502,7 @@ function buildOutputs(rows) {
     if (subtitle.en || subtitle.zh) project.subtitle = subtitle;
     const story = localized(row, "mobile_story");
     if (story.en || story.zh) project.story = story;
+    if (normalizeCell(row.video_url)) project.videoUrl = normalizeCell(row.video_url);
     const tags = splitUnique(row.tags_en);
     if (tags.length) project.tags = tags;
     const imageUrls = splitList(row.image_urls);

@@ -10,7 +10,7 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "arch_treehabitat",
       "kind": "subtitle",
-      "text": "Academic architecture study for a speculative vertical habitat"
+      "text": "A branching tower on the mangrove coast"
     },
     {
       "exhibitId": "arch_uabb_exhibit",
@@ -91,6 +91,66 @@ export const generatedStartLobbyExhibitText = {
       "exhibitId": "arch_the_home_alive",
       "kind": "subtitle",
       "text": "A house that changes with its household"
+    },
+    {
+      "exhibitId": "arch_three_circles_in",
+      "kind": "title",
+      "text": "Three Circles In"
+    },
+    {
+      "exhibitId": "arch_three_circles_in",
+      "kind": "subtitle",
+      "text": "Layered mobility and adaptable public space in Sanyuanli"
+    },
+    {
+      "exhibitId": "arch_sky_village",
+      "kind": "title",
+      "text": "Sky Village"
+    },
+    {
+      "exhibitId": "arch_sky_village",
+      "kind": "subtitle",
+      "text": "Co-housing in Brooklyn"
+    },
+    {
+      "exhibitId": "arch_storyline_studio",
+      "kind": "title",
+      "text": "Storyline Studio"
+    },
+    {
+      "exhibitId": "arch_storyline_studio",
+      "kind": "subtitle",
+      "text": "Film studio in Manhattan"
+    },
+    {
+      "exhibitId": "music_peekaboo_live",
+      "kind": "title",
+      "text": "PeeKaBoo Live"
+    },
+    {
+      "exhibitId": "music_peekaboo_live",
+      "kind": "subtitle",
+      "text": "Bass and stage rhythm"
+    },
+    {
+      "exhibitId": "game_shenzhen_waters",
+      "kind": "title",
+      "text": "Waterside Letters"
+    },
+    {
+      "exhibitId": "game_shenzhen_waters",
+      "kind": "subtitle",
+      "text": "Three fishing spots in Shenzhen"
+    },
+    {
+      "exhibitId": "game_detective_study",
+      "kind": "title",
+      "text": "Something Anchored Wrong"
+    },
+    {
+      "exhibitId": "game_detective_study",
+      "kind": "subtitle",
+      "text": "CiGA Game Jam 2026 · A snowbound manor"
     }
   ],
   "zh": [
@@ -102,7 +162,7 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "arch_treehabitat",
       "kind": "subtitle",
-      "text": "学生阶段的推想型垂直栖居建筑研究"
+      "text": "深圳红树林海岸的分叉塔楼"
     },
     {
       "exhibitId": "arch_uabb_exhibit",
@@ -117,7 +177,7 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "arch_3d_printing_architecture",
       "kind": "title",
-      "text": "3D Printing Architecture"
+      "text": "3D 打印建筑"
     },
     {
       "exhibitId": "arch_3d_printing_architecture",
@@ -183,6 +243,66 @@ export const generatedStartLobbyExhibitText = {
       "exhibitId": "arch_the_home_alive",
       "kind": "subtitle",
       "text": "The Home Alive · 随家庭生活变化的住宅"
+    },
+    {
+      "exhibitId": "arch_three_circles_in",
+      "kind": "title",
+      "text": "三环入村"
+    },
+    {
+      "exhibitId": "arch_three_circles_in",
+      "kind": "subtitle",
+      "text": "三元里的分层交通与可变公共空间"
+    },
+    {
+      "exhibitId": "arch_sky_village",
+      "kind": "title",
+      "text": "Sky Village"
+    },
+    {
+      "exhibitId": "arch_sky_village",
+      "kind": "subtitle",
+      "text": "布鲁克林的多代共居住宅"
+    },
+    {
+      "exhibitId": "arch_storyline_studio",
+      "kind": "title",
+      "text": "Storyline Studio"
+    },
+    {
+      "exhibitId": "arch_storyline_studio",
+      "kind": "subtitle",
+      "text": "曼哈顿电影工作室"
+    },
+    {
+      "exhibitId": "music_peekaboo_live",
+      "kind": "title",
+      "text": "PeeKaBoo 现场"
+    },
+    {
+      "exhibitId": "music_peekaboo_live",
+      "kind": "subtitle",
+      "text": "贝斯与舞台节奏"
+    },
+    {
+      "exhibitId": "game_shenzhen_waters",
+      "kind": "title",
+      "text": "一方水边 · 漂邮记"
+    },
+    {
+      "exhibitId": "game_shenzhen_waters",
+      "kind": "subtitle",
+      "text": "深圳的三处钓点"
+    },
+    {
+      "exhibitId": "game_detective_study",
+      "kind": "title",
+      "text": "这案子有点锚病"
+    },
+    {
+      "exhibitId": "game_detective_study",
+      "kind": "subtitle",
+      "text": "CiGA Game Jam 2026 · 雪夜庄园"
     }
   ]
 };

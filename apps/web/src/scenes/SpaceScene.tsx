@@ -7,12 +7,11 @@ import { ExhibitInteractionRegistryProvider } from "./exhibits/ExhibitInteractio
 import { GuardedPointerLockControls } from "./controls/GuardedPointerLockControls";
 import { GallerySoundscape } from "../audio/GallerySoundscape";
 import { PlayerController } from "./Player/PlayerController";
-import { ENABLE_GALLERY_GLB, ENABLE_GALLERY_WALL_ART, GALLERY_WALL_ART } from "./gallery/galleryConfig";
+import { ENABLE_GALLERY_GLB } from "./gallery/galleryConfig";
 import { GalleryModel } from "./gallery/GalleryModel";
 import { GallerySpawnProvider } from "./gallery/GallerySpawnProvider";
 import { useGallerySpawn } from "./gallery/useGallerySpawn";
 import { SafetyGround } from "./gallery/SafetyGround";
-import { WallPicture } from "./gallery/WallPicture";
 import { WallStorybook } from "./gallery/WallStorybook";
 import { STORYBOOK_EXHIBIT_ID } from "../storybook/storybookAssets";
 import { SpaceOnboarding } from "./onboarding/SpaceOnboarding";
@@ -83,7 +82,7 @@ function SpaceSceneContent({
       {ENABLE_GALLERY_GLB ? (
         <GalleryModel
           loadExhibits={loadExhibits}
-          sceneExhibits={exhibits?.filter((exhibit) => exhibit.scene) ?? null}
+          exhibits={exhibits}
           onEnvironmentReady={onEnvironmentReady}
           onGalleryReady={onGalleryReady}
           onExhibitReady={onExhibitReady}
@@ -124,18 +123,6 @@ function SpaceSceneContent({
             <meshToonMaterial color="#8a8a8a" />
           </mesh>
         </RigidBody>
-      ) : null}
-
-      {ENABLE_GALLERY_GLB && ENABLE_GALLERY_WALL_ART ? (
-        <WallPicture
-          imageUrl={GALLERY_WALL_ART.imageUrl}
-          position={GALLERY_WALL_ART.position}
-          rotation={GALLERY_WALL_ART.rotation}
-          maxWidth={GALLERY_WALL_ART.maxWidth}
-          maxHeight={GALLERY_WALL_ART.maxHeight}
-          frameBorder={GALLERY_WALL_ART.frameBorder}
-          frameDepth={GALLERY_WALL_ART.frameDepth}
-        />
       ) : null}
 
       <PlayerController

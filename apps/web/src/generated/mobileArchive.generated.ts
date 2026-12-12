@@ -51,15 +51,15 @@ export const generatedMobileTerminalCopy = {
     },
     "projects": {
       "command": "$ open Projects",
-      "lede": "Selected architectural work and academic design studies."
+      "lede": "Architecture, photography, live music and games."
     },
     "skills": {
       "command": "$ cat Skills.md",
-      "lede": "A static skill document for quick scanning. Detailed examples will attach to project entries later."
+      "lede": "Tools and techniques I use for models, images, films and real-time scenes."
     },
     "soul": {
       "command": "$ cat Soul.md",
-      "bio": "I am Tianyi WANG / LizzardKevin, a Shenzhen-based architectural designer and AIGC visual creator. My work connects architectural training at Pratt and Columbia with spatial storytelling, visualization and AI production workflows at Aedas.",
+      "bio": "I design buildings at Aedas in Shenzhen and lead our AI visualization work. I studied architecture at Pratt and Columbia. Here you can walk through my models, turn the pages of my photographs and visit the games I build after hours.",
       "sections": [
         {
           "title": "Education",
@@ -91,26 +91,26 @@ export const generatedMobileTerminalCopy = {
         },
         {
           "title": "Photography",
-          "meta": "Urban observation",
-          "summary": "Photography informs how I notice light, scale and everyday spaces.",
+          "meta": "Memory Capsule · New York",
+          "summary": "In New York I kept photographing ordinary routes. For Memory Capsule I paired those frames with short texts. The distance between two photographs can be as small as a street crossing.",
           "details": []
         },
         {
           "title": "Music / Band",
-          "meta": "Bass and rhythm",
-          "summary": "Bass and band practice are part of my life beyond architectural work.",
+          "meta": "PeeKaBoo · Bass",
+          "summary": "I play bass in PeeKaBoo. When I cut our live footage, I follow the hand on the strings, then pull back to the whole band as the chorus hits.",
           "details": []
         },
         {
           "title": "Visual culture",
-          "meta": "Animation and games",
-          "summary": "Animation, games and visual references inform my interest in atmosphere and narrative.",
+          "meta": "Costume, gesture and light",
+          "summary": "A costume changes how someone moves and how light catches their outline. I rebuilt six photographs as fields of points that slowly take shape and scatter.",
           "details": []
         },
         {
           "title": "Experiments",
-          "meta": "SPACE and AI workflows",
-          "summary": "I explore how spatial ideas can become interactive environments and repeatable visual workflows.",
+          "meta": "Game worlds · Shenzhen and a snowbound manor",
+          "summary": "I built three stretches of Shenzhen’s waterfront for a fishing game. In a second game, a desk and a bookcase become clues, and an AI detective has to make sense of the player’s choices.",
           "details": []
         }
       ]
@@ -199,15 +199,15 @@ export const generatedMobileTerminalCopy = {
     },
     "projects": {
       "command": "$ open Projects",
-      "lede": "建筑作品与学术设计研究。"
+      "lede": "建筑、摄影、现场音乐与游戏。"
     },
     "skills": {
       "command": "$ cat Skills.md",
-      "lede": "用于快速扫描的能力文档。更具体的例子之后会连接到项目条目。"
+      "lede": "我用这些工具做模型、图像、影片和实时场景。"
     },
     "soul": {
       "command": "$ cat Soul.md",
-      "bio": "我是王天奕 / LizzardKevin，现居深圳，从事建筑设计与 AIGC 视觉创作。从 Pratt、Columbia 的建筑训练到 Aedas 的职业实践，我关注如何用空间叙事、图像和 AI 工作流程表达设计。",
+      "bio": "我在深圳 Aedas 做建筑设计，负责团队的 AI 视觉创作。曾就读于普瑞特艺术学院和哥伦比亚大学。这里收录了我的建筑模型、摄影书和工作之余做的游戏。",
       "sections": [
         {
           "title": "教育经历",
@@ -239,26 +239,26 @@ export const generatedMobileTerminalCopy = {
         },
         {
           "title": "摄影",
-          "meta": "城市观察",
-          "summary": "摄影影响我对光线、尺度和日常空间的观察。",
+          "meta": "记忆胶囊 · 纽约",
+          "summary": "在纽约，我反复拍下每天经过的街道。整理《Memory Capsule》时，我把照片和短文排成对页。有时翻过一页，只走过了一个街口。",
           "details": []
         },
         {
           "title": "音乐 / 乐队",
-          "meta": "贝斯与节奏",
-          "summary": "建筑工作之外，贝斯与乐队练习也是我的生活的一部分。",
+          "meta": "PeeKaBoo · 贝斯",
+          "summary": "我在 PeeKaBoo 乐队弹贝斯。剪现场录像时，我喜欢从拨弦的手切到舞台全景，让副歌落下的那一拍带出整支乐队。",
           "details": []
         },
         {
           "title": "视觉文化",
-          "meta": "动画与游戏",
-          "summary": "动画、游戏与视觉参考影响我对气氛和叙事的兴趣。",
+          "meta": "服装、动作与光",
+          "summary": "服装改变了人的动作，也改变了光落在轮廓上的方式。我把六张照片拆成有前后层次的点，让人物和道具在空间里聚散。",
           "details": []
         },
         {
-          "title": "实验",
-          "meta": "SPACE 与 AI 工作流程",
-          "summary": "我探索空间想法如何转化为交互环境，以及可复用的视觉工作流程。",
+          "title": "交互实验",
+          "meta": "游戏空间 · 深圳水岸与雪夜庄园",
+          "summary": "我把深圳的三段水岸做成可以散步和垂钓的游戏场景。在另一款推理游戏里，玩家从书房寻找线索，交给 AI 侦探推演案情。",
           "details": []
         }
       ]
@@ -322,13 +322,13 @@ export const generatedMobileProjectItems = [
   {
     "id": "arch_treehabitat",
     "title": "Tree Habitat",
-    "indexLabel": "Student Room / Academic Architecture",
+    "indexLabel": "2021 · Shenzhen",
     "category": "Study",
     "stageId": "stage-student",
     "stageLabel": "Education",
     "summary": {
-      "en": "A student-era architecture project that studies how a dense tower can act as an urban habitat shaped by mangrove structure, mixed use, circulation, and planted sky levels.",
-      "zh": "一个学生阶段建筑作品，研究高密度塔楼如何借由红树林结构、复合功能、动线和空中绿化，成为一种城市栖居系统。"
+      "en": "In this student-era architecture project, a tower branches above Shenzhen’s mangrove coast. Express lifts meet local lifts at planted terraces shared by offices, a hotel and public spaces.",
+      "zh": "这件学生阶段建筑作品从深圳海边的红树林取形。塔身在高处分叉，快速电梯与区间电梯在花园层交接，办公、酒店和公共空间在这里相遇。"
     },
     "signal": {
       "en": "Concept, design, model, presentation",
@@ -339,21 +339,21 @@ export const generatedMobileProjectItems = [
       "zh": "学生作品 / 复合功能高层"
     },
     "archiveNote": {
-      "en": "Student portfolio exhibit",
-      "zh": "学生作品集展品"
+      "en": "Skyhive 2021 · Shortlist",
+      "zh": "Skyhive 2021 入围"
     },
     "mediaKind": "image",
     "mediaStatus": {
-      "en": "image sequence / no mobile 3D",
-      "zh": "图片序列 / 手机端不展示 3D"
+      "en": "Plans, sections and views",
+      "zh": "平面、剖面与透视"
     },
     "subtitle": {
       "en": "Academic architecture study for a speculative vertical habitat",
       "zh": "学生阶段的推想型垂直栖居建筑研究"
     },
     "story": {
-      "en": "Tree Habitat is presented here as academic architecture, not as a built or commercial project. The focus is the learning-stage design question: how to translate ecological structure into section, circulation, program stacking, and architectural representation.",
-      "zh": "Tree Habitat 在这里作为学生阶段建筑作品呈现，而不是已建成或商业项目。重点是学习阶段的设计命题：如何把生态结构转译成剖面、动线、功能叠合和建筑表达。"
+      "en": "The split base separates traffic from pedestrian routes. Bridges higher up bring the branches back together.",
+      "zh": "分开的基座让人车各行其道，高处的连桥又把塔楼的几支分叉接了起来。"
     },
     "tags": [
       "student work",
@@ -390,17 +390,18 @@ export const generatedMobileProjectItems = [
   {
     "id": "arch_uabb_exhibit",
     "title": "UABB Exhibit",
-    "indexLabel": "Student Room / Urban Research",
+    "titleZh": "华强北档口研究",
+    "indexLabel": "2025–26 · Shenzhen",
     "category": "Architecture",
     "stageId": "stage-work",
     "stageLabel": "Professional Practice",
     "summary": {
-      "en": "An architecture-school research project that turns Shenzhen field observation, public interfaces, informal economies, and mapping work into a spatial exhibition model.",
-      "zh": "一个建筑学习阶段的研究项目，把深圳现场观察、公共界面、非正式经济和 mapping 工作转译成一个空间展览模型。"
+      "en": "Shenzhen field observation starts at a single electronics stall in Huaqiangbei. In just a few steps a visitor can see goods change hands, a device taken apart and stock packed for shipping.",
+      "zh": "从华强北电子市场的一个档口出发，几步之内就能看到交易、拆机和打包发货。展览把这些紧挨着发生的动作，放进同一座街区模型。"
     },
     "signal": {
-      "en": "Research, mapping, modeling, exhibition narrative",
-      "zh": "研究、mapping、建模、展览叙事"
+      "en": "Fieldwork, mapping and exhibition design",
+      "zh": "现场调研、测绘与展览设计"
     },
     "spaceLayer": {
       "en": "UABB exhibition proposal / urban typology research",
@@ -410,18 +411,18 @@ export const generatedMobileProjectItems = [
       "en": "Biennale exhibit archive",
       "zh": "双年展展品档案"
     },
-    "mediaKind": "model",
+    "mediaKind": "image",
     "mediaStatus": {
-      "en": "desktop model exhibit / mobile text index",
-      "zh": "桌面端模型展品 / 移动端文字索引"
+      "en": "Exhibition plans and views",
+      "zh": "展览图纸与模型"
     },
     "subtitle": {
-      "en": "Urban research and exhibition model study for Shenzhen's everyday spatial systems",
-      "zh": "围绕深圳日常空间系统的城市研究与展览模型研究"
+      "en": "Urban research and exhibition model study",
+      "zh": "城市研究与展览模型"
     },
     "story": {
-      "en": "UABB Exhibit sits between urban research and exhibition design. It studies how ordinary street fragments, commercial rhythms, thresholds, and service spaces can be compressed into a model that reads like a spatial archive.",
-      "zh": "UABB Exhibit 位于城市研究与展览设计之间。它研究日常街道片段、商业节奏、门槛空间和服务空间如何被压缩成一个像空间档案一样可阅读的模型。"
+      "en": "The floor drawing maps the street. Upright sections cut through the counters and storage behind them.",
+      "zh": "地面图展开街巷，竖起的剖面切开柜台与背后的储货空间。"
     },
     "tags": [
       "urban research",
@@ -445,13 +446,14 @@ export const generatedMobileProjectItems = [
   {
     "id": "arch_3d_printing_architecture",
     "title": "3D Printing Architecture",
-    "indexLabel": "Student Room / Fabrication Study",
+    "titleZh": "3D 打印建筑",
+    "indexLabel": "2021 · Fabrication",
     "category": "Study",
     "stageId": "stage-student",
     "stageLabel": "Education",
     "summary": {
-      "en": "A 2021 student work where a desktop model and architecture animation simulate crane-supported construction with 3D-printed cement, staged 0.9-meter thresholds, and prefab components.",
-      "zh": "一个 2021 年学生作品：通过桌面端模型与建筑动画，模拟吊车辅助、3D 打印水泥、0.9 米阶段控制和预制构件协同的建造方式。"
+      "en": "The walls rise in 0.9-meter stages. This architecture animation follows the crane as it fits prefabricated parts between layers of 3D-printed cement.",
+      "zh": "墙体每打印到 0.9 米高，吊车就介入一次。动画跟随构件从场地基座向上安装，展示水泥打印与预制装配如何交替进行。"
     },
     "signal": {
       "en": "Design, model, fabrication workflow, video presentation",
@@ -462,22 +464,23 @@ export const generatedMobileProjectItems = [
       "zh": "学生作品 / 3D 打印建筑动画"
     },
     "archiveNote": {
-      "en": "Portfolio exhibit draft",
-      "zh": "作品集展品草案"
+      "en": "Model and process animation",
+      "zh": "模型与建造动画"
     },
     "mediaKind": "video",
     "mediaStatus": {
-      "en": "desktop model + process animation",
-      "zh": "桌面端模型 + 过程动画"
+      "en": "Process animation",
+      "zh": "建造动画"
     },
     "subtitle": {
       "en": "Architecture prototype study pairing a printed spatial model with process animation",
       "zh": "结合 3D 打印空间模型与过程动画的建筑原型研究"
     },
     "story": {
-      "en": "The process animation imagines a predesigned building that can be rapidly assembled: printed cementitious walls rise in 0.9-meter stages, prefab structural pieces and components are inserted at key moments, and the whole system can be rapidly iterated before a full build.",
-      "zh": "过程动画想象一个预先设计好的建筑如何被快速搭建：水泥打印墙体以 0.9 米为阶段逐层生长，预制结构件和组件在关键节点介入，整套系统可以在完整建造前快速迭代。"
+      "en": "A physical model helped me test the assembly sequence before animating it.",
+      "zh": "我先用实体模型推敲构件的安装顺序，再把过程做成动画。"
     },
+    "videoUrl": "/exhibits/arch_3d_printing_architecture/video/final-clip-without-bgm.mp4",
     "tags": [
       "student work",
       "3d printing",
@@ -786,43 +789,6 @@ export const generatedMobileProjectItems = [
     ]
   },
   {
-    "id": "three-circles-in",
-    "title": "Three Circles In",
-    "indexLabel": "2021 · Guangzhou, China",
-    "category": "Study",
-    "stageId": "stage-student",
-    "stageLabel": "Education",
-    "summary": {
-      "en": "An urban acupuncture study reconnecting buildings, infrastructure and overlooked communal spaces through a continuous system of public landforms.",
-      "zh": "以城市针灸为方法，通过连续的公共地形系统重新连接建筑、基础设施与被忽视的社区公共空间。"
-    },
-    "signal": {
-      "en": "Pratt · Degree project · Group work",
-      "zh": "Pratt · 毕业设计 · 合作作品"
-    },
-    "spaceLayer": {
-      "en": "Site: Guangzhou, China",
-      "zh": "项目地点：中国广州"
-    },
-    "archiveNote": {
-      "en": "Academic design proposal.",
-      "zh": "学术设计方案。"
-    },
-    "mediaKind": "text",
-    "mediaStatus": {
-      "en": "Text study",
-      "zh": "文字研究"
-    },
-    "subtitle": {
-      "en": "2021 · Pratt · Degree project · Group work",
-      "zh": "2021 · Pratt · 毕业设计 · 合作作品"
-    },
-    "story": {
-      "en": "Pratt · Degree project · Group work. Site: Guangzhou, China. Credits: Tianyi WANG; Tiancheng YE.",
-      "zh": "Pratt · 毕业设计 · 合作作品。项目地点：中国广州。作者：Tianyi WANG; Tiancheng YE。"
-    }
-  },
-  {
     "id": "arch_the_home_alive",
     "title": "The Home Alive",
     "titleZh": "可变住宅",
@@ -895,7 +861,88 @@ export const generatedMobileProjectItems = [
     }
   },
   {
-    "id": "sky-village",
+    "id": "arch_three_circles_in",
+    "title": "Three Circles In",
+    "titleZh": "三环入村",
+    "indexLabel": "2021 · Guangzhou, China",
+    "category": "Study",
+    "stageId": "stage-student",
+    "stageLabel": "Education",
+    "summary": {
+      "en": "Three linked rings connect elevated cycling routes, ground-level streets and adaptable public programs.",
+      "zh": "三个相连的环形节点，连接上层骑行、地面街巷与可调整的公共功能。"
+    },
+    "signal": {
+      "en": "Urban renewal through circulation and temporary use",
+      "zh": "以交通与临时使用探索城市更新"
+    },
+    "spaceLayer": {
+      "en": "Street, elevated ring and spiral connection",
+      "zh": "街巷、架空环路与螺旋连接"
+    },
+    "archiveNote": {
+      "en": "Design project with drawings and 2022 written statements.",
+      "zh": "设计项目，附图纸及 2022 年文字说明。"
+    },
+    "mediaKind": "image",
+    "mediaStatus": {
+      "en": "10 drawings and images",
+      "zh": "10 张图纸与图像"
+    },
+    "subtitle": {
+      "en": "2021 · Pratt · Degree project · Group work",
+      "zh": "2021 · Pratt · 毕业设计 · 合作作品"
+    },
+    "story": {
+      "en": "Three Circles In explores an incremental renewal of Sanyuanli, an urban village in Guangzhou. Three connected rings introduce an elevated bicycle network above the existing pedestrian streets. Spiral connections bring the rings back to ground level, while spaces along the routes combine established uses with temporary programs. The proposal seeks to reconnect the village with the wider city while retaining its dense urban fabric and everyday social life.",
+      "zh": "《Three Circles In》以广州三元里城中村为对象，探索渐进式的城市更新。三个相连的环形节点在既有步行街巷上方引入自行车交通网络，并以螺旋连接回到地面。沿线空间将固定功能与临时使用结合，在保留密集肌理和日常社会生活的同时，尝试重新建立村落与城市之间的联系。"
+    },
+    "tags": [
+      "Urban renewal",
+      "Layered mobility",
+      "Temporary use"
+    ],
+    "imageUrls": [
+      "/exhibits/arch_three_circles_in/img/01-project-overview.webp",
+      "/exhibits/arch_three_circles_in/img/02-urban-village-context.webp",
+      "/exhibits/arch_three_circles_in/img/03-cycling-network-access.webp",
+      "/exhibits/arch_three_circles_in/img/04-ring-node-formation.webp",
+      "/exhibits/arch_three_circles_in/img/05-spatial-sections.webp",
+      "/exhibits/arch_three_circles_in/img/06-node-program-details.webp",
+      "/exhibits/arch_three_circles_in/img/07-adaptable-programs.webp",
+      "/exhibits/arch_three_circles_in/img/08-structural-system.webp",
+      "/exhibits/arch_three_circles_in/img/09-elevated-street-perspective.webp",
+      "/exhibits/arch_three_circles_in/img/10-circulation-overview.webp"
+    ],
+    "imageCaptions": {
+      "en": [
+        "Sanyuanli overview",
+        "Village fabric",
+        "Cycle routes and access",
+        "Forming the rings",
+        "Sections",
+        "Activity nodes",
+        "Adaptable spaces",
+        "Structure",
+        "Elevated street",
+        "Circulation"
+      ],
+      "zh": [
+        "三元里全景",
+        "村落肌理",
+        "骑行网络与入口",
+        "环形节点生成",
+        "街区剖面",
+        "功能节点",
+        "可变空间",
+        "结构体系",
+        "架空街道",
+        "立体交通"
+      ]
+    }
+  },
+  {
+    "id": "arch_sky_village",
     "title": "Sky Village",
     "indexLabel": "2019 · Brooklyn, New York",
     "category": "Study",
@@ -917,22 +964,59 @@ export const generatedMobileProjectItems = [
       "en": "Academic design proposal.",
       "zh": "学术设计方案。"
     },
-    "mediaKind": "text",
+    "mediaKind": "image",
     "mediaStatus": {
-      "en": "Text study",
-      "zh": "文字研究"
+      "en": "Drawings and models",
+      "zh": "图纸与模型"
     },
     "subtitle": {
       "en": "2019 · Pratt ARCH 301 · Group work",
       "zh": "2019 · Pratt ARCH 301 · 合作作品"
     },
     "story": {
-      "en": "Pratt ARCH 301 · Group work. Site: Brooklyn, New York. Credits: Tianyi WANG; Tiancheng YE.",
-      "zh": "Pratt ARCH 301 · 合作作品。项目地点：纽约布鲁克林。作者：Tianyi WANG; Tiancheng YE。"
+      "en": "A stone path runs beneath the housing clusters. Above it, bridges and stair landings link roof gardens to the shared rooms.",
+      "zh": "石径穿过住宅组团的底层。在头顶，连桥和楼梯平台把屋顶花园接到公共活动室。"
+    },
+    "tags": [
+      "Housing",
+      "Skybridges",
+      "Pratt"
+    ],
+    "imageUrls": [
+      "/exhibits/arch_sky_village/img/01-sky-village.webp",
+      "/exhibits/arch_sky_village/img/02-roof-plan.webp",
+      "/exhibits/arch_sky_village/img/03-cluster-model.webp",
+      "/exhibits/arch_sky_village/img/04-unit-types.webp",
+      "/exhibits/arch_sky_village/img/05-stone-walkway.webp",
+      "/exhibits/arch_sky_village/img/06-living-space.webp",
+      "/exhibits/arch_sky_village/img/07-bridge-stair.webp",
+      "/exhibits/arch_sky_village/img/08-roof-garden.webp"
+    ],
+    "imageCaptions": {
+      "en": [
+        "Housing clusters and skybridges",
+        "Roof plan",
+        "Housing cluster model",
+        "Senior and family units",
+        "Ground-floor walkway",
+        "Living, dining and kitchen spaces",
+        "Bridge stair detail",
+        "Roof garden at dusk"
+      ],
+      "zh": [
+        "住宅组团与空中连桥",
+        "屋顶总平面",
+        "住宅组团实体模型",
+        "长者与家庭户型",
+        "首层石径",
+        "起居与餐厨空间",
+        "连桥楼梯模型细部",
+        "暮色中的屋顶花园"
+      ]
     }
   },
   {
-    "id": "storyline-studio",
+    "id": "arch_storyline_studio",
     "title": "Storyline Studio",
     "indexLabel": "2019 · Manhattan, New York",
     "category": "Study",
@@ -954,18 +1038,247 @@ export const generatedMobileProjectItems = [
       "en": "Academic design proposal.",
       "zh": "学术设计方案。"
     },
-    "mediaKind": "text",
+    "mediaKind": "image",
     "mediaStatus": {
-      "en": "Text study",
-      "zh": "文字研究"
+      "en": "Drawings and models",
+      "zh": "图纸与模型"
     },
     "subtitle": {
       "en": "2019 · Pratt ARCH 202 · Individual work",
       "zh": "2019 · Pratt ARCH 202 · 个人作品"
     },
     "story": {
-      "en": "Pratt ARCH 202 · Individual work. Site: Manhattan, New York. Credits: Tianyi WANG.",
-      "zh": "Pratt ARCH 202 · 个人作品。项目地点：纽约曼哈顿。作者：Tianyi WANG。"
+      "en": "The hand-drawn section follows the route from a narrow staircase to the stepped cinema. The physical model tests what a person can see through the glass along the way.",
+      "zh": "手绘剖面沿着狭窄的楼梯，一直画到敞开的阶梯放映厅。实体模型用来推敲走到不同位置时，隔着玻璃能看见什么。"
+    },
+    "tags": [
+      "Film",
+      "Section",
+      "Model"
+    ],
+    "imageUrls": [
+      "/exhibits/arch_storyline_studio/img/01-storyline-studio.webp",
+      "/exhibits/arch_storyline_studio/img/02-studio-axonometric.webp",
+      "/exhibits/arch_storyline_studio/img/03-design-sketches.webp",
+      "/exhibits/arch_storyline_studio/img/04-section-sketch.webp",
+      "/exhibits/arch_storyline_studio/img/05-through-the-glass.webp",
+      "/exhibits/arch_storyline_studio/img/06-stepped-seating.webp",
+      "/exhibits/arch_storyline_studio/img/07-stair-void.webp",
+      "/exhibits/arch_storyline_studio/img/08-screening-space.webp"
+    ],
+    "imageCaptions": {
+      "en": [
+        "Screening room model",
+        "Exploded axonometric of the studio",
+        "Massing and construction sketches",
+        "Hand-drawn section",
+        "Steps seen through glass",
+        "Stepped seating",
+        "Stairwell from above",
+        "Screen and seating"
+      ],
+      "zh": [
+        "放映空间实体模型",
+        "工作室分层轴测图",
+        "形体与构造草图",
+        "手绘剖面",
+        "隔着玻璃看阶梯",
+        "阶梯座席",
+        "俯看楼梯间",
+        "银幕与看台"
+      ]
+    }
+  },
+  {
+    "id": "music_peekaboo_live",
+    "title": "PeeKaBoo Live",
+    "titleZh": "PeeKaBoo 现场",
+    "indexLabel": "PeeKaBoo · Live",
+    "category": "Music",
+    "stageId": "stage-music",
+    "stageLabel": "Personal Archive",
+    "summary": {
+      "en": "A bass line holds the band together across three live performances. The edit follows the exchange between the players and the crowd.",
+      "zh": "三段现场，从舞台侧面的贝斯手切到观众席。灯光亮起时，台上台下的人一起打着拍子。"
+    },
+    "signal": {
+      "en": "Bass · PeeKaBoo",
+      "zh": "PeeKaBoo 乐队 · 贝斯"
+    },
+    "spaceLayer": {
+      "en": "Bass and stage rhythm",
+      "zh": "贝斯与舞台节奏"
+    },
+    "archiveNote": {
+      "en": "Live performance",
+      "zh": "现场演出"
+    },
+    "mediaKind": "video",
+    "mediaStatus": {
+      "en": "Film and stills",
+      "zh": "短片与剧照"
+    },
+    "subtitle": {
+      "en": "Bass and stage rhythm",
+      "zh": "贝斯与舞台节奏"
+    },
+    "story": {
+      "en": "The footage comes from our performances of HELL or HELL, R.I.O.T and Repaint.",
+      "zh": "画面取自乐队翻演的《HELL or HELL》《R.I.O.T》和《Repaint》。"
+    },
+    "videoUrl": "/exhibits/music_peekaboo_live/video/reel.mp4",
+    "tags": [
+      "Bass",
+      "Stage",
+      "Film"
+    ],
+    "imageUrls": [
+      "/exhibits/music_peekaboo_live/img/01-stage.webp",
+      "/exhibits/music_peekaboo_live/img/02-bass.webp",
+      "/exhibits/music_peekaboo_live/img/03-ensemble.webp",
+      "/exhibits/music_peekaboo_live/img/04-lights.webp"
+    ],
+    "imageCaptions": {
+      "en": [
+        "Stage and audience",
+        "Bass",
+        "The band",
+        "Stage lighting"
+      ],
+      "zh": [
+        "舞台与观众",
+        "贝斯",
+        "乐队合奏",
+        "舞台灯光"
+      ]
+    }
+  },
+  {
+    "id": "game_shenzhen_waters",
+    "title": "Waterside Letters",
+    "titleZh": "一方水边 · 漂邮记",
+    "indexLabel": "2026 · Game",
+    "category": "Experiment",
+    "stageId": "stage-explore",
+    "stageLabel": "Explore",
+    "summary": {
+      "en": "Follow the steps down to the Dasha River, cast from the edge of Meilin Reservoir or cycle along Shenzhen Bay. The camera moves from a miniature landscape to a fishing float.",
+      "zh": "沿大沙河的石阶走到水边，在梅林水库抛竿，或骑车穿过深圳湾的树影。镜头从微缩城市推近，最后停在水面的一枚浮漂上。"
+    },
+    "signal": {
+      "en": "Game design and real-time environments",
+      "zh": "游戏设计与实时场景"
+    },
+    "spaceLayer": {
+      "en": "Three fishing spots in Shenzhen",
+      "zh": "深圳的三处钓点"
+    },
+    "archiveNote": {
+      "en": "Game prototype",
+      "zh": "游戏原型"
+    },
+    "mediaKind": "video",
+    "mediaStatus": {
+      "en": "Film and stills",
+      "zh": "短片与剧照"
+    },
+    "subtitle": {
+      "en": "Three fishing spots in Shenzhen",
+      "zh": "深圳的三处钓点"
+    },
+    "story": {
+      "en": "Each bank has a different silhouette and rhythm of light. A cast brings the camera close enough to read the movement of the water.",
+      "zh": "从河道的转弯、水库的堤坝到海湾的长岸线，三处地形各自决定了镜头的走向和水面的反光。"
+    },
+    "videoUrl": "/exhibits/game_shenzhen_waters/video/reel.mp4",
+    "tags": [
+      "Game",
+      "Water",
+      "Shenzhen"
+    ],
+    "imageUrls": [
+      "/exhibits/game_shenzhen_waters/img/01-river.webp",
+      "/exhibits/game_shenzhen_waters/img/02-reservoir.webp",
+      "/exhibits/game_shenzhen_waters/img/03-bay.webp",
+      "/exhibits/game_shenzhen_waters/img/04-promenade.webp"
+    ],
+    "imageCaptions": {
+      "en": [
+        "Dasha River steps",
+        "Meilin Reservoir",
+        "Shenzhen Bay Park",
+        "Cycling the waterfront"
+      ],
+      "zh": [
+        "大沙河石阶",
+        "梅林水库",
+        "深圳湾公园",
+        "滨海骑行"
+      ]
+    }
+  },
+  {
+    "id": "game_detective_study",
+    "title": "Something Anchored Wrong",
+    "titleZh": "这案子有点锚病",
+    "indexLabel": "2026 · Game",
+    "category": "Experiment",
+    "stageId": "stage-explore",
+    "stageLabel": "Explore",
+    "summary": {
+      "en": "Which clues can you trust? Search a snowbound manor and choose the evidence. I built a Coze workflow that turns each selection into a new account of the case.",
+      "zh": "暴雪把所有人困在庄园。玩家搜查各个房间，挑选自己相信的证据。我用 Coze 把这些选择接进推理流程，让侦探根据每组证据讲出不同的案情。"
+    },
+    "signal": {
+      "en": "Lead development, environment art and Coze integration",
+      "zh": "整体开发、场景美术与 Coze 实现"
+    },
+    "spaceLayer": {
+      "en": "CiGA Game Jam 2026 · ItsJamGO",
+      "zh": "CiGA Game Jam 2026 · ItsJamGO 团队"
+    },
+    "archiveNote": {
+      "en": "Game prototype",
+      "zh": "游戏原型"
+    },
+    "mediaKind": "video",
+    "mediaStatus": {
+      "en": "Gameplay and lighting studies",
+      "zh": "实机片段与灯光研究"
+    },
+    "subtitle": {
+      "en": "CiGA Game Jam 2026 · A snowbound manor",
+      "zh": "CiGA Game Jam 2026 · 雪夜庄园"
+    },
+    "story": {
+      "en": "The video shows the game in play. For the stills I relit the original study in Blender.",
+      "zh": "视频是游戏实录。下方图集用原场景模型在 Blender 中重新布光，展示书房的空间与道具。"
+    },
+    "videoUrl": "/exhibits/game_detective_study/video/reel.mp4",
+    "tags": [
+      "Unity",
+      "Coze",
+      "Game Jam"
+    ],
+    "imageUrls": [
+      "/exhibits/game_detective_study/img/01-office.webp",
+      "/exhibits/game_detective_study/img/02-desk.webp",
+      "/exhibits/game_detective_study/img/03-shelf.webp",
+      "/exhibits/game_detective_study/img/04-study.webp"
+    ],
+    "imageCaptions": {
+      "en": [
+        "Study interior",
+        "Desk and letters",
+        "Bookcase and portrait",
+        "Room layout"
+      ],
+      "zh": [
+        "书房全景",
+        "书桌与信件",
+        "书架与肖像",
+        "房间布局"
+      ]
     }
   }
 ];

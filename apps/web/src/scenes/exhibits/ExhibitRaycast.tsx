@@ -1,28 +1,16 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { buildExhibitTarget, isExhibitWithinRange, type ExhibitTarget } from "../../exhibits/exhibitTarget";
 import { isPendingEscapePointerLockRecovery } from "../../space/requestSpacePointerLock";
 import { findSceneExhibitRoot } from "./exhibitPlacement.ts";
+import { createExhibitOcclusion } from "./accelerateExhibitRaycasts.ts";
 import { useExhibitInteractionTargets } from "./exhibitInteractionRegistry";
 import { publishSpaceRaycastDebug } from "../debug/spaceMovementDebug";
+import { spaceExplorationStore } from "../../space/quests/spaceQuests";
 import { updateExhibitFocusSample, type ExhibitFocusSample } from "../../rendering/exhibitFocusDepth";
 
 const EXHIBIT_INTERACTION_RAYCAST_FAR = 30;
-/** 遮挡判定的距离容差（米）：遮挡物须比展品命中更近这么多才算阻挡。 */
-const OCCLUSION_EPSILON = 0.05;
-
-/** 收集场景中的 COL_ 碰撞网格（不可见但可被 Raycaster 命中），作为交互遮挡物。 */
-function collectCollisionMeshes(scene: THREE.Scene, cache: THREE.Mesh[] | null): THREE.Mesh[] {
-  if (cache && cache.length > 0) return cache;
-  const meshes: THREE.Mesh[] = [];
-  scene.traverse((obj) => {
-    if ((obj as THREE.Mesh).isMesh && obj.name.startsWith("COL_") && !obj.name.startsWith("COL_SELECTOR_MOVING_")) {
-      meshes.push(obj as THREE.Mesh);
-    }
-  });
-  return meshes;
-}
 
 export function ExhibitRaycast({
   onTargetChange,
@@ -41,7 +29,7 @@ export function ExhibitRaycast({
   const interactionTargets = useExhibitInteractionTargets();
   const lastActiveKey = useRef<string | null>(null);
   const lastTarget = useRef<ExhibitTarget | null>(null);
-  const collisionMeshesRef = useRef<THREE.Mesh[]>([]);
+  const occlusionRef = useRef<ReturnType<typeof createExhibitOcclusion> | null>(null);
   const onTargetChangeRef = useRef(onTargetChange);
   const onFocusExhibitRef = useRef(onFocusExhibit);
   const onEmptyClickRef = useRef(onEmptyClick);
@@ -62,6 +50,15 @@ export function ExhibitRaycast({
   }, []);
   const center = useMemo(() => new THREE.Vector2(0, 0), []);
   const lastDebugHitMeshName = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    const occlusion = createExhibitOcclusion(scene);
+    occlusionRef.current = occlusion;
+    return () => {
+      occlusionRef.current = null;
+      occlusion.dispose();
+    };
+  }, [scene]);
 
   useEffect(() => {
     if (enabled) return;
@@ -91,18 +88,7 @@ export function ExhibitRaycast({
 
     // 遮挡判定：射线必须先命中场景碰撞网格（COL_）才算被阻挡——
     // 隔墙/隔物时即使准星对着展品（含投影仪）也不触发提示与交互。
-    if (frontHit) {
-      if (collisionMeshesRef.current.length === 0) {
-        collisionMeshesRef.current = collectCollisionMeshes(scene, collisionMeshesRef.current);
-      }
-      if (collisionMeshesRef.current.length > 0) {
-        const blockers = raycaster.intersectObjects(collisionMeshesRef.current, false);
-        const blocker = blockers[0];
-        if (blocker && blocker.distance < hits[0].distance - OCCLUSION_EPSILON) {
-          frontHit = undefined;
-        }
-      }
-    }
+    if (frontHit && occlusionRef.current?.isBlocked(raycaster, hits[0].distance)) frontHit = undefined;
 
     if (import.meta.env.DEV) {
       const debugHit = frontHit;
@@ -146,6 +132,9 @@ export function ExhibitRaycast({
       : null;
     if (activeKey !== lastActiveKey.current) {
       lastActiveKey.current = activeKey;
+      if (target?.interactionKind === "exhibit" && target.object.userData.archiveScreen) {
+        spaceExplorationStore.dispatch({ type: "gallery-screen-viewed", zoneId: target.exhibitId }, Date.now());
+      }
       onTargetChangeRef.current(target);
     }
   });

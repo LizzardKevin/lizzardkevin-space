@@ -111,7 +111,7 @@ assert.match(spaceCanvasHost, /onExhibitReady={handleExhibitReady}/);
 assert.match(sceneExhibitPlacement, /onExhibitDeferred/);
 assert.match(spaceScene, /loadExhibits/);
 assert.match(galleryModel, /loadExhibits/);
-assert.match(galleryModel, /TempBlockerNotices/);
+assert.match(galleryModel, /GalleryScreens/);
 assert.doesNotMatch(
   sceneExhibitPlacement,
   /useGLTF\.preload/,

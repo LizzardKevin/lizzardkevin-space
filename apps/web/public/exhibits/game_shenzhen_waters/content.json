@@ -1,0 +1,66 @@
+{
+  "title": {
+    "en": "Waterside Letters",
+    "zh": "一方水边 · 漂邮记"
+  },
+  "subtitle": {
+    "en": "Three fishing spots in Shenzhen",
+    "zh": "深圳的三处钓点"
+  },
+  "overview": {
+    "en": "Follow the steps down to the Dasha River, cast from the edge of Meilin Reservoir or cycle along Shenzhen Bay. The camera moves from a miniature landscape to a fishing float.",
+    "zh": "沿大沙河的石阶走到水边，在梅林水库抛竿，或骑车穿过深圳湾的树影。镜头从微缩城市推近，最后停在水面的一枚浮漂上。"
+  },
+  "storyHtml": {
+    "en": "<p>Each bank has a different silhouette and rhythm of light. A cast brings the camera close enough to read the movement of the water.</p>",
+    "zh": "<p>从河道的转弯、水库的堤坝到海湾的长岸线，三处地形各自决定了镜头的走向和水面的反光。</p>"
+  },
+  "imageCaptions": {
+    "en": [
+      "Dasha River steps",
+      "Meilin Reservoir",
+      "Shenzhen Bay Park",
+      "Cycling the waterfront"
+    ],
+    "zh": [
+      "大沙河石阶",
+      "梅林水库",
+      "深圳湾公园",
+      "滨海骑行"
+    ]
+  },
+  "tags": {
+    "en": [
+      "Game",
+      "Water",
+      "Shenzhen"
+    ],
+    "zh": [
+      "游戏",
+      "水面",
+      "深圳"
+    ]
+  },
+  "metadata": {
+    "en": [
+      {
+        "label": "Year",
+        "value": "2026"
+      },
+      {
+        "label": "Role",
+        "value": "Game design and real-time environments"
+      }
+    ],
+    "zh": [
+      {
+        "label": "年份",
+        "value": "2026"
+      },
+      {
+        "label": "角色",
+        "value": "游戏设计与实时场景"
+      }
+    ]
+  }
+}

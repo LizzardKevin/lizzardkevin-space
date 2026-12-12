@@ -35,10 +35,10 @@ export type GalleryLightHaloSpec = {
   position: [number, number, number];
 };
 
-const TEMP_BLOCKER_NAME_PATTERN = /^TEMP_BLOCKER(?:_|$)/i;
+const SCREEN_BACKING_PATTERN = /^TEMP_BLOCKER(?:_|$)/i;
 
-export function isTempBlockerMeshName(name: string): boolean {
-  return TEMP_BLOCKER_NAME_PATTERN.test(name.replace(/\.\d{3}$/, ""));
+export function isScreenBacking(name: string): boolean {
+  return SCREEN_BACKING_PATTERN.test(name.replace(/\.\d{3}$/, ""));
 }
 
 function disposeMaterial(material: THREE.Material | THREE.Material[]) {
@@ -46,25 +46,10 @@ function disposeMaterial(material: THREE.Material | THREE.Material[]) {
   else material.dispose();
 }
 
-function createTempBlockerFrostedMaterial() {
-  const material = new THREE.MeshPhysicalMaterial({
-    name: "runtime_temp_blocker_frosted_physical",
-    color: new THREE.Color(0xe2ded5),
-    metalness: 0,
-    roughness: 1,
-    transmission: 0.34,
-    thickness: 1.2,
-    attenuationDistance: 0.72,
-    attenuationColor: new THREE.Color(0xf0ece4),
-    ior: 1.18,
-    clearcoat: 0.08,
-    clearcoatRoughness: 1,
-    opacity: 1,
-    side: THREE.DoubleSide,
+function createScreenBacking() {
+  return new THREE.MeshBasicMaterial({
+    name: "gallery_screen_backing", color: 0x10202a, side: THREE.DoubleSide,
   });
-  material.depthWrite = true;
-  material.forceSinglePass = true;
-  return material;
 }
 
 /** Gallery surface: toon cel bands (Firewatch-style) or flat basic fallback. */
@@ -83,10 +68,10 @@ export function prepareGalleryScene(root: THREE.Object3D) {
   const bulbs: BulbLightSpec[] = [];
   const lightHalos: GalleryLightHaloSpec[] = [];
   const seen = new Map<string, THREE.Mesh>();
-  const tempBlockerMaterial = createTempBlockerFrostedMaterial();
+  const screenBacking = createScreenBacking();
   const worldPosition = new THREE.Vector3();
   const inkSources: GalleryInkShellSource[] = [];
-  let assignedTempBlockerMaterial = false;
+  let assignedScreenBacking = false;
 
   root.traverse((obj) => {
     if (!isMesh(obj)) return;
@@ -110,17 +95,17 @@ export function prepareGalleryScene(root: THREE.Object3D) {
     }
     seen.set(key, obj);
 
-    const isTempBlocker = isTempBlockerMeshName(obj.name);
+    const isScreen = isScreenBacking(obj.name);
 
-    if (ENABLE_GALLERY_OVERRIDE_MATERIALS && !isTempBlocker) {
+    if (ENABLE_GALLERY_OVERRIDE_MATERIALS && !isScreen) {
       applyGallerySurfaceMaterial(obj, GALLERY_SURFACE_COLOR);
-    } else if (ENABLE_GALLERY_SELECTIVE_STYLIZATION && !isTempBlocker) {
+    } else if (ENABLE_GALLERY_SELECTIVE_STYLIZATION && !isScreen) {
       applyGallerySceneMaterialStyle(obj);
     }
 
     if (
       ENABLE_GALLERY_INK_OUTLINES &&
-      !isTempBlocker &&
+      !isScreen &&
       getGalleryMaterialStyleAction(obj.name) === "stylize" &&
       !GALLERY_INK_OUTLINE_EXCLUDED_PREFIXES.some((prefix) => obj.name.startsWith(prefix)) &&
       !GALLERY_INK.exemptPatterns.some((pattern) => pattern.test(obj.name))
@@ -128,23 +113,23 @@ export function prepareGalleryScene(root: THREE.Object3D) {
       inkSources.push({ geometry: obj.geometry, matrixWorld: obj.matrixWorld });
     }
 
-    if (isTempBlocker) {
-      if (obj.material && obj.material !== tempBlockerMaterial) disposeMaterial(obj.material);
-      obj.material = tempBlockerMaterial;
-      assignedTempBlockerMaterial = true;
+    if (isScreen) {
+      if (obj.material && obj.material !== screenBacking) disposeMaterial(obj.material);
+      obj.material = screenBacking;
+      assignedScreenBacking = true;
       obj.renderOrder = Math.max(obj.renderOrder, 20);
     }
 
     // 玻璃与发光灯具不投影（透明排序与"光源自身"观感都会出问题），其余实体统一投影/接收。
     obj.castShadow =
       ENABLE_GALLERY_RUNTIME_SHADOWS &&
-      !isTempBlocker &&
+      !isScreen &&
       !obj.name.startsWith("GLASS_") &&
       !isGalleryLightMesh(obj.name);
     // 透明玻璃/发光体也不接收阴影：透明面上印影子会像影子飘在玻璃前面。
     obj.receiveShadow =
       ENABLE_GALLERY_RUNTIME_SHADOWS &&
-      !isTempBlocker &&
+      !isScreen &&
       !obj.name.startsWith("GLASS_") &&
       !isGalleryLightMesh(obj.name);
 
@@ -169,7 +154,7 @@ export function prepareGalleryScene(root: THREE.Object3D) {
     addGalleryInkOutline(root, inkSources);
   }
 
-  if (!assignedTempBlockerMaterial) tempBlockerMaterial.dispose();
+  if (!assignedScreenBacking) screenBacking.dispose();
 
   return { bulbs, lightHalos };
 }

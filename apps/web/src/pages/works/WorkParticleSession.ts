@@ -11,6 +11,10 @@ function presentationForWork(id: string): ParticlePresentation {
   if (id === "arch_mongolia_new_city") return MONGOLIA_PRESENTATION;
   if (id === "arch_antarctic_station") return ANTARCTIC_PRESENTATION;
   if (id === "arch_sovereignty_of_voices") return VOICES_PRESENTATION;
+  if (id === "arch_sky_village") return { scale: 1.05, rotationY: .44, elevation: .61 };
+  if (id === "arch_storyline_studio") return { scale: 1, rotationY: 1.85, elevation: .21 };
+  if (id === "arch_three_circles_in") return { scale: 1.18, rotationY: -.36, elevation: .57 };
+  if (id === "game_detective_study") return { scale: 1.17, rotationY: .24, elevation: .48 };
   return DEFAULT_PARTICLE_PRESENTATION;
 }
 

@@ -11,7 +11,7 @@ export const generatedProfileByLanguage = {
       ],
       "location": "Shenzhen / 深圳",
       "status": "Aedas · Architectural Designer / AIGC Lead · since September 2023",
-      "bio": "I am Tianyi WANG / LizzardKevin, a Shenzhen-based architectural designer and AIGC visual creator. My work connects architectural training at Pratt and Columbia with spatial storytelling, visualization and AI production workflows at Aedas."
+      "bio": "I design buildings at Aedas in Shenzhen and lead our AI visualization work. I studied architecture at Pratt and Columbia. Here you can walk through my models, turn the pages of my photographs and visit the games I build after hours."
     },
     "links": [
       {
@@ -94,11 +94,11 @@ export const generatedProfileByLanguage = {
         "id": "profile-photography",
         "number": "03",
         "title": "Photography",
-        "subtitle": "Urban observation",
-        "summary": "Photography informs how I notice light, scale and everyday spaces.",
+        "subtitle": "Memory Capsule · New York",
+        "summary": "In New York I kept photographing ordinary routes. For Memory Capsule I paired those frames with short texts. The distance between two photographs can be as small as a street crossing.",
         "details": [],
         "fill": [],
-        "spaceUse": "Photography informs how I notice light, scale and everyday spaces.",
+        "spaceUse": "In New York I kept photographing ordinary routes. For Memory Capsule I paired those frames with short texts. The distance between two photographs can be as small as a street crossing.",
         "tags": [
           "Photography",
           "City",
@@ -110,11 +110,11 @@ export const generatedProfileByLanguage = {
         "id": "profile-music",
         "number": "04",
         "title": "Music / Band",
-        "subtitle": "Bass and rhythm",
-        "summary": "Bass and band practice are part of my life beyond architectural work.",
+        "subtitle": "PeeKaBoo · Bass",
+        "summary": "I play bass in PeeKaBoo. When I cut our live footage, I follow the hand on the strings, then pull back to the whole band as the chorus hits.",
         "details": [],
         "fill": [],
-        "spaceUse": "Bass and band practice are part of my life beyond architectural work.",
+        "spaceUse": "I play bass in PeeKaBoo. When I cut our live footage, I follow the hand on the strings, then pull back to the whole band as the chorus hits.",
         "tags": [
           "Bass",
           "Band",
@@ -126,11 +126,11 @@ export const generatedProfileByLanguage = {
         "id": "profile-culture",
         "number": "05",
         "title": "Visual culture",
-        "subtitle": "Animation and games",
-        "summary": "Animation, games and visual references inform my interest in atmosphere and narrative.",
+        "subtitle": "Costume, gesture and light",
+        "summary": "A costume changes how someone moves and how light catches their outline. I rebuilt six photographs as fields of points that slowly take shape and scatter.",
         "details": [],
         "fill": [],
-        "spaceUse": "Animation, games and visual references inform my interest in atmosphere and narrative.",
+        "spaceUse": "A costume changes how someone moves and how light catches their outline. I rebuilt six photographs as fields of points that slowly take shape and scatter.",
         "tags": [
           "Anime",
           "Culture",
@@ -142,16 +142,15 @@ export const generatedProfileByLanguage = {
         "id": "profile-experiments",
         "number": "06",
         "title": "Experiments",
-        "subtitle": "SPACE and AI workflows",
-        "summary": "I explore how spatial ideas can become interactive environments and repeatable visual workflows.",
+        "subtitle": "Game worlds · Shenzhen and a snowbound manor",
+        "summary": "I built three stretches of Shenzhen’s waterfront for a fishing game. In a second game, a desk and a bookcase become clues, and an AI detective has to make sense of the player’s choices.",
         "details": [],
         "fill": [],
-        "spaceUse": "I explore how spatial ideas can become interactive environments and repeatable visual workflows.",
+        "spaceUse": "I built three stretches of Shenzhen’s waterfront for a fishing game. In a second game, a desk and a bookcase become clues, and an AI detective has to make sense of the player’s choices.",
         "tags": [
-          "AI",
-          "WebGPU",
-          "Writing",
-          "Experiments"
+          "Games",
+          "Level design",
+          "AI"
         ]
       }
     ]
@@ -166,7 +165,7 @@ export const generatedProfileByLanguage = {
       ],
       "location": "Shenzhen / 深圳",
       "status": "Aedas · 建筑设计师 / AIGC 负责人 · 2023 年 9 月起",
-      "bio": "我是王天奕 / LizzardKevin，现居深圳，从事建筑设计与 AIGC 视觉创作。从 Pratt、Columbia 的建筑训练到 Aedas 的职业实践，我关注如何用空间叙事、图像和 AI 工作流程表达设计。"
+      "bio": "我在深圳 Aedas 做建筑设计，负责团队的 AI 视觉创作。曾就读于普瑞特艺术学院和哥伦比亚大学。这里收录了我的建筑模型、摄影书和工作之余做的游戏。"
     },
     "links": [
       {
@@ -249,11 +248,11 @@ export const generatedProfileByLanguage = {
         "id": "profile-photography",
         "number": "03",
         "title": "摄影",
-        "subtitle": "城市观察",
-        "summary": "摄影影响我对光线、尺度和日常空间的观察。",
+        "subtitle": "记忆胶囊 · 纽约",
+        "summary": "在纽约，我反复拍下每天经过的街道。整理《Memory Capsule》时，我把照片和短文排成对页。有时翻过一页，只走过了一个街口。",
         "details": [],
         "fill": [],
-        "spaceUse": "摄影影响我对光线、尺度和日常空间的观察。",
+        "spaceUse": "在纽约，我反复拍下每天经过的街道。整理《Memory Capsule》时，我把照片和短文排成对页。有时翻过一页，只走过了一个街口。",
         "tags": [
           "Photography",
           "City",
@@ -265,11 +264,11 @@ export const generatedProfileByLanguage = {
         "id": "profile-music",
         "number": "04",
         "title": "音乐 / 乐队",
-        "subtitle": "贝斯与节奏",
-        "summary": "建筑工作之外，贝斯与乐队练习也是我的生活的一部分。",
+        "subtitle": "PeeKaBoo · 贝斯",
+        "summary": "我在 PeeKaBoo 乐队弹贝斯。剪现场录像时，我喜欢从拨弦的手切到舞台全景，让副歌落下的那一拍带出整支乐队。",
         "details": [],
         "fill": [],
-        "spaceUse": "建筑工作之外，贝斯与乐队练习也是我的生活的一部分。",
+        "spaceUse": "我在 PeeKaBoo 乐队弹贝斯。剪现场录像时，我喜欢从拨弦的手切到舞台全景，让副歌落下的那一拍带出整支乐队。",
         "tags": [
           "Bass",
           "Band",
@@ -281,11 +280,11 @@ export const generatedProfileByLanguage = {
         "id": "profile-culture",
         "number": "05",
         "title": "视觉文化",
-        "subtitle": "动画与游戏",
-        "summary": "动画、游戏与视觉参考影响我对气氛和叙事的兴趣。",
+        "subtitle": "服装、动作与光",
+        "summary": "服装改变了人的动作，也改变了光落在轮廓上的方式。我把六张照片拆成有前后层次的点，让人物和道具在空间里聚散。",
         "details": [],
         "fill": [],
-        "spaceUse": "动画、游戏与视觉参考影响我对气氛和叙事的兴趣。",
+        "spaceUse": "服装改变了人的动作，也改变了光落在轮廓上的方式。我把六张照片拆成有前后层次的点，让人物和道具在空间里聚散。",
         "tags": [
           "Anime",
           "Culture",
@@ -296,17 +295,16 @@ export const generatedProfileByLanguage = {
       {
         "id": "profile-experiments",
         "number": "06",
-        "title": "实验",
-        "subtitle": "SPACE 与 AI 工作流程",
-        "summary": "我探索空间想法如何转化为交互环境，以及可复用的视觉工作流程。",
+        "title": "交互实验",
+        "subtitle": "游戏空间 · 深圳水岸与雪夜庄园",
+        "summary": "我把深圳的三段水岸做成可以散步和垂钓的游戏场景。在另一款推理游戏里，玩家从书房寻找线索，交给 AI 侦探推演案情。",
         "details": [],
         "fill": [],
-        "spaceUse": "我探索空间想法如何转化为交互环境，以及可复用的视觉工作流程。",
+        "spaceUse": "我把深圳的三段水岸做成可以散步和垂钓的游戏场景。在另一款推理游戏里，玩家从书房寻找线索，交给 AI 侦探推演案情。",
         "tags": [
-          "AI",
-          "WebGPU",
-          "Writing",
-          "Experiments"
+          "游戏",
+          "关卡设计",
+          "人工智能"
         ]
       }
     ]

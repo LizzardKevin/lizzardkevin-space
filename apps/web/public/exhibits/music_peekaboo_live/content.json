@@ -1,0 +1,58 @@
+{
+  "title": {
+    "en": "PeeKaBoo Live",
+    "zh": "PeeKaBoo 现场"
+  },
+  "subtitle": {
+    "en": "Bass and stage rhythm",
+    "zh": "贝斯与舞台节奏"
+  },
+  "overview": {
+    "en": "A bass line holds the band together across three live performances. The edit follows the exchange between the players and the crowd.",
+    "zh": "三段现场，从舞台侧面的贝斯手切到观众席。灯光亮起时，台上台下的人一起打着拍子。"
+  },
+  "storyHtml": {
+    "en": "<p>The footage comes from our performances of HELL or HELL, R.I.O.T and Repaint.</p>",
+    "zh": "<p>画面取自乐队翻演的《HELL or HELL》《R.I.O.T》和《Repaint》。</p>"
+  },
+  "imageCaptions": {
+    "en": [
+      "Stage and audience",
+      "Bass",
+      "The band",
+      "Stage lighting"
+    ],
+    "zh": [
+      "舞台与观众",
+      "贝斯",
+      "乐队合奏",
+      "舞台灯光"
+    ]
+  },
+  "tags": {
+    "en": [
+      "Bass",
+      "Stage",
+      "Film"
+    ],
+    "zh": [
+      "贝斯",
+      "舞台",
+      "影像"
+    ]
+  },
+  "metadata": {
+    "en": [
+      {
+        "label": "Role",
+        "value": "Bass · PeeKaBoo"
+      }
+    ],
+    "zh": [
+      {
+        "label": "角色",
+        "value": "PeeKaBoo 乐队 · 贝斯"
+      }
+    ]
+  }
+}

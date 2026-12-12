@@ -13,20 +13,20 @@ export const generatedSplitArchiveCopy = {
     "profile": {
       "label": "Profile",
       "title": "LizzardKevin",
-      "eyebrow": "Frosted profile archive",
-      "description": "A sparse profile index. The black DevStories edge stays visible until the process archive is called forward.",
+      "eyebrow": "Profile",
+      "description": "Tianyi Wang’s work in architecture, music and interactive spaces.",
       "overviewTitle": "Overview",
       "overviewSubtitle": "LizzardKevin profile archive",
-      "overviewSummary": "Architecture, images, music, culture, AI workflow, and SPACE are kept as one quiet index.",
+      "overviewSummary": "Architecture, film, photography, live performance and games.",
       "overviewSignal": [
         "Architectural design and AI visual practice based in Shenzhen.",
         "Spatial design, photography, music, AI workflow, and personal culture archive."
       ],
       "overviewLayer": [
         "Use the index to move between archive sectors.",
-        "Each sector can later become a visual, audio, or interactive exhibit."
+        "From the streets of New York to Shenzhen’s waterfront."
       ],
-      "overviewNote": "This surface is the readable index for the personal SPACE. It stays spare first, then opens into detail only when selected."
+      "overviewNote": "Shenzhen · China"
     },
     "devStories": {
       "label": "DevStories",
@@ -40,7 +40,7 @@ export const generatedSplitArchiveCopy = {
       "profile-photography": "Image archive",
       "profile-music": "Bass / live",
       "profile-culture": "References",
-      "profile-experiments": "AI / web / writing"
+      "profile-experiments": "Real-time games"
     }
   },
   "zh": {
@@ -56,19 +56,19 @@ export const generatedSplitArchiveCopy = {
       "label": "Profile",
       "title": "LizzardKevin",
       "eyebrow": "个人档案",
-      "description": "一个稀疏的个人索引。黑色 DevStories 边缘会一直露出，直到过程档案被拉到前景。",
+      "description": "王天奕的建筑、音乐与互动空间。",
       "overviewTitle": "总览",
       "overviewSubtitle": "LizzardKevin 个人档案索引",
-      "overviewSummary": "建筑、图像、音乐、文化、AI workflow 和 SPACE 被收纳在同一个安静索引里。",
+      "overviewSummary": "建筑、影像、摄影、现场演出与游戏。",
       "overviewSignal": [
         "现居深圳，从事建筑设计与 AI 视觉创作。",
         "空间设计、摄影、音乐、AI workflow 和个人文化档案。"
       ],
       "overviewLayer": [
         "用这个索引在不同档案区之间移动。",
-        "每个区域之后都可以继续展开成视觉、声音或交互展品。"
+        "从纽约街头到深圳水岸。"
       ],
-      "overviewNote": "这个界面是个人 SPACE 的可读索引。它先保持克制，只有被选中时才展开细节。"
+      "overviewNote": "中国深圳"
     },
     "devStories": {
       "label": "DevStories",
@@ -82,7 +82,7 @@ export const generatedSplitArchiveCopy = {
       "profile-photography": "图像档案",
       "profile-music": "贝斯 / 现场",
       "profile-culture": "参考来源",
-      "profile-experiments": "AI / web / 写作"
+      "profile-experiments": "实时游戏"
     }
   }
 };

@@ -1,0 +1,66 @@
+{
+  "title": {
+    "en": "Something Anchored Wrong",
+    "zh": "这案子有点锚病"
+  },
+  "subtitle": {
+    "en": "CiGA Game Jam 2026 · A snowbound manor",
+    "zh": "CiGA Game Jam 2026 · 雪夜庄园"
+  },
+  "overview": {
+    "en": "Which clues can you trust? Search a snowbound manor and choose the evidence. I built a Coze workflow that turns each selection into a new account of the case.",
+    "zh": "暴雪把所有人困在庄园。玩家搜查各个房间，挑选自己相信的证据。我用 Coze 把这些选择接进推理流程，让侦探根据每组证据讲出不同的案情。"
+  },
+  "storyHtml": {
+    "en": "<p>The video shows the game in play. For the stills I relit the original study in Blender.</p>",
+    "zh": "<p>视频是游戏实录。下方图集用原场景模型在 Blender 中重新布光，展示书房的空间与道具。</p>"
+  },
+  "imageCaptions": {
+    "en": [
+      "Study interior",
+      "Desk and letters",
+      "Bookcase and portrait",
+      "Room layout"
+    ],
+    "zh": [
+      "书房全景",
+      "书桌与信件",
+      "书架与肖像",
+      "房间布局"
+    ]
+  },
+  "tags": {
+    "en": [
+      "Unity",
+      "Coze",
+      "Game Jam"
+    ],
+    "zh": [
+      "Unity",
+      "Coze",
+      "游戏创作"
+    ]
+  },
+  "metadata": {
+    "en": [
+      {
+        "label": "Year",
+        "value": "2026"
+      },
+      {
+        "label": "Role",
+        "value": "Lead development, environment art and Coze integration · ItsJamGO"
+      }
+    ],
+    "zh": [
+      {
+        "label": "年份",
+        "value": "2026"
+      },
+      {
+        "label": "角色",
+        "value": "整体开发、场景美术与 Coze 实现 · ItsJamGO 团队"
+      }
+    ]
+  }
+}

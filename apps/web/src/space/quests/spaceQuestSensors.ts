@@ -13,7 +13,7 @@ export type SpaceExplorationEvent =
   | { type: "work-targeted"; exhibitId: string | null }
   | { type: "work-opened"; exhibitId: string }
   | { type: "projector-slide-changed"; slideId: string }
-  | { type: "closed-zone-hint-shown"; zoneId: string }
+  | { type: "gallery-screen-viewed"; zoneId: string }
   | { type: "stillness-reset" };
 
 export type SpaceQuestSensor = (event: SpaceExplorationEvent, nowMs: number) => boolean;
@@ -198,7 +198,7 @@ export function createSpaceQuestSensor(taskId: SpaceExplorationTaskId): SpaceQue
     case "next_scene":
       return createProjectorSlideSensor();
     case "beyond_the_barrier":
-      return createOnceOnEventSensor("closed-zone-hint-shown");
+      return createOnceOnEventSensor("gallery-screen-viewed");
   }
 }
 

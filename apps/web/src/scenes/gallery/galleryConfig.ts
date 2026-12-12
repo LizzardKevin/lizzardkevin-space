@@ -4,9 +4,6 @@ import palette from "../exhibits/homeAliveFinishes.json" with { type: "json" };
 
 export const ENABLE_GALLERY_GLB = true;
 
-/** Set true after placing public/media/art_01.jpg (or update GALLERY_WALL_ART.imageUrl). */
-export const ENABLE_GALLERY_WALL_ART = false;
-
 /** Move the authored spawn marker to the midpoint of the opening corridor at runtime. */
 export const GALLERY_SPAWN_FORWARD_OFFSET_M = 11.3;
 
@@ -209,14 +206,3 @@ export const EXHIBIT_TARGET = {
 
 /** Fallback infinite safety floor Y (center of cuboid). Gallery load may refine this. */
 export const GALLERY_SAFETY_GROUND_Y = -10;
-
-/** Procedural wall art — drop image at public/media/art_01.jpg */
-export const GALLERY_WALL_ART = {
-  imageUrl: publicAssetUrl("/media/art_01.jpg"),
-  position: [0, 2, -5.85] as [number, number, number],
-  rotation: [0, 0, 0] as [number, number, number],
-  maxWidth: 1.2,
-  maxHeight: 1.0,
-  frameBorder: 0.06,
-  frameDepth: 0.04,
-};

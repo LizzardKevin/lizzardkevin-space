@@ -1,0 +1,82 @@
+{
+  "title": {
+    "en": "Sky Village",
+    "zh": "Sky Village"
+  },
+  "subtitle": {
+    "en": "Co-housing in Brooklyn",
+    "zh": "布鲁克林的多代共居住宅"
+  },
+  "overview": {
+    "en": "A multigenerational co-housing proposal distributing shared facilities and circulation across a residential complex while retaining private space within each home.",
+    "zh": "多代共居住宅方案，将共享设施和交通路径分布在住区中，同时保留各住宅单元的私密空间。"
+  },
+  "storyHtml": {
+    "en": "<p>A stone path runs beneath the housing clusters. Above it, bridges and stair landings link roof gardens to the shared rooms.</p>",
+    "zh": "<p>石径穿过住宅组团的底层。在头顶，连桥和楼梯平台把屋顶花园接到公共活动室。</p>"
+  },
+  "imageCaptions": {
+    "en": [
+      "Housing clusters and skybridges",
+      "Roof plan",
+      "Housing cluster model",
+      "Senior and family units",
+      "Ground-floor walkway",
+      "Living, dining and kitchen spaces",
+      "Bridge stair detail",
+      "Roof garden at dusk"
+    ],
+    "zh": [
+      "住宅组团与空中连桥",
+      "屋顶总平面",
+      "住宅组团实体模型",
+      "长者与家庭户型",
+      "首层石径",
+      "起居与餐厨空间",
+      "连桥楼梯模型细部",
+      "暮色中的屋顶花园"
+    ]
+  },
+  "tags": {
+    "en": [
+      "Housing",
+      "Skybridges",
+      "Pratt"
+    ],
+    "zh": [
+      "住宅",
+      "连桥",
+      "普瑞特"
+    ]
+  },
+  "metadata": {
+    "en": [
+      {
+        "label": "Year",
+        "value": "2019"
+      },
+      {
+        "label": "Role",
+        "value": "Pratt ARCH 301 · Group work"
+      },
+      {
+        "label": "Authors",
+        "value": "Tianyi WANG; Tiancheng YE"
+      }
+    ],
+    "zh": [
+      {
+        "label": "年份",
+        "value": "2019"
+      },
+      {
+        "label": "角色",
+        "value": "Pratt ARCH 301 · 合作作品"
+      },
+      {
+        "label": "作者",
+        "value": "Tianyi WANG; Tiancheng YE"
+      }
+    ]
+  }
+}

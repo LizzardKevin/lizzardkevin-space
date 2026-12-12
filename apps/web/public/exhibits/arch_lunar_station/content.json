@@ -40,6 +40,10 @@
       {
         "label": "Medium",
         "value": "Unreal environment, drawings, point cloud"
+      },
+      {
+        "label": "Role",
+        "value": "Level design and spatial planning"
       }
     ],
     "zh": [
@@ -50,6 +54,10 @@
       {
         "label": "媒介",
         "value": "Unreal 场景、建筑图纸、点云"
+      },
+      {
+        "label": "角色",
+        "value": "关卡设计与空间规划"
       }
     ]
   }

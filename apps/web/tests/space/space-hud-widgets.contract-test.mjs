@@ -16,7 +16,7 @@ const quests = readSourceFile("space/quests/spaceQuests.ts");
 const selection = readSourceFile("space/quests/spaceQuestSelection.ts");
 const sensors = readSourceFile("space/quests/spaceQuestSensors.ts");
 const projector = readSourceFile("scenes/projector/SpaceProjectorInstallation.tsx");
-const tempBlocker = readSourceFile("scenes/gallery/TempBlockerNotices.tsx");
+const screenTarget = readSourceFile("scenes/exhibits/ExhibitRaycast.tsx");
 const minimap = readSourceFile("space/minimap/SpaceMinimap.tsx");
 const minimapModel = readSourceFile("space/minimap/minimapModel.ts");
 const minimapCamera = readSourceFile("space/minimap/minimapCamera.ts");
@@ -82,9 +82,9 @@ assert.ok(
   "抽取与传感器不直接读写存储",
 );
 
-// --- 事件源:投影实际切换 / 阻挡提示实际显示 ---
+// --- 事件源:投影实际切换 / 作品墙进入视线 ---
 assert.ok(projector.includes('"projector-slide-changed"'), "投影必须在画面真正切换后投递事件");
-assert.ok(tempBlocker.includes('"closed-zone-hint-shown"'), "阻挡提示必须在真正显示时投递事件");
+assert.ok(screenTarget.includes('"gallery-screen-viewed"'), "作品墙应在准星命中时投递事件");
 
 // --- HUD 文案:i18n runtime 增量,只显示暗示性名称 ---
 assert.ok(questHud.includes('"space.exploration.label"'), "HUD 标题走 i18n");
@@ -97,9 +97,9 @@ for (const copy of [
   "THREE ENCOUNTERS",
   "DON'T LOOK AWAY",
   "NEXT SCENE",
-  "BEYOND THE BARRIER",
+  "IN THE FRAME",
   "漫长路径",
-  "屏障之后",
+  "入画",
 ]) {
   assert.ok(i18n.includes(copy), `i18n runtime augmentation must define ${copy}`);
 }

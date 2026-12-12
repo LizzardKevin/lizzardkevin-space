@@ -34,9 +34,6 @@ export const generatedResources = {
         "onboarding": {
           "move": "Use WASD to move",
           "look": "Move the mouse to look"
-        },
-        "tempBlocker": {
-          "notice": "More SPACE is under construction"
         }
       },
       "focus": {
@@ -110,9 +107,6 @@ export const generatedResources = {
         "yes": "yes",
         "no": "no",
         "collisions": "collisions"
-      },
-      "mobile": {
-        "underConstruction": "Mobile site is under construction"
       }
     }
   },
@@ -149,9 +143,6 @@ export const generatedResources = {
         "onboarding": {
           "move": "使用 WASD 控制行走",
           "look": "移动鼠标控制视角"
-        },
-        "tempBlocker": {
-          "notice": "后方空间仍在建设中"
         }
       },
       "focus": {
@@ -225,9 +216,6 @@ export const generatedResources = {
         "yes": "是",
         "no": "否",
         "collisions": "碰撞"
-      },
-      "mobile": {
-        "underConstruction": "移动端网页正在施工中"
       }
     }
   }

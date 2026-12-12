@@ -9,7 +9,8 @@ import type { SpaceQualityConfig } from "../../space/spaceVisualSettings";
 import type { RendererProfile } from "../../rendering/rendererProfile";
 import { SpaceProjectorInstallation } from "../projector/SpaceProjectorInstallation";
 import type { ProjectorReadout, ProjectorSlideCommand } from "../projector/projectorSlides";
-import { TempBlockerNotices } from "./TempBlockerNotices";
+import { GalleryLightwork } from "./GalleryLightwork";
+import { GalleryScreens } from "./GalleryScreens";
 import { ExhibitSelector } from "./ExhibitSelector";
 import { useGallerySpawn } from "./useGallerySpawn";
 import {
@@ -113,7 +114,7 @@ function GalleryLightHalos({
 
 export function GalleryModel({
   loadExhibits,
-  sceneExhibits,
+  exhibits,
   onEnvironmentReady,
   onGalleryReady,
   onExhibitReady,
@@ -126,7 +127,7 @@ export function GalleryModel({
   onProjectorReadout,
 }: {
   loadExhibits: boolean;
-  sceneExhibits: ExhibitManifestItem[] | null;
+  exhibits: ExhibitManifestItem[] | null;
   onEnvironmentReady: () => void;
   onGalleryReady: () => void;
   onExhibitReady: (exhibitId: string) => void;
@@ -138,6 +139,7 @@ export function GalleryModel({
   projectorCommand: ProjectorSlideCommand | null;
   onProjectorReadout: (readout: ProjectorReadout | null) => void;
 }) {
+  const sceneExhibits = useMemo(() => exhibits?.filter(exhibit => exhibit.scene) ?? null, [exhibits]);
   const gltf = useGLTF(GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH);
   const { spawn, setSpawn, setSafetyGroundY, setSafetyCenter } = useGallerySpawn();
   const { bulbs, lightHalos } = useMemo(() => prepareGalleryScene(gltf.scene), [gltf.scene]);
@@ -187,7 +189,8 @@ export function GalleryModel({
         command={projectorCommand}
         onReadout={onProjectorReadout}
       />
-      <TempBlockerNotices root={gltf.scene} />
+      <GalleryLightwork />
+      <GalleryScreens root={gltf.scene} exhibits={exhibits} active={projectorInteractive} />
       <ExhibitSelector root={gltf.scene} />
       <ExhibitPlacement
         root={gltf.scene}

@@ -1,0 +1,118 @@
+{
+  "title": {
+    "en": "Three Circles In",
+    "zh": "三环入村"
+  },
+  "subtitle": {
+    "en": "Layered mobility and adaptable public space in Sanyuanli",
+    "zh": "三元里的分层交通与可变公共空间"
+  },
+  "overview": {
+    "en": "Three Circles In explores an incremental renewal of Sanyuanli, an urban village in Guangzhou. Three connected rings introduce an elevated bicycle network above the existing pedestrian streets. Spiral connections bring the rings back to ground level, while spaces along the routes combine established uses with temporary programs. The proposal seeks to reconnect the village with the wider city while retaining its dense urban fabric and everyday social life.",
+    "zh": "《Three Circles In》以广州三元里城中村为对象，探索渐进式的城市更新。三个相连的环形节点在既有步行街巷上方引入自行车交通网络，并以螺旋连接回到地面。沿线空间将固定功能与临时使用结合，在保留密集肌理和日常社会生活的同时，尝试重新建立村落与城市之间的联系。"
+  },
+  "storyHtml": {
+    "en": "<p>Sanyuanli is approached as a self-sustaining community within Guangzhou: its dense streets support everyday exchange, yet its circulation and public spaces remain partly disconnected from the wider city. The project proposes targeted additions that build on this existing fabric.</p><p>A bicycle network is introduced above the pedestrian streets, creating two parallel systems with different speeds and uses. Three connected rings organize the elevated routes around open nodes. Spiral connections bring movement back to ground level and create room for activity along the way.</p><p>The ring form links circulation with programmable space. Fixed uses give the network a stable structure, while temporary programs can respond to changing populations and local needs. Spaces for village and migrant community organizations support this capacity to adapt.</p><p>Rather than replacing the village as a whole, the proposal explores how infrastructure, shared spaces and incremental changes can reconnect it with the city while retaining its everyday social life.</p>",
+    "zh": "<p>三元里被视为广州城市内部具有自组织能力的生活共同体：密集街巷承载着日常交往，但交通与公共空间仍与更大的城市系统存在隔阂。项目以局部介入为起点，在既有肌理中寻找连接的机会。</p><p>设计在步行街巷上方引入自行车网络，让不同速度、不同使用方式的两套交通系统并行。三个相连的环形节点围绕开放空间组织架空路径，螺旋连接将交通带回地面，并沿途提供公共活动空间。</p><p>环形空间将通行与可使用的功能空间结合：固定功能建立稳定的骨架，临时项目则随人口结构与社区需求调整，同时为村民和流动人口的社区组织预留空间。</p><p>项目探索通过基础设施、共享空间与渐进式改造，重新连接村落与城市，并延续原有的日常社会生活。</p>"
+  },
+  "imageCaptions": {
+    "en": [
+      "Sanyuanli overview",
+      "Village fabric",
+      "Cycle routes and access",
+      "Forming the rings",
+      "Sections",
+      "Activity nodes",
+      "Adaptable spaces",
+      "Structure",
+      "Elevated street",
+      "Circulation"
+    ],
+    "zh": [
+      "三元里全景",
+      "村落肌理",
+      "骑行网络与入口",
+      "环形节点生成",
+      "街区剖面",
+      "功能节点",
+      "可变空间",
+      "结构体系",
+      "架空街道",
+      "立体交通"
+    ]
+  },
+  "tags": {
+    "en": [
+      "Urban renewal",
+      "Layered mobility",
+      "Temporary use"
+    ],
+    "zh": [
+      "城市更新",
+      "分层交通",
+      "临时使用"
+    ]
+  },
+  "metadata": {
+    "en": [
+      {
+        "label": "Year",
+        "value": "2021"
+      },
+      {
+        "label": "Type",
+        "value": "Academic group project · Urban renewal"
+      },
+      {
+        "label": "Medium",
+        "value": "Architectural drawings, digital model and images"
+      },
+      {
+        "label": "Role",
+        "value": "Tianyi Wang and Tiancheng Ye"
+      },
+      {
+        "label": "Status",
+        "value": "Design proposal"
+      },
+      {
+        "label": "Authors",
+        "value": "Tianyi WANG; Tiancheng YE"
+      },
+      {
+        "label": "Credits",
+        "value": "Pratt · Degree project · Group work"
+      }
+    ],
+    "zh": [
+      {
+        "label": "年份",
+        "value": "2021"
+      },
+      {
+        "label": "类型",
+        "value": "合作学术设计 · 城市更新"
+      },
+      {
+        "label": "媒介",
+        "value": "建筑图纸、数字模型与图像"
+      },
+      {
+        "label": "角色",
+        "value": "王天奕、Tiancheng Ye 合作"
+      },
+      {
+        "label": "状态",
+        "value": "设计方案"
+      },
+      {
+        "label": "作者",
+        "value": "Tianyi WANG; Tiancheng YE"
+      },
+      {
+        "label": "鸣谢",
+        "value": "Pratt · 毕业设计 · 合作作品"
+      }
+    ]
+  }
+}

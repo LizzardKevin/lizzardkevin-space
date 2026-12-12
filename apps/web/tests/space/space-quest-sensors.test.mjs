@@ -216,7 +216,7 @@ test("next_scene: 事件源过滤初始画面后,第一次真实切换即完成"
 
 test("beyond_the_barrier: closed-zone event completes the task", () => {
   assert.equal(
-    createSpaceQuestSensor("beyond_the_barrier")({ type: "closed-zone-hint-shown", zoneId: "z1" }, 0),
+    createSpaceQuestSensor("beyond_the_barrier")({ type: "gallery-screen-viewed", zoneId: "z1" }, 0),
     true,
   );
 });

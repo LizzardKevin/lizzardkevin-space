@@ -2,6 +2,9 @@ import * as THREE from "three";
 import { acceleratedRaycast, MeshBVH } from "three-mesh-bvh";
 
 const MIN_TRIANGLES = 2048;
+// The gallery walls have broad bounds but only hundreds of triangles each.
+const MIN_OCCLUDER_TRIANGLES = 128;
+const OCCLUSION_EPSILON = 0.05;
 
 type TreeRecord = {
   tree: MeshBVH;
@@ -15,12 +18,12 @@ type TreeRecord = {
 // keeping an unloaded geometry alive or attaching state to its render buffers.
 const trees = new WeakMap<THREE.BufferGeometry, TreeRecord>();
 
-function staticGeometryRecord(geometry: THREE.BufferGeometry): TreeRecord | null {
+function staticGeometryRecord(geometry: THREE.BufferGeometry, minTriangles: number): TreeRecord | null {
   const position = geometry.getAttribute("position");
   const index = geometry.getIndex();
   if (!(position instanceof THREE.BufferAttribute) || !index) return null;
   if (position.usage !== THREE.StaticDrawUsage || index.usage !== THREE.StaticDrawUsage) return null;
-  if (index.count / 3 < MIN_TRIANGLES || geometry.groups.length > 0) return null;
+  if (index.count / 3 < minTriangles || geometry.groups.length > 0) return null;
   if (geometry.drawRange.start !== 0 || geometry.drawRange.count < index.count) return null;
   if (Object.values(geometry.morphAttributes).some((attributes) => attributes.length > 0)) return null;
 
@@ -49,19 +52,55 @@ function staticGeometryRecord(geometry: THREE.BufferGeometry): TreeRecord | null
 }
 
 export function accelerateExhibitRaycasts(root: THREE.Object3D): () => void {
+  const meshes: THREE.Mesh[] = [];
+  root.traverse((object) => {
+    if (object instanceof THREE.Mesh) meshes.push(object);
+  });
+  return accelerateMeshes(meshes, MIN_TRIANGLES);
+}
+
+/** Static gallery colliders are invisible, but still block the line of sight. */
+export function createExhibitOcclusion(scene: THREE.Scene) {
+  const meshes: THREE.Mesh[] = [];
+  scene.traverse((object) => {
+    if (object instanceof THREE.Mesh && object.name.startsWith("COL_") && !object.name.startsWith("COL_SELECTOR_MOVING_")) {
+      meshes.push(object);
+    }
+  });
+  const dispose = accelerateMeshes(meshes, MIN_OCCLUDER_TRIANGLES);
+  const blockers: THREE.Intersection[] = [];
+  return {
+    dispose,
+    isBlocked(caster: THREE.Raycaster, hitDistance: number) {
+      const limit = hitDistance - OCCLUSION_EPSILON;
+      if (limit <= caster.near) return false;
+      const far = caster.far;
+      caster.far = Math.min(far, limit);
+      blockers.length = 0;
+      try {
+        const blocker = caster.intersectObjects(meshes, false, blockers)[0];
+        return Boolean(blocker && blocker.distance < limit);
+      } finally {
+        caster.far = far;
+      }
+    },
+  };
+}
+
+function accelerateMeshes(meshes: THREE.Mesh[], minTriangles: number) {
   const restore: Array<() => void> = [];
 
-  root.traverse((object) => {
+  meshes.forEach((object) => {
     const mesh = object as THREE.Mesh & {
       isInstancedMesh?: boolean;
       isSkinnedMesh?: boolean;
       isBatchedMesh?: boolean;
     };
-    if (!mesh.isMesh || mesh.isInstancedMesh || mesh.isSkinnedMesh || mesh.isBatchedMesh) return;
+    if (mesh.isInstancedMesh || mesh.isSkinnedMesh || mesh.isBatchedMesh) return;
     if (mesh.raycast !== THREE.Mesh.prototype.raycast || mesh.getVertexPosition !== THREE.Mesh.prototype.getVertexPosition) return;
     if (Array.isArray(mesh.material)) return;
     const geometry = mesh.geometry;
-    const record = staticGeometryRecord(geometry);
+    const record = staticGeometryRecord(geometry, minTriangles);
     if (!record) return;
 
     const originalRaycast = mesh.raycast;

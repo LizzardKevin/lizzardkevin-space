@@ -358,6 +358,207 @@
           "unloadDistance": 40
         }
       }
+    },
+    {
+      "exhibitId": "arch_three_circles_in",
+      "type": "model3d",
+      "media": {
+        "imageUrls": [
+          "/exhibits/arch_three_circles_in/img/01-project-overview.webp",
+          "/exhibits/arch_three_circles_in/img/02-urban-village-context.webp",
+          "/exhibits/arch_three_circles_in/img/03-cycling-network-access.webp",
+          "/exhibits/arch_three_circles_in/img/04-ring-node-formation.webp",
+          "/exhibits/arch_three_circles_in/img/05-spatial-sections.webp",
+          "/exhibits/arch_three_circles_in/img/06-node-program-details.webp",
+          "/exhibits/arch_three_circles_in/img/07-adaptable-programs.webp",
+          "/exhibits/arch_three_circles_in/img/08-structural-system.webp",
+          "/exhibits/arch_three_circles_in/img/09-elevated-street-perspective.webp",
+          "/exhibits/arch_three_circles_in/img/10-circulation-overview.webp"
+        ],
+        "imageCaptions": {
+          "en": [
+            "Sanyuanli overview",
+            "Village fabric",
+            "Cycle routes and access",
+            "Forming the rings",
+            "Sections",
+            "Activity nodes",
+            "Adaptable spaces",
+            "Structure",
+            "Elevated street",
+            "Circulation"
+          ],
+          "zh": [
+            "三元里全景",
+            "村落肌理",
+            "骑行网络与入口",
+            "环形节点生成",
+            "街区剖面",
+            "功能节点",
+            "可变空间",
+            "结构体系",
+            "架空街道",
+            "立体交通"
+          ]
+        }
+      }
+    },
+    {
+      "exhibitId": "arch_sky_village",
+      "type": "model3d",
+      "media": {
+        "imageUrls": [
+          "/exhibits/arch_sky_village/img/01-sky-village.webp",
+          "/exhibits/arch_sky_village/img/02-roof-plan.webp",
+          "/exhibits/arch_sky_village/img/03-cluster-model.webp",
+          "/exhibits/arch_sky_village/img/04-unit-types.webp",
+          "/exhibits/arch_sky_village/img/05-stone-walkway.webp",
+          "/exhibits/arch_sky_village/img/06-living-space.webp",
+          "/exhibits/arch_sky_village/img/07-bridge-stair.webp",
+          "/exhibits/arch_sky_village/img/08-roof-garden.webp"
+        ],
+        "imageCaptions": {
+          "en": [
+            "Housing clusters and skybridges",
+            "Roof plan",
+            "Housing cluster model",
+            "Senior and family units",
+            "Ground-floor walkway",
+            "Living, dining and kitchen spaces",
+            "Bridge stair detail",
+            "Roof garden at dusk"
+          ],
+          "zh": [
+            "住宅组团与空中连桥",
+            "屋顶总平面",
+            "住宅组团实体模型",
+            "长者与家庭户型",
+            "首层石径",
+            "起居与餐厨空间",
+            "连桥楼梯模型细部",
+            "暮色中的屋顶花园"
+          ]
+        }
+      }
+    },
+    {
+      "exhibitId": "arch_storyline_studio",
+      "type": "model3d",
+      "media": {
+        "imageUrls": [
+          "/exhibits/arch_storyline_studio/img/01-storyline-studio.webp",
+          "/exhibits/arch_storyline_studio/img/02-studio-axonometric.webp",
+          "/exhibits/arch_storyline_studio/img/03-design-sketches.webp",
+          "/exhibits/arch_storyline_studio/img/04-section-sketch.webp",
+          "/exhibits/arch_storyline_studio/img/05-through-the-glass.webp",
+          "/exhibits/arch_storyline_studio/img/06-stepped-seating.webp",
+          "/exhibits/arch_storyline_studio/img/07-stair-void.webp",
+          "/exhibits/arch_storyline_studio/img/08-screening-space.webp"
+        ],
+        "imageCaptions": {
+          "en": [
+            "Screening room model",
+            "Exploded axonometric of the studio",
+            "Massing and construction sketches",
+            "Hand-drawn section",
+            "Steps seen through glass",
+            "Stepped seating",
+            "Stairwell from above",
+            "Screen and seating"
+          ],
+          "zh": [
+            "放映空间实体模型",
+            "工作室分层轴测图",
+            "形体与构造草图",
+            "手绘剖面",
+            "隔着玻璃看阶梯",
+            "阶梯座席",
+            "俯看楼梯间",
+            "银幕与看台"
+          ]
+        }
+      }
+    },
+    {
+      "exhibitId": "music_peekaboo_live",
+      "type": "video",
+      "media": {
+        "imageUrls": [
+          "/exhibits/music_peekaboo_live/img/01-stage.webp",
+          "/exhibits/music_peekaboo_live/img/02-bass.webp",
+          "/exhibits/music_peekaboo_live/img/03-ensemble.webp",
+          "/exhibits/music_peekaboo_live/img/04-lights.webp"
+        ],
+        "imageCaptions": {
+          "en": [
+            "Stage and audience",
+            "Bass",
+            "The band",
+            "Stage lighting"
+          ],
+          "zh": [
+            "舞台与观众",
+            "贝斯",
+            "乐队合奏",
+            "舞台灯光"
+          ]
+        },
+        "videoUrl": "/exhibits/music_peekaboo_live/video/reel.mp4"
+      }
+    },
+    {
+      "exhibitId": "game_shenzhen_waters",
+      "type": "video",
+      "media": {
+        "imageUrls": [
+          "/exhibits/game_shenzhen_waters/img/01-river.webp",
+          "/exhibits/game_shenzhen_waters/img/02-reservoir.webp",
+          "/exhibits/game_shenzhen_waters/img/03-bay.webp",
+          "/exhibits/game_shenzhen_waters/img/04-promenade.webp"
+        ],
+        "imageCaptions": {
+          "en": [
+            "Dasha River steps",
+            "Meilin Reservoir",
+            "Shenzhen Bay Park",
+            "Cycling the waterfront"
+          ],
+          "zh": [
+            "大沙河石阶",
+            "梅林水库",
+            "深圳湾公园",
+            "滨海骑行"
+          ]
+        },
+        "videoUrl": "/exhibits/game_shenzhen_waters/video/reel.mp4"
+      }
+    },
+    {
+      "exhibitId": "game_detective_study",
+      "type": "model3d",
+      "media": {
+        "imageUrls": [
+          "/exhibits/game_detective_study/img/01-office.webp",
+          "/exhibits/game_detective_study/img/02-desk.webp",
+          "/exhibits/game_detective_study/img/03-shelf.webp",
+          "/exhibits/game_detective_study/img/04-study.webp"
+        ],
+        "imageCaptions": {
+          "en": [
+            "Study interior",
+            "Desk and letters",
+            "Bookcase and portrait",
+            "Room layout"
+          ],
+          "zh": [
+            "书房全景",
+            "书桌与信件",
+            "书架与肖像",
+            "房间布局"
+          ]
+        },
+        "videoUrl": "/exhibits/game_detective_study/video/reel.mp4"
+      }
     }
   ]
 }

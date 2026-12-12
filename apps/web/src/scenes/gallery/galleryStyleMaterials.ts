@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { galleryFinish } from "./galleryFinishes.ts";
 import { GALLERY_ALUMINUM_MATERIAL, GALLERY_GLASS, GALLERY_LIGHT_EMISSIVE, GALLERY_TOON } from "./galleryConfig.ts";
 import { getGalleryToonGradientMap } from "./galleryToonMaterial.ts";
 
@@ -80,19 +81,18 @@ function colorForGalleryMesh(name: string) {
   return GALLERY_TOON.stylizedMaterials.architecture;
 }
 
-const stylizedMaterialCache = new Map<string, THREE.MeshToonMaterial>();
+const stylizedMaterialCache = new Map<string, ReturnType<typeof galleryFinish>>();
 
 export function getGalleryStylizedMaterial(meshName: string) {
   const color = colorForGalleryMesh(meshName);
-  const cached = stylizedMaterialCache.get(color);
+  const kind = meshName.includes("_STAIR_") ? "stair" : meshName.includes("_FLOOR_") ? "floor" : "wall";
+  const key = kind + color;
+  const cached = stylizedMaterialCache.get(key);
   if (cached) return cached;
 
-  const material = new THREE.MeshToonMaterial({
-    color,
-    gradientMap: getGalleryToonGradientMap(),
-  });
+  const material = galleryFinish(color, getGalleryToonGradientMap(), kind);
   material.name = `space_stylized_${color.slice(1)}`;
-  stylizedMaterialCache.set(color, material);
+  stylizedMaterialCache.set(key, material);
   return material;
 }
 

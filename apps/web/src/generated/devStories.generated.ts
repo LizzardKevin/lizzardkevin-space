@@ -292,6 +292,27 @@ export const generatedDevStoriesByLanguage = {
         "Raycasting",
         "Gallery"
       ]
+    },
+    {
+      "id": "devlog-12",
+      "number": "12",
+      "period": "2026.12.12",
+      "title": "From a model to a room",
+      "summary": "The stair used to lead to a wall of frosted glass. I wanted the walk down to reveal something worth stopping for.",
+      "built": [
+        "Six openings now show work from the archive, including a live set, a fishing game and a detective’s study.",
+        "The mobile terminal projects points from the same models as the desktop gallery."
+      ],
+      "trouble": [
+        "The glass was still asking the graphics card to copy the room behind each opaque screen.",
+        "Some of the widest models lost their edges in square windows."
+      ],
+      "next": "Follow the sound of the stage around the corner, then cut to the live footage.",
+      "tags": [
+        "Gallery",
+        "Sound",
+        "Point clouds"
+      ]
     }
   ],
   "zh": [
@@ -584,6 +605,27 @@ export const generatedDevStoriesByLanguage = {
         "性能",
         "射线检测",
         "展厅"
+      ]
+    },
+    {
+      "id": "devlog-12",
+      "number": "12",
+      "period": "2026.12.12",
+      "title": "从模型走进房间",
+      "summary": "楼梯尽头原来是一面磨砂玻璃。我想让人走到这里，愿意停下来多看一眼。",
+      "built": [
+        "六处洞口换上了作品，乐队现场、钓鱼游戏和侦探书房都进了展厅。",
+        "在手机上，黑白两套点云取自桌面展厅里的同一批模型。"
+      ],
+      "trouble": [
+        "屏幕已经挡住了背后的空间，玻璃却还在让显卡复制整幅画面。",
+        "窗口接近方形时，几件较宽的模型会被画面边缘切掉。"
+      ],
+      "next": "拍展示片时，想让人先听见拐角后面的贝斯，再看到舞台。",
+      "tags": [
+        "展厅",
+        "声音",
+        "点云"
       ]
     }
   ]

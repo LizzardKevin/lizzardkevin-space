@@ -7,11 +7,11 @@ export const generatedExhibitLabels = {
   },
   "arch_uabb_exhibit": {
     "en": "UABB Exhibit",
-    "zh": "UABB Exhibit"
+    "zh": "华强北档口研究"
   },
   "arch_3d_printing_architecture": {
     "en": "3D Printing Architecture",
-    "zh": "3D Printing Architecture"
+    "zh": "3D 打印建筑"
   },
   "arch_lunar_station": {
     "en": "Lunar Station",
@@ -36,5 +36,29 @@ export const generatedExhibitLabels = {
   "arch_the_home_alive": {
     "en": "The Home Alive",
     "zh": "可变住宅"
+  },
+  "arch_three_circles_in": {
+    "en": "Three Circles In",
+    "zh": "三环入村"
+  },
+  "arch_sky_village": {
+    "en": "Sky Village",
+    "zh": "Sky Village"
+  },
+  "arch_storyline_studio": {
+    "en": "Storyline Studio",
+    "zh": "Storyline Studio"
+  },
+  "music_peekaboo_live": {
+    "en": "PeeKaBoo Live",
+    "zh": "PeeKaBoo 现场"
+  },
+  "game_shenzhen_waters": {
+    "en": "Waterside Letters",
+    "zh": "一方水边 · 漂邮记"
+  },
+  "game_detective_study": {
+    "en": "Something Anchored Wrong",
+    "zh": "这案子有点锚病"
   }
 };
