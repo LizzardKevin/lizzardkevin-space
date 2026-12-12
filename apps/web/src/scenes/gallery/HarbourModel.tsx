@@ -1,9 +1,8 @@
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { galleryFinish, PLINTH_GRAY } from "./galleryFinishes";
-import { markPlinth } from "./plinth";
-import { DoubleSide, BoxGeometry, type Group, type Mesh } from "three";
+import { GamePlinth } from "./GamePlinth";
+import { DoubleSide, type Group, type Mesh } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import {
   abs,
@@ -72,15 +71,6 @@ export function HarbourModel() {
   const lamps = (scene.children[1] as Mesh).geometry;
   const boat = useRef<Group>(null);
   const light = useMemo(() => harbourLight(), []);
-  const base = useMemo(() => markPlinth(new BoxGeometry(1.93, 0.93, 0.719)), []);
-  const finish = useMemo(() => galleryFinish(PLINTH_GRAY, "plinth"), []);
-  useEffect(
-    () => () => {
-      base.dispose();
-      finish.dispose();
-    },
-    [base, finish],
-  );
   const motion = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)"), []);
   useFrame(({ camera }, dt) => {
     if (!boat.current || motion.matches || document.hidden || camera.position.z > 7 || camera.position.y < 27)
@@ -112,7 +102,7 @@ export function HarbourModel() {
       <mesh position={[0, waterline, 0.374]} rotation={[-Math.PI / 2, 0, 0]} material={light.sea}>
         <planeGeometry args={[1.93, 0.718, 36, 14]} />
       </mesh>
-      <mesh position={[0, waterline - 0.47, 0.369]} geometry={base} material={finish} receiveShadow />
+      <GamePlinth id="game_shenzhen_waters" />
     </group>
   );
 }

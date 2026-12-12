@@ -181,13 +181,14 @@ test("the mounting paper is grey, the edges are mid-grey and every model base sh
   ]) {
     assert.ok(isPlinth(name));
   }
+  assert.match(readSourceFile("scenes/gallery/HarbourModel.tsx"), /<GamePlinth id="game_shenzhen_waters"/);
   const block = markPlinth(new THREE.BoxGeometry(1, 0.75, 1));
   for (let i = 0; i < block.attributes.position.count; i++) {
     const profile = block.attributes.plinthProfile;
     assert.ok(Math.abs(profile.getX(i) + profile.getY(i) - 0.75) < 0.0001);
   }
   block.dispose();
-  for (const file of ["ArchiveModels", "HarbourModel"]) {
+  for (const file of ["ArchiveModels", "GamePlinth"]) {
     assert.match(readSourceFile("scenes/gallery/" + file + ".tsx"), /galleryFinish\(PLINTH_GRAY, "plinth"/);
   }
   assert.doesNotMatch(
@@ -200,6 +201,26 @@ test("the mounting paper is grey, the edges are mid-grey and every model base sh
     /motes.layers.mask = ENTRY_MASK/,
     "Keep motes visible in the entrance as well as the main hall",
   );
+});
+
+test("both game cases fit their recess, and the detective room sits on its own contact map", async () => {
+  const { gamePlinths, gameCaseCentre } = await importSourceModule("scenes/gallery/galleryScreenLayout.ts");
+  const id = "game_detective_study";
+  const model = readGlbJson(publicPath("exhibits", id, "study.glb"));
+  const root = model.nodes.find((n) => n.name === "DetectiveStudy");
+  const primitive = model.meshes[root.mesh].primitives[0];
+  const pos = model.accessors[primitive.attributes.POSITION];
+  assert.ok(model.accessors[primitive.indices].count / 3 < 50000);
+  assert.equal(model.accessors[primitive.attributes.COLOR_0].count, pos.count);
+  const { width, depth } = gamePlinths[id];
+  assert.ok(Math.abs(pos.min[1]) < 0.001 && pos.max[1] < 0.72);
+  assert.ok(pos.max[0] - pos.min[0] < width && pos.max[2] - pos.min[2] < depth);
+  for (const [key, size] of Object.entries(gamePlinths)) {
+    const offset = gameCaseCentre(key);
+    assert.ok(size.width < 2 && offset.z - size.depth / 2 > 0 && offset.z + size.depth / 2 < 1.35);
+    assert.ok(Math.abs(offset.y - size.height / 2 + 1.5) < 0.025);
+  }
+  assert.ok(existsSync(publicPath("exhibits", id, "study-shadow.webp")));
 });
 
 test("Sanyuanli is represented by only the final key drawing, never a model or a detail page", async () => {

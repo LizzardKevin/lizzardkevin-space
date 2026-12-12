@@ -50,7 +50,7 @@ function packGalleryGeometry(): Plugin {
     async closeBundle() {
       const { packScene } = await import("./packScene.ts")
       const manifest = JSON.parse(readFileSync(resolve(root,"exhibits/manifest.json"),"utf8"))
-      const paths = new Set<string>(["/models/space_main.glb","/models/space_minimap_strip.glb","/models/atrium-studies.glb","/exhibits/game_shenzhen_waters/vessel.glb"])
+      const paths = new Set<string>(["/models/space_main.glb","/models/space_minimap_strip.glb","/models/atrium-studies.glb","/exhibits/game_shenzhen_waters/vessel.glb","/exhibits/game_detective_study/study.glb"])
       for(const work of manifest.exhibits) if(work.scene)paths.add(work.scene.modelUrl)
       for(const url of paths) {
         const path=resolve(root,url.slice(1))

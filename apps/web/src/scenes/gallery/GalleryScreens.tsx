@@ -1,3 +1,6 @@
+import { CuboidCollider, RigidBody } from "@react-three/rapier";
+import { StudyModel } from "./GamePlinth";
+import { preloadStudy } from "./studyAssets";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,7 +13,14 @@ import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteract
 import { PRINT_FINISH } from "./galleryPrintLayout";
 import { printSurround } from "./printSurround";
 import { HarbourModel } from "./HarbourModel";
-import { galleryScreenLayout, PRINTING_SCREEN, type GalleryScreenLayout } from "./galleryScreenLayout";
+import {
+  gamePlinths,
+  gameCaseCentre,
+  isGameWork,
+  galleryScreenLayout,
+  PRINTING_SCREEN,
+  type GalleryScreenLayout,
+} from "./galleryScreenLayout";
 import type { ExhibitManifestItem } from "../../exhibits/manifest";
 
 function createPrint(panel: GalleryScreenLayout, title: string, image: HTMLImageElement) {
@@ -23,19 +33,16 @@ function createPrint(panel: GalleryScreenLayout, title: string, image: HTMLImage
   ctx.fillStyle = PRINT_FINISH.mat;
   ctx.fillRect(0, 0, w, h);
   if (!wide) {
-    ctx.font = "500 25px Arial, sans-serif";
-    ctx.fillStyle = accent;
-    ctx.fillText(panel.number, 38, 65);
+    ctx.font = '600 40px "Microsoft YaHei", Arial, sans-serif';
+    ctx.fillStyle = "#252a2c";
+    ctx.fillText(title, 35, 78, w - 230);
     ctx.textAlign = "right";
-    ctx.fillText(panel.caption, w - 38, 65);
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#25231f";
-    ctx.font = '600 54px "Microsoft YaHei", Arial, sans-serif';
-    ctx.fillText(title, 36, h - 74, w - 72);
+    ctx.font = "500 22px Arial, sans-serif";
+    ctx.fillStyle = accent;
+    ctx.fillText(panel.caption, w - 36, 76, 152);
   }
-
-  const height = wide ? h : h - 270,
-    y = wide ? 0 : 104;
+  const height = wide ? h : Math.round(h * (panel.id === "game_detective_study" ? 0.302 : 0.353)),
+    y = wide ? 0 : 114;
   const width = wide ? w : w - 72;
   const scale = Math.max(width / image.width, height / image.height);
   ctx.drawImage(
@@ -152,8 +159,19 @@ function Screen({ panel, videoUrl, active }: ScreenProps) {
   const wide = panel.width > panel.height;
   useRegisterExhibitInteractionTarget(target);
   const preloadDistance = isPrinting ? 13 : wide ? 29 : 21;
+  const [studyVisible, setStudyVisible] = useState(false);
   useFrame(({ camera }) => {
     if (!near && camera.position.distanceToSquared(panel.position) < preloadDistance ** 2) setNear(true);
+    if (panel.id === "game_detective_study") {
+      const show =
+        camera.position.y > 19.1 &&
+        camera.position.y < 25 &&
+        camera.position.distanceToSquared(panel.position) < (studyVisible ? 14 : 12) ** 2;
+      if (show !== studyVisible) {
+        if (show) preloadStudy();
+        setStudyVisible(show);
+      }
+    }
   });
   const { width: w, height: h } = panel;
   const frame = useMemo(() => printSurround(w - 0.05, h - 0.05, w - 0.095, h - 0.095), [w, h]);
@@ -178,6 +196,11 @@ function Screen({ panel, videoUrl, active }: ScreenProps) {
       {near && (
         <Suspense fallback={null}>
           <ScreenFace panel={panel} title={title} videoUrl={videoUrl} active={active} mask={mask} />
+        </Suspense>
+      )}
+      {studyVisible && (
+        <Suspense fallback={null}>
+          <StudyModel />
         </Suspense>
       )}
       {near && panel.id === "game_shenzhen_waters" ? (
@@ -206,6 +229,24 @@ export function GalleryScreens({
         active={active}
         videoUrl={publicAssetUrl("/exhibits/arch_3d_printing_architecture/video/assembly-loop.mp4")}
       />
+      <RigidBody type="fixed" colliders={false}>
+        {panels.map((panel) => {
+          if (!isGameWork(panel.id)) return null;
+          const { width, height, depth } = gamePlinths[panel.id];
+          const offset = gameCaseCentre(panel.id);
+          const centre = panel.position.clone().addScaledVector(panel.direction, offset.z);
+          centre.y += offset.y;
+          return (
+            <CuboidCollider
+              key={panel.id}
+              name={panel.id}
+              position={centre.toArray()}
+              rotation={[0, panel.angle, 0]}
+              args={[width / 2, height / 2, depth / 2]}
+            />
+          );
+        })}
+      </RigidBody>
       {panels.map((panel) => (
         <Screen
           key={panel.id}

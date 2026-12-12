@@ -34,6 +34,22 @@ export function galleryScreenLayout(root: Object3D) {
     ];
   });
 }
+// The two game works face the central landings. Keep the short sides
+// against the recesses and leave the full width of the stairs clear.
+export const gamePlinths = {
+  game_detective_study: { width: 1.93, height: 0.93, depth: 1.28 },
+  game_shenzhen_waters: { width: 1.93, height: 0.93, depth: 0.719 },
+} as const;
+export type GameWork = keyof typeof gamePlinths;
+export function isGameWork(id: string): id is GameWork {
+  return Object.hasOwn(gamePlinths, id);
+}
+
+export function gameCaseCentre(id: GameWork) {
+  const { height, depth } = gamePlinths[id];
+  return new Vector3(0, height / 2 - 1.484, depth / 2 + 0.012);
+}
+
 // The construction sequence sits just above its original printed maquette.
 export const PRINTING_SCREEN = {
   id: "arch_3d_printing_architecture",
