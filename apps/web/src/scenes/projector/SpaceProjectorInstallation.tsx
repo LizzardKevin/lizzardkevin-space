@@ -97,7 +97,7 @@ export function SpaceProjectorInstallation({
         if (!image.current || !projection.current) return;
         image.current.needsUpdate = image.current.map === null;
         image.current.map = texture;
-        const decoded = texture.image as HTMLImageElement | HTMLCanvasElement;
+        const decoded = texture.image as ImageBitmap;
         fittedSize.current = fitProjectorImageToScreen({
           imageWidth: decoded.width,
           imageHeight: decoded.height,

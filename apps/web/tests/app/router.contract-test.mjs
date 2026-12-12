@@ -54,7 +54,8 @@ assert.doesNotMatch(shell, /navigate\(["']\/["']\)/);
 assert.match(workPage, /<NotFound\s*\/>/);
 assert.match(globalCss, /\.app-route-layer\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?z-index:\s*70;/);
 
-assert.match(desktop, /lazy\(\(\)\s*=>\s*import\(["']\.\.\/space\/SpaceHost["']\)\)/);
+assert.match(desktop, /const loadSpaceHost = \(\) => import\(["']\.\.\/space\/SpaceHost["']\)/);
+assert.match(desktop, /const SpaceHost = lazy\(loadSpaceHost\)/);
 assert.match(desktop, /useState\(false\)/);
 assert.match(desktop, /setSpaceStarted\(true\)/);
 assert.match(desktop, /startedHost=\{[\s\S]*?spaceStarted\s*\?\s*\([\s\S]*?<SpaceHost/);

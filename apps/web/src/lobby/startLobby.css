@@ -66,8 +66,8 @@
   transform: scale(2.75);
   filter: brightness(1.65) saturate(0.85);
   transition:
-    transform 1050ms cubic-bezier(0.76, 0, 0.84, 0),
-    filter 1050ms cubic-bezier(0.76, 0, 0.84, 0);
+    transform 620ms cubic-bezier(0.68, 0, 0.8, 0.24),
+    filter 620ms cubic-bezier(0.68, 0, 0.8, 0.24);
 }
 
 .start-lobby::after {
@@ -81,7 +81,7 @@
 }
 
 .start-lobby[data-disposing="true"]::after {
-  animation: startLobbyFadeToWhite 1050ms cubic-bezier(0.76, 0, 0.84, 0) both;
+  animation: startLobbyFadeToWhite 620ms cubic-bezier(0.68, 0, 0.8, 0.24) both;
 }
 
 @keyframes startLobbyFadeToWhite {
@@ -192,9 +192,9 @@
 .start-lobby__enter:is(:hover,:focus-visible)::before,
 .start-lobby__enter:is(:hover,:focus-visible)::after { width: 56px; }
 
-.start-lobby__enter:hover { color: #8a5e3b; }
+.start-lobby__enter:hover { color: #40556b; }
 .start-lobby__enter:focus-visible {
-  color: #8a5e3b;
+  color: #40556b;
   outline: 2px solid currentColor;
   outline-offset: 4px;
 }
@@ -221,13 +221,12 @@
   color: #282621;
   opacity: 1;
   text-align: center;
-  animation: startLobbyMinWhite 2000ms linear both;
 }
 
 .start-lobby-handoff__cover--revealing {
   opacity: 0;
   pointer-events: none;
-  animation: startLobbyExposureOut 1200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: startLobbyExposureOut 780ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .start-lobby-handoff__status {
@@ -267,15 +266,6 @@
   outline-offset: 4px;
 }
 
-@keyframes startLobbyMinWhite {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
 .start-lobby-handoff__mark {
   inline-size: 22px;
   block-size: 1px;
@@ -286,7 +276,7 @@
   0% {
     opacity: 1;
   }
-  21% {
+  12% {
     opacity: 1;
   }
   100% {

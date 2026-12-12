@@ -42,7 +42,8 @@ import { SPACE_VISUAL_CSS_PROPERTIES } from "../space/spaceVisualTokens";
 import { createSpaceReturnPointerLockAttemptCoordinator } from "../space/spaceReturnPointerLockAttempt";
 import type { TopBarPlate, TopBarTab } from "../components/TopBar";
 
-const SpaceHost = lazy(() => import("../space/SpaceHost"));
+const loadSpaceHost = () => import("../space/SpaceHost");
+const SpaceHost = lazy(loadSpaceHost);
 const SpacePage = lazy(() => import("../pages/SpacePage"));
 const DesktopTopBar = lazy(() =>
   import("../desktop/DesktopTopBar").then((module) => ({ default: module.DesktopTopBar })),
@@ -94,7 +95,6 @@ export default function DesktopApp() {
     INITIAL_START_LOBBY_HANDOFF_STATE,
   );
   const [spaceStarted, setSpaceStarted] = useState(false);
-  const [minWhiteElapsed, setMinWhiteElapsed] = useState(false);
   const [returningToSpace, setReturningToSpace] = useState(false);
   const [topBarTransition, setTopBarTransition] = useState<TopBarTransition | null>(null);
   const [previousPathname, setPreviousPathname] = useState(location.pathname);
@@ -172,13 +172,11 @@ export default function DesktopApp() {
   useEffect(() => {
     if (!spaceStarted) return;
     if (boot.state.phase === "running") {
-      if (minWhiteElapsed) {
-        dispatchHandoff({ type: "boot-running" });
-      }
+      dispatchHandoff({ type: "boot-running" });
     } else if (boot.state.phase === "failed") {
       dispatchHandoff({ type: "boot-failed" });
     }
-  }, [boot.state.phase, spaceStarted, minWhiteElapsed]);
+  }, [boot.state.phase, spaceStarted]);
 
   useEffect(() => {
     if (handoff.phase !== "revealing") return;
@@ -192,6 +190,9 @@ export default function DesktopApp() {
     audio.unlock();
     flushSync(() => dispatchHandoff({ type: "trusted-enter" }));
     requestSpacePointerLock();
+    // Fetch the gallery during the photographic fade. The canvas and physics
+    // still mount only after the title renderer has released its context.
+    void loadSpaceHost().catch(() => { /* React.lazy reports an import error on mount. */ });
   }, [audio, handoff.phase, route.kind, spaceStarted]);
 
   const onLobbyDisposed = useCallback(() => {
@@ -231,7 +232,6 @@ export default function DesktopApp() {
   const resetToLobby = () => {
     boot.reset();
     setSpaceStarted(false);
-    setMinWhiteElapsed(false);
     dispatchHandoff({ type: "return-to-lobby" });
   };
 
@@ -393,10 +393,6 @@ export default function DesktopApp() {
           data-handoff-phase={handoff.phase}
           onAnimationEnd={(event) => {
             if (event.target !== event.currentTarget) return;
-            if (event.animationName === "startLobbyMinWhite") {
-              setMinWhiteElapsed(true);
-              return;
-            }
             if (event.animationName === "startLobbyExposureOut" && handoff.phase === "revealing") {
               dispatchHandoff({ type: "reveal-finished" });
             }

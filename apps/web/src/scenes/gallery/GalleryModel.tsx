@@ -1,4 +1,5 @@
 import { useGLTF } from "@react-three/drei";
+import { GalleryMapLoader } from "./galleryImageLoader";
 import { applyDaylightCharts } from "./galleryDaylight";
 import { publicAssetUrl } from "../../platform/publicAssets";
 import { useLoader, useFrame, useThree } from "@react-three/fiber";
@@ -105,10 +106,8 @@ export function GalleryModel({
   const sceneExhibits = useMemo(() => exhibits?.filter((exhibit) => exhibit.scene) ?? null, [exhibits]);
   const gltf = useGLTF(GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH);
   const { spawn, setSpawn, setSafetyGroundY, setSafetyCenter } = useGallerySpawn();
-  const charts = useLoader(THREE.FileLoader, publicAssetUrl("/models/light-charts.bin"), (loader) =>
-    loader.setResponseType("arraybuffer"),
-  ) as ArrayBuffer;
-  const light = useLoader(THREE.TextureLoader, publicAssetUrl("/models/room-light.webp"));
+  const charts = useLoader(chartLoader, chartUrl) as ArrayBuffer;
+  const light = useLoader(GalleryMapLoader, lightUrl);
   const { bulbs } = useMemo(() => {
     applyDaylightCharts(gltf.scene, charts);
     return prepareGalleryScene(gltf.scene, light);
@@ -197,4 +196,11 @@ export function GalleryModel({
   );
 }
 
+// All three files are required for the first architectural frame. Start
+// them together when the gallery module is requested, after entering SPACE.
+const chartUrl = publicAssetUrl("/models/light-charts.bin");
+const chartLoader = new THREE.FileLoader().setResponseType("arraybuffer");
+const lightUrl = publicAssetUrl("/models/room-light.webp");
 useGLTF.preload(GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH);
+useLoader.preload(chartLoader, chartUrl);
+useLoader.preload(GalleryMapLoader, lightUrl);

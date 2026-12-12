@@ -244,7 +244,9 @@ test("desktop starts boot and the persistent host only after lobby disposal", ()
   )?.[0] ?? "";
 
   assert.match(source, /lazy\(\(\)\s*=>\s*import\(["']\.\.\/pages\/SpacePage["']\)\)/);
-  assert.match(source, /lazy\(\(\)\s*=>\s*import\(["']\.\.\/space\/SpaceHost["']\)\)/);
+  assert.match(source, /const loadSpaceHost = \(\) => import\(["']\.\.\/space\/SpaceHost["']\)/);
+  assert.match(source, /const SpaceHost = lazy\(loadSpaceHost\)/);
+  assert.match(source, /const onTrustedEnter[\s\S]*?requestSpacePointerLock\(\);[\s\S]*?void loadSpaceHost\(\)/);
   assert.match(disposalHandler, /boot\.start\s*\(\)/);
   assert.match(disposalHandler, /setSpaceStarted\s*\(true\)/);
   assert.doesNotMatch(source, /useEntryTransition|EntryTransition|EntrySplash/);
@@ -262,16 +264,14 @@ test("desktop handoff keeps failure and retry controls above the opaque cover", 
   assert.match(css, /start-lobby-handoff__failure/);
 });
 
-test("desktop handoff keeps the two-second white hold under reduced motion", () => {
+test("the cover follows actual boot readiness without a second artificial hold", () => {
   const source = readSource("app/DesktopApp.tsx");
   const css = readSource("lobby/startLobby.css");
-  const bootRunningEffect = source.match(
-    /useEffect\(\(\) => \{\s*if \(!spaceStarted\) return;[\s\S]*?\}, \[boot\.state\.phase, spaceStarted, minWhiteElapsed\]\);/,
-  )?.[0] ?? "";
-
-  assert.match(bootRunningEffect, /if \(minWhiteElapsed\)/);
-  assert.doesNotMatch(bootRunningEffect, /prefers-reduced-motion/);
-  assert.match(css, /animation:\s*startLobbyMinWhite 2000ms/);
+  assert.match(source,/if \(boot\.state\.phase === "running"\)\s*\{\s*dispatchHandoff\(\{ type: "boot-running" \}\)/);
+  assert.doesNotMatch(source,/minWhiteElapsed|startLobbyMinWhite/);
+  assert.doesNotMatch(css,/startLobbyMinWhite/);
+  assert.match(source,/prefers-reduced-motion: reduce[\s\S]*?type: "reveal-finished"/);
+  assert.match(css,/startLobbyExposureOut [5-9][0-9]{2}ms/);
 });
 
 test("the main runtime no longer depends on the legacy entry transition", () => {

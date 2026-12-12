@@ -1,46 +1,26 @@
 import * as THREE from "three";
+import { galleryBitmapOptions } from "../gallery/galleryImageLoader";
 
-export function loadProjectorImageTexture(imageUrl: string, signal: AbortSignal) {
-  return new Promise<THREE.Texture>((resolve, reject) => {
-    const image = new Image();
-    const timeout = window.setTimeout(cancel, 8000);
-
-    function cleanup() {
-      clearTimeout(timeout);
-      signal.removeEventListener("abort", cancel);
-      image.onload = null;
-      image.onerror = null;
-    }
-
-    function cancel() {
-      cleanup();
-      image.removeAttribute("src");
-      reject(new Error("Projector image load cancelled or timed out"));
-    }
-
-    if (signal.aborted) {
-      cancel();
-      return;
-    }
-    signal.addEventListener("abort", cancel, { once: true });
-    image.onerror = cancel;
-    image.onload = () => {
-      void image.decode().then(() => {
-        if (!image.onload) return;
-        const texture = new THREE.Texture(image);
-        cleanup();
-        texture.name = imageUrl;
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.generateMipmaps = false;
-        texture.minFilter = THREE.LinearFilter;
-        texture.magFilter = THREE.LinearFilter;
-        texture.wrapS = THREE.RepeatWrapping;
-        texture.repeat.x = -1;
-        texture.offset.x = 1;
-        texture.needsUpdate = true;
-        resolve(texture);
-      }).catch(cancel);
-    };
-    image.src = imageUrl;
-  });
+export async function loadProjectorImageTexture(imageUrl: string, signal: AbortSignal) {
+  const request = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
+  const response = await fetch(imageUrl, { signal: request });
+  if (!response.ok) throw new Error("Cannot read projector image " + imageUrl);
+  const pixels = await createImageBitmap(await response.blob(), galleryBitmapOptions);
+  if (request.aborted) {
+    pixels.close();
+    throw request.reason;
+  }
+  const texture = new THREE.Texture(pixels);
+  texture.addEventListener("dispose", () => pixels.close());
+  texture.name = imageUrl;
+  texture.flipY = false;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.repeat.x = -1;
+  texture.offset.x = 1;
+  texture.needsUpdate = true;
+  return texture;
 }

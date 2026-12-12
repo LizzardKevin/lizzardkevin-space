@@ -29,7 +29,8 @@ assert(
   "DesktopApp must lazy-load the entry-only SpacePage",
 );
 assert(
-  files.desktopApp.includes('lazy(() => import("../space/SpaceHost"))') &&
+  files.desktopApp.includes('const loadSpaceHost = () => import("../space/SpaceHost")') &&
+  files.desktopApp.includes('const SpaceHost = lazy(loadSpaceHost)') &&
     !files.spacePage.includes("SpaceDesktopExperience"),
   "DesktopApp must lazy-load the 3D host only after trusted entry",
 );
