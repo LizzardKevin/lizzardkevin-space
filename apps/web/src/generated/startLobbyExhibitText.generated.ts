@@ -150,7 +150,7 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "game_detective_study",
       "kind": "subtitle",
-      "text": "CiGA Game Jam 2026 · A snowbound manor"
+      "text": "CiGA 2026 Game Jam · A snowbound manor"
     }
   ],
   "zh": [
@@ -302,7 +302,7 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "game_detective_study",
       "kind": "subtitle",
-      "text": "CiGA Game Jam 2026 · 雪夜庄园"
+      "text": "CiGA 2026 Game Jam · 雪夜庄园"
     }
   ]
 };

@@ -24,7 +24,7 @@ import {
 } from "../mobile/mobileTabSwipe.ts";
 import { usePageTitle } from "../app/usePageTitle";
 import { profileContactLinks } from "../content/profileContacts";
-import { workCover } from "../content/workCover";
+import { leadingDrawing, workCover } from "../content/workCover";
 import { PocketCloud } from "../mobile/PocketCloud";
 import { useFilmSound } from "./works/useFilmSound";
 import { RecordingLink } from "./works/RecordingLink";
@@ -947,6 +947,7 @@ function ProjectDetailView({
   const story = project.story?.[language];
   const lunar = project.id === "arch_lunar_station";
   const storybook = project.id === "photo_nyc_storybook";
+  const drawing = leadingDrawing(project.id, project.imageUrls);
   const { selection, openImage, closeImage } = useGallerySelection(project.id);
   const { galleryRef, galleryCopies, looping, edges } = useGalleryAutoFlow({
     itemCount: project.imageUrls?.length ?? 0,
@@ -961,9 +962,17 @@ function ProjectDetailView({
           <span>{project.indexLabel[language]}</span>
           <h1>{title}</h1>
           {subtitle ? <p className="mobile-project-detail__subtitle">{subtitle}</p> : null}
-          <PocketCloud interactive id={project.id}
-            photo={storybook ? workCover(project.id) : project.id === "music_peekaboo_live"
-              ? publicAssetUrl(project.imageUrls![3]) : undefined} />
+          {drawing ? (
+            <button type="button" className="mobile-project-detail__zoom mobile-project-detail__drawing"
+              onClick={event => openImage(event.currentTarget)}>
+              <img src={publicAssetUrl(drawing.url)} draggable={false}
+                alt={project.imageCaptions?.[language][drawing.index] ?? title} />
+            </button>
+          ) : (
+            <PocketCloud interactive id={project.id}
+              photo={storybook ? workCover(project.id) : project.id === "music_peekaboo_live"
+                ? publicAssetUrl(project.imageUrls![3]) : undefined} />
+          )}
           {project.tags?.[language].length ? (
             <div className="mobile-project-detail__tags" aria-label={`${title} ${copy.projectDetails.tags}`}>
               {project.tags?.[language].map((tag) => (

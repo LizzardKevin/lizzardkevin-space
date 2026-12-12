@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useParams } from "react-router-dom";
 import { generatedExhibitLabels } from "../../generated/exhibitLabels.generated";
 import { formatExhibitIdFallback, type ExhibitContent } from "../../exhibits/exhibitContent";
+import { leadingDrawing } from "../../content/workCover";
 import { getScrollPagesCopy } from "../../content/scrollPagesCopy";
 import { NotFound } from "../../app/appRoutes";
 import { workVideoPoster } from "./workVideoPoster";
@@ -186,6 +187,7 @@ export default function WorkDetailPage({
 
   const { exhibit, content, works, index } = state;
   const images = exhibit.media?.imageUrls ?? [];
+  const drawing = leadingDrawing(exhibit.exhibitId, images);
   const reel = exhibit.type === "video" ? exhibit.media?.videoUrl : undefined;
   const videoUrl = reel ? undefined : exhibit.media?.videoUrl;
   const videoPoster = workVideoPoster(exhibitId);
@@ -234,6 +236,12 @@ export default function WorkDetailPage({
       <section className="ark-hero" id="work-hero" data-work-id={exhibitId} lang={language}>
 
         {isStorybook ? <StorybookCoverDots /> : null}
+        {drawing && (
+          <button className="work-drawing" type="button" onClick={event => openImage(event.currentTarget)}
+            aria-label={`${language === "zh" ? "放大" : "Enlarge"} ${galleryAlt(drawing.index)}`}>
+            <img src={drawing.url} alt={galleryAlt(drawing.index)} draggable={false} />
+          </button>
+        )}
         {reel && <WorkReel key={exhibitId} source={reel} poster={videoPoster} title={title} />}
         <div className="ark-work-reading">
           <p className="ark-hero__eyebrow">

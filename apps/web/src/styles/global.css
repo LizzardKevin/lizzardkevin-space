@@ -1272,6 +1272,19 @@ button {
   scroll-snap-align: start;
 }
 
+.mobile-project-detail__drawing {
+  width: 100%;
+  margin-block: 8px;
+  justify-items: center;
+}
+
+.mobile-project-detail__drawing img {
+  display: block;
+  max-width: 100%;
+  height: min(40svh, 440px);
+  object-fit: contain;
+}
+
 .mobile-project-detail__imageRail [data-drawing] img {
   object-fit: contain;
   background: #fff;

@@ -14,7 +14,6 @@ const views: Record<string, [number, number]> = {
   arch_mongolia_new_city: [-0.52, 0.48],
   arch_the_home_alive: [0.53, 0.48],
   arch_sky_village: [0.44, 0.61],
-  arch_storyline_studio: [1.85, 0.21],
   arch_waterfront_complex: [-0.57, 0.58],
   game_detective_study: [0.2, 0.42],
   game_shenzhen_waters: [-0.54, 0.34],

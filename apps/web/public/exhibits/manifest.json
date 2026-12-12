@@ -536,37 +536,22 @@
       "media": {
         "imageUrls": [
           "/exhibits/arch_waterfront_complex/img/01.webp",
-          "/exhibits/arch_waterfront_complex/img/02.webp",
-          "/exhibits/arch_waterfront_complex/img/03.webp",
-          "/exhibits/arch_waterfront_complex/img/04.webp",
           "/exhibits/arch_waterfront_complex/img/05.webp",
           "/exhibits/arch_waterfront_complex/img/06.webp",
-          "/exhibits/arch_waterfront_complex/img/07.webp",
-          "/exhibits/arch_waterfront_complex/img/08.webp",
-          "/exhibits/arch_waterfront_complex/img/09.webp"
+          "/exhibits/arch_waterfront_complex/img/08.webp"
         ],
         "imageCaptions": {
           "en": [
             "The roof and Ferris wheel",
-            "Aerial view of the marina",
-            "Approach from the water",
-            "Under the wheel",
             "Outdoor pools on the roof",
             "The glazed atrium",
-            "Aquarium hall",
-            "View from the terrace",
-            "The waterfront at dusk"
+            "View from the terrace"
           ],
           "zh": [
             "屋面与摩天轮",
-            "俯看港湾",
-            "水面视角",
-            "摩天轮下方",
             "屋顶露天水池",
             "玻璃天窗下的商业中庭",
-            "水族箱大厅",
-            "露台望向对岸",
-            "黄昏的滨水步道"
+            "露台望向对岸"
           ]
         }
       }
@@ -611,7 +596,7 @@
     },
     {
       "exhibitId": "arch_storyline_studio",
-      "type": "model3d",
+      "type": "image",
       "media": {
         "imageUrls": [
           "/exhibits/arch_storyline_studio/img/01-storyline-studio.webp",

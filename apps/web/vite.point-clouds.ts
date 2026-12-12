@@ -1,3 +1,4 @@
+import { isRuntimePublicAsset } from "./vite.public-assets.ts";
 import { visualStudies } from "./src/content/visualStudies.ts";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -56,7 +57,7 @@ export function pointCloudAssets(): Plugin {
     configResolved(config) {
       const dir = join(config.publicDir, "particles");
       for (const file of readdirSync(dir)) {
-        if (!file.endsWith(".particles.bin")) continue;
+        if (!file.endsWith(".particles.bin") || !isRuntimePublicAsset(`particles/${file}`)) continue;
         const id = file.slice(0, -".particles.bin".length);
         sources.set(`clouds/${id}.bin`, () => packCloud(readFileSync(join(dir, file)), "work"));
       }

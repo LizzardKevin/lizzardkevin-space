@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import * as THREE from "three";
+import { isRuntimePublicAsset } from "../../vite.public-assets.ts";
+import { generatedMobileProjectItems } from "../../src/generated/mobileArchive.generated.ts";
 import { readGlbJson } from "../helpers/glb.mjs";
 import { importSourceModule, publicPath } from "../helpers/projectPaths.mjs";
 
@@ -58,9 +60,10 @@ const { ARCHIVE_MODELS } = await importSourceModule("scenes/gallery/archiveInsta
 const { mountedPrints } = await importSourceModule("scenes/gallery/galleryPrintLayout.ts");
 
 test("the relocated maquettes stand on the main floor, inside the matching grey cases", () => {
-  const panels = ["arch_storyline_studio", "arch_sky_village", "arch_waterfront_complex"];
+  const panels = ["arch_sky_village", "arch_waterfront_complex"];
   const models = readGlbJson(publicPath("models/atrium-studies.glb"));
   assert.deepEqual(ARCHIVE_MODELS.map((model) => model.id).sort(), panels.sort());
+  assert.deepEqual(models.nodes.filter(n => n.mesh !== undefined).map(n => n.name).sort(), panels);
   for (const {
     id,
     base: [x, y, z],
@@ -86,13 +89,49 @@ test("the relocated maquettes stand on the main floor, inside the matching grey 
     const node = models.nodes.find((n) => n.name === id);
     const primitive = models.meshes[node.mesh].primitives[0];
     const positions = models.accessors[primitive.attributes.POSITION];
-    assert.ok(models.accessors[primitive.indices].count / 3 < 115000);
+    const triangles = models.accessors[primitive.indices].count / 3;
+    assert.ok(triangles < (id === "arch_sky_village" ? 55000 : 115000), id + " exceeds its maquette budget");
+    assert.equal(models.accessors[primitive.indices].componentType, 5123);
     assert.equal(positions.count, models.accessors[primitive.attributes.COLOR_0].count);
     const size = positions.max.map((n, i) => n - positions.min[i]);
     const c = Math.abs(Math.cos(yaw)),
       s = Math.abs(Math.sin(yaw));
     assert.ok(c * size[0] + s * size[2] <= w && s * size[0] + c * size[2] <= d);
     assert.ok(h > 0.65 && Math.abs(positions.min[1]) < 0.0001);
+  }
+});
+
+test("Storyline stays a personal work in pictures and the waterfront edition has four distinct views", () => {
+  const studio = exhibits.find(e => e.exhibitId === "arch_storyline_studio");
+  assert.equal(studio.type, "image");
+  assert.equal(studio.media.imageUrls.length, 8);
+  assert.ok(mountedPrints.some(p => p.id === studio.exhibitId && p.file.includes("section-sketch")));
+  assert.equal(isRuntimePublicAsset("particles/" + studio.exhibitId + ".particles.bin"), false);
+  const water = exhibits.find(e => e.exhibitId === "arch_waterfront_complex");
+  assert.deepEqual(water.media.imageUrls.map(url => url.split("/").at(-1)), ["01.webp","05.webp","06.webp","08.webp"]);
+  for (const project of [studio, water]) {
+    const id = project.exhibitId;
+    const phone = generatedMobileProjectItems.find(x => x.id === id);
+    assert.deepEqual(phone.imageUrls, project.media.imageUrls);
+    assert.ok(phone.imageUrls.every(isRuntimePublicAsset));
+    for (const language of ["en","zh"]) {
+      assert.equal(phone.imageCaptions[language].length, phone.imageUrls.length);
+    }
+  }
+});
+
+test("both editions explain the jam, AI modelling, writing and Coze workflow", () => {
+  const id = "game_detective_study";
+  const content = JSON.parse(readFileSync(publicPath("exhibits",id,"content.json"), "utf8"));
+  const phone = generatedMobileProjectItems.find(x => x.id === id);
+  for (const language of ["zh","en"]) {
+    const desktop = content.subtitle[language] + content.overview[language];
+    const mobile = phone.spaceLayer[language] + phone.summary[language] + phone.story[language];
+    for (const text of [desktop, mobile]) {
+      for (const term of [/CiGA 2026 Game Jam/, /AI/, /建模|modell?ing/, /对白|dialogue/, /Coze/]) {
+        assert.match(text, term);
+      }
+    }
   }
 });
 

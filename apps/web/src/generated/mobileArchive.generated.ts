@@ -1190,37 +1190,22 @@ export const generatedMobileProjectItems = [
     },
     "imageUrls": [
       "/exhibits/arch_waterfront_complex/img/01.webp",
-      "/exhibits/arch_waterfront_complex/img/02.webp",
-      "/exhibits/arch_waterfront_complex/img/03.webp",
-      "/exhibits/arch_waterfront_complex/img/04.webp",
       "/exhibits/arch_waterfront_complex/img/05.webp",
       "/exhibits/arch_waterfront_complex/img/06.webp",
-      "/exhibits/arch_waterfront_complex/img/07.webp",
-      "/exhibits/arch_waterfront_complex/img/08.webp",
-      "/exhibits/arch_waterfront_complex/img/09.webp"
+      "/exhibits/arch_waterfront_complex/img/08.webp"
     ],
     "imageCaptions": {
       "en": [
         "The roof and Ferris wheel",
-        "Aerial view of the marina",
-        "Approach from the water",
-        "Under the wheel",
         "Outdoor pools on the roof",
         "The glazed atrium",
-        "Aquarium hall",
-        "View from the terrace",
-        "The waterfront at dusk"
+        "View from the terrace"
       ],
       "zh": [
         "屋面与摩天轮",
-        "俯看港湾",
-        "水面视角",
-        "摩天轮下方",
         "屋顶露天水池",
         "玻璃天窗下的商业中庭",
-        "水族箱大厅",
-        "露台望向对岸",
-        "黄昏的滨水步道"
+        "露台望向对岸"
       ]
     }
   },
@@ -1319,8 +1304,8 @@ export const generatedMobileProjectItems = [
     "stageId": "stage-student",
     "stageLabel": "Education",
     "summary": {
-      "en": "A mid-rise film studio translating parallel cinematic timelines into spatial organization, testing the relationship between narrow circulation spaces and larger rooms for collective activity.",
-      "zh": "将电影中平行时间线的叙事转译为空间组织，研究狭长动线与集体活动大空间之间关系的中层电影工作室设计。"
+      "en": "I drew the parallel stories of a film as two paths through the studio. One follows a narrow staircase, the other opens into a screening room. Through the glass, people on each path can see one another.",
+      "zh": "我把电影里的平行叙事画成两条路线。一条沿着窄梯穿过不同楼层，另一条通向开敞的放映厅。隔着玻璃，两边的人可以看见彼此。"
     },
     "signal": {
       "en": "Pratt ARCH 202 · Individual work",
@@ -1336,8 +1321,8 @@ export const generatedMobileProjectItems = [
     },
     "mediaKind": "image",
     "mediaStatus": {
-      "en": "Drawings and models",
-      "zh": "图纸与模型"
+      "en": "Drawings and model photographs",
+      "zh": "图纸与模型照片"
     },
     "subtitle": {
       "en": "Film studio in Manhattan",
@@ -1558,16 +1543,16 @@ export const generatedMobileProjectItems = [
     "stageId": "stage-explore",
     "stageLabel": "Explore",
     "summary": {
-      "en": "Which clues can you trust? Search a snowbound manor and choose the evidence. I built a Coze workflow that turns each selection into a new account of the case.",
-      "zh": "暴雪把所有人困在庄园。玩家搜查各个房间，挑选自己相信的证据。我用 Coze 把这些选择接进推理流程，让侦探根据每组证据讲出不同的案情。"
+      "en": "A blizzard traps everyone in a manor. Gather a few clues from the study and hand them to the detective. How does his account change if you swap one piece of evidence?",
+      "zh": "暴雪把所有人困在庄园。你从书房找出几条线索，交给侦探。换掉其中一件证物，他会怎么讲这个故事？"
     },
     "signal": {
       "en": "Lead development, environment art and Coze integration",
       "zh": "整体开发、场景美术与 Coze 实现"
     },
     "spaceLayer": {
-      "en": "CiGA Game Jam 2026 · ItsJamGO",
-      "zh": "CiGA Game Jam 2026 · ItsJamGO 团队"
+      "en": "CiGA 2026 Game Jam · ItsJamGO",
+      "zh": "CiGA 2026 Game Jam · ItsJamGO 团队"
     },
     "archiveNote": {
       "en": "Game prototype",
@@ -1579,24 +1564,24 @@ export const generatedMobileProjectItems = [
       "zh": "实机片段与灯光研究"
     },
     "subtitle": {
-      "en": "CiGA Game Jam 2026 · A snowbound manor",
-      "zh": "CiGA Game Jam 2026 · 雪夜庄园"
+      "en": "CiGA 2026 Game Jam · A snowbound manor",
+      "zh": "CiGA 2026 Game Jam · 雪夜庄园"
     },
     "story": {
-      "en": "The video shows the game in play. For the stills I relit the original study in Blender.",
-      "zh": "视频是游戏实录。下方图集用原场景模型在 Blender 中重新布光，展示书房的空间与道具。"
+      "en": "I led development, created the environment art and built the Coze workflow. We used AI throughout production, from modelling rooms and props to writing clues, mapping dialogue branches and reasoning about the case. Coze passes the evidence you select to the detective, who builds an account around those clues.",
+      "zh": "我负责整体开发、场景美术和 Coze 工作流。我们把 AI 用在了整个制作流程里，从场景和道具建模，到编写线索、梳理对白分支，再到游戏里的推理。玩家选好证据后，Coze 会把这组线索交给侦探，生成对应的案情推演。"
     },
     "videoUrl": "/exhibits/game_detective_study/video/reel.mp4",
     "tags": {
       "en": [
         "Unity",
-        "Coze",
-        "Game Jam"
+        "AI modelling",
+        "Coze"
       ],
       "zh": [
         "Unity",
-        "Coze",
-        "游戏创作"
+        "AI 建模",
+        "Coze"
       ]
     },
     "imageUrls": [

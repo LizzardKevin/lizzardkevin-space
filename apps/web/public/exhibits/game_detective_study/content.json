@@ -4,16 +4,16 @@
     "zh": "这案子有点锚病"
   },
   "subtitle": {
-    "en": "CiGA Game Jam 2026 · A snowbound manor",
-    "zh": "CiGA Game Jam 2026 · 雪夜庄园"
+    "en": "CiGA 2026 Game Jam · A snowbound manor",
+    "zh": "CiGA 2026 Game Jam · 雪夜庄园"
   },
   "overview": {
-    "en": "Which clues can you trust? Search a snowbound manor and choose the evidence. I built a Coze workflow that turns each selection into a new account of the case.",
-    "zh": "暴雪把所有人困在庄园。玩家搜查各个房间，挑选自己相信的证据。我用 Coze 把这些选择接进推理流程，让侦探根据每组证据讲出不同的案情。"
+    "en": "A blizzard traps everyone in a manor. Swap one piece of evidence and the detective may reach a different conclusion. We used AI throughout the jam, from modelling rooms, writing clues and branching dialogue to the reasoning workflow I built in Coze.",
+    "zh": "暴雪封住了庄园。玩家只换一件证物，侦探就可能推导出另一种案情。我们在这次 Game Jam 全程使用 AI，从场景建模、线索写作、对白分支到我在 Coze 里搭建的推理工作流。"
   },
   "storyHtml": {
-    "en": "<p>The video shows the game in play. For the stills I relit the original study in Blender.</p>",
-    "zh": "<p>视频是游戏实录。下方图集用原场景模型在 Blender 中重新布光，展示书房的空间与道具。</p>"
+    "en": "<p>I led development, created the environment art and built the Coze workflow. We used AI throughout production, from modelling rooms and props to writing clues, mapping dialogue branches and reasoning about the case. Coze passes the evidence you select to the detective, who builds an account around those clues.</p><p>The video shows a playthrough. I relit the original study in Blender for four stills of the room, the desk, the letters and the bookcase.</p>",
+    "zh": "<p>我负责整体开发、场景美术和 Coze 工作流。我们把 AI 用在了整个制作流程里，从场景和道具建模，到编写线索、梳理对白分支，再到游戏里的推理。玩家选好证据后，Coze 会把这组线索交给侦探，生成对应的案情推演。</p><p>视频是游戏实录。下方四张图用原书房模型在 Blender 里重新布光，能看清书桌、信件和书架的摆放。</p>"
   },
   "imageCaptions": {
     "en": [
@@ -32,13 +32,13 @@
   "tags": {
     "en": [
       "Unity",
-      "Coze",
-      "Game Jam"
+      "AI modelling",
+      "Coze"
     ],
     "zh": [
       "Unity",
-      "Coze",
-      "游戏创作"
+      "AI 建模",
+      "Coze"
     ]
   },
   "metadata": {
