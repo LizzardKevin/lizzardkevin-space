@@ -1138,6 +1138,9 @@
 #work-hero:has(.work-reel) .ark-work-reading { width: min(calc(42vw - var(--work-rail, 84px)),620px); }
 #work-hero:has(.work-reel) .ark-hero__title { font-size: clamp(38px,4.7vw,88px); }
 #work-hero[data-work-id="arch_storyline_studio"] { --work-display-size: clamp(42px,4.7vw,84px); }
+#work-hero[lang="zh"][data-work-id="game_shenzhen_waters"] {
+  --work-display-size: clamp(32px,4.12vw,84px);
+}
 #work-hero[data-work-id="game_detective_study"] { --work-display-size: clamp(36px,4.45vw,78px); }
 @media(max-width: 1140px), (max-aspect-ratio: 6/5) {
   .work-reel { position: relative; inset: auto; width: 100%; transform: none; order: 1; margin: 4svh 0; }

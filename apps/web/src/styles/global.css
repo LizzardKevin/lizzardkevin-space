@@ -668,6 +668,8 @@ button {
 
 .mobile-terminal-settingsButton {
   all: unset;
+  display: grid;
+  place-items: center;
   justify-self: end;
   color: var(--terminal-muted);
   cursor: pointer;
@@ -708,6 +710,7 @@ button {
 }
 .mobile-terminal-detailBack:focus-visible { outline: 2px solid var(--terminal-accent, #2f7775); }
 
+.mobile-terminal-settingsButton[aria-expanded="true"],
 .mobile-terminal-settingsButton:active,
 .mobile-terminal-settingsButton:focus-visible {
   background: var(--terminal-inverse-bg);
@@ -721,7 +724,7 @@ button {
   z-index: 5;
   display: grid;
   gap: 10px;
-  width: min(232px, calc(100vw - 32px));
+  width: min(278px, calc(100vw - 32px));
   background: var(--terminal-surface);
   border: 1px solid var(--terminal-line);
   color: var(--terminal-text);
@@ -743,6 +746,10 @@ button {
 
 .mobile-terminal-settings button {
   all: unset;
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 60px;
+  text-align: center;
   border: 1px solid var(--terminal-line);
   color: var(--terminal-text);
   cursor: pointer;
@@ -965,7 +972,8 @@ button {
   grid-row: 1 / span 2;
   color: var(--terminal-accent);
   content: "+";
-  font-size: 12px;
+  font-weight: 600;
+  font-size: 15px;
   line-height: 1.35;
 }
 
@@ -1023,12 +1031,12 @@ button {
 }
 
 .mobile-skill-module__prompt {
-  overflow: hidden;
   color: var(--terminal-accent);
   font-size: 11px;
-  line-height: 1.45;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.48;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .mobile-skill-module h2 {

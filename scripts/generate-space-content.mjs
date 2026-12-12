@@ -67,7 +67,8 @@ const headers = [
   "credits_zh",
   "notes_en",
   "notes_zh",
-  "mobile_index_label",
+  "mobile_index_label_en",
+  "mobile_index_label_zh",
   "mobile_subtitle_en",
   "mobile_subtitle_zh",
   "mobile_category",
@@ -484,7 +485,7 @@ function buildOutputs(rows) {
       id: row.id,
       title,
       ...(titleZh && titleZh !== title ? { titleZh } : {}),
-      indexLabel: required(row, "mobile_index_label"),
+      indexLabel: localized(row, "mobile_index_label", true),
       category: enumValue(row, "mobile_category", true),
       stageId: enumValue(row, "mobile_stage_id", true),
       stageLabel: required(row, "mobile_stage_label"),
@@ -503,8 +504,11 @@ function buildOutputs(rows) {
     const story = localized(row, "mobile_story");
     if (story.en || story.zh) project.story = story;
     if (normalizeCell(row.video_url)) project.videoUrl = normalizeCell(row.video_url);
-    const tags = splitUnique(row.tags_en);
-    if (tags.length) project.tags = tags;
+    const tags = { en: splitUnique(row.tags_en), zh: splitUnique(row.tags_zh) };
+    if (tags.en.length || tags.zh.length) {
+      if (!tags.en.length || !tags.zh.length) fail(`${row.id} needs both English and Chinese mobile tags`);
+      project.tags = tags;
+    }
     const imageUrls = splitList(row.image_urls);
     if (imageUrls.length) {
       project.imageUrls = imageUrls;
@@ -755,8 +759,8 @@ async function buildWorkbookFromCurrent() {
       overview_zh: content?.overview?.zh ?? project.summary.zh,
       story_en: content?.storyHtml?.en ?? project.story?.en ?? "",
       story_zh: content?.storyHtml?.zh ?? project.story?.zh ?? "",
-      tags_en: (content?.tags?.en ?? project.tags ?? []).join("\n"),
-      tags_zh: (content?.tags?.zh ?? project.tags ?? []).join("\n"),
+      tags_en: (content?.tags?.en ?? project.tags?.en ?? []).join("\n"),
+      tags_zh: (content?.tags?.zh ?? project.tags?.zh ?? []).join("\n"),
       year: content ? metadataValue(content, "en", "Year") : "",
       type_en: content ? metadataValue(content, "en", "Type") : "",
       type_zh: content ? metadataValue(content, "zh", "类型") : "",
@@ -766,7 +770,8 @@ async function buildWorkbookFromCurrent() {
       role_zh: content ? metadataValue(content, "zh", "角色") : "",
       status_en: content ? metadataValue(content, "en", "Status") : "",
       status_zh: content ? metadataValue(content, "zh", "状态") : "",
-      mobile_index_label: project.indexLabel,
+      mobile_index_label_en: project.indexLabel.en,
+      mobile_index_label_zh: project.indexLabel.zh,
       mobile_subtitle_en: project.subtitle?.en ?? "",
       mobile_subtitle_zh: project.subtitle?.zh ?? "",
       mobile_category: project.category,

@@ -35,8 +35,35 @@
 .mobile-project-detail .mobile-project-detail__video { margin-block: 0; }
 .mobile-project-detail__video[data-wide] { aspect-ratio: 1296/544; }
 .mobile-project-detail .work-recording { color: var(--terminal-accent); font-size: 14px; padding-block: 8px; }
+.mobile-project-detail .pocket-cloud[data-cloud="music_peekaboo_live"],
+.mobile-resume-block .pocket-cloud[data-cloud="music_peekaboo_live"] {
+  height: clamp(150px, 51vw, 33svh);
+}
 .mobile-terminal-section > .pocket-cloud { height: clamp(140px, 24svh, 300px); }
 .mobile-resume-block .pocket-cloud { height: clamp(180px, 33svh, 340px); }
+.mobile-portraits {
+  appearance: none;
+  background: none;
+  color: inherit;
+  padding: 0 0 6px;
+  border: 0;
+  width: 100%;
+  display: block;
+  cursor: pointer;
+}
+.mobile-portraits > span {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0;
+  gap: 5px;
+}
+.mobile-portraits i {
+  height: 2px;
+  width: 13px;
+  background: var(--terminal-line);
+}
+.mobile-portraits i[data-active="true"] { background: var(--terminal-accent); }
+.mobile-portraits:focus-visible { outline: 2px solid var(--terminal-accent); }
 .mobile-resume-block .profile-workLinks { margin-top: 14px; }
 .mobile-terminal-site .mobile-terminal-fold summary { touch-action: manipulation; }
 @media (orientation: landscape) and (max-height: 540px) {
@@ -59,6 +86,16 @@
 .mobile-feature .pocket-cloud { height: clamp(165px, 27svh, 350px); }
 .mobile-feature span { justify-self: end; }
 .mobile-feature:focus-visible { outline: 2px solid var(--terminal-accent); }
+.mobile-journal-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 51px;
+  padding-inline: 26px 0;
+  color: var(--terminal-accent);
+  font: 600 14px/1.45 var(--terminal-ui-font);
+  text-underline-offset: 4px;
+}
 .mobile-journal { padding: 24px 0; font: 15px/1.8 var(--terminal-body-font); }
 .mobile-journal h1 { font-size: 32px; line-height: 1.1; margin: 0; }
 .mobile-journal details { border-top: 1px solid var(--terminal-line); }

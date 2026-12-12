@@ -33,11 +33,11 @@ export type MobileProjectItem = {
   title: string;
   titleZh?: string;
   subtitle?: MobileLocalizedText;
-  indexLabel: string;
+  indexLabel: MobileLocalizedText;
   category: MobileProjectCategory;
   stageId: MobileProjectStageId;
   stageLabel: string;
-  tags?: string[];
+  tags?: Record<MobileTerminalLanguage, string[]>;
   summary: MobileLocalizedText;
   story?: MobileLocalizedText;
   signal: MobileLocalizedText;

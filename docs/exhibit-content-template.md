@@ -77,7 +77,7 @@ xlsx 列按 `en`/`zh` 成对出现。下面按**生成脚本的硬性程度**分
 
 | 列 | 说明 |
 |---|---|
-| `mobile_index_label` | 移动端索引里的条目名 |
+| `mobile_index_label_en` / `mobile_index_label_zh` | 手机目录和作品页显示的年份、地点或类别 |
 | `mobile_summary_en/zh` `mobile_signal_en/zh` | 移动端摘要/定位说明,双语 |
 | `mobile_space_layer_en/zh` `mobile_archive_note_en/zh` | 空间分层说明/归档备注,双语 |
 | `mobile_media_status_en/zh` | 媒体状态说明,双语(如"图片序列 / 手机端不展示 3D") |

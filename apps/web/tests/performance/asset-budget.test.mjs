@@ -346,6 +346,7 @@ test("Drei can recover every authored vertex, index and embedded image from the 
   await decoder.ready;
   const { exhibits } = JSON.parse(readFileSync(resolve(repoRoot,"apps/web/public/exhibits/manifest.json"),"utf8"));
   const models = ["/models/space_main.glb", "/models/space_minimap_strip.glb",
+    "/exhibits/game_shenzhen_waters/vessel.glb",
     ...exhibits.filter(item => item.scene).map(item => item.scene.modelUrl)];
   function glb(folder, model) {
     const bytes = readFileSync(resolve(repoRoot, "apps/web", folder, model.slice(1)));

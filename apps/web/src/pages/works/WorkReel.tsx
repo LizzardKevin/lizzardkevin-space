@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useFilmSound } from "./useFilmSound";
 import { prefersReducedMotion } from "../../scroll/useLenisScroll";
 
-/** A single playable source doubles as the cover for the two film exhibits. */
+/** A reel can be its own cover, with playback tied to its visibility. */
 export function WorkReel({ source, poster, title }: { source: string; poster?: string; title: string }) {
   const ref = useFilmSound(source);
   useEffect(() => {

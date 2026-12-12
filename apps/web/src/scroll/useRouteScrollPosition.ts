@@ -6,7 +6,8 @@ import { scrollBusJumpTo } from "./scrollBus";
 const positions = new Map<string, number>();
 
 export function useRouteScrollPosition(scroller: HTMLElement | null, ready: boolean) {
-  const { key } = useLocation();
+  const location = useLocation();
+  const key = location.state?.imageParent ?? location.key;
   const navigationType = useNavigationType();
   const appliedKey = useRef<string | null>(null);
 

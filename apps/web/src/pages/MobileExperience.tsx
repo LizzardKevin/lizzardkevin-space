@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type UIEvent } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { normalizeSupportedLanguage, readInitialLanguage } from "../i18n/resolveInitialLanguage";
 import {
@@ -32,7 +33,7 @@ import { publicAssetUrl } from "../platform/publicAssets.ts";
 import type { MobileRouteView } from "../mobile/mobileRouteView";
 import { useGalleryAutoFlow } from "./works/useGalleryAutoFlow";
 import { ImageLightbox } from "../scroll/ImageLightbox";
-import { readGalleryImage, type GalleryImage } from "../scroll/galleryImageFlight";
+import { useGallerySelection } from "../scroll/useGallerySelection";
 
 const BuildJournal = lazy(() => import("../mobile/BuildJournal"));
 
@@ -196,12 +197,16 @@ function getFoldExpanded(foldState: TerminalFoldState, foldId: string) {
 
 export function MobileExperience({
   routeView,
+  onCloseProject,
+  returnToProfile,
   onNavigateToProject,
   onNavigateToProfile,
   onNavigateToRoot,
   onNavigateToWorks,
 }: {
   routeView: MobileRouteView;
+  onCloseProject?: () => void;
+  returnToProfile?: boolean;
   onNavigateToProject?: (projectId: string) => void;
   onNavigateToProfile?: () => void;
   onNavigateToRoot?: () => void;
@@ -305,10 +310,10 @@ export function MobileExperience({
     const observer = new ResizeObserver(updateLayout);
     const header = root.querySelector(".mobile-terminal-header");
     const nav = root.querySelector(".mobile-terminal-nav");
-    if (header) observer.observe(header);
-    if (nav) observer.observe(nav);
+    if (header) observer.observe(header, { box: "border-box" });
+    if (nav) observer.observe(nav, { box: "border-box" });
     return () => observer.disconnect();
-  }, [booting, language, fontStatus]);
+  }, [booting, language, fontStatus, selectedProject]);
 
   useEffect(() => {
     if (!settingsOpen) return;
@@ -373,9 +378,14 @@ export function MobileExperience({
   useLayoutEffect(() => {
     const shell = terminalShellRef.current;
     if (!shell || booting) return;
-    shell.scrollTop = selectedProject ? 0 : readingPositions.current.get(pageId) ?? 0;
+    const restore = selectedProject ? 0 : readingPositions.current.get(pageId) ?? 0;
+    // The detail page has a shorter header and no tab bar. Measure the
+    // newly mounted chrome before assigning a near-bottom scroll position.
+    applyTerminalScrollState(terminalRootRef.current, 0);
+    if (restore) applyTerminalScrollState(terminalRootRef.current, restore);
+    shell.scrollTop = restore;
     terminalCollapseRef.current = Math.min(1, shell.scrollTop / HEADER_COLLAPSE_DISTANCE_PX);
-    applyTerminalScrollState(terminalRootRef.current, shell.scrollTop);
+    if (shell.scrollTop !== restore) applyTerminalScrollState(terminalRootRef.current, shell.scrollTop);
     return () => {
       if (terminalSnapFrameRef.current !== null) cancelAnimationFrame(terminalSnapFrameRef.current);
     };
@@ -464,6 +474,7 @@ export function MobileExperience({
   const handleShellPointerDown = (event: PointerEvent<HTMLElement>) => {
     suppressSwipeClickRef.current = false;
     if (!tabSwipeEnabled || !event.isPrimary) return;
+    if (event.target instanceof Element && event.target.closest(".pocket-cloud[data-rotate]")) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     beginMobileTabSwipe(tabSwipeRef.current, { pointerId: event.pointerId, x: event.clientX, y: event.clientY });
   };
@@ -581,7 +592,7 @@ export function MobileExperience({
   const closeProject = () => {
     setActiveTab("projects");
     setSettingsOpen(false);
-    const goBack = onNavigateToWorks ?? onNavigateToRoot;
+    const goBack = onCloseProject ?? onNavigateToWorks ?? onNavigateToRoot;
     if (goBack) {
       goBack();
       return;
@@ -608,10 +619,10 @@ export function MobileExperience({
         />
       ) : (
         <>
-          <header className="mobile-terminal-header mobile-terminal-chromeLoad">
+          <header key={selectedProject ? "detail" : "index"} className="mobile-terminal-header mobile-terminal-chromeLoad">
             {selectedProject ? (
               <button type="button" className="mobile-terminal-detailBack" onClick={closeProject}>
-                <span aria-hidden="true">←</span> {language === "zh" ? "作品" : "Works"}
+                <span aria-hidden="true">←</span> {returnToProfile ? t("route.viewProfile") : language === "zh" ? "作品" : "Works"}
               </button>
             ) : (
               <div className="mobile-terminal-brand">
@@ -626,7 +637,10 @@ export function MobileExperience({
               aria-expanded={settingsOpen}
               onClick={() => setSettingsOpen((open) => !open)}
             >
-              ⚙
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7">
+                <path d="M2 7h4m5 0h11M2 17h11m5 0h4" />
+                <circle cx="8.5" cy="7" r="2.5" /><circle cx="15.5" cy="17" r="2.5" />
+              </svg>
             </button>
           </header>
 
@@ -922,7 +936,7 @@ function ProjectsView({
                 <span aria-hidden="true">{getFoldExpanded(foldState,`projects:${stageLabel}`) &&
                   <img alt="" draggable={false} loading="lazy" decoding="async" src={workCover(project.id)} />}</span>
                 <strong>{language === "zh" ? project.titleZh ?? project.title : project.title}</strong>
-                <small>{project.indexLabel}</small>
+                <small>{project.indexLabel[language]}</small>
               </button>
             ))}
           </div>
@@ -947,7 +961,7 @@ function ProjectDetailView({
   const story = project.story?.[language];
   const lunar = project.id === "arch_lunar_station";
   const storybook = project.id === "photo_nyc_storybook";
-  const [selection, setSelection] = useState<GalleryImage | null>(null);
+  const { selection, openImage, closeImage } = useGallerySelection(project.id);
   const { galleryRef, galleryCopies, looping, edges } = useGalleryAutoFlow({
     itemCount: project.imageUrls?.length ?? 0,
     identity: project.id,
@@ -958,15 +972,15 @@ function ProjectDetailView({
     <article className="mobile-project-detail">
       <div className="mobile-terminal-loadLayer mobile-terminal-document--loading mobile-project-detail__loadLayer">
         <header className="mobile-project-detail__header">
-          <span>{project.indexLabel}</span>
+          <span>{project.indexLabel[language]}</span>
           <h1>{title}</h1>
           {subtitle ? <p className="mobile-project-detail__subtitle">{subtitle}</p> : null}
           <PocketCloud interactive id={project.id}
-            photo={storybook || ["music_peekaboo_live", "game_shenzhen_waters"].includes(project.id)
-              ? workCover(project.id) : undefined} />
-          {project.tags?.length ? (
+            photo={storybook ? workCover(project.id) : project.id === "music_peekaboo_live"
+              ? publicAssetUrl(project.imageUrls![3]) : undefined} />
+          {project.tags?.[language].length ? (
             <div className="mobile-project-detail__tags" aria-label={`${title} ${copy.projectDetails.tags}`}>
-              {project.tags?.map((tag) => (
+              {project.tags?.[language].map((tag) => (
                 <span key={tag}>{tag}</span>
               ))}
             </div>
@@ -999,7 +1013,7 @@ function ProjectDetailView({
                     data-drawing={caption ? true : undefined}
                     aria-hidden={copyIndex > 0 || undefined}
                     tabIndex={copyIndex > 0 ? -1 : 0}
-                    onClick={event => setSelection(readGalleryImage(event.currentTarget))}
+                    onClick={event => openImage(event.currentTarget)}
                   >
                     <img
                       src={publicAssetUrl(url)}
@@ -1031,7 +1045,7 @@ function ProjectDetailView({
           </div>
         </dl>
       </div>
-      {selection && <ImageLightbox {...selection} language={language} showOriginal onClose={() => setSelection(null)} />}
+      {selection && <ImageLightbox {...selection} language={language} showOriginal onClose={closeImage} />}
     </article>
   );
 }
@@ -1087,8 +1101,8 @@ function SkillsDocument({
   );
 }
 
-function CulturalSequence() {
-  const host = useRef<HTMLDivElement>(null);
+function CulturalSequence({language}:{language:MobileTerminalLanguage}) {
+  const host = useRef<HTMLButtonElement>(null);
   const [frame, setFrame] = useState(0);
   useEffect(() => {
     const el = host.current;
@@ -1111,8 +1125,15 @@ function CulturalSequence() {
       document.removeEventListener("visibilitychange", sync);
       media.removeEventListener("change", sync);
     };
-  }, []);
-  return <div ref={host}><PocketCloud id={`cultural${frame}`} /></div>;
+  }, [frame]);
+  return (
+    <button className="mobile-portraits" ref={host} type="button"
+      aria-label={language==="zh" ? `下一幅肖像，当前第 ${frame+1} 幅，共 6 幅` : `Next portrait, currently ${frame+1} of 6`}
+      onClick={()=>setFrame(i=>(i+1)%6)}>
+      <PocketCloud id={`cultural${frame}`} />
+      <span aria-hidden="true">{Array.from({length:6},(_,i)=><i key={i} data-active={i===frame}/>)}</span>
+    </button>
+  );
 }
 
 function SoulDocument({
@@ -1147,8 +1168,8 @@ function SoulDocument({
             }
           >
             <div>
-              {getFoldExpanded(foldState,`soul:${index}`) && (index === 4 ? <CulturalSequence/> :
-                <PocketCloud id={["arch_treehabitat","arch_uabb_exhibit","dumbo","music_peekaboo_live","","game_detective_study"][index]}
+              {getFoldExpanded(foldState,`soul:${index}`) && (index === 4 ? <CulturalSequence language={language}/> :
+                <PocketCloud interactive id={["arch_treehabitat","arch_uabb_exhibit","dumbo","music_peekaboo_live","","game_detective_study"][index]}
                   photo={index === 3 ? workCover("music_peekaboo_live") : undefined} />)}
               <p>{section.summary}</p>
               <ProfileWorks stage={["student","career","photo","band","culture","experiments"][index]} language={language} />
@@ -1161,6 +1182,7 @@ function SoulDocument({
           </TerminalFold>
         ))}
       </div>
+      <Link className="mobile-journal-link" to="/devstories">{language==="zh"?"开发日志":"Dev Stories"} <span aria-hidden="true">↗</span></Link>
     </div>
   );
 }

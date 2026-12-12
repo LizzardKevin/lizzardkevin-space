@@ -93,7 +93,10 @@ assert(files.mobileExperience.includes('"--terminal-shell-top", `${headerHeight 
 assert(files.mobileExperience.includes("const contentScrollY = Math.max(0, expandedHeaderHeight - headerHeight)"), "document movement must compensate actual header shrink without a fixed shell offset");
 assert(files.mobileExperience.includes("useLayoutEffect"), "terminal chrome geometry must be initialized before paint");
 assert(files.mobileExperience.includes("new ResizeObserver(updateLayout)"), "terminal layout must react to chrome size changes");
-assert(files.mobileExperience.includes("observer.observe(header)") && files.mobileExperience.includes("observer.observe(nav)"), "layout observation must cover both header and navigation");
+for (const element of ["header", "nav"]) {
+  assert(files.mobileExperience.includes(`observer.observe(${element}, { box: "border-box" })`),
+    "measure the full header and tab bar including their safe-area padding on route changes");
+}
 assert(files.mobileExperience.includes("observer.disconnect()"), "terminal layout must release its size observer on cleanup");
 assert(files.mobileExperience.includes("className=\"mobile-terminal-loadLayer mobile-terminal-document--loading\""), "terminal text-load animation must run on an inner load layer");
 assert(files.mobileExperience.includes("className=\"mobile-terminal-loadLayer mobile-terminal-document--loading mobile-project-detail__loadLayer\""), "project detail text-load animation must run on an inner load layer");

@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import * as THREE from "three";
 import { generatedExhibitLabels } from "../../generated/exhibitLabels.generated.ts";
@@ -7,6 +7,7 @@ import { publicAssetUrl } from "../../platform/publicAssets";
 import { workCover } from "../../content/workCover";
 import { readSpaceReducedMotionPreference } from "../../space/spaceMotionPolicy";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
+import { HarbourModel } from "./HarbourModel";
 import { galleryScreenLayout, PRINTING_SCREEN, type GalleryScreenLayout } from "./galleryScreenLayout";
 import type { ExhibitManifestItem } from "../../exhibits/manifest";
 
@@ -53,6 +54,15 @@ function createPrint(panel: GalleryScreenLayout, title: string) {
       w,
       height,
     );
+    if (panel.id === "game_shenzhen_waters") {
+      const shade = ctx.createLinearGradient(0, y, 0, y + height);
+      shade.addColorStop(0, "rgba(4,22,32,0)");
+      shade.addColorStop(0.39, "rgba(4,22,32,.35)");
+      shade.addColorStop(0.77, "rgba(4,22,32,.94)");
+      shade.addColorStop(1, "rgb(4,22,32)");
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, y, w, height);
+    }
     ctx.fillStyle = "rgba(10,26,36,.115)";
     for (let i = y; i < y + height; i += 4) ctx.fillRect(0, i, w, 1);
     texture.needsUpdate = true;
@@ -85,19 +95,19 @@ function Screen({
   const view = useMemo(() => new THREE.Vector3(), []);
   const towards = useMemo(() => new THREE.Vector3(), []);
   const loaded = useRef(false);
-  const process = panel === PRINTING_SCREEN;
+  const isPrinting = panel === PRINTING_SCREEN;
   const wide = panel.width > panel.height;
   useRegisterExhibitInteractionTarget(target);
   useFrame(({ camera }) => {
     const distance = camera.position.distanceToSquared(panel.position);
-    if (!loaded.current && distance < (process ? 13 * 13 : wide ? 29 * 29 : 21 * 21)) {
+    if (!loaded.current && distance < (isPrinting ? 13 * 13 : wide ? 29 * 29 : 21 * 21)) {
       loaded.current = true;
       setNear(true);
     }
     const film = video.current;
     if (!film) return;
     const watch =
-      distance < (process ? 7 * 7 : 16 * 16) &&
+      distance < (isPrinting ? 7 * 7 : 16 * 16) &&
       !document.hidden &&
       active &&
       camera.position.y > panel.position.y - panel.height / 2 - 0.6 &&
@@ -168,8 +178,8 @@ function Screen({
       name={panel.caption}
       userData={{
         exhibitId: panel.id,
-        archiveScreen: !process,
-        exhibitMaxDistance: process ? 7 : wide ? 15 : 9,
+        archiveScreen: !isPrinting,
+        exhibitMaxDistance: isPrinting ? 7 : wide ? 15 : 9,
       }}
     >
       <mesh>
@@ -180,10 +190,15 @@ function Screen({
         <planeGeometry args={[w - 0.095, h - 0.095]} />
         <meshBasicMaterial ref={material} color="#18282a" toneMapped={false} />
       </mesh>
+      {near && panel.id === "game_shenzhen_waters" ? (
+        <Suspense fallback={null}>
+          <HarbourModel title={title} />
+        </Suspense>
+      ) : null}
       <mesh position={[0, h / 2 - 0.024, 0.01]}>
         <planeGeometry args={[w - 0.06, 0.024]} />
         <meshBasicMaterial
-          color={wide && !process ? [2, 0.32, 0.16] : [0.25, 1.65, 1.39]}
+          color={wide && !isPrinting ? [2, 0.32, 0.16] : [0.25, 1.65, 1.39]}
           toneMapped={false}
         />
       </mesh>

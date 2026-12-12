@@ -156,7 +156,9 @@ assert(files.mobileExperience.includes("copy.lines.map"), "Contact.md must rende
 assert(files.mobileExperience.includes("entry.summary[language]"), "Skills.md summaries must be selected by current language");
 assert(files.mobileExperience.includes("project.summary[language]"), "Project summaries must be selected by current language");
 assert(files.mobileExperience.includes("project.subtitle?.[language]"), "Project subtitles must be selected by current language when present");
-assert(files.mobileExperience.includes("project.tags?.map"), "Project details must render optional project tags");
+assert(files.mobileExperience.includes("project.tags?.[language].map"), "Project details must render the current language's tags");
+assert.equal(files.mobileExperience.match(/project\.indexLabel\[language\]/g)?.length, 2,
+  "Localize the mobile year and location in both the list and detail page");
 assert(files.mobileExperience.includes("project.story?.[language]"), "Project details must render optional project story copy");
 assert(files.mobileExperience.includes("project.imageUrls?.map"), "Project details must render optional project images");
 assert(files.mobileExperience.includes("project.signal[language]"), "Project signals must be selected by current language");

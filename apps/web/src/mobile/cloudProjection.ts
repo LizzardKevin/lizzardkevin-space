@@ -1,0 +1,168 @@
+type Mode = "model" | "portrait" | "photograph";
+const cap = (x: number, low: number, high: number) => Math.max(low, Math.min(high, x));
+
+// Fractional point positions keep small bright dots from flickering as the
+// model rotates. Only visit the pixels touched by a dot, at most 4 x 4.
+function dotBrush(radius: number, width: number) {
+  const offsets: number[] = [],
+    weights: number[] = [],
+    start: number[] = [];
+  for (let phase = 0; phase < 64; phase++) {
+    start.push(weights.length);
+    const dx = ((phase & 7) + 0.5) * 0.125,
+      dy = ((phase >> 3) + 0.5) * 0.125;
+    for (let j = -1; j <= 2; j++)
+      for (let i = -1; i <= 2; i++) {
+        const distance = Math.hypot(i + 0.5 - dx, j + 0.5 - dy);
+        const amount = cap(radius + 0.52 - distance, 0, 1);
+        if (amount <= 0.015) continue;
+        offsets.push(j * width + i);
+        weights.push(amount);
+      }
+  }
+  start.push(weights.length);
+  return {
+    offsets: new Int32Array(offsets),
+    weights: new Float32Array(weights),
+    start: new Uint16Array(start),
+  };
+}
+
+export function createProjection(
+  points: Int16Array,
+  w: number,
+  h: number,
+  azimuth: number,
+  pitch: number,
+  mode: Mode,
+) {
+  const projected = new Float32Array(points.length);
+  const photo = mode === "photograph",
+    model = mode === "model";
+  const columns = Math.ceil(w / 5);
+  const depthGrid = new Float32Array(columns * Math.ceil(h / 5));
+  const u = Math.cos(pitch),
+    v = Math.sin(pitch);
+  let left = Infinity,
+    right = -Infinity,
+    top = Infinity,
+    bottom = -Infinity,
+    low = 32767,
+    high = -32767;
+  for (const delta of [-0.185, 0, 0.185]) {
+    const a = azimuth + delta,
+      c = Math.cos(a),
+      s = Math.sin(a);
+    for (let i = 0; i < points.length; i += 4) {
+      const x = points[i],
+        y = points[i + 1],
+        z = points[i + 2];
+      const px = x * c + z * s,
+        py = (z * c - x * s) * v - y * u;
+      left = Math.min(left, px);
+      right = Math.max(right, px);
+      top = Math.min(top, py);
+      bottom = Math.max(bottom, py);
+      low = Math.min(low, y);
+      high = Math.max(high, y);
+    }
+  }
+  const fit = 0.938 * Math.min(w / (right - left), h / (bottom - top));
+  const fullWidth = fit * (right - left),
+    fullHeight = fit * (bottom - top);
+  const step = Math.sqrt((fullWidth * fullHeight) / (points.length / 4));
+  const radius = photo ? cap(step * 0.56, 0.8, 1.82) : cap((fullWidth + fullHeight) / 945, 0.74, 1.46);
+  const { offsets, weights, start } = dotBrush(radius, w);
+  const midX = (right + left) * 0.5,
+    midY = (bottom + top) * 0.5;
+  const padX = w * 0.472,
+    padY = h * 0.472;
+  const height = Math.max(1, high - low);
+
+  return function paint(
+    pixels: Uint32Array,
+    angle: number,
+    time: number,
+    progress: number,
+    ink: number,
+    accent: number,
+  ) {
+    const c = Math.cos(angle),
+      s = Math.sin(angle);
+    const onDark = (ink & 255) > 127;
+    const blade = low + (0.5 + Math.sin(time * 0.94 - 0.34) * 0.435) * height;
+    const scan = 0.5 + Math.sin(time * 0.83 - 0.48) * 0.391;
+    const rise = 1 - progress * 1.36;
+    const drift = progress < 1;
+    let xmin = Infinity,
+      xmax = -Infinity,
+      ymin = Infinity,
+      ymax = -Infinity;
+    for (let i = 0; i < points.length; i += 4) {
+      const x = points[i],
+        y = points[i + 1],
+        z = points[i + 2];
+      const d = z * c - x * s;
+      const px = x * c + z * s,
+        py = d * v - y * u;
+      xmin = Math.min(xmin, px);
+      xmax = Math.max(xmax, px);
+      ymin = Math.min(ymin, py);
+      ymax = Math.max(ymax, py);
+      projected[i] = px;
+      projected[i + 1] = py;
+      projected[i + 2] = (d * u + y * v) / 32767;
+      projected[i + 3] = drift ? Math.max(0, rise + (y + 32767) * 0.000005) : 0;
+    }
+    // Honour the composition at rest. Longer diagonals need a little more
+    // room during a full turn, especially in a portrait viewport.
+    const scale = Math.min(fit, (2 * padX) / (xmax - xmin), (2 * padY) / (ymax - ymin));
+    const cx = w * 0.5 - cap(midX, xmax - padX / scale, xmin + padX / scale) * scale;
+    const cy = h * 0.5 - cap(midY, ymax - padY / scale, ymin + padY / scale) * scale;
+    if (model) depthGrid.fill(-2);
+    for (let i = 0; i < projected.length; i += 4) {
+      const scatter = projected[i + 3] ** 2;
+      const x = cx + projected[i] * scale + (drift ? scatter * (((i * 79) % 181) - 90) : 0);
+      const y = cy + projected[i + 1] * scale + scatter * h * 0.42;
+      projected[i] = x;
+      projected[i + 1] = y;
+      if (model && x >= 0 && x < w && y >= 0 && y < h) {
+        const cell = Math.floor(y / 5) * columns + Math.floor(x / 5);
+        depthGrid[cell] = Math.max(depthGrid[cell], projected[i + 2]);
+      }
+    }
+    pixels.fill(0);
+    for (let i = 0; i < points.length; i += 4) {
+      const px = projected[i],
+        py = projected[i + 1],
+        x = px | 0,
+        y = py | 0;
+      if (x < 1 || x >= w - 2 || y < 1 || y >= h - 2) continue;
+      const front = projected[i + 2],
+        tone = points[i + 3] / 32767;
+      let strength: number;
+      if (model) {
+        const gap = depthGrid[Math.floor(y / 5) * columns + Math.floor(x / 5)] - front;
+        const surface = Math.max(0.055, 1 - gap * 4.45);
+        const light = onDark ? 0.42 + 0.65 * tone : 1.35 - 0.66 * tone;
+        strength = light * surface * (0.91 + front * 0.37);
+      } else if (photo) {
+        strength = (onDark ? tone : 1 - tone) * 1.16;
+      } else {
+        strength = tone * 1.1;
+      }
+      const line = model ? Math.abs(points[i + 1] - blade) < height * 0.025 : Math.abs(py / h - scan) < 0.016;
+      const color = line || (model && i % 79 === 0) ? accent : ink;
+      const alpha = Math.min(255, (1 - projected[i + 3]) * strength * (line ? 366 : 287));
+      if (alpha <= 6) continue;
+      const cell = y * w + x;
+      const phase = (((py - y) * 8) | 0) * 8 + (((px - x) * 8) | 0);
+      const end = start[phase + 1];
+      for (let k = start[phase]; k < end; k++) {
+        const idx = cell + offsets[k],
+          a = alpha * weights[k];
+        if (a > pixels[idx] >>> 24) pixels[idx] = color | (a << 24);
+      }
+    }
+  };
+}

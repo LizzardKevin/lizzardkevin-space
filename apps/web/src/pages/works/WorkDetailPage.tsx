@@ -18,7 +18,7 @@ import { AsciiContext } from "../../scroll/asciiContext";
 import { Reveal } from "../../scroll/Reveal";
 import { MosaicTitle } from "../../scroll/MosaicTitle";
 import { ImageLightbox } from "../../scroll/ImageLightbox";
-import { readGalleryImage, type GalleryImage } from "../../scroll/galleryImageFlight";
+import { useGallerySelection } from "../../scroll/useGallerySelection";
 import { DataStrip, SectionHeader } from "../../scroll/primitives";
 import { gsap } from "../../scroll/scrollGsap";
 import { useFilmSound } from "./useFilmSound";
@@ -99,16 +99,11 @@ export default function WorkDetailPage({
   usePageTitle(state.status === "ready" ? resolveWorkTitle(state.exhibit.exhibitId, state.content, language)
     : state.status === "not-found" ? (language === "zh" ? "找不到作品" : "Work not found") : undefined);
   const inlineFilm = useFilmSound(
-    state.status === "ready" && exhibitId === "game_detective_study" ? state.exhibit.media?.videoUrl : undefined,
+    state.status === "ready" && state.exhibit.type === "model3d" && exhibitId?.startsWith("game_")
+      ? state.exhibit.media?.videoUrl : undefined,
   );
   const heroTitleRef = useRef<HTMLDivElement | null>(null);
-  const [imageSelection, setSelectedImage] = useState<(GalleryImage & { exhibitId: string }) | null>(null);
-  const selectedImage = imageSelection?.exhibitId === exhibitId ? imageSelection : null;
-  const [galleryExhibitId, setGalleryExhibitId] = useState(exhibitId);
-  if (galleryExhibitId !== exhibitId) {
-    setGalleryExhibitId(exhibitId);
-    setSelectedImage(null);
-  }
+  const { selection: selectedImage, openImage, closeImage } = useGallerySelection(exhibitId);
   // 粒子宿主失败按展品 id 记录：切到下一个展品（同路由换参数）时自动重置重试。
   const [particleFailedId, setParticleFailedId] = useState<string | null>(null);
   const handleParticleReady = useCallback(() => setParticleFailedId(null), []);
@@ -201,7 +196,6 @@ export default function WorkDetailPage({
   const isMongolia = exhibitId === "arch_mongolia_new_city";
 
   const title = resolveWorkTitle(exhibitId, content, language);
-  const openImage = (button: HTMLButtonElement) => setSelectedImage({ exhibitId, ...readGalleryImage(button) });
   const galleryAlt = (index: number) => content?.imageCaptions?.[index] ?? `${title} — ${index + 1}`;
   const subtitle = content?.subtitle;
   const heroMetadata = (content?.metadata ?? []).filter(item => ["Year", "Role", "年份", "角色"].includes(item.label));
@@ -317,7 +311,7 @@ export default function WorkDetailPage({
             <div className="ark-wgallery-zone">
               <section className="ark-wgallery" id="work-gallery">
                 <div className="ark-wgallery__head">
-                  <SectionHeader number={sectionNo(Boolean(videoUrl), 1)} title={reel ? (language === "zh" ? "剧照" : "Stills") : exhibitId === "game_detective_study" ? (language === "zh" ? "书房 · 重新布光" : "Study · Relit in Blender") : isStorybook ? (language === "zh" ? "故事书" : "Storybook") : isMongolia ? (language === "zh" ? "效果图" : "Renderings") : copy.work.galleryLabel} />
+                  <SectionHeader number={sectionNo(Boolean(videoUrl), 1)} title={reel || exhibitId === "game_shenzhen_waters" ? (language === "zh" ? "剧照" : "Stills") : exhibitId === "game_detective_study" ? (language === "zh" ? "书房 · 重新布光" : "Study · Relit in Blender") : isStorybook ? (language === "zh" ? "故事书" : "Storybook") : isMongolia ? (language === "zh" ? "效果图" : "Renderings") : copy.work.galleryLabel} />
                   <div className="ark-wgallery__tools">
                     <span className="ark-wgallery__hint">
                       {images.length} {isStorybook ? (language === "zh" ? "页组 · 拖动浏览 / 点击放大" : "pages and spreads · Drag / Select to enlarge") : (language === "zh" ? "张 · 拖动浏览 / 点击放大" : "images · Drag to explore / Select to enlarge")}
@@ -383,7 +377,7 @@ export default function WorkDetailPage({
           {...selectedImage}
           language={language}
           showOriginal={Boolean(content?.imageCaptions?.length)}
-          onClose={() => setSelectedImage(null)}
+          onClose={closeImage}
         />
       ) : null}
       </div>

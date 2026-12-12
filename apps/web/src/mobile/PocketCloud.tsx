@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { publicAssetUrl } from "../platform/publicAssets";
+import { createProjection } from "./cloudProjection";
 import "./pocket-cloud.css";
 
 // Pitch and yaw are chosen for the long axis of each original model.
@@ -16,6 +17,7 @@ const views: Record<string, [number, number]> = {
   arch_storyline_studio: [1.85, 0.21],
   arch_three_circles_in: [-0.36, 0.57],
   game_detective_study: [0.2, 0.42],
+  game_shenzhen_waters: [-0.54, 0.34],
   scene: [0.63, 0.54],
   dumbo: [0.32, 0.18],
 };
@@ -25,21 +27,50 @@ async function photographicPoints(url: string, signal: AbortSignal) {
   if (!response.ok) throw new Error(url);
   const bitmap = await createImageBitmap(await response.blob());
   const surface = document.createElement("canvas");
-  const w = (surface.width = 196),
+  const w = (surface.width = Math.min(240, Math.round(Math.sqrt((28200 * bitmap.width) / bitmap.height)))),
     h = (surface.height = Math.round((w * bitmap.height) / bitmap.width));
   const ctx = surface.getContext("2d")!;
   ctx.drawImage(bitmap, 0, 0, w, h);
   bitmap.close();
   const rgba = ctx.getImageData(0, 0, w, h).data;
+  const tones = new Uint8Array(w * h);
+  const distribution = new Uint32Array(256);
+  for (let i = 0; i < tones.length; i++) {
+    const j = i * 4;
+    const value = Math.round(rgba[j] * 0.21 + rgba[j + 1] * 0.72 + rgba[j + 2] * 0.07);
+    tones[i] = value;
+    distribution[value]++;
+  }
+  let lo = 0,
+    hi = 255,
+    n = 0;
+  while (lo < 254 && n + distribution[lo] < tones.length * 0.04) n += distribution[lo++];
+  n = 0;
+  while (hi > lo + 1 && n + distribution[hi] < tones.length * 0.02) n += distribution[hi--];
+  const exposure = new Float32Array(256);
+  let sum = 0;
+  for (let i = 0; i < 256; i++) {
+    const contrast = Math.max(0, Math.min(1, (i - lo) / (hi - lo)));
+    // Lift detailed shadows without losing the white stage lights or the
+    // typeset whites of the black photographic cover.
+    const rank = (sum + distribution[i] * 0.5) / tones.length;
+    exposure[i] = contrast * 0.51 + rank * 0.49;
+    sum += distribution[i];
+  }
   const points = new Int16Array(w * h * 4);
+  let seed = 16327;
+  const jitter = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return 0.5 + (seed / 4294967296 - 0.5) * 0.51;
+  };
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4;
-      const light = (rgba[i] * 0.21 + rgba[i + 1] * 0.72 + rgba[i + 2] * 0.07) / 255;
-      points[i] = (x / w - 0.5) * 65534;
-      points[i + 1] = (((0.5 - y / h) * h) / w) * 65534;
+      const light = exposure[tones[i / 4]];
+      points[i] = ((x + jitter()) / w - 0.5) * 65534;
+      points[i + 1] = ((h * 0.5 - y - jitter()) / w) * 65534;
       points[i + 2] = (light - 0.5) * 5900;
-      points[i + 3] = Math.pow(light, 0.74) * 32767;
+      points[i + 3] = light * light * (3 - 2 * light) * 32767;
     }
   return points;
 }
@@ -77,16 +108,15 @@ export function PocketCloud({
       turn = 0,
       target = 0,
       drag: number | undefined;
+    let velocity = 0,
+      lastMove = 0,
+      origin = 0,
+      travelled = 0;
     let points: Int16Array | undefined;
     let image: ImageData, pixels: Uint32Array;
-    let surface: Float32Array,
-      columns = 0;
-    let projection: Float32Array;
+    let paint: ReturnType<typeof createProjection>;
     let ink = 0,
-      accent = 0,
-      fit = 1,
-      centerY = 0,
-      centerX = 0;
+      accent = 0;
     const colors = () => {
       const style = getComputedStyle(canvas);
       const pack = (property: string) => {
@@ -105,41 +135,20 @@ export function PocketCloud({
       const h = (canvas.height = Math.max(1, Math.round(rect.height * ratio)));
       image = context.createImageData(w, h);
       pixels = new Uint32Array(image.data.buffer);
-      columns = Math.ceil(w / 5);
-      surface = new Float32Array(columns * Math.ceil(h / 5));
-      projection = new Float32Array(points.length);
-      let left = Infinity,
-        right = -Infinity,
-        top = Infinity,
-        bottom = -Infinity;
-      for (const delta of [-0.19, 0, 0.19]) {
-        const a = azimuth + delta,
-          c = Math.cos(a),
-          s = Math.sin(a),
-          u = Math.cos(pitch),
-          v = Math.sin(pitch);
-        for (let i = 0; i < points.length; i += 4) {
-          const x = points[i],
-            y = points[i + 1],
-            z = points[i + 2],
-            depth = z * c - x * s;
-          const px = x * c + z * s,
-            py = depth * v - y * u;
-          left = Math.min(left, px);
-          right = Math.max(right, px);
-          top = Math.min(top, py);
-          bottom = Math.max(bottom, py);
-        }
-      }
-      fit = 0.935 * Math.min(w / (right - left), h / (bottom - top));
-      centerX = (right + left) / 2;
-      centerY = (bottom + top) / 2;
+      paint = createProjection(
+        points,
+        w,
+        h,
+        azimuth,
+        pitch,
+        photo ? "photograph" : relief ? "portrait" : "model",
+      );
       wake();
     }
     function tick(now: number, initial = false) {
       frame = 0;
       if (!points || !image || !context || (!initial && (!visible || document.hidden))) return;
-      const moving = drag !== undefined || Math.abs(turn - target) > 0.001;
+      const moving = drag !== undefined || Math.abs(turn - target) > 0.001 || Math.abs(velocity) > 0.01;
       if (!motion.matches && !moving && previous && now - previous < 38) {
         wake();
         return;
@@ -147,68 +156,17 @@ export function PocketCloud({
       const dt = previous ? Math.min(0.06, (now - previous) / 1000) : 0;
       previous = now;
       elapsed += dt;
-      turn = motion.matches ? target : turn + (target - turn) * (1 - Math.exp(-dt * 14));
+      if (drag === undefined && !motion.matches && Math.abs(velocity) > 0.01) {
+        const damp = Math.exp(-dt * 6.8);
+        target += (velocity * (1 - damp)) / 6.8;
+        velocity *= damp;
+      }
+      turn = motion.matches
+        ? target
+        : turn + (target - turn) * (1 - Math.exp(-dt * (drag === undefined ? 14 : 29)));
       const time = motion.matches ? 0 : elapsed;
       const angle = azimuth + turn + Math.sin(time * 0.49) * (relief ? 0.078 : 0.175);
-      const c = Math.cos(angle),
-        s = Math.sin(angle),
-        u = Math.cos(pitch),
-        v = Math.sin(pitch);
-      const w = image.width,
-        h = image.height;
-      const r = motion.matches ? 1 : Math.min(1, elapsed * 1.55);
-      const scan = Math.sin(1.14 * time - 0.7) * 0.8;
-      const density = Math.min(2.8, Math.max(1.65, w / 288));
-      surface.fill(-2);
-      pixels.fill(0);
-      for (let i = 0; i < points.length; i += 4) {
-        const x = points[i],
-          y = points[i + 1],
-          z = points[i + 2];
-        const depth = z * c - x * s,
-          near = (depth * u + y * v) / 32767;
-        const drift = Math.max(0, 1 - r * 1.36 + (y + 32767) * 0.000005);
-        const px = w * 0.5 + (x * c + z * s - centerX) * fit + drift * drift * (((i * 79) % 181) - 90);
-        const py = h * 0.5 + (depth * v - y * u - centerY) * fit + drift * drift * h * 0.42;
-        const ix = px | 0,
-          iy = py | 0;
-        projection[i] = px;
-        projection[i + 1] = py;
-        projection[i + 2] = near;
-        projection[i + 3] = 1 - drift;
-        if (ix < 0 || iy < 0 || ix >= w - 2 || iy >= h - 2) continue;
-        const cell = Math.floor(iy / 5) * columns + Math.floor(ix / 5);
-        if (near > surface[cell]) surface[cell] = near;
-      }
-      // Keep the near side of the model legible through dense interior samples.
-      for (let i = 0; i < points.length; i += 4) {
-        const px = projection[i],
-          py = projection[i + 1],
-          near = projection[i + 2],
-          ix = px | 0,
-          iy = py | 0;
-        if (ix < 0 || iy < 0 || ix >= w - 2 || iy >= h - 2) continue;
-        const separation = surface[Math.floor(iy / 5) * columns + Math.floor(ix / 5)] - near;
-        const light = relief ? 1 : Math.max(0.15, 1 - separation * 1.6);
-        const line = Math.abs(py / h - 0.5 - scan * 0.46) < 0.032;
-        const alpha =
-          (points[i + 3] / 32767) * projection[i + 3] * density * light * (photo ? 1.32 : 0.96 + 0.43 * near);
-        if (alpha < 0.035) continue;
-        const rgb = line || (!photo && i % 31 === 0) ? accent : ink;
-        const idx = iy * w + ix;
-        const fx = px - ix,
-          fy = py - iy;
-        const a = Math.min(255, alpha * (line ? 410 : 290));
-        // Bilinear point footprint avoids the shimmer of rounded pixel positions.
-        const m00 = a * (1 - fx * 0.66) * (1 - fy * 0.66),
-          m01 = a * (0.34 + fx * 0.66) * (1 - fy * 0.66);
-        const m10 = a * (1 - fx * 0.66) * (0.34 + fy * 0.66),
-          m11 = a * (0.34 + fx * 0.66) * (0.34 + fy * 0.66);
-        if (m00 > pixels[idx] >>> 24) pixels[idx] = rgb | (m00 << 24);
-        if (m01 > pixels[idx + 1] >>> 24) pixels[idx + 1] = rgb | (m01 << 24);
-        if (m10 > pixels[idx + w] >>> 24) pixels[idx + w] = rgb | (m10 << 24);
-        if (m11 > pixels[idx + w + 1] >>> 24) pixels[idx + w + 1] = rgb | (m11 << 24);
-      }
+      paint(pixels, angle, time, motion.matches ? 1 : Math.min(1, elapsed * 1.55), ink, accent);
       context.putImageData(image, 0, 0);
       if (!motion.matches && !initial) wake();
     }
@@ -233,20 +191,34 @@ export function PocketCloud({
     const application = canvas.closest("#root");
     if (application) pause.observe(application, { attributes: true, attributeFilter: ["inert"] });
     const down = (e: PointerEvent) => {
-      if (!e.isPrimary) return;
-      drag = e.clientX;
+      if (!e.isPrimary || e.button !== 0) return;
+      lastMove = e.timeStamp;
+      velocity = 0;
+      travelled = 0;
+      origin = drag = e.clientX;
       canvas.setPointerCapture(e.pointerId);
     };
     const move = (e: PointerEvent) => {
       if (drag === undefined || !e.isPrimary) return;
-      target += (e.clientX - drag) * 0.009;
+      const dt = Math.max(7, e.timeStamp - lastMove);
+      const step = (e.clientX - drag) * 0.009;
+      travelled = Math.max(travelled, Math.abs(e.clientX - origin));
+      velocity = velocity * 0.34 + Math.max(-4.7, Math.min(4.7, (1000 * step) / dt)) * 0.66;
+      lastMove = e.timeStamp;
+      target += step;
       drag = e.clientX;
       if (relief) target = Math.max(-0.36, Math.min(0.36, target));
       wake();
     };
-    const up = () => {
+    const up = (e: PointerEvent) => {
+      if (drag === undefined || !e.isPrimary) return;
       drag = undefined;
+      if (e.type !== "pointerup" || e.timeStamp - lastMove > 88 || motion.matches || relief) velocity = 0;
       if (relief) target = 0;
+      else if (e.type === "pointerup" && travelled < 5) {
+        target = Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
+        velocity = 0;
+      }
       wake();
     };
     canvas.hidden = false;
@@ -271,6 +243,8 @@ export function PocketCloud({
     if (interactive) {
       canvas.addEventListener("pointerdown", down);
       canvas.addEventListener("pointermove", move);
+      canvas.addEventListener("pointerup", up);
+      canvas.addEventListener("pointercancel", up);
       canvas.addEventListener("lostpointercapture", up);
     }
     document.addEventListener("visibilitychange", wake);
@@ -285,6 +259,8 @@ export function PocketCloud({
       motion.removeEventListener("change", wake);
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("pointerup", up);
+      canvas.removeEventListener("pointercancel", up);
       canvas.removeEventListener("lostpointercapture", up);
       cancelAnimationFrame(frame);
     };

@@ -62,7 +62,7 @@ export function MobileStartMenu({ onEnter }: MobileStartMenuProps) {
         <button type="button" className="mobile-start-menu__enter" onClick={onEnter}>
           Enter
         </button>
-        <Link className="mobile-start-menu__browse" to="/works">{t("route.browseWorks")} <span aria-hidden="true">↗</span></Link>
+        <Link className="mobile-start-menu__browse" to="/profile">{t("route.viewProfile")} <span aria-hidden="true">↗</span></Link>
       </div>
     </section>
   );

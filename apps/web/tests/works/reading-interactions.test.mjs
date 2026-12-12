@@ -34,7 +34,7 @@ test("particle failure keeps one video player in the work media section", () => 
   const states=[];
   let stateCursor=0;
   const render=vm.runInNewContext(component("pages/works/WorkDetailPage.tsx","WorkDetailPage"), {
-    React, usePageTitle(){}, useFilmSound:()=>({current:null}), STORYBOOK_EXHIBIT_ID:"photo_nyc_storybook", useParams:()=>({exhibitId:exhibit.exhibitId}), usePageLanguage:()=>"en",
+    React, usePageTitle(){}, useGallerySelection:()=>({selection:null}), useFilmSound:()=>({current:null}), STORYBOOK_EXHIBIT_ID:"photo_nyc_storybook", useParams:()=>({exhibitId:exhibit.exhibitId}), usePageLanguage:()=>"en",
     getScrollPagesCopy:()=>({work:{},scrollHint:"Scroll"}),
     useWorkDetail:()=>({status:"ready",exhibit,content:{title:"Video work"},works:[exhibit],index:0}),
     useRef:()=>({current:null}), useState:initial=>{
@@ -78,25 +78,32 @@ test("a requested work preserves the last ready content while loading its replac
   assert.equal(hook("tree", "zh").exhibit.exhibitId, "tree");
 });
 
-test("leaving a work clears its modal, while a language rerender keeps it", () => {
-  const source=readSourceFile("pages/works/WorkDetailPage.tsx");
-  const start=source.indexOf("  const [imageSelection,");
-  const end=source.indexOf("  // 粒子宿主失败",start);
-  const code=ts.transpileModule(source.slice(start,end),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
-  const states=[];
-  const render=id=>{
-    let cursor=0;
-    return vm.runInNewContext(`${code}; selectedImage;`,{exhibitId:id,useState:initial=>{
-      const slot=cursor++;
-      if(!(slot in states))states[slot]=initial;
-      return [states[slot],value=>{states[slot]=value;}];
-    }});
-  };
-  render('tree'); states[0]={exhibitId:'tree',src:'drawing.webp',alt:'Drawing'};
-  assert.ok(render('tree'),"same work language change retains an open modal");
-  assert.equal(render('uabb'),null);
-  assert.equal(states[0],null);
-  assert.equal(render('tree'),null,"Back must not reopen the departed modal");
+test("Back closes the preview first, Forward can revisit it and a departed work releases its DOM references", () => {
+  let state=null;
+  const base={key:"base", pathname:"/works/tree", search:"",hash:"", state:{workSource:"profile"}};
+  let location=base,preview;
+  const hook=vm.runInNewContext(component("scroll/useGallerySelection.ts","useGallerySelection"), {
+    useLocation:()=>location,
+    useNavigate:()=> (to,options)=>{
+      if(to===-1) location=base;
+      else preview=location={...to,key:"photo",state:options.state};
+    },
+    useState:()=>[state,value=>{state=value;}],
+    readGalleryImage:button=>button,
+  });
+  const image={src:"drawing.webp",alt:"Drawing"};
+  hook("tree").openImage(image);
+  assert.equal(location.pathname,base.pathname);
+  assert.equal(location.state.imageParent,"base");
+  assert.equal(location.state.workSource,"profile");
+  assert.equal(hook("tree").selection,image,"same work language change retains an open modal");
+  hook("tree").closeImage();
+  assert.equal(hook("tree").selection,null);
+  location=preview;
+  assert.equal(hook("tree").selection,image);
+  assert.equal(hook("uabb").selection,null);
+  assert.equal(state,null);
+  assert.equal(hook("tree").selection,null,"Back must not reopen the departed modal");
 });
 
 test("work history resets new entries, restores Back, and leaves language rerenders in place", () => {

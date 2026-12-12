@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
-import { readSourceFile } from "../helpers/projectPaths.mjs";
+import { readFileSync } from "node:fs";
+import { publicPath, readSourceFile } from "../helpers/projectPaths.mjs";
+import { packCloud } from "../../vite.point-clouds.ts";
+import { createProjection } from "../../src/mobile/cloudProjection.ts";
 
 // Execute the production layout policy with measured border-box fixtures.
 // These tests exercise real source calculations; browser geometry is verified separately.
@@ -82,6 +85,7 @@ test("layout ownership measures before paint, tracks chrome reflow, and disconne
   const effectScript = ts.transpileModule(layoutEffect.getText(parsed), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   vm.runInNewContext(`${javascript}\n${effectScript}`, {
     booting: false,
+    selectedProject: null,
     language: "en",
     fontStatus: "ready",
     terminalRootRef: { current: fixture.root },
@@ -91,7 +95,10 @@ test("layout ownership measures before paint, tracks chrome reflow, and disconne
       observed = [];
       disconnected = false;
       constructor(callback) { this.callback = callback; observer = this; }
-      observe(element) { this.observed.push(element); }
+      observe(element, options) {
+        assert.equal(options.box, "border-box", "include safe-area and detail padding in the measured navigation");
+        this.observed.push(element);
+      }
       disconnect() { this.disconnected = true; }
     },
   });
@@ -105,4 +112,48 @@ test("layout ownership measures before paint, tracks chrome reflow, and disconne
   assert.equal(fixture.number("--terminal-shell-top"), fixture.headerHeight() + 177.5);
   cleanup();
   assert.equal(observer.disconnected, true);
+});
+
+test("switching from a detail to an index remeasures the new header before restoring near-bottom scroll", () => {
+  assert.match(source, /<header key=\{selectedProject \? "detail" : "index"\}/);
+  assert.match(source, /\[booting, language, fontStatus, selectedProject\]/);
+  assert.match(source, /applyTerminalScrollState\(terminalRootRef\.current, restore\);\s*shell\.scrollTop = restore;/);
+});
+
+test("rotating the studio, boat or city keeps every point inside narrow and landscape canvases", () => {
+  for(const [id,yaw,pitch] of [["arch_storyline_studio",1.85,.21],["game_shenzhen_waters",-.54,.34],["arch_mongolia_new_city",-.52,.48]]) {
+    const bytes=packCloud(readFileSync(publicPath("particles",id+".particles.bin")),"work");
+    const samples=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2);
+    for(const [w,h] of [[288,254],[650,192]]) {
+      const paint=createProjection(samples,w,h,yaw,pitch,"model");
+      const pixels=new Uint32Array(w*h);
+      for(let step=0;step<12;step++){
+        const dark=step%2===1;
+        const ink=dark?0xf4f4ef:0x101010, accent=dark?0x4f8cff:0xd95420;
+        paint(pixels,yaw+step*Math.PI/6,step*.5,1,ink,accent);
+        let count=0;
+        for(let i=0;i<pixels.length;i++)if(pixels[i]>>>24) {
+          const x=i%w,y=Math.floor(i/w);
+          if(x<3||y<3||x>=w-3||y>=h-3)assert.fail(id+" hit the viewport edge at rotation "+step);
+          count++;
+        }
+        assert.ok(count>700,id+" vanished at rotation "+step);
+      }
+    }
+  }
+});
+
+test("photo relief uses dark marks on the light theme and reverses the halftone on dark backgrounds", () => {
+  const points=new Int16Array([-24000,0,0,0,24000,0,0,32767,-24000,16000,0,0,24000,16000,0,32767]);
+  const pixels=new Uint32Array(200*140);
+  const print=createProjection(points,200,140,0,0,"photograph");
+  for(const ink of [0x101010,0xfafafa]){
+    print(pixels,0,0,1,ink,0x4f8cff);
+    let count=0;
+    for(let i=0;i<pixels.length;i++)if(pixels[i]>>>24){
+      assert.equal(i%200>100,ink===0xfafafa);
+      count++;
+    }
+    assert.ok(count>0);
+  }
 });

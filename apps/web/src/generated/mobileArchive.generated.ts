@@ -320,7 +320,10 @@ export const generatedMobileProjectItems = [
   {
     "id": "arch_treehabitat",
     "title": "Tree Habitat",
-    "indexLabel": "2021 · Shenzhen",
+    "indexLabel": {
+      "en": "2021 · Shenzhen",
+      "zh": "2021 · 深圳"
+    },
     "category": "Study",
     "stageId": "stage-student",
     "stageLabel": "Education",
@@ -353,12 +356,20 @@ export const generatedMobileProjectItems = [
       "en": "The split base separates traffic from pedestrian routes. Bridges higher up bring the branches back together.",
       "zh": "分开的基座让人车各行其道，高处的连桥又把塔楼的几支分叉接了起来。"
     },
-    "tags": [
-      "student work",
-      "mixed use",
-      "highrise building",
-      "architecture"
-    ],
+    "tags": {
+      "en": [
+        "student work",
+        "mixed use",
+        "highrise building",
+        "architecture"
+      ],
+      "zh": [
+        "学生作品",
+        "复合功能",
+        "高层建筑",
+        "建筑"
+      ]
+    },
     "imageUrls": [
       "/exhibits/arch_treehabitat/img/FL-1.webp",
       "/exhibits/arch_treehabitat/img/FL-2.webp",
@@ -389,7 +400,10 @@ export const generatedMobileProjectItems = [
     "id": "arch_uabb_exhibit",
     "title": "UABB Exhibit",
     "titleZh": "华强北档口研究",
-    "indexLabel": "2025–26 · Shenzhen",
+    "indexLabel": {
+      "en": "2025–26 · Shenzhen",
+      "zh": "2025–26 · 深圳"
+    },
     "category": "Architecture",
     "stageId": "stage-work",
     "stageLabel": "Professional Practice",
@@ -422,11 +436,18 @@ export const generatedMobileProjectItems = [
       "en": "The floor drawing maps the street. Upright sections cut through the counters and storage behind them.",
       "zh": "地面图展开街巷，竖起的剖面切开柜台与背后的储货空间。"
     },
-    "tags": [
-      "urban research",
-      "field observation",
-      "exhibition proposal"
-    ],
+    "tags": {
+      "en": [
+        "urban research",
+        "field observation",
+        "exhibition proposal"
+      ],
+      "zh": [
+        "城市研究",
+        "现场观察",
+        "展览方案"
+      ]
+    },
     "imageUrls": [
       "/exhibits/arch_uabb_exhibit/img/uabb-board-01-grid.webp",
       "/exhibits/arch_uabb_exhibit/img/uabb-board-02-page-002.webp",
@@ -445,7 +466,10 @@ export const generatedMobileProjectItems = [
     "id": "arch_3d_printing_architecture",
     "title": "3D Printing Architecture",
     "titleZh": "3D 打印建筑",
-    "indexLabel": "2021 · Fabrication",
+    "indexLabel": {
+      "en": "2021 · Fabrication",
+      "zh": "2021 · 建造工艺"
+    },
     "category": "Study",
     "stageId": "stage-student",
     "stageLabel": "Education",
@@ -479,17 +503,27 @@ export const generatedMobileProjectItems = [
       "zh": "住宅方案已经定好，我反复调整的是打印机和吊车进场的先后顺序。手工安装的构件用蓝色标出，打印墙体每升高 0.9 米换一次颜色。"
     },
     "videoUrl": "/exhibits/arch_3d_printing_architecture/video/final-clip-without-bgm.mp4",
-    "tags": [
-      "student work",
-      "3d printing",
-      "architecture animation"
-    ]
+    "tags": {
+      "en": [
+        "student work",
+        "3d printing",
+        "architecture animation"
+      ],
+      "zh": [
+        "学生作品",
+        "3D 打印",
+        "建筑动画"
+      ]
+    }
   },
   {
     "id": "arch_lunar_station",
     "title": "Lunar Station",
     "titleZh": "月面空间站",
-    "indexLabel": "Level Design",
+    "indexLabel": {
+      "en": "Level Design",
+      "zh": "关卡设计"
+    },
     "category": "Architecture",
     "stageId": "stage-explore",
     "stageLabel": "Personal Archive",
@@ -518,13 +552,22 @@ export const generatedMobileProjectItems = [
       "en": "A shared core for life and work on the Moon",
       "zh": "以共享中枢组织月面的生活与工作"
     },
-    "tags": [
-      "preliminary level design",
-      "lunar architecture",
-      "modularity",
-      "circulation",
-      "space habitat"
-    ],
+    "tags": {
+      "en": [
+        "preliminary level design",
+        "lunar architecture",
+        "modularity",
+        "circulation",
+        "space habitat"
+      ],
+      "zh": [
+        "关卡初设",
+        "月面建筑",
+        "模块化",
+        "空间流线",
+        "太空栖居"
+      ]
+    },
     "imageUrls": [
       "/exhibits/arch_lunar_station/pages/01-greenhouse.webp",
       "/exhibits/arch_lunar_station/pages/02-inner-facade.webp",
@@ -546,7 +589,10 @@ export const generatedMobileProjectItems = [
     "id": "arch_sovereignty_of_voices",
     "title": "Sovereignty of Voices",
     "titleZh": "众声主权",
-    "indexLabel": "2022 · Manhattan, New York",
+    "indexLabel": {
+      "en": "2022 · Manhattan, New York",
+      "zh": "2022 · 纽约曼哈顿"
+    },
     "category": "Study",
     "stageId": "stage-student",
     "stageLabel": "Education",
@@ -579,11 +625,18 @@ export const generatedMobileProjectItems = [
       "en": "The central stair links the lawn, a circular platform and the theaters below. A visitor can speak, listen or walk straight through the site.",
       "zh": "中央楼梯串联起草坪、圆形讲台和地下剧场。来访者可以上台发言，坐下来听，也可以直接穿过草坪。"
     },
-    "tags": [
-      "public landscape",
-      "theater",
-      "United Nations"
-    ],
+    "tags": {
+      "en": [
+        "public landscape",
+        "theater",
+        "United Nations"
+      ],
+      "zh": [
+        "公共地景",
+        "剧场",
+        "联合国"
+      ]
+    },
     "imageUrls": [
       "/exhibits/arch_sovereignty_of_voices/img/01-north-lawn.webp",
       "/exhibits/arch_sovereignty_of_voices/img/02-section.webp",
@@ -618,7 +671,10 @@ export const generatedMobileProjectItems = [
     "id": "arch_antarctic_station",
     "title": "Antarctic Station",
     "titleZh": "南极科考站",
-    "indexLabel": "2022 · McMurdo Station, Antarctica",
+    "indexLabel": {
+      "en": "2022 · McMurdo Station, Antarctica",
+      "zh": "2022 · 南极麦克默多站"
+    },
     "category": "Study",
     "stageId": "stage-student",
     "stageLabel": "Education",
@@ -651,11 +707,18 @@ export const generatedMobileProjectItems = [
       "en": "The plans follow a reduction from 150 beds to 50, then to zero. A remote data centre continues the observations.",
       "zh": "随着驻地收缩，床位从 150 张减到 50 张，最后归零。远程数据中心继续承担观测任务。"
     },
-    "tags": [
-      "Antarctica",
-      "McMurdo Station",
-      "phased construction"
-    ],
+    "tags": {
+      "en": [
+        "Antarctica",
+        "McMurdo Station",
+        "phased construction"
+      ],
+      "zh": [
+        "南极",
+        "麦克默多站",
+        "分期建设"
+      ]
+    },
     "imageUrls": [
       "/exhibits/arch_antarctic_station/img/01-night-render.webp",
       "/exhibits/arch_antarctic_station/img/02-physical-model.webp",
@@ -686,7 +749,10 @@ export const generatedMobileProjectItems = [
   {
     "id": "photo_nyc_storybook",
     "title": "Memory Capsule",
-    "indexLabel": "New York · Photo Book",
+    "indexLabel": {
+      "en": "New York · Photo Book",
+      "zh": "纽约 · 摄影书"
+    },
     "category": "Culture",
     "stageId": "stage-culture",
     "stageLabel": "Personal Archive",
@@ -719,11 +785,18 @@ export const generatedMobileProjectItems = [
       "en": "On black paper, the image and its text face each other across the spine.",
       "zh": "在黑色的跨页上，图像与文字隔着书脊相望。"
     },
-    "tags": [
-      "photography",
-      "New York",
-      "storybook"
-    ],
+    "tags": {
+      "en": [
+        "photography",
+        "New York",
+        "storybook"
+      ],
+      "zh": [
+        "摄影",
+        "纽约",
+        "故事书"
+      ]
+    },
     "imageUrls": [
       "/exhibits/photo_nyc_storybook/page-01.webp",
       "/exhibits/photo_nyc_storybook/page-03.webp",
@@ -746,7 +819,10 @@ export const generatedMobileProjectItems = [
     "id": "arch_mongolia_new_city",
     "title": "Mongolia New City",
     "titleZh": "蒙古新城",
-    "indexLabel": "Urban Design",
+    "indexLabel": {
+      "en": "Urban Design",
+      "zh": "城市设计"
+    },
     "category": "Architecture",
     "stageId": "stage-explore",
     "stageLabel": "Portfolio Archive",
@@ -775,11 +851,18 @@ export const generatedMobileProjectItems = [
       "en": "A city organised around twin towers and urban districts",
       "zh": "以双塔与城市组团构建的新城"
     },
-    "tags": [
-      "urban design",
-      "architecture",
-      "city planning"
-    ],
+    "tags": {
+      "en": [
+        "urban design",
+        "architecture",
+        "city planning"
+      ],
+      "zh": [
+        "城市设计",
+        "建筑",
+        "城市规划"
+      ]
+    },
     "imageUrls": [
       "/exhibits/arch_mongolia_new_city/img/01.webp",
       "/exhibits/arch_mongolia_new_city/img/02.webp",
@@ -794,7 +877,10 @@ export const generatedMobileProjectItems = [
     "id": "arch_the_home_alive",
     "title": "The Home Alive",
     "titleZh": "可变住宅",
-    "indexLabel": "2020 · Levittown",
+    "indexLabel": {
+      "en": "2020 · Levittown",
+      "zh": "2020 · 莱维敦"
+    },
     "category": "Study",
     "stageId": "stage-student",
     "stageLabel": "Education",
@@ -827,11 +913,18 @@ export const generatedMobileProjectItems = [
       "en": "In Levittown, a track at the edge of the roof moves facade panels. A second grid lifts the floor plates into position.",
       "zh": "在 Levittown 的这座住宅里，屋顶外围的导轨移动立面板，内侧的格网把楼板吊运到位。"
     },
-    "tags": [
-      "modular housing",
-      "assembly",
-      "Levittown"
-    ],
+    "tags": {
+      "en": [
+        "modular housing",
+        "assembly",
+        "Levittown"
+      ],
+      "zh": [
+        "模块化住宅",
+        "装配",
+        "Levittown"
+      ]
+    },
     "imageUrls": [
       "/exhibits/arch_the_home_alive/img/01-home-alive.webp",
       "/exhibits/arch_the_home_alive/img/02-lot-assembly-guide.webp",
@@ -866,7 +959,10 @@ export const generatedMobileProjectItems = [
     "id": "arch_three_circles_in",
     "title": "Three Circles In",
     "titleZh": "三环入村",
-    "indexLabel": "2021 · Guangzhou, China",
+    "indexLabel": {
+      "en": "2021 · Guangzhou, China",
+      "zh": "2021 · 广州"
+    },
     "category": "Study",
     "stageId": "stage-student",
     "stageLabel": "Education",
@@ -899,11 +995,18 @@ export const generatedMobileProjectItems = [
       "en": "Three Circles In explores an incremental renewal of Sanyuanli, an urban village in Guangzhou. Three connected rings introduce an elevated bicycle network above the existing pedestrian streets. Spiral connections bring the rings back to ground level, while spaces along the routes combine established uses with temporary programs. The proposal seeks to reconnect the village with the wider city while retaining its dense urban fabric and everyday social life.",
       "zh": "《Three Circles In》以广州三元里城中村为对象，探索渐进式的城市更新。三个相连的环形节点在既有步行街巷上方引入自行车交通网络，并以螺旋连接回到地面。沿线空间将固定功能与临时使用结合，在保留密集肌理和日常社会生活的同时，尝试重新建立村落与城市之间的联系。"
     },
-    "tags": [
-      "Urban renewal",
-      "Layered mobility",
-      "Temporary use"
-    ],
+    "tags": {
+      "en": [
+        "Urban renewal",
+        "Layered mobility",
+        "Temporary use"
+      ],
+      "zh": [
+        "城市更新",
+        "分层交通",
+        "临时使用"
+      ]
+    },
     "imageUrls": [
       "/exhibits/arch_three_circles_in/img/01-project-overview.webp",
       "/exhibits/arch_three_circles_in/img/02-urban-village-context.webp",
@@ -946,7 +1049,10 @@ export const generatedMobileProjectItems = [
   {
     "id": "arch_sky_village",
     "title": "Sky Village",
-    "indexLabel": "2019 · Brooklyn, New York",
+    "indexLabel": {
+      "en": "2019 · Brooklyn, New York",
+      "zh": "2019 · 纽约布鲁克林"
+    },
     "category": "Study",
     "stageId": "stage-student",
     "stageLabel": "Education",
@@ -979,11 +1085,18 @@ export const generatedMobileProjectItems = [
       "en": "A stone path runs beneath the housing clusters. Above it, bridges and stair landings link roof gardens to the shared rooms.",
       "zh": "石径穿过住宅组团的底层。在头顶，连桥和楼梯平台把屋顶花园接到公共活动室。"
     },
-    "tags": [
-      "Housing",
-      "Skybridges",
-      "Pratt"
-    ],
+    "tags": {
+      "en": [
+        "Housing",
+        "Skybridges",
+        "Pratt"
+      ],
+      "zh": [
+        "住宅",
+        "连桥",
+        "普瑞特"
+      ]
+    },
     "imageUrls": [
       "/exhibits/arch_sky_village/img/01-sky-village.webp",
       "/exhibits/arch_sky_village/img/02-roof-plan.webp",
@@ -1020,7 +1133,10 @@ export const generatedMobileProjectItems = [
   {
     "id": "arch_storyline_studio",
     "title": "Storyline Studio",
-    "indexLabel": "2019 · Manhattan, New York",
+    "indexLabel": {
+      "en": "2019 · Manhattan, New York",
+      "zh": "2019 · 纽约曼哈顿"
+    },
     "category": "Study",
     "stageId": "stage-student",
     "stageLabel": "Education",
@@ -1053,11 +1169,18 @@ export const generatedMobileProjectItems = [
       "en": "The hand-drawn section follows the route from a narrow staircase to the stepped cinema. The physical model tests what a person can see through the glass along the way.",
       "zh": "手绘剖面沿着狭窄的楼梯，一直画到敞开的阶梯放映厅。实体模型用来推敲走到不同位置时，隔着玻璃能看见什么。"
     },
-    "tags": [
-      "Film",
-      "Section",
-      "Model"
-    ],
+    "tags": {
+      "en": [
+        "Film",
+        "Section",
+        "Model"
+      ],
+      "zh": [
+        "电影",
+        "剖面",
+        "模型"
+      ]
+    },
     "imageUrls": [
       "/exhibits/arch_storyline_studio/img/01-storyline-studio.webp",
       "/exhibits/arch_storyline_studio/img/02-studio-axonometric.webp",
@@ -1095,7 +1218,10 @@ export const generatedMobileProjectItems = [
     "id": "music_peekaboo_live",
     "title": "PeeKaBoo Live",
     "titleZh": "PeeKaBoo 现场",
-    "indexLabel": "PeeKaBoo · Live",
+    "indexLabel": {
+      "en": "PeeKaBoo · Live",
+      "zh": "PeeKaBoo · 现场"
+    },
     "category": "Music",
     "stageId": "stage-music",
     "stageLabel": "Personal Archive",
@@ -1129,11 +1255,18 @@ export const generatedMobileProjectItems = [
       "zh": "画面取自乐队翻演的《HELL or HELL》《R.I.O.T》和《Repaint》。"
     },
     "videoUrl": "/exhibits/music_peekaboo_live/video/reel.mp4",
-    "tags": [
-      "Bass",
-      "Stage",
-      "Film"
-    ],
+    "tags": {
+      "en": [
+        "Bass",
+        "Stage",
+        "Film"
+      ],
+      "zh": [
+        "贝斯",
+        "舞台",
+        "影像"
+      ]
+    },
     "imageUrls": [
       "/exhibits/music_peekaboo_live/img/01-stage.webp",
       "/exhibits/music_peekaboo_live/img/02-bass.webp",
@@ -1159,7 +1292,10 @@ export const generatedMobileProjectItems = [
     "id": "game_shenzhen_waters",
     "title": "Waterside Letters",
     "titleZh": "一方水边 · 漂邮记",
-    "indexLabel": "2026 · Game",
+    "indexLabel": {
+      "en": "2026 · Game",
+      "zh": "2026 · 游戏"
+    },
     "category": "Experiment",
     "stageId": "stage-explore",
     "stageLabel": "Explore",
@@ -1181,8 +1317,8 @@ export const generatedMobileProjectItems = [
     },
     "mediaKind": "video",
     "mediaStatus": {
-      "en": "Film and stills",
-      "zh": "短片与剧照"
+      "en": "Boat, gameplay and stills",
+      "zh": "船模、实机片段与剧照"
     },
     "subtitle": {
       "en": "From the urban shore to the open sea",
@@ -1193,11 +1329,18 @@ export const generatedMobileProjectItems = [
       "zh": "河岸转弯处亮着路灯。船离岸后，镜头降到甲板的高度，船身和远处的海平线开始上下错动。"
     },
     "videoUrl": "/exhibits/game_shenzhen_waters/video/reel.mp4",
-    "tags": [
-      "Game",
-      "Water",
-      "Shenzhen"
-    ],
+    "tags": {
+      "en": [
+        "Game",
+        "Water",
+        "Shenzhen"
+      ],
+      "zh": [
+        "游戏",
+        "水面",
+        "深圳"
+      ]
+    },
     "imageUrls": [
       "/exhibits/game_shenzhen_waters/img/01-river.webp",
       "/exhibits/game_shenzhen_waters/img/02-reservoir.webp",
@@ -1229,7 +1372,10 @@ export const generatedMobileProjectItems = [
     "id": "game_detective_study",
     "title": "Something Anchored Wrong",
     "titleZh": "这案子有点锚病",
-    "indexLabel": "2026 · Game",
+    "indexLabel": {
+      "en": "2026 · Game",
+      "zh": "2026 · 游戏"
+    },
     "category": "Experiment",
     "stageId": "stage-explore",
     "stageLabel": "Explore",
@@ -1263,11 +1409,18 @@ export const generatedMobileProjectItems = [
       "zh": "视频是游戏实录。下方图集用原场景模型在 Blender 中重新布光，展示书房的空间与道具。"
     },
     "videoUrl": "/exhibits/game_detective_study/video/reel.mp4",
-    "tags": [
-      "Unity",
-      "Coze",
-      "Game Jam"
-    ],
+    "tags": {
+      "en": [
+        "Unity",
+        "Coze",
+        "Game Jam"
+      ],
+      "zh": [
+        "Unity",
+        "Coze",
+        "游戏创作"
+      ]
+    },
     "imageUrls": [
       "/exhibits/game_detective_study/img/01-office.webp",
       "/exhibits/game_detective_study/img/02-desk.webp",

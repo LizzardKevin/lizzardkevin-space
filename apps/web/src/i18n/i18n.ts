@@ -80,12 +80,14 @@ export const runtimeRouteResourceAugmentation = {
   en: {
     notFound: "404 — Page not found",
     browseWorks: "Browse works",
+    viewProfile: "Profile",
     enterSpace: "Enter SPACE",
     notFoundTerminal: "$ route: 404 not found",
   },
   zh: {
     notFound: "404 — 页面不存在",
     browseWorks: "浏览作品",
+    viewProfile: "个人档案",
     enterSpace: "进入展厅",
     notFoundTerminal: "$ route: 404 路径不存在",
   },

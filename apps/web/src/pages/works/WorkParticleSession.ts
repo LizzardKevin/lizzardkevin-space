@@ -17,6 +17,7 @@ function presentationForWork(id: string): ParticlePresentation {
   if (id === "arch_sky_village") return { scale: 1.05, rotationY: .44, elevation: .61 };
   if (id === "arch_storyline_studio") return { scale: 1, rotationY: 1.85, elevation: .21 };
   if (id === "arch_three_circles_in") return { scale: 2, rotationY: 0, elevation: Math.PI / 6 };
+  if (id === "game_shenzhen_waters") return { scale: 1.07, rotationY: -.48, elevation: .32 };
   if (id === "game_detective_study") return { scale: 1.17, rotationY: .24, elevation: .48 };
   return DEFAULT_PARTICLE_PRESENTATION;
 }

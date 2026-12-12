@@ -12,6 +12,7 @@ export default function MobileApp() {
   const location = useLocation();
   const navigate = useNavigate();
   const route = resolveAppRoute(location.pathname);
+  const source = location.state?.workSource;
   const aliasRedirectTo =
     route.kind === "space-alias" ? "/" : route.kind === "profile-alias" ? "/profile" : null;
 
@@ -35,7 +36,12 @@ export default function MobileApp() {
         experience={
           <MobileExperience
             routeView={view}
-            onNavigateToProject={(id) => navigate(workRoute(id))}
+            onNavigateToProject={(id) => navigate(workRoute(id), {state:{workSource:"projects"}})}
+            returnToProfile={source === "profile"}
+            onCloseProject={() => {
+              if(source === "profile" || source === "projects") navigate(-1);
+              else navigate("/works",{replace:true});
+            }}
             onNavigateToProfile={() => navigate("/profile")}
             onNavigateToRoot={() => navigate("/")}
             onNavigateToWorks={() => navigate("/works")}
