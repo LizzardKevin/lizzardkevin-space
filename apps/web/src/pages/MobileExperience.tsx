@@ -24,6 +24,7 @@ import { usePageTitle } from "../app/usePageTitle";
 import { profileContactLinks } from "../content/profileContacts";
 import { workCover } from "../content/workCover";
 import { PocketCloud } from "../mobile/PocketCloud";
+import { useFilmSound } from "./works/useFilmSound";
 import { RecordingLink } from "./works/RecordingLink";
 import { ProfileWorks } from "./profile/ProfileWorks";
 import { workVideoPoster } from "./works/workVideoPoster";
@@ -940,6 +941,7 @@ function ProjectDetailView({
   project: MobileProjectItem;
   language: MobileTerminalLanguage;
 }) {
+  const film = useFilmSound(project.videoUrl);
   const subtitle = project.subtitle?.[language];
   const title = language === "zh" ? project.titleZh ?? project.title : project.title;
   const story = project.story?.[language];
@@ -972,7 +974,7 @@ function ProjectDetailView({
           <p>{project.summary[language]}</p>
         </header>
         {project.videoUrl ? (
-          <video className="mobile-project-detail__video" key={project.videoUrl} data-wide={project.id==="music_peekaboo_live"||undefined}
+          <video ref={film} className="mobile-project-detail__video" key={project.videoUrl} data-wide={project.id==="music_peekaboo_live"||undefined}
             src={publicAssetUrl(project.videoUrl)} poster={workVideoPoster(project.id)}
             controls playsInline preload="none" aria-label={title} />
         ) : null}

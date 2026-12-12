@@ -132,6 +132,34 @@ try {
     assert.ok(music.time > initial[0].time);
     pages.push({ path, music });
   }
+  for (const id of ["music_peekaboo_live","game_shenzhen_waters","game_detective_study"]) {
+    await navigate("works/"+id);
+    const film=page.locator("video[src*='"+id+"'][controls]").first();
+    await film.waitFor({state:"attached"});
+    await film.scrollIntoViewIfNeeded();
+    await waitForLevel(pageGain);
+    await film.evaluate(async video=>{
+      video.muted=true;
+      await video.play();
+    });
+    await waitForLevel(pageGain);
+    const playing=await film.evaluate(video=>{
+      video.muted=false;
+      return video.captureStream().getAudioTracks().length;
+    });
+    assert.equal(playing,1,id+" needs its own audible soundtrack");
+    await waitForLevel(0);
+    await film.evaluate(video=>{video.volume=0;});
+    await waitForLevel(pageGain);
+    await film.evaluate(video=>{video.volume=.6;});
+    await waitForLevel(0);
+    await film.evaluate(video=>video.pause());
+    await waitForLevel(pageGain);
+    const song=await page.evaluate(()=>window.readScore());
+    assert.equal(song.length,1);
+    assert.equal(song[0].pauses,initial[0].pauses,id+" reuses the song on pause");
+    console.log("Film audio and score verified",id);
+  }
   await setHidden(true);
   await waitForPause();
   await waitForRoom(false);

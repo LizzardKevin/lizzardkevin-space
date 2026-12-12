@@ -21,6 +21,7 @@ import { ImageLightbox } from "../../scroll/ImageLightbox";
 import { readGalleryImage, type GalleryImage } from "../../scroll/galleryImageFlight";
 import { DataStrip, SectionHeader } from "../../scroll/primitives";
 import { gsap } from "../../scroll/scrollGsap";
+import { useFilmSound } from "./useFilmSound";
 import { WorkReel } from "./WorkReel";
 import { RecordingLink } from "./RecordingLink";
 import { usePageTitle } from "../../app/usePageTitle";
@@ -97,6 +98,9 @@ export default function WorkDetailPage({
   const exhibitId = state.status === "ready" ? state.exhibit.exhibitId : requestedId;
   usePageTitle(state.status === "ready" ? resolveWorkTitle(state.exhibit.exhibitId, state.content, language)
     : state.status === "not-found" ? (language === "zh" ? "找不到作品" : "Work not found") : undefined);
+  const inlineFilm = useFilmSound(
+    state.status === "ready" && exhibitId === "game_detective_study" ? state.exhibit.media?.videoUrl : undefined,
+  );
   const heroTitleRef = useRef<HTMLDivElement | null>(null);
   const [imageSelection, setSelectedImage] = useState<(GalleryImage & { exhibitId: string }) | null>(null);
   const selectedImage = imageSelection?.exhibitId === exhibitId ? imageSelection : null;
@@ -288,6 +292,7 @@ export default function WorkDetailPage({
               <Reveal>
                 <div className="ark-wvideo" style={{ marginTop: "3vh" }}>
                   <video
+                    ref={inlineFilm}
                     className="ark-wvideo__player"
                     key={videoUrl}
                     aria-label={title}

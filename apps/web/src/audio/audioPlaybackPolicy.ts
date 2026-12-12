@@ -4,6 +4,7 @@ export const PAGE_BGM_RATIO = 0.36;
 
 export type AudioPlaybackPolicy = {
   scene: AudioScene;
+  filmAudible: boolean;
   bgmDucked: boolean;
   ambientDucked: boolean;
 };
@@ -14,7 +15,7 @@ const DUCK_RATIOS: Record<AudioLoopKind, number> = {
 };
 
 export function createAudioPlaybackPolicy(): AudioPlaybackPolicy {
-  return { scene: "gallery", bgmDucked: false, ambientDucked: false };
+  return { scene: "gallery", filmAudible: false, bgmDucked: false, ambientDucked: false };
 }
 
 export function setLoopDucked(
@@ -30,6 +31,7 @@ export function effectiveLoopVolume(
   kind: AudioLoopKind,
   baseVolume: number,
 ) {
+  if (kind === "bgm" && policy.scene === "page" && policy.filmAudible) return 0;
   const ducked = kind === "bgm" ? policy.bgmDucked : policy.ambientDucked;
   const pageGain = policy.scene === "page" && kind === "bgm" ? PAGE_BGM_RATIO : 1;
   return baseVolume * pageGain * (ducked ? DUCK_RATIOS[kind] : 1);

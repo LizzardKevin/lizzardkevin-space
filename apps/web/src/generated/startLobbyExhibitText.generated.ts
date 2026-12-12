@@ -140,7 +140,7 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "game_shenzhen_waters",
       "kind": "subtitle",
-      "text": "Three fishing spots in Shenzhen"
+      "text": "From the urban shore to the open sea"
     },
     {
       "exhibitId": "game_detective_study",
@@ -292,7 +292,7 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "game_shenzhen_waters",
       "kind": "subtitle",
-      "text": "深圳的三处钓点"
+      "text": "从深圳水岸到海上垂钓"
     },
     {
       "exhibitId": "game_detective_study",

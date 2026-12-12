@@ -1,9 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { useFilmSound } from "./useFilmSound";
 import { prefersReducedMotion } from "../../scroll/useLenisScroll";
 
 /** A single playable source doubles as the cover for the two film exhibits. */
 export function WorkReel({ source, poster, title }: { source: string; poster?: string; title: string }) {
-  const ref = useRef<HTMLVideoElement>(null);
+  const ref = useFilmSound(source);
   useEffect(() => {
     const reel = ref.current;
     if (!reel) return;
@@ -36,7 +37,7 @@ export function WorkReel({ source, poster, title }: { source: string; poster?: s
       document.removeEventListener("visibilitychange", sync);
       reel.pause();
     };
-  }, [source]);
+  }, [source, ref]);
   return (
     <div className="work-reel">
       <video

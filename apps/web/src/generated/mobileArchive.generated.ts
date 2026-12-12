@@ -450,8 +450,8 @@ export const generatedMobileProjectItems = [
     "stageId": "stage-student",
     "stageLabel": "Education",
     "summary": {
-      "en": "The walls rise in 0.9-meter stages. This architecture animation follows the crane as it fits prefabricated parts between layers of 3D-printed cement.",
-      "zh": "墙体每打印到 0.9 米高，吊车就介入一次。动画跟随构件从场地基座向上安装，展示水泥打印与预制装配如何交替进行。"
+      "en": "Every 0.9 metres, the printer pauses and a crane sets the next prefabricated component in place. I worked out the sequence on a model of the house and animated the build from the ground up.",
+      "zh": "水泥墙每升高 0.9 米，打印机就停下来，让吊车把预制构件装到位。我先用住宅模型推敲安装顺序，再把从基座到屋顶的施工过程做成动画。"
     },
     "signal": {
       "en": "Design, model, fabrication workflow, video presentation",
@@ -475,8 +475,8 @@ export const generatedMobileProjectItems = [
       "zh": "吊车与打印机如何搭起一栋住宅"
     },
     "story": {
-      "en": "A physical model helped me test the assembly sequence before animating it.",
-      "zh": "我先用实体模型推敲构件的安装顺序，再把过程做成动画。"
+      "en": "For the predesigned house I rapidly iterated the assembly sequence. The crane places prefab parts between 0.9-meter lifts of 3D-printed cement. Blue marks the parts installed by hand.",
+      "zh": "住宅方案已经定好，我反复调整的是打印机和吊车进场的先后顺序。手工安装的构件用蓝色标出，打印墙体每升高 0.9 米换一次颜色。"
     },
     "videoUrl": "/exhibits/arch_3d_printing_architecture/video/final-clip-without-bgm.mp4",
     "tags": [
@@ -691,8 +691,8 @@ export const generatedMobileProjectItems = [
     "stageId": "stage-culture",
     "stageLabel": "Personal Archive",
     "summary": {
-      "en": "A photography storybook about memory, assembled from photographs and text in New York.",
-      "zh": "一册关于记忆的摄影故事书，以纽约的影像和文字串联不同的瞬间。"
+      "en": "Pigeons fly past a row of columns in New York. On the next spread, a knot of cables fills the frame. I paired the photographs with short texts about the memories those ordinary sights bring back.",
+      "zh": "纽约街头，几只鸽子飞过一排石柱。翻一页，画面里只剩一团旧电线。我把这些照片和短文放在一起，写下眼前的景物让我想起的事。"
     },
     "signal": {
       "en": "Photography, writing and book design",
@@ -714,6 +714,10 @@ export const generatedMobileProjectItems = [
     "subtitle": {
       "en": "A New York photography storybook",
       "zh": "纽约摄影故事书"
+    },
+    "story": {
+      "en": "On black paper, the image and its text face each other across the spine.",
+      "zh": "在黑色的跨页上，图像与文字隔着书脊相望。"
     },
     "tags": [
       "photography",
@@ -1160,16 +1164,16 @@ export const generatedMobileProjectItems = [
     "stageId": "stage-explore",
     "stageLabel": "Explore",
     "summary": {
-      "en": "Follow the steps down to the Dasha River, cast from the edge of Meilin Reservoir or cycle along Shenzhen Bay. The camera moves from a miniature landscape to a fishing float.",
-      "zh": "沿大沙河的石阶走到水边，在梅林水库抛竿，或骑车穿过深圳湾的树影。镜头从微缩城市推近，最后停在水面的一枚浮漂上。"
+      "en": "I built three fishing spots in Shenzhen. Follow the steps down to the Dasha River, cast at Meilin Reservoir or ride along Shenzhen Bay. At sea, walk the deck and watch for a ripple around the float.",
+      "zh": "我把深圳的三段水岸做成了游戏里的钓点。沿大沙河的石阶下到水边，在梅林水库抛竿，或骑车穿过深圳湾的树影。出海以后，可以走到船头，看浮漂旁边的水纹。"
     },
     "signal": {
       "en": "Game design and real-time environments",
       "zh": "游戏设计与实时场景"
     },
     "spaceLayer": {
-      "en": "Three fishing spots in Shenzhen",
-      "zh": "深圳的三处钓点"
+      "en": "From the urban shore to the open sea",
+      "zh": "从深圳水岸到海上垂钓"
     },
     "archiveNote": {
       "en": "Game prototype",
@@ -1181,12 +1185,12 @@ export const generatedMobileProjectItems = [
       "zh": "短片与剧照"
     },
     "subtitle": {
-      "en": "Three fishing spots in Shenzhen",
-      "zh": "深圳的三处钓点"
+      "en": "From the urban shore to the open sea",
+      "zh": "从深圳水岸到海上垂钓"
     },
     "story": {
-      "en": "Each bank has a different silhouette and rhythm of light. A cast brings the camera close enough to read the movement of the water.",
-      "zh": "从河道的转弯、水库的堤坝到海湾的长岸线，三处地形各自决定了镜头的走向和水面的反光。"
+      "en": "A lamp marks the bend in the river. At sea the camera drops to deck height, where the boat and the horizon move against each other.",
+      "zh": "河岸转弯处亮着路灯。船离岸后，镜头降到甲板的高度，船身和远处的海平线开始上下错动。"
     },
     "videoUrl": "/exhibits/game_shenzhen_waters/video/reel.mp4",
     "tags": [
@@ -1198,20 +1202,26 @@ export const generatedMobileProjectItems = [
       "/exhibits/game_shenzhen_waters/img/01-river.webp",
       "/exhibits/game_shenzhen_waters/img/02-reservoir.webp",
       "/exhibits/game_shenzhen_waters/img/03-bay.webp",
-      "/exhibits/game_shenzhen_waters/img/04-promenade.webp"
+      "/exhibits/game_shenzhen_waters/img/04-promenade.webp",
+      "/exhibits/game_shenzhen_waters/img/05-deck.webp",
+      "/exhibits/game_shenzhen_waters/img/06-current.webp"
     ],
     "imageCaptions": {
       "en": [
         "Dasha River steps",
         "Meilin Reservoir",
         "Shenzhen Bay Park",
-        "Cycling the waterfront"
+        "Cycling the waterfront",
+        "Leaving the harbour",
+        "Casting in a luminous current"
       ],
       "zh": [
         "大沙河石阶",
         "梅林水库",
         "深圳湾公园",
-        "滨海骑行"
+        "滨海骑行",
+        "离港",
+        "流光中的浮漂"
       ]
     }
   },

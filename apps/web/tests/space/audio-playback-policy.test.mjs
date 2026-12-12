@@ -56,6 +56,14 @@ test("other pages soften the score and preserve both mute and foreground media d
   assert.equal(effectiveLoopVolume(policy, "ambient", 0.6), 0.21);
 });
 
+test("an audible film keeps the gallery score out of the film mix without changing the saved music level", () => {
+  const film = { ...createAudioPlaybackPolicy(), scene: "page", filmAudible: true };
+  assert.equal(effectiveLoopVolume(film,"bgm",0.14),0);
+  assert.equal(effectiveLoopVolume({...film,filmAudible:false},"bgm",0.14),0.14*PAGE_BGM_RATIO);
+  assert.equal(effectiveLoopVolume({...film,scene:"gallery"},"bgm",0.14),0.14);
+  assert.equal(effectiveLoopVolume({...film,filmAudible:false},"bgm",0),0);
+});
+
 test("only the score may start away from SPACE, and a hidden tab silences both loops", () => {
   const paused = { ...createAudioPlaybackPolicy(), scene: "hidden" };
   assert.equal(canStartAsyncAudio(paused), false);

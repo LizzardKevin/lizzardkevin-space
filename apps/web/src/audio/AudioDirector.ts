@@ -175,6 +175,12 @@ export class AudioDirector {
     if (this.unlocked && this.ambient) this.startLoop("ambient", this.ambient, 220);
   }
 
+  setFilmAudible(audible: boolean) {
+    if (this.playbackPolicy.filmAudible === audible) return;
+    this.playbackPolicy = { ...this.playbackPolicy, filmAudible: audible };
+    this.fadeBgmToMix();
+  }
+
   duckBgm(duck: boolean) {
     this.playbackPolicy = setLoopDucked(this.playbackPolicy, "bgm", duck);
     this.syncGalleryMix();

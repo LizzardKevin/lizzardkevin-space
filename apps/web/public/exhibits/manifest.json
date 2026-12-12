@@ -514,20 +514,26 @@
           "/exhibits/game_shenzhen_waters/img/01-river.webp",
           "/exhibits/game_shenzhen_waters/img/02-reservoir.webp",
           "/exhibits/game_shenzhen_waters/img/03-bay.webp",
-          "/exhibits/game_shenzhen_waters/img/04-promenade.webp"
+          "/exhibits/game_shenzhen_waters/img/04-promenade.webp",
+          "/exhibits/game_shenzhen_waters/img/05-deck.webp",
+          "/exhibits/game_shenzhen_waters/img/06-current.webp"
         ],
         "imageCaptions": {
           "en": [
             "Dasha River steps",
             "Meilin Reservoir",
             "Shenzhen Bay Park",
-            "Cycling the waterfront"
+            "Cycling the waterfront",
+            "Leaving the harbour",
+            "Casting in a luminous current"
           ],
           "zh": [
             "大沙河石阶",
             "梅林水库",
             "深圳湾公园",
-            "滨海骑行"
+            "滨海骑行",
+            "离港",
+            "流光中的浮漂"
           ]
         },
         "videoUrl": "/exhibits/game_shenzhen_waters/video/reel.mp4"

@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Box3, Vector3, type Scene } from "three";
 import type { ExhibitManifestItem } from "../exhibits/manifest";
+import { ARCHIVE_MODELS } from "../scenes/gallery/archiveInstallation";
+import { GALLERY_SCREENS } from "../scenes/gallery/galleryScreenLayout";
 import { GALLERY_SPAWN } from "../scenes/gallery/galleryConfig";
 import { exhibitSelector, selectorExhibitSlot, SELECTOR_OPENING_CENTER } from "../scenes/gallery/exhibitSelectorMotion";
 import { SPACE_DOWNHILL_CORRIDOR } from "../space/quests/spaceQuestSensors";
@@ -38,9 +40,16 @@ function collectSites(scene: Scene, exhibits: ExhibitManifestItem[] | null) {
   };
   add("EXHIBITS_Projector_001", "projector", 26, 375);
   add("NYC Storybook", "storybook", 8, 587);
-  for (let panel = 1; panel <= 6; panel++) {
-    const stage = panel === 5;
-    add(`TEMP_BLOCKER_00${panel}`, stage ? "stage" : "exhibit", stage ? 10 : 5, notes[panel % notes.length]);
+  for (const [i, [mesh, id]] of GALLERY_SCREENS.entries()) {
+    const stage = id === "music_peekaboo_live";
+    add(mesh, stage ? "stage" : "exhibit", stage ? 10 : 5, notes[(i + 1) % notes.length]);
+  }
+  for (const [i, model] of ARCHIVE_MODELS.entries()) {
+    const [x, y, z] = model.base;
+    sites.push({
+      kind: "exhibit", position: new Vector3(x, y + model.elevation, z),
+      reach: model.radius + 3.1, pitch: notes[i],
+    });
   }
   return sites;
 }

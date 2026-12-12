@@ -4,29 +4,33 @@
     "zh": "一方水边 · 漂邮记"
   },
   "subtitle": {
-    "en": "Three fishing spots in Shenzhen",
-    "zh": "深圳的三处钓点"
+    "en": "From the urban shore to the open sea",
+    "zh": "从深圳水岸到海上垂钓"
   },
   "overview": {
-    "en": "Follow the steps down to the Dasha River, cast from the edge of Meilin Reservoir or cycle along Shenzhen Bay. The camera moves from a miniature landscape to a fishing float.",
-    "zh": "沿大沙河的石阶走到水边，在梅林水库抛竿，或骑车穿过深圳湾的树影。镜头从微缩城市推近，最后停在水面的一枚浮漂上。"
+    "en": "I built three fishing spots in Shenzhen. Follow the steps down to the Dasha River, cast at Meilin Reservoir or ride along Shenzhen Bay. At sea, walk the deck and watch for a ripple around the float.",
+    "zh": "我把深圳的三段水岸做成了游戏里的钓点。沿大沙河的石阶下到水边，在梅林水库抛竿，或骑车穿过深圳湾的树影。出海以后，可以走到船头，看浮漂旁边的水纹。"
   },
   "storyHtml": {
-    "en": "<p>Each bank has a different silhouette and rhythm of light. A cast brings the camera close enough to read the movement of the water.</p>",
-    "zh": "<p>从河道的转弯、水库的堤坝到海湾的长岸线，三处地形各自决定了镜头的走向和水面的反光。</p>"
+    "en": "<p>A lamp marks the bend in the river. At sea the camera drops to deck height, where the boat and the horizon move against each other.</p>",
+    "zh": "<p>河岸转弯处亮着路灯。船离岸后，镜头降到甲板的高度，船身和远处的海平线开始上下错动。</p>"
   },
   "imageCaptions": {
     "en": [
       "Dasha River steps",
       "Meilin Reservoir",
       "Shenzhen Bay Park",
-      "Cycling the waterfront"
+      "Cycling the waterfront",
+      "Leaving the harbour",
+      "Casting in a luminous current"
     ],
     "zh": [
       "大沙河石阶",
       "梅林水库",
       "深圳湾公园",
-      "滨海骑行"
+      "滨海骑行",
+      "离港",
+      "流光中的浮漂"
     ]
   },
   "tags": {
