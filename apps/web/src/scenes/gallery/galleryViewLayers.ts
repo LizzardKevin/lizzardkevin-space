@@ -27,7 +27,11 @@ export function mountGalleryViewLayers(scene: Object3D, root: Object3D, camera: 
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld);
     const entry = box.max.x >= -4.5 && box.min.x <= 3.35 && box.max.y >= 26;
-    const lower = box.min.y <= 21.2 && box.max.x >= -16.25 && box.min.x <= 3.35;
+    // The lower switchback has a direct sightline up to the mezzanine.
+    // Include the soffits and the stairs above the opening even from below.
+    const overStair =
+      box.max.x >= -7.5 && box.min.x <= 3.35 && box.min.z < 9.6 && box.max.z > 1.8 && box.min.y < 29;
+    const lower = overStair || (box.min.y <= 21.2 && box.max.x >= -16.25 && box.min.x <= 3.35);
     if (!entry && !lower) return;
     modified.push([mesh.layers, mesh.layers.mask]);
     if (entry) mesh.layers.enable(passage);

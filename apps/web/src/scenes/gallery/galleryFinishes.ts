@@ -1,6 +1,7 @@
 import {
   Color,
   DataTexture,
+  RedFormat,
   LinearFilter,
   LinearMipmapLinearFilter,
   RepeatWrapping,
@@ -10,8 +11,6 @@ import { MeshStandardNodeMaterial, type Node } from "three/webgpu";
 import {
   abs,
   attribute,
-  fract,
-  min,
   mix,
   uv,
   normalWorld,
@@ -24,21 +23,12 @@ import {
 
 import { mulberry32 } from "../../particles/seededRandom.ts";
 
-// Several scales of the same continuous grain. No additional texture requests
-// are needed for the plaster and limestone.
+// Only the vertical plaster uses fine grain. Floors are a single matte colour.
 function materialSample() {
-  const n = 256,
-    data = new Uint8Array(n * n * 4);
+  const n = 256;
   const rng = mulberry32(75184);
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const off = (y * n + x) * 4;
-      data[off] = Math.floor(255 * rng());
-      data[off + 1] = Math.floor(255 * rng());
-      data[off + 2] = Math.floor(255 * rng());
-      data[off + 3] = 255;
-    }
-  const map = new DataTexture(data, n, n);
+  const data = Uint8Array.from({ length: n * n }, () => Math.floor(255 * rng()));
+  const map = new DataTexture(data, n, n, RedFormat);
   map.wrapS = map.wrapT = RepeatWrapping;
   map.magFilter = LinearFilter;
   map.minFilter = LinearMipmapLinearFilter;
@@ -70,16 +60,10 @@ export function galleryFinish(base: string, kind: Surface, map?: Texture, contac
       .mul(foot.mul(0.58).add(0.42))
       .mul(reveal.mul(-0.68).add(1));
     if (contact) surface = surface.mul(texture(contact, uv()).r);
-  } else if (kind === "floor") {
-    const grout = abs(fract(p.xz.add(0.6).div(1.2)).sub(0.5));
-    const slab = smoothstep(0, 0.006, min(grout.x, grout.y));
-    const aggregate = texture(grain, p.xz.mul(0.42)).r.sub(0.5);
-    const fleck = texture(grain, p.xz.mul(1.86)).b.sub(0.5);
-    surface = albedo.mul(slab.mul(0.21).add(0.79)).mul(aggregate.mul(0.093).add(fleck.mul(0.19)).add(1));
   } else if (kind === "wall") {
     const plane = vec2(abs(normalWorld.x).greaterThan(0.5).select(p.z, p.x), p.y);
     const stucco = texture(grain, plane.mul(0.73)).r.sub(0.5);
-    surface = albedo.mul(stucco.mul(0.066).add(1));
+    surface = albedo.mul(stucco.mul(0.066).mul(abs(normalWorld.y).oneMinus()).add(1));
   }
   if (kind === "stair") surface = albedo.mul(up.mul(0.18).add(0.82));
   if (map) {

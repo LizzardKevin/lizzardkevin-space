@@ -328,7 +328,25 @@ def measure(out, offsets, distance, hits, lightstart, rays):
         out[k, 2] = math.sqrt(lit / n)
 
 
-def write_charts(path, active, uv, names, ends):
+def inward_ceilings(active):
+    """Single-sheet stair soffits must face the space below, including in the light bake."""
+    flipped = set()
+    for name, vertices, triangles, normals in active:
+        if not name.startswith("ARCH_CEILING_"):
+            continue
+        a, b, c = vertices[triangles].transpose(1, 0, 2)
+        vertical = np.cross(b - a, c - a)[:, 1]
+        if (
+            vertical.min() >= -1e-6
+            and vertical.max() > 1e-6
+            and np.all(normals[:, 1] > 0)
+        ):
+            normals *= -1
+            flipped.add(name)
+    return flipped
+
+
+def write_charts(path, active, uv, names, ends, flipped):
     """One UV per vertex followed by sparse seam patches for galleryDaylight.ts."""
     meta = {}
     parts = []
@@ -344,7 +362,7 @@ def write_charts(path, active, uv, names, ends):
         more = np.empty((len(diff), 2), dtype="<u4")
         more[:, 0] = diff
         more[:, 1] = pairs[diff].copy().view("<u4").ravel()
-        meta[name] = [len(xyz), len(idx), byte_count, len(diff)]
+        meta[name] = [len(xyz), len(idx), byte_count, len(diff), name in flipped]
         parts.extend([main.tobytes(), more.tobytes()])
         byte_count += main.nbytes + more.nbytes
     header = json.dumps(meta, separators=(",", ":")).encode("utf8")
@@ -438,6 +456,8 @@ def pack_prints(out_dir, state):
 def bake(out_dir, samples):
     world = read_building(MODELS / "space_main.glb")
     active = [o for o in world if solid(o[0])]
+    flipped = inward_ceilings(active)
+    note("Interior ceilings", sorted(flipped))
     names, coords, tri, normals, ends = group(active)
     state = layout()
     fixtures, cases = extras(state)
@@ -490,7 +510,7 @@ def bake(out_dir, samples):
     for ch, blur in enumerate([0.66, 1.1, 1.37]):
         img[:, :, ch] = ndimage.gaussian_filter(img[:, :, ch], blur)
     out_dir.mkdir(parents=True, exist_ok=True)
-    write_charts(out_dir / "light-charts.bin", active, uv, names, ends)
+    write_charts(out_dir / "light-charts.bin", active, uv, names, ends, flipped)
     write_tabletops(out_dir, cases)
     pack_prints(out_dir, state)
     path = out_dir / "room-light.webp"

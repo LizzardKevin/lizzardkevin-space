@@ -362,6 +362,68 @@ test("the book keeps its spine fixed, shows both faces in order and bends withou
   book.dispose();
 });
 
+test("the lower stair sees its sloping soffit and every open ceiling is shaded from the room", async () => {
+  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+  const { applyDaylightCharts } = await importSourceModule("scenes/gallery/galleryDaylight.ts");
+  const { galleryViewLayer, mountGalleryViewLayers } = await importSourceModule(
+    "scenes/gallery/galleryViewLayers.ts",
+  );
+  const bytes = (file) => {
+    const b = readFileSync(publicPath("models", file));
+    return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+  };
+  const { scene: root } = await new GLTFLoader().parseAsync(bytes("space_main.glb"), "");
+  const charts = bytes("light-charts.bin");
+  applyDaylightCharts(root, charts);
+  applyDaylightCharts(root, charts);
+  const camera = new THREE.PerspectiveCamera();
+  root.updateMatrixWorld(true);
+  const release = mountGalleryViewLayers(root, root, camera);
+  camera.position.set(-6.41, 15.67, 8.23);
+  camera.layers.set(galleryViewLayer(camera.position));
+  for (const n of ["016", "017", "019", "020"]) {
+    const mesh = root.getObjectByName("ARCH_CEILING_PLASTER_WHITE_" + n);
+    assert.ok(camera.layers.test(mesh.layers), "The view up from the switchback needs ceiling " + n);
+  }
+  const singleSides = [];
+  root.traverse((o) => {
+    if (!o.isMesh || !o.name.startsWith("ARCH_CEILING_")) return;
+    const a = o.geometry.getAttribute("normal");
+    let min = 1,
+      max = -1;
+    for (let i = 0; i < a.count; i++) {
+      min = Math.min(min, a.getY(i));
+      max = Math.max(max, a.getY(i));
+    }
+    assert.ok(min < 0, "Rebake the inward-facing ceiling normals for " + o.name);
+    if (max < 0) singleSides.push(o.name);
+  });
+  assert.ok(singleSides.includes("ARCH_CEILING_PLASTER_WHITE_023"));
+  const soffit = root.getObjectByName("ARCH_CEILING_PLASTER_WHITE_020");
+  soffit.material = new THREE.MeshBasicMaterial({ side: THREE.FrontSide });
+  for (const x of [-5.28, -4.85, -3.64, -1.98]) {
+    for (const z of [7.45, 8.13, 9.05]) {
+      const up = new THREE.Raycaster(new THREE.Vector3(x, 17.25, z), new THREE.Vector3(0, 1, 0), 0, 5);
+      assert.ok(
+        up.intersectObject(soffit, false).length,
+        "Seal the lower stair soffit from below at " + [x, z],
+      );
+    }
+  }
+  release();
+});
+
+test("the gallery floor has a continuous colour and receives actual shadows", async () => {
+  const { readSourceFile } = await import("../helpers/projectPaths.mjs");
+  const finish = readSourceFile("scenes/gallery/galleryFinishes.ts");
+  assert.doesNotMatch(
+    finish,
+    /grout|fract\(p\.xz|texture\(grain, p\.xz/,
+    "Do not stamp a tile grid or repeating grain onto gallery floors",
+  );
+  assert.match(finish, /daylightUV/);
+});
+
 test("enclosed views skip the far hall without changing picking, shadows or objects on the way back", async () => {
   const { galleryViewLayer, mountGalleryViewLayers, ALL_HALLS_MASK } = await importSourceModule(
     "scenes/gallery/galleryViewLayers.ts",

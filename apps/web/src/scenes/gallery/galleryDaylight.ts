@@ -1,6 +1,25 @@
-import { BufferAttribute, type Object3D, type Mesh } from "three";
+import { BufferAttribute, type BufferGeometry, type Object3D, type Mesh } from "three";
 
-type Chart = [vertices: number, corners: number, offset: number, splits: number];
+type Chart = [vertices: number, corners: number, offset: number, splits: number, flip: boolean];
+
+// The atlas uses original corner numbers. Reverse single-sheet ceilings only
+// after applying the UV seam table, preserving the texel under each vertex.
+function faceInterior(geometry: BufferGeometry) {
+  const source = geometry.index;
+  const count = source?.count ?? geometry.attributes.position.count;
+  const order = count > 65535 ? new Uint32Array(count) : new Uint16Array(count);
+  for (let i = 0; i < count; i += 3) {
+    order[i] = source?.getX(i) ?? i;
+    order[i + 1] = source?.getX(i + 2) ?? i + 2;
+    order[i + 2] = source?.getX(i + 1) ?? i + 1;
+  }
+  const normals = geometry.attributes.normal.clone();
+  for (let i = 0; i < normals.count; i++) {
+    normals.setXYZ(i, -normals.getX(i), -normals.getY(i), -normals.getZ(i));
+  }
+  geometry.setIndex(new BufferAttribute(order, 1));
+  geometry.setAttribute("normal", normals);
+}
 
 /** Store a single coordinate per vertex, with a short list of exceptions at UV seams.
  * The original gallery index order is preserved by the lossless production packer. */
@@ -16,7 +35,7 @@ export function applyDaylightCharts(root: Object3D, bytes: ArrayBuffer) {
     if (!mesh.isMesh || !Object.hasOwn(table, mesh.name)) return;
     const geometry = mesh.geometry;
     if (geometry.hasAttribute("daylightUV")) return;
-    const [count, corners, offset, splits] = table[mesh.name];
+    const [count, corners, offset, splits, flip] = table[mesh.name];
     const index = geometry.index;
     if (!index || geometry.attributes.position.count !== count || index.count !== corners) {
       throw new Error("Rebake gallery daylight for " + mesh.name);
@@ -24,6 +43,7 @@ export function applyDaylightCharts(root: Object3D, bytes: ArrayBuffer) {
     const original = new Uint16Array(bytes, start + offset, count * 2);
     if (!splits) {
       geometry.setAttribute("daylightUV", new BufferAttribute(original, 2, true));
+      if (flip) faceInterior(geometry);
       return;
     }
     const flat = geometry.toNonIndexed();
@@ -37,6 +57,7 @@ export function applyDaylightCharts(root: Object3D, bytes: ArrayBuffer) {
     const packed = new Uint32Array(uv.buffer);
     for (let i = 0; i < patch.length; i += 2) packed[patch[i]] = patch[i + 1];
     flat.setAttribute("daylightUV", new BufferAttribute(uv, 2, true));
+    if (flip) faceInterior(flat);
     mesh.geometry = flat;
   });
 }
