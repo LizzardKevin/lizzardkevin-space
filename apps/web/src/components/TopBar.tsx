@@ -66,6 +66,7 @@ export function TopBar({
   const [isChangingLanguage, setIsChangingLanguage] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const clusterRef = useRef<HTMLDivElement>(null);
+  const settingsRef = useRef<HTMLDivElement>(null);
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     const plate = clusterRef.current?.getBoundingClientRect();
@@ -79,8 +80,25 @@ export function TopBar({
         setSettingsOpen(false);
       }
     };
+    const closeOutside = (event: Event) => {
+      if (event.target instanceof Node && !settingsRef.current?.contains(event.target)) setSettingsOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setSettingsOpen(false);
+      settingsButtonRef.current?.focus();
+    };
     document.addEventListener("pointerlockchange", closeOnFirstPerson);
-    return () => document.removeEventListener("pointerlockchange", closeOnFirstPerson);
+    document.addEventListener("keydown", closeOnEscape);
+    document.addEventListener("focusin", closeOutside);
+    document.addEventListener("pointerdown", closeOutside, true);
+    return () => {
+      document.removeEventListener("pointerlockchange", closeOnFirstPerson);
+      document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("focusin", closeOutside);
+      document.removeEventListener("pointerdown", closeOutside, true);
+    };
   }, [settingsOpen]);
 
   function activateNav(tab: TopBarTab | "space") {
@@ -138,16 +156,7 @@ export function TopBar({
         <TopButton label={t("nav.devStories")} onClick={() => activateNav("devStories")} />
       </div>
 
-      <div
-        className="topbar__settings"
-        data-open={settingsOpen}
-        onKeyDown={(event) => {
-          if (event.key !== "Escape" || !settingsOpen) return;
-          event.stopPropagation();
-          setSettingsOpen(false);
-          settingsButtonRef.current?.focus();
-        }}
-      >
+      <div ref={settingsRef} className="topbar__settings" data-open={settingsOpen}>
         <button
           type="button"
           ref={settingsButtonRef}
@@ -176,7 +185,7 @@ export function TopBar({
               <button
                 type="button"
                 aria-pressed={activeLanguage === "en"}
-                disabled={isChangingLanguage}
+                aria-disabled={isChangingLanguage}
                 onClick={() => void changeLanguage("en")}
               >
                 EN
@@ -184,7 +193,7 @@ export function TopBar({
               <button
                 type="button"
                 aria-pressed={activeLanguage === "zh"}
-                disabled={isChangingLanguage}
+                aria-disabled={isChangingLanguage}
                 onClick={() => void changeLanguage("zh")}
               >
                 中

@@ -102,6 +102,8 @@ assert(
   "holding Q/E should not flood projector commands through OS key repeat",
 );
 
+assert(!files.topbar.includes(" disabled={isChangingLanguage}"), "Changing language must keep focus on the control so Escape can close the panel");
+assert(files.topbar.includes('document.addEventListener("keydown", closeOnEscape)'), "Close the language panel even after focus leaves the language switch");
 assert(files.topbar.includes("isChangingLanguage"), "language toggle must guard against repeated async changes");
 assert(files.topbar.includes("await i18n.changeLanguage(next)"), "language toggle must await i18n language changes");
 assert(files.topbar.includes("document.documentElement.lang = next"), "language toggle must sync document language");

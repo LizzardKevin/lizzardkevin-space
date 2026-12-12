@@ -33,7 +33,7 @@ def note(*a):
     print(round(time.time() - origin, 2), *a, flush=True)
 
 
-def read_building(src):
+def read_building(src, *, caster=False):
     """Read the source mesh order, before any merging or topology changes."""
     raw = src.read_bytes()
     head = int.from_bytes(raw[12:16], "little")
@@ -72,16 +72,21 @@ def read_building(src):
             m = base @ matrix(n)
             if "mesh" in n:
                 mm = g["meshes"][n["mesh"]]
-                if len(mm["primitives"]) != 1:
+                if not caster and len(mm["primitives"]) != 1:
                     raise ValueError(f"Merge material groups before baking {n['name']}")
-                prim = mm["primitives"][0]
-                attr = prim["attributes"]
-                v = accessor(attr["POSITION"])
-                f = accessor(prim["indices"]).reshape(-1, 3).astype(np.uint32)
-                xyz = np.ascontiguousarray(v @ m[:3, :3].T + m[:3, 3], np.float32)
-                norm = accessor(attr["NORMAL"]) @ np.linalg.inv(m[:3, :3])
-                norm /= np.maximum(1e-6, np.linalg.norm(norm, axis=1))[:, None]
-                yield n["name"], xyz, f, norm.astype("f")
+                for prim in mm["primitives"]:
+                    if (
+                        caster
+                        and g["materials"][prim["material"]].get("alphaMode") == "BLEND"
+                    ):
+                        continue
+                    attr = prim["attributes"]
+                    v = accessor(attr["POSITION"])
+                    f = accessor(prim["indices"]).reshape(-1, 3).astype(np.uint32)
+                    xyz = np.ascontiguousarray(v @ m[:3, :3].T + m[:3, 3], np.float32)
+                    norm = accessor(attr["NORMAL"]) @ np.linalg.inv(m[:3, :3])
+                    norm /= np.maximum(1e-6, np.linalg.norm(norm, axis=1))[:, None]
+                    yield n["name"], xyz, f, norm.astype("f")
             yield from nodes(n.get("children", []), m)
 
     return list(nodes(g["scenes"][g.get("scene", 0)]["nodes"], np.eye(4)))
@@ -135,17 +140,21 @@ def chart(coords, tri):
     return np.round(uv[f] * 65535).astype("<u2"), a.width, a.height
 
 
-def extras():
+def layout():
     reference = subprocess.check_output(
         [
             "node",
             "-e",
             """const dir='./apps/web/src/scenes/gallery/';
- console.log(JSON.stringify({...require(dir+'galleryPrintLayout.ts'), ...require(dir+'archiveInstallation.ts')}))""",
+ const { SELECTOR_EXHIBIT_IDS: rotating } = require(dir+'exhibitSelectorMotion.ts');
+ console.log(JSON.stringify({...require(dir+'galleryPrintLayout.ts'), ...require(dir+'archiveInstallation.ts'), rotating}))""",
         ],
         cwd=ROOT,
     )
-    state = json.loads(reference)
+    return json.loads(reference)
+
+
+def extras(state):
     panels = state["mountedPrints"]
     fixtures = []
 
@@ -161,6 +170,27 @@ def extras():
                 np.asarray(cage.faces, dtype=np.uint32),
                 np.asarray(cage.vertex_normals, dtype="f"),
             )
+        )
+
+    # The four fixed models use source coordinates. The turntable changes at
+    # runtime, so it must never leave a shadow of a different work behind.
+    public = MODELS.parent
+    manifest = json.loads((public / "exhibits/manifest.json").read_text("utf-8"))
+    for work in manifest["exhibits"]:
+        scene = work.get("scene")
+        if not scene or work["exhibitId"] in state["rotating"]:
+            continue
+        placement = scene["placement"]
+        if (
+            scene["scale"] != 1
+            or placement["snap"] != "none"
+            or placement["yawOffsetDeg"] != 0
+        ):
+            raise ValueError(
+                f"Apply the runtime transform for {work['exhibitId']} before baking its shadow."
+            )
+        fixtures.extend(
+            read_building(public / scene["modelUrl"].lstrip("/"), caster=True)
         )
 
     for panel in panels:
@@ -184,7 +214,11 @@ def extras():
             (0.07, 0.07, 12.608),
             trimesh.transformations.rotation_matrix(math.atan2(6.99, 10.49), [1, 0, 0]),
         )
-    return fixtures, np.array(state["readingLamps"], np.float32)
+    return (
+        fixtures,
+        np.array(state["readingLamps"], np.float32),
+        state["ARCHIVE_MODELS"],
+    )
 
 
 def trace_scene(world, fixtures):
@@ -216,12 +250,12 @@ def raster(xy, width, height):
         if abs(det) < 1e-10:
             continue
         for y in range(
-            max(0, int(math.ceil(min(ay, by, cy)))),
-            min(height, int(math.floor(max(ay, by, cy))) + 1),
+            max(0, math.ceil(min(ay, by, cy))),
+            min(height, math.floor(max(ay, by, cy)) + 1),
         ):
             for x in range(
-                max(0, int(math.ceil(min(ax, bx, cx)))),
-                min(width, int(math.floor(max(ax, bx, cx))) + 1),
+                max(0, math.ceil(min(ax, bx, cx))),
+                min(width, math.floor(max(ax, bx, cx)) + 1),
             ):
                 u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / det
                 v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / det
@@ -346,11 +380,99 @@ def write_charts(path, active, uv, names, ends):
     note("chart data", path.stat().st_size)
 
 
+def tabletop(spec, model, lamps, pixels=512):
+    """Diffuse falloff and soft shadows under the actual maquette, in display coordinates."""
+    x, y, z = spec["base"]
+    w, h, d = spec["size"]
+    vertices = Rotation.from_euler("y", spec["yaw"]).apply(model.vertices)
+    scene = rtcore_scene.EmbreeScene()
+    _geometry = TriangleMesh(
+        scene, vertices.astype("f"), np.asarray(model.faces, dtype=np.int32)
+    )
+    # Only the lamps aimed at this display cast a shadow on this surface.
+    lights = [
+        lamp[:3] - [x, y + h, z]
+        for lamp in lamps
+        if abs(lamp[3] - x) < w / 2 and abs(lamp[5] - z) < d / 2
+    ]
+    u = (np.arange(pixels) + 0.5) / pixels - 0.5
+    X, Z = np.meshgrid(u * w, u * d)
+    points = np.column_stack((X.ravel(), np.full(pixels**2, 0.001), Z.ravel())).astype(
+        "f"
+    )
+
+    def hemisphere(n):
+        i = np.arange(n)
+        r = np.sqrt((i + 0.5) / n)
+        return np.stack(
+            (
+                r * np.cos(2.39996322973 * i),
+                np.sqrt(1 - r * r),
+                r * np.sin(2.39996322973 * i),
+            ),
+            axis=1,
+        ).astype("f")
+
+    sky = hemisphere(144)
+    disc = hemisphere(32) * [0.28, 0, 0.28]
+    light_samples = np.vstack([light + disc for light in lights]).astype("f")
+    values = np.empty(len(points), dtype="f")
+    for start in range(0, len(points), 1536):
+        p = points[start : start + 1536]
+        origin = np.repeat(p, len(sky), axis=0)
+        dirs = np.tile(sky, (len(p), 1))
+        distance = scene.run(origin, dirs, output=1)["tfar"].reshape(len(p), -1)
+        near = (0.19 / (0.19 + distance)).mean(axis=1)
+        far = (0.9 / (0.9 + distance)).mean(axis=1)
+        origin = np.repeat(p, len(light_samples), axis=0)
+        rays = np.tile(light_samples, (len(p), 1)) - origin
+        occluded = scene.run(origin, rays, output=1)["tfar"].reshape(len(p), -1) < 1
+        values[start : start + len(p)] = (
+            1 - 0.5 * near - 0.16 * far - 0.20 * occluded.mean(axis=1)
+        )
+    return ndimage.gaussian_filter(values.reshape(pixels, pixels), 1.35)
+
+
+def write_tabletops(out_dir, cases, lamps):
+    """Keep one shared linear texture for all three cases, in archiveInstallation.ts order."""
+    source = MODELS / "lower-gallery.glb"
+    models = trimesh.load_scene(source, process=False)
+    atlas = np.hstack(
+        [tabletop(spec, models.geometry[spec["id"]], lamps) for spec in cases]
+    )
+    path = out_dir / "case-shadows.webp"
+    Image.fromarray(np.round(atlas * 255).astype("u1")).save(path, quality=95, method=5)
+    note("Tabletops", path, path.stat().st_size)
+
+
+def pack_prints(out_dir, state):
+    """Pack the reduced gallery copies in shelf order, without cropping the artwork."""
+    plates = state["atriumPrints"]
+    columns = state["atriumColumns"]
+    width, height = 960, 600
+    atlas = Image.new(
+        "RGB", (width * columns, height * math.ceil(len(plates) / columns)), "#eeeae1"
+    )
+    for i, item in enumerate(plates):
+        src = MODELS.parent / "exhibits" / item["id"] / item["file"]
+        with Image.open(src) as im:
+            im.thumbnail((width - 80, height - 80), Image.Resampling.LANCZOS)
+            offset = (
+                i % columns * width + (width - im.width) // 2,
+                i // columns * height + (height - im.height) // 2,
+            )
+            atlas.paste(im.convert("RGB"), offset)
+    path = out_dir / "atrium-prints.webp"
+    atlas.save(path, quality=88, method=6)
+    note("Gallery plates", path, path.stat().st_size)
+
+
 def bake(out_dir, samples):
     world = read_building(MODELS / "space_main.glb")
     active = [o for o in world if solid(o[0])]
     names, coords, tri, normals, ends = group(active)
-    fixtures, spots = extras()
+    state = layout()
+    fixtures, spots, cases = extras(state)
     uv, width, height = chart(coords, tri)
     note("Light atlas", width, height, "for", len(active), "surfaces")
     faces, bary = raster(
@@ -402,6 +524,8 @@ def bake(out_dir, samples):
         img[:, :, ch] = ndimage.gaussian_filter(img[:, :, ch], blur)
     out_dir.mkdir(parents=True, exist_ok=True)
     write_charts(out_dir / "light-charts.bin", active, uv, names, ends)
+    write_tabletops(out_dir, cases, spots)
+    pack_prints(out_dir, state)
     path = out_dir / "room-light.webp"
     Image.fromarray(np.round(np.clip(img * 255, 0, 255)).astype("u1")).save(
         path, quality=92, method=5

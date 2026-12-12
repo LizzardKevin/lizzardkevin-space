@@ -72,6 +72,40 @@ test("the three lower maquettes stand on solid floors, inside the matching cases
   }
 });
 
+test("atrium displays use approved images, cover four walls and fit the column bays", async () => {
+  const { atriumPrints, atriumColumns }=await importSourceModule("scenes/gallery/galleryPrintLayout.ts");
+  assert.equal(new Set(atriumPrints.map(p=>p.rotation)).size,4);
+  assert.ok(atriumPrints.length%atriumColumns===0);
+  const entries=new Set();
+  for(const p of atriumPrints){
+    const url="/exhibits/"+p.id+"/"+p.file;
+    const work=exhibits.find(item=>item.exhibitId===p.id);
+    assert.ok(work.media.imageUrls.includes(url),url+" is missing from the project's gallery");
+    assert.ok(!entries.has(url),"Use a different drawing in each frame");
+    entries.add(url);
+    assert.ok(p.width<2.52 && p.position[1]-p.height/2>22.08 && p.position[1]+p.height/2<24.38);
+  }
+  assert.ok(existsSync(publicPath("models/atrium-prints.webp")), "Pack the atrium images with bake-gallery-daylight.py");
+});
+
+test("each case top samples its own contact shadow without repeating it on the sides",async()=>{
+  const {caseSurface}=await importSourceModule("scenes/gallery/caseSurface.ts");
+  const count=ARCHIVE_MODELS.length;
+  for (const [tile,spec] of ARCHIVE_MODELS.entries()){
+    const geometry=caseSurface(spec);
+    const {uv,normal}=geometry.attributes;
+    let topCount=0;
+    for(let i=0;i<uv.count;i++){
+      assert.equal(Math.floor(uv.getX(i)*count),tile);
+      if(normal.getY(i)===1)topCount++;
+      else assert.ok(uv.getY(i)<.002);
+    }
+    assert.equal(topCount,4);
+    geometry.dispose();
+  }
+  assert.ok(existsSync(publicPath("models/case-shadows.webp")));
+});
+
 test("the mounting board has no triangles over the photo, even along a raking sightline", async () => {
   const {printSurround} = await importSourceModule("scenes/gallery/printSurround.ts");
   for (const {width, height} of mountedPrints) {
@@ -90,7 +124,7 @@ test("daylit rooms present framed artworks, with no luminous overlays or floatin
   const {readSourceFile}=await import("../helpers/projectPaths.mjs");
   for(const work of mountedPrints){
     assert.ok(exhibits.some(e=>e.exhibitId===work.id));
-    assert.ok(existsSync(work.file?publicPath("exhibits",work.id,"img",work.file):publicPath("covers",work.id+".webp")));
+    assert.ok(existsSync(work.file?publicPath("exhibits",work.id,work.file):publicPath("covers",work.id+".webp")));
   }
   for (const file of ["GalleryModel","GalleryScreens","GalleryPrints","ArchiveModels","GalleryDirections"]) {
     const source=readSourceFile("scenes/gallery/"+file+".tsx");

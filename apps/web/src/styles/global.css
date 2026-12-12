@@ -2029,7 +2029,7 @@ button {
   gap: 6px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1480px) {
   .topbar__settingsPanel { right: 0; left: auto; }
 }
 
@@ -2087,7 +2087,7 @@ button {
   outline-offset: 3px;
 }
 
-.topbar__settingsSegment button:disabled {
+.topbar__settingsSegment button[aria-disabled="true"] {
   opacity: 0.42;
 }
 

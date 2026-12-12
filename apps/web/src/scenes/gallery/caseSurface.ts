@@ -1,0 +1,18 @@
+import { BoxGeometry } from "three";
+import { ARCHIVE_MODELS, type ArchiveModel } from "./archiveInstallation.ts";
+
+// All three table tops share the same light map. The vertical edges and
+// underside use one clean corner of their own tile.
+export function caseSurface(spec: ArchiveModel) {
+  const [width, , depth] = spec.size;
+  const geometry = new BoxGeometry(width, 0.04, depth);
+  const { uv, normal } = geometry.attributes;
+  const tile = ARCHIVE_MODELS.findIndex((item) => item.id === spec.id);
+  const margin = 0.5 / 512;
+  for (let i = 0; i < uv.count; i++) {
+    const top = normal.getY(i) > 0;
+    const u = top ? margin + uv.getX(i) * (1 - 2 * margin) : margin;
+    uv.setXY(i, (tile + u) / ARCHIVE_MODELS.length, top ? uv.getY(i) : margin);
+  }
+  return geometry;
+}
