@@ -32,9 +32,6 @@ export type ScrollPagesCopy = {
     eyebrow: string;
     entriesLabel: string;
     spanLabel: string;
-    builtLabel: string;
-    troubleLabel: string;
-    nextLabel: string;
   };
   work: {
     pageCode: string;
@@ -77,9 +74,6 @@ const zh: ScrollPagesCopy = {
     eyebrow: "开发日志 DEV STORIES",
     entriesLabel: "篇目",
     spanLabel: "时间跨度",
-    builtLabel: "建成 BUILT",
-    troubleLabel: "问题 TROUBLE",
-    nextLabel: "下一步 NEXT",
   },
   work: {
     pageCode: "EXHIBIT / 03",
@@ -127,9 +121,6 @@ const en: ScrollPagesCopy = {
     eyebrow: "DEV STORIES",
     entriesLabel: "ENTRIES",
     spanLabel: "SPAN",
-    builtLabel: "BUILT",
-    troubleLabel: "TROUBLE",
-    nextLabel: "NEXT",
   },
   work: {
     pageCode: "EXHIBIT / 03",

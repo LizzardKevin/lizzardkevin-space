@@ -18,6 +18,20 @@ const START_LOBBY_TEXT_PATH = projectPath(
 );
 const REQUIRED_SHEETS = ["education", "professional_practice", "personal_archive", "explore"];
 
+test("journal plates cover each published entry in both languages, newest first", async () => {
+  const { getDevStories } = await import("../../src/content/devStories.ts");
+  const ids = language => getDevStories(language).map(entry => entry.id);
+  const entries = ids("zh");
+  assert.deepEqual(entries, ids("en"));
+  assert.deepEqual(entries, [...entries].sort((a,b) => b.localeCompare(a, "en", {numeric: true})));
+  for (const id of ["tower", "tower-lines", ...entries]) {
+    const path = projectPath("apps/web/public/journal/" + id + ".webp");
+    assert.ok(fs.existsSync(path), "Add a matching gallery frame for " + id + " in public/journal");
+    const frame = fs.readFileSync(path);
+    assert.equal(frame.toString("ascii", 8, 12), "WEBP", id + " needs a WebP still");
+  }
+});
+
 test("SPACE workbook content pipeline is generated and synchronized", () => {
   assert.ok(fs.existsSync(WORKBOOK_PATH), "space-exhibit-index.xlsx must exist");
   assert.ok(fs.existsSync(GENERATOR_PATH), "generate-space-content.mjs must exist");

@@ -115,8 +115,16 @@ while (pending.length > 0) {
     ? ["../profile/ProfileParticleHost"] : [];
   assert.deepEqual(dynamicSpecifiers(source), deferred, `${file} must not hide an unaudited dynamic import boundary`);
   // An inert URL builder for a lazy, mounted thumbnail may name the WebP format.
-  const checkedSource = file.endsWith(`${sep}content${sep}workCover.ts`)
-    ? source.replace('return publicAssetUrl(`/covers/${id}.webp`);', '') : source;
+  let checkedSource = source;
+  if (file.endsWith(`${sep}content${sep}workCover.ts`)) {
+    checkedSource = source.replace('return publicAssetUrl(`/covers/${id}.webp`);', '');
+  }
+  if (file.endsWith(`${sep}content${sep}devStories.ts`)) {
+    checkedSource = source.replace('return publicAssetUrl(`/journal/${id}.webp`);', '');
+  }
+  if (file.endsWith(`${sep}archive${sep}ArchiveHub.tsx`)) {
+    assert.match(source, /active && <DevStoriesContent/, "profile must not mount the journal's media");
+  }
   assert.equal(hasSpeculativeMedia(checkedSource), false, `${file} must not issue speculative media requests`);
   for (const specifier of staticSpecifiers(source)) {
     if (!specifier.startsWith(".")) {

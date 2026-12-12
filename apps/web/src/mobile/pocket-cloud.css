@@ -102,6 +102,5 @@
 .mobile-journal summary { padding-top: 16px; cursor: pointer; }
 .mobile-journal summary span { font: 13px/1.4 var(--terminal-ui-font); color: var(--terminal-accent); }
 .mobile-journal summary strong { display:block; margin-top: 4px; font-size: 19px; }
-.mobile-journal ul { padding-left: 1.4em; }
-.mobile-journal li + li { margin-top: .6em; }
-.mobile-journal p, .mobile-journal li { overflow-wrap: anywhere; }
+.mobile-journal .journal-plate, .mobile-journal .journal-frame { margin-block: 18px; }
+.mobile-journal p { overflow-wrap: anywhere; margin-block: .8em; }

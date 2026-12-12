@@ -18,7 +18,7 @@ const ProfileParticleHost = lazy(() => import("../profile/ProfileParticleHost")
 export type ArchiveHubTab = "profile" | "devstories";
 const HIDDEN = { position: "absolute", inset: 0, visibility: "hidden", overflow: "hidden", pointerEvents: "none" } as const;
 
-/** Route changes retain both panels, with one visible and accessible at a time. */
+/** Keep the particle stage mounted, but only load the journal plates when the journal is visible. */
 export default function ArchiveHub({ tab, onNavigateToSpace }: {
   tab: ArchiveHubTab; onNavigateToSpace: SpaceReturnHandler;
 }) {
@@ -83,7 +83,7 @@ export default function ArchiveHub({ tab, onNavigateToSpace }: {
         return <div key={panel} className="ark-hub__panel" style={active ? undefined : HIDDEN}
           inert={!active || view.phase === "exit"} aria-hidden={!active}>
           <AsciiContext.Provider value={{ phase: active ? view.phase : "hidden", epoch }}>
-            {panel === "profile" ? <ProfileContent /> : <DevStoriesContent titleEpoch={active ? epoch : "hidden"} />}
+            {panel === "profile" ? <ProfileContent /> : active && <DevStoriesContent titleEpoch={epoch} />}
           </AsciiContext.Provider>
         </div>;
       })}

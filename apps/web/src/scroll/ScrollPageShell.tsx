@@ -185,6 +185,43 @@ export function ScrollPageShell({
     [onNavigateToSpace, switchTarget],
   );
 
+  useEffect(() => {
+    if (!chapterIndexOpen) return;
+    const toggle = chapterIndexToggleRef.current;
+    const container = toggle?.parentElement;
+    if (!toggle || !container) return;
+
+    const closeOutside = (event: Event) => {
+      if (event.target instanceof Node && !container.contains(event.target)) setChapterIndexOpen(false);
+    };
+    const handleIndexKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setChapterIndexOpen(false);
+        toggle.focus({ preventScroll: true });
+        return;
+      }
+      if (!(event.target instanceof HTMLElement) || !container.contains(event.target)) return;
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+      const items = Array.from(container.querySelectorAll<HTMLButtonElement>("nav button"));
+      const current = items.findIndex(item => item === event.target);
+      const last = items.length - 1;
+      const next = event.key === "Home" ? 0 : event.key === "End" ? last
+        : event.key === "ArrowDown" ? Math.min(last, current + 1) : current < 1 ? last : current - 1;
+      event.preventDefault();
+      items[next]?.focus();
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    document.addEventListener("keydown", handleIndexKey);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+      document.removeEventListener("keydown", handleIndexKey);
+    };
+  }, [chapterIndexOpen]);
+
   useEscapeToSpace(leaveToSpace);
 
   // 双击空白返回 SPACE:仅启用的页面(works 详情);链接/按钮/媒体/图片/顶底栏不算空白。

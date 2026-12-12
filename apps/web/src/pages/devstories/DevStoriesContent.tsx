@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { JournalFrame, JournalPlate } from "../../components/JournalPlate";
 import { ArkGlassTile } from "../../components/ArkGlassTile";
 import { getDevStories } from "../../content/devStories";
 import { getScrollPagesCopy } from "../../content/scrollPagesCopy";
@@ -17,25 +18,31 @@ export function DevStoriesContent({ titleEpoch = "initial" }: { titleEpoch?: str
   const copy = getScrollPagesCopy(language);
   const stories = useMemo(() => getDevStories(language), [language]);
 
-  const firstPeriod = stories[0]?.period ?? "";
-  const lastPeriod = stories[stories.length - 1]?.period ?? "";
+  const firstPeriod = stories.at(-1)?.period ?? "";
+  const lastPeriod = stories[0]?.period ?? "";
 
   useSectionReadProgress(".ark-dentry", ".ark-dentry__railBar", [stories]);
 
   return (
     <>
       <section className="ark-hero" id="devstories-hero">
-        <p className="ark-hero__eyebrow"><AsciiText text={copy.devStories.eyebrow} /></p>
-        <MosaicTitle key={titleEpoch} accent="#e8d44d" text="Dev Stories" className="ark-hero__title" as="h1" />
-        <p className="ark-hero__subtitle"><AsciiText text={language === "zh" ? "这些手记记录了 SPACE 的开发过程，以及一路做出的选择。" : "Notes on the making of SPACE and the choices made along the way."} /></p>
-        <DataStrip
-          className="ark-hero__meta"
-          items={[
-            { label: copy.devStories.entriesLabel, value: String(stories.length) },
-            { label: copy.devStories.spanLabel, value: `${firstPeriod} — ${lastPeriod}` },
-          ]}
-        />
-        <span className="ark-hero__scrollHint"><AsciiText text={copy.scrollHint} /></span>
+        <div className="ark-journal-intro">
+          <p className="ark-hero__eyebrow"><AsciiText text={copy.devStories.eyebrow} /></p>
+          <MosaicTitle key={titleEpoch} accent="#e8d44d" text="Dev Stories" className="ark-hero__title" as="h1" />
+          <p className="ark-hero__subtitle">
+            <AsciiText text={language === "zh"
+              ? "我在浏览器里建了一座展厅。这些手记从第一面墙写到天窗下的光。"
+              : "Building a gallery in the browser, from the first wall to the light under the skylight."} />
+          </p>
+          <DataStrip
+            className="ark-hero__meta"
+            items={[
+              { label: copy.devStories.entriesLabel, value: String(stories.length) },
+              { label: copy.devStories.spanLabel, value: `${firstPeriod} — ${lastPeriod}` },
+            ]}
+          />
+        </div>
+        <JournalPlate language={language} />
       </section>
 
       {stories.map((story) => (
@@ -50,59 +57,19 @@ export function DevStoriesContent({ titleEpoch = "initial" }: { titleEpoch?: str
 
           <div className="ark-dentry__body">
             <div className="ark-dentry__main">
-              <>
-                <h2 className="ark-dentry__title"><AsciiText text={story.title} /></h2>
-              </>
-              <>
-                <p className="ark-dentry__summary">{story.summary}</p>
-              </>
+              <h2 className="ark-dentry__title"><AsciiText text={story.title} /></h2>
+              <p className="ark-dentry__summary">{story.summary}</p>
               <div className="ark-dentry__tags">
                 <TagRow tags={story.tags} />
               </div>
             </div>
 
-            <>
-              <div className="ark-dentry__grid">
-                {story.built.length > 0 ? (
-                  <ArkGlassTile className="ark-dentry__panel" variant="panel">
-                    <span className="ark-dentry__panelLabel">
-                      <AsciiText text={copy.devStories.builtLabel} />
-                    </span>
-                    <ul>
-                      {story.built.map((line) => (
-                        <li key={line}>{line}</li>
-                      ))}
-                    </ul>
-                  </ArkGlassTile>
-                ) : null}
-                {story.trouble.length > 0 ? (
-                  <ArkGlassTile
-                    className="ark-dentry__panel ark-dentry__panel--trouble"
-                    variant="panel"
-                  >
-                    <span className="ark-dentry__panelLabel">
-                      <AsciiText text={copy.devStories.troubleLabel} />
-                    </span>
-                    <ul>
-                      {story.trouble.map((line) => (
-                        <li key={line}>{line}</li>
-                      ))}
-                    </ul>
-                  </ArkGlassTile>
-                ) : null}
-                {story.next ? (
-                  <ArkGlassTile
-                    className="ark-dentry__panel ark-dentry__panel--next"
-                    variant="panel"
-                  >
-                    <span className="ark-dentry__panelLabel">
-                      <AsciiText text={copy.devStories.nextLabel} />
-                    </span>
-                    <p>{story.next}</p>
-                  </ArkGlassTile>
-                ) : null}
-              </div>
-            </>
+            <div className="ark-dentry__grid">
+              <JournalFrame id={story.id} />
+              <ArkGlassTile className="ark-dentry__panel" variant="panel">
+                {[...story.built, ...story.trouble, story.next].map(line => <p key={line}>{line}</p>)}
+              </ArkGlassTile>
+            </div>
           </div>
         </section>
       ))}

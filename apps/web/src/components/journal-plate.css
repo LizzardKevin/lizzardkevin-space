@@ -1,0 +1,56 @@
+.journal-plate {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 6 / 5;
+  isolation: isolate;
+  overflow: hidden;
+  user-select: none;
+  background: #15282d;
+  --ink: var(--ark-accent, #fb8c3c);
+}
+
+.journal-plate img, .journal-plate input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.journal-plate img + img { clip-path: inset(0 calc(100% - var(--cut)) 0 0); }
+.journal-plate input {
+  z-index: 1;
+  appearance: none;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+/* A one-pixel native thumb makes pointer coordinates coincide with the drawn handle. */
+.journal-plate input::-webkit-slider-thumb { appearance: none; width: 1px; height: 100%; }
+.journal-plate input::-moz-range-thumb { width: 1px; height: 100%; border: none; }
+
+.journal-plate__cut {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--cut);
+  width: 2px;
+  background: var(--ink);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.journal-plate__cut svg {
+  position: absolute;
+  top: 68%;
+  left: 50%;
+  background: var(--ink);
+  color: #151617;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.journal-plate:focus-within { outline: 2px solid var(--ink); outline-offset: 4px; }
+.journal-plate input:focus-visible + .journal-plate__cut svg { outline: 3px solid #fff; }
+.journal-frame { width: 100%; height: auto; display: block; aspect-ratio: 16/9; object-fit: cover; }

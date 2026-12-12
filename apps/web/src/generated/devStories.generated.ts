@@ -6,215 +6,143 @@ export const generatedDevStoriesByLanguage = {
       "id": "devlog-01",
       "number": "01",
       "period": "2026.05.28",
-      "title": "Getting a SPACE skeleton running",
-      "summary": "Day one was not about making the gallery look good. I wanted a base that could keep growing: Vite, React, TypeScript, first-person movement, overlays, Focus, audio, and GLB naming all needed somewhere to plug in.",
+      "title": "The first walk",
+      "summary": "Walk along the wall to the corner. Stop, open the menu, then close it. Your feet should still be on the same patch of floor.",
       "built": [
-        "I set up the workspace so `apps/web` is the main Vite + React + TypeScript app.",
-        "Top navigation became an overlay, so SPACE stays mounted and can return to the same first-person position.",
-        "The first movement pass added gravity, wall sliding, ground snapping, and WASD relative to the camera.",
-        "I wrote early contracts for `COL_` collision meshes, the exhibit manifest, Focus overlay, and a shared playback bar."
+        "I tied movement to the direction of the camera. Meet a wall at an angle and you slide along it."
       ],
       "trouble": [
-        "The browser's Pointer Lock prompt cannot be hidden; the best fix is reducing how often the site asks for it.",
-        "This pass was mostly foundation work. Visual direction, audio zones, exhibit buttons, and the real gallery model still had to come later."
+        "The browser’s Pointer Lock prompt cannot be hidden."
       ],
-      "next": "Next I want the real gallery model in, confirm `COL_` works, then add exhibit buttons, video, footsteps, and a clearer look.",
+      "next": "I kept the room running underneath the menu so closing it picked up the walk where it left off.",
       "tags": [
-        "React",
-        "Rapier",
-        "Overlay",
-        "Focus GLB"
+        "Movement",
+        "Rapier"
       ]
     },
     {
       "id": "devlog-02",
       "number": "02",
       "period": "2026.05.29 - 06.01",
-      "title": "WebGPU landed, then materials and performance followed",
-      "summary": "I moved the main scene to WebGPU and immediately hit rendering, collision, movement, and deploy issues together. GTAO, Toon, fog, Bloom, trimesh, white screens, and Blender AO bake all showed up in one pass.",
+      "title": "Where the wall meets the floor",
+      "summary": "The first gallery was almost white. I could barely tell where the walls ended and the floor began.",
       "built": [
-        "I added WebGPU checks, renderer init, an error boundary, and a page for unsupported browsers.",
-        "SpacePage and FocusOverlay use WebGPURenderer now; the old WebGL post-processing stack is gone.",
-        "Platform and wall collisions were rebuilt with root-space baking, double-sided trimesh, floor openings, and autostep.",
-        "The look settled on Toon gradientMap, fog, and light Bloom while I checked triangle counts in `gallery_main.glb`."
+        "I tested real-time contact shadows at the same corner under several lighting conditions."
       ],
       "trouble": [
-        "GTAO helped wall bases, but it was expensive and could turn Toon/Basic materials too dark or black.",
-        "Without GTAO the scene went too bright, so depth had to come back from color bands, fog, and lights.",
-        "A production white screen can be bad code, or just a missing `dist/assets` upload and JS 404.",
-        "Blender AO bake stuck on the active Image Texture node. The pipeline needs written notes, not memory."
+        "Layered over the flat colours, the shadows restored the corner but swallowed the back of the room."
       ],
-      "next": "I want AO in assets instead of live GTAO, less weight on placeholder exhibits, and a boring, reliable `dist` upload.",
+      "next": "I brought back depth with mist and fill light, then turned to baking the fixed shadows into the models.",
       "tags": [
-        "WebGPU",
-        "Toon",
-        "Trimesh",
-        "AO Bake"
+        "Lighting",
+        "Materials"
       ]
     },
     {
       "id": "devlog-03",
       "number": "03",
       "period": "2026.06.02 - 06.03",
-      "title": "Making exhibits clickable, and dropping bad ideas",
-      "summary": "These two days were mostly Focus: crosshair targeting, left-click entry, background blur, a transparent foreground canvas, Orbit, entry fade, and pivot strategy. A few ideas ran technically and still felt wrong, so I pulled them back.",
+      "title": "From the crosshair to the model",
+      "summary": "A building can be hundreds of pieces. Clicking a railing, a slab or a single column should lead to the same project.",
       "built": [
-        "The center ray walks from child mesh to parent exhibitId; entry moved from E key to left mousedown.",
-        "Entering Focus releases pointer lock, disables background canvas events, and opens a transparent WebGPU canvas with OrbitControls.",
-        "I added 300ms blur/dim, 150ms content fade, ESC close, and a top return button.",
-        "The entry white screen fades over two seconds; the crosshair highlights exhibits and pulses on empty clicks."
+        "I traced the sightline to the first surface it met and followed that part back to its building."
       ],
       "trouble": [
-        "Click was unreliable under pointer lock; mousedown made Focus entry dependable.",
-        "Stopping propagation at the top broke Orbit dragging, so the fix went back to `pointer-events: none` on the background canvas.",
-        "Crosshair idle and pulse flashed twice together, so the always-on idle animation went away.",
-        "Button hover emissive and Html billboards worked, but the interaction language felt off, so they stayed out."
+        "In the first close-up view, dragging the model could turn the room behind it."
       ],
-      "next": "I want to rethink the three Focus button states, keep adding media, and push more flicker fixes back into Blender and AO assets.",
+      "next": "I let the gallery release the mouse during a close-up. On returning, the same building was still in view.",
       "tags": [
-        "Focus",
-        "Pointer Lock",
-        "Splash",
-        "Rollback"
+        "Raycasting",
+        "Orbit"
       ]
     },
     {
       "id": "devlog-04",
       "number": "04",
       "period": "2026.06.07 - 06.08",
-      "title": "After moving into Codex, get a verifiable build again",
-      "summary": "This pass was a takeover checklist. I moved context into Codex App Projects, got lint, TypeScript, build, bundles, and asset loading verifiable again, then went back to Focus, entry easter eggs, jump easter eggs, and the exhibit asset table.",
+      "title": "The missing floor",
+      "summary": "If the floor disappears and the movement keys seem to do nothing, the first place to look is the starting position.",
       "built": [
-        "I cleared P1 lint from new React hook rules and split GallerySpawnContext so Fast Refresh stopped warning.",
-        "SpaceDesktopExperience and FocusOverlay became lazy-loaded, with Rolldown groups for React, Three, and Rapier vendors.",
-        "The Draco decoder moved to local `/draco/`, so gstatic fetches no longer break loads.",
-        "Focus pivot rules, entry click easter eggs, first-person jump unlock, and jump/land sounds went in.",
-        "I regenerated the exhibit asset tracker from the latest CSV so placeholders matched the table again."
+        "I traced the problem to the gallery file. The decoder for the compressed geometry sometimes failed to arrive from another site."
       ],
       "trouble": [
-        "Many lint hits came from needed Three/R3F imperative mutation; each case needed its own fix.",
-        "The main entry chunk once passed 4 MB. Splitting helped, but Three/Rapier vendor size is still a limit.",
-        "A failed Draco load can look like broken WASD or a far spawn when the model never loaded.",
-        "Old `dist` files can fool local preview, so fresh builds need a check for leftover 20 MB assets.",
-        "Excel and CSV drifted. The exhibit asset flow needs one clear source of truth."
+        "The floor and its collision surface both vanished. Moving the starting point could never put them back."
       ],
-      "next": "Next I want to test jump feel and volume, rebuild the three Focus buttons, and confirm `/draco/`, `/audio/`, and `/exhibits/` all publish complete.",
+      "next": "The decoder now travels with the gallery.",
       "tags": [
-        "Codex",
-        "Lint",
-        "Chunk Split",
-        "Draco"
+        "Draco",
+        "Loading"
       ]
     },
     {
       "id": "devlog-05",
       "number": "05",
       "period": "2026.06.09 - 06.16",
-      "title": "Desktop settled; mobile became a Terminal Site",
-      "summary": "This round split desktop and mobile. Desktop kept refining entry, Pointer Lock, cursor, Frosted Split, DevStories, and `space_main`. Mobile stopped forcing WebGPU SPACE and became a lighter Terminal Site.",
+      "title": "A gallery under one thumb",
+      "summary": "Holding a phone, my thumb wants to scroll. I made a one-handed index for the small screen.",
       "built": [
-        "Desktop entry waits for Canvas ready and requests pointer lock in the same user gesture.",
-        "Profile and DevStories sit in Frosted Split: white Profile, black DevStories, sliding divider, sparse index, and animated detail groups.",
-        "Production space moved to `space_main.blend` / `space_main.glb`, loaded as `/models/space_main.glb?v=20260614-space-main`.",
-        "Mobile added MobileExperience and mobileArchiveData without importing desktop TopBar, Overlay, WebGPU SPACE, or DevStories.",
-        "The mobile terminal gained boot, four tabs, bilingual copy, Light/Dark, Ubuntu Mono, local fonts, circular theme reveal, a collapsing header, and fold sections."
+        "Four tabs hold the work, tools, personal archive and contact details. Monospaced text lines up dates, numbers and titles."
       ],
       "trouble": [
-        "Reusing desktop SPACE on a phone was too heavy; WebGPU, Pointer Lock, and Overlay did not fit.",
-        "A fixed three-second boot was too blunt, so it became min 3000ms, max 10000ms, and waits for fonts before fallback.",
-        "The first mobile header felt pinned to the body, so content and nav compensation moved into separate CSS variables.",
-        "Text load animation shifted layout until it moved to an inner load layer.",
-        "Trackpad inertia skipped too many DevStories pages, so wheel paging got a gesture lock."
+        "The first header covered the first line of text. Loading the typeface moved the page again."
       ],
-      "next": "I still want real-device checks on iPhone Safari and Android Chrome: scroll, safe area, font fallback, theme reveal, Contact links, and more real project content.",
+      "next": "I separated the collapsing header from the document scroll so the line being read stayed under the thumb.",
       "tags": [
         "Mobile",
-        "Terminal Site",
-        "space_main",
-        "Frosted Split"
+        "Typography"
       ]
     },
     {
       "id": "devlog-06",
       "number": "06",
       "period": "2026.06.17 - 06.22",
-      "title": "Cross-platform work and the space_main pipeline",
-      "summary": "I worked on the personal page and DevStories while wiring Windows Codex, macOS, GitHub, and the Blender asset path. `space_main` spawn points, stairs, LEDs, collision, and materials started moving out of web rescue patches and back into Blender.",
+      "title": "The invisible staircase",
+      "summary": "For a while I could climb the stairs but could not see them. I walked up a diagonal line in the air.",
       "built": [
-        "The LizzardKevin profile page and DevStories layer were complete enough to show how SPACE grew, not only a resume.",
-        "I built a global custom cursor: dot, hover, click pulse, text selection, scroll particles, Focus star, and return-to-center.",
-        "Alt / ESC pointer-lock release was reworked so the custom dot returns from screen center to the real system pointer.",
-        "The cross-platform Windows Codex branch made `.nvmrc`, package scripts, lockfile, and contract tests easier across machines.",
-        "Blender Plain Axes Empty nodes became `spawn_player_main`, and runtime can use marker height when floor collision is missing.",
-        "Blender batch work moved to Python Console plus JSON reports; visible `STRUCT_STAIR_*` stairs and emissive LED materials on `LIGHT_GENERIC_LIGHT_*` went in."
+        "The exported model held only the inclined surface that tells the body how high to step."
       ],
       "trouble": [
-        "Blender MCP often returned incomplete JSON or timed out, so Python Console became the steadier path.",
-        "Re-importing GLB could create duplicate `spawn_player_main.001`; scripts must keep the latest marker and clean old nodes.",
-        "When the new model only had `COL_STAIR_*`, the web hid collision bodies and stairs looked missing, so visible structure nodes were needed.",
-        "Generic LEDs started as dark metal and needed real emissive factor and strength, not only names.",
-        "Node v26 triggers engine warnings and lockfile drift; the project stays on Node 24.11.0."
+        "The browser hides these guides. Without separate treads, the stair disappeared with them."
       ],
-      "next": "Next I want real Chrome visual QA for stairs, LEDs, spawn, and movement, then write the visible/collision stair rule back into the naming docs.",
+      "next": "I separated the ramp from the visible treads in Blender and marked the light strips and starting point in the model.",
       "tags": [
-        "Cross Platform",
         "Blender",
-        "Cursor",
-        "space_main"
+        "Stairs"
       ]
     },
     {
       "id": "devlog-07",
       "number": "07",
       "period": "2026.06.23 - 06.24",
-      "title": "Movement feel and the physics tick",
-      "summary": "After `space_main` entered the web app, I focused on movement feel. A dev-only debug overlay showed position, speed, ratio, and current `COL_*` contacts. The real bug was render `dt` mixed with Rapier's fixed timestep.",
+      "title": "A constant stride",
+      "summary": "On the same stretch of stairs, my stride changed with the complexity of the view. I compared the distance covered with the distance I expected.",
       "built": [
-        "I added `space:movement-debug` telemetry and a top-left overlay for pos, speed, ratio, target, grounded, collision count, vertical velocity, and contact names.",
-        "`COL_*`, floor, prop fallback, and `SAFETY_GROUND` register collider handles so the browser can show what the player touches.",
-        "First-person look controls returned to the conservative working path before smaller delta guards.",
-        "SPACE sets `<Physics timeStep={1 / 60}>`, and PlayerController uses the same fixed `PLAYER_PHYSICS_TIME_STEP`.",
-        "Temporary doubled walk/sprint speeds went back to 2.45 / 3.85, with smoothstep and lerp stop inertia kept."
+        "I put the contact surface, speed and position side by side."
       ],
       "trouble": [
-        "Debug ratio looked stable at first only because actual and desired speed shared the same dynamic `dtRef`, hiding the bug.",
-        "I briefly blamed the Vite server, then confirmed it only handles HMR; the timing bug was in the browser runtime.",
-        "Custom guarded pointer lock had broken view movement before, so this area needs small guards, not a rewrite.",
-        "Collision issues in the new GLB cannot be guessed by feel; contact names need to map back to Blender `COL_*` nodes."
+        "The two speed readings agreed only because both were tied to the same fluctuating frame time."
       ],
-      "next": "I will keep retesting movement in a real browser with the debug overlay. If mouse jump remains, the next small fix follows the Drei PointerLockControls path.",
+      "next": "Movement and collisions now advance together 60 times a second. There is still a little momentum as you stop.",
       "tags": [
-        "Physics Tick",
-        "Movement Debug",
-        "Rapier",
-        "space_main"
+        "Movement",
+        "Physics"
       ]
     },
     {
       "id": "devlog-08",
       "number": "08",
       "period": "2026.07.02",
-      "title": "A project review pass, and the performance problem",
-      "summary": "I stopped adding exhibits and did a project-management review plus low-risk cleanup. Repo hygiene, scripts, runtime, mobile storage, and DevStories data got clearer. SPACE also showed a serious runtime performance problem that needs its own thread.",
+      "title": "What kept running off screen",
+      "summary": "Open a drawing and the room disappears. What should keep running behind the page?",
       "built": [
-        "I opened a separate review branch and split work into repo hygiene, SPACE runtime, and content/i18n/mobile/devlog.",
-        "Low-risk fixes included root `release/` ignore behavior, timestamp-free placement cache, cross-platform Blender PATH lookup, and safer GitHub bootstrap defaults.",
-        "Runtime got small guardrails: hidden Focus canvas pauses on non-model pages, scene exhibit clones dispose their materials, and mobile plus SPACE daily resume localStorage reads are wrapped.",
-        "README, DevStories maintenance notes, and outdated DevLog 7 script/collision notes were aligned with the current structure.",
-        "I added DevLog 8 and its summary, then tuned web DevStories 1 through 8 into first-person notes that are easier to keep reading."
+        "I paused the hidden view behind flat pages and released the materials owned by each exhibit when it closed."
       ],
       "trouble": [
-        "Some suggestions were tempting but out of scope: moving source GLB/JPG out of public, GitHub Pages migration, manifest rewrite, or Focus return copy changes.",
-        "DevStories Markdown and web data were not auto-synced, so a new log had to update both `docs/devlog` and `apps/web/src/content/devStories.ts`.",
-        "The bigger issue was serious SPACE runtime performance degradation when several exhibits and the main scene coexisted. Small patches were not enough.",
-        "Copy could be lighter, but it still needed the technical thread: WebGPU, Rapier, Pointer Lock, GLB, chunk, and localStorage.",
-        "That build wrote local `apps/web/dist`, which stayed an ignored artifact and could not be committed."
+        "Back in the gallery, turning still felt uneven when several models came into view together."
       ],
-      "next": "After deployment strategy is handled in the GitHub Pages thread, performance needs its own pass: UABB, exhibit models, projector images, post-processing, or the main SPACE scene may be the cost center.",
+      "next": "To isolate the problem, I needed to compare the cost of the room, the exhibits and the projector from a fixed viewpoint.",
       "tags": [
-        "Review",
-        "DevLog",
-        "Repo Hygiene",
+        "Scene",
         "Performance"
       ]
     },
@@ -222,75 +150,54 @@ export const generatedDevStoriesByLanguage = {
       "id": "devlog-09",
       "number": "09",
       "period": "2026.07.15",
-      "title": "Architecture V2 after the performance review",
-      "summary": "DevLog 8 named the performance problem and stopped there. This pass shipped Architecture V2: platform shells, persistent 3D routes, renderer fallback, separate start menus, explicit budgets, and a tested merge to main.",
+      "title": "Back to the same spot",
+      "summary": "Visit a project, leaf through the archive and return to the gallery. The same building is still in front of you.",
       "built": [
-        "I split the root app into desktop and mobile shells, keeping MobileStartMenu and the Terminal Site free of Three, R3F, Rapier, GLB, and desktop renderer imports.",
-        "Real `/space`, `/profile`, `/devstories`, and work routes reuse the same Canvas, Rapier world, GLBs, and player pose after SPACE has started.",
-        "The renderer path is WebGPU-first with WebGL2 fallback, full/simplified quality profiles, and an attempt-scoped boot controller that rejects stale init results.",
-        "I replaced the old splash and click easter eggs with a 3D desktop StartLobby and a separate DOM/CSS mobile menu.",
-        "The workbook generates independent exhibit title/subtitle entries for about 50 glyph streams with per-character attraction, rotation, inertia, white fragments, and a 300px dot field.",
-        "Focus loads every image for the selected work with real progress; visual rules, asset budgets, browser baselines, and protected release gates make performance measurable."
+        "I kept the camera, the room and the visitor’s position alive across pages. Project images load when selected."
       ],
       "trouble": [
-        "Returning from Focus, Profile, or DevStories first still needed one extra click; the fix needed correlated pointer-lock attempts, stale-request cancel, overlay lifetime, and a stable Canvas owner.",
-        "StartLobby could go black under failed or repeated renderer init, so root ownership, viewport lifetime, renderer release, and handoff needed clear boundaries.",
-        "A persistent 3D runtime cannot keep every cold asset resident: light routes may idle-prefetch code, but work media still loads only after selection.",
-        "The lobby background needed a 30fps / DPR / particle budget and a reduced-motion path so the artwork did not become another performance problem."
+        "The difficult part was the first click back in the room. A late request from the previous page could take it."
       ],
-      "next": "Next I want to watch the production GitHub Pages result, finish iPhone Safari and Android Chrome checks, and keep comparing full/simplified frame and memory budgets. KTX2, Meshopt/Draco, LOD, collision, Blender, or source-asset changes stay in a separately approved asset phase.",
+      "next": "I tied mouse control to the current action and let requests from the previous page expire.",
       "tags": [
-        "Architecture V2",
-        "App Shell",
-        "Persistent SPACE",
-        "WebGPU Fallback",
-        "StartLobby",
-        "Performance"
+        "Navigation",
+        "First person"
       ]
     },
     {
       "id": "devlog-10",
       "number": "10",
       "period": "2026.11.22–23",
-      "title": "An everyday photo projector",
-      "summary": "The gallery projector now plays 94 personal photographs. I kept the CRT rhythm and gave each photo a caption that reads like part of the room.",
+      "title": "An everyday projector",
+      "summary": "I left one wall for 94 everyday photographs. Each run shows the entire set in a different order.",
       "built": [
-        "Q and E follow viewing history. New photos come from a shuffled deck, one at a time.",
-        "A soft ink-green gradient supports the caption and date, with the same glow as the key hints.",
-        "The desktop navigation expands into archive pages, and the settings plate closes as first-person control resumes.",
-        "I reviewed the photo selection and captions in a workbook with thumbnails, then added English captions and synced the dates."
+        "I kept the thin flash of a tube display switching on and placed the date and caption along the lower edge."
       ],
       "trouble": [
-        "Chrome's WebGL2 fallback logged a context loss during testing. The 30 FPS adaptive resolution target still needs a run on the target device."
+        "Shuffle makes it easy to lose the photograph you just saw."
       ],
-      "next": "Check the adaptive frame-rate target on the device used to exhibit SPACE.",
+      "next": "Q steps back. E brings you forward through the same sequence.",
       "tags": [
-        "Projector",
-        "Photo archive",
-        "Interface"
+        "Photography",
+        "Projection"
       ]
     },
     {
       "id": "devlog-11",
       "number": "11",
       "period": "2026.11.28–29",
-      "title": "Making the gallery feel fluid again",
-      "summary": "The gallery fell to about 20 FPS in front of Lunar Station. I traced the cost to two recurring raycasts and reworked them without lowering visual quality.",
+      "title": "In front of Lunar Station",
+      "summary": "Even when I stood still in front of Lunar Station, the view stuttered. I fixed the camera and switched off one calculation at a time.",
       "built": [
-        "Construction notices now check occlusion only while visible or fading, preserving the original transition and depth occlusion.",
-        "Static exhibit meshes use an exact spatial acceleration structure; unsupported or changing geometry keeps the original raycast.",
-        "At the matched Full / WebGPU viewpoint on an RTX 4080, three eight-second samples rose from 21.2–21.6 to 239.1–239.5 FPS.",
-        "I checked matched views, notice occlusion, projector controls and repeated trips to the Lunar Station page and back."
+        "On every frame the gallery was repeatedly checking what stood between the camera, the crosshair and the signs."
       ],
       "trouble": [
-        "The measured frame rate approaches this machine’s refresh limit and is not a promise for other devices.",
-        "Browser node and listener counts still rose after repeated work-page visits in both the baseline and the fix; the cause remains open."
+        "Most of the architecture and signs were standing perfectly still."
       ],
-      "next": "Repeat the measurement on the exhibition device and investigate the retained objects after page visits.",
+      "next": "I divided the static geometry into regions and checked the details only in regions the sightline crossed.",
       "tags": [
-        "Performance",
         "Raycasting",
-        "Gallery"
+        "Spatial index"
       ]
     },
     {
@@ -300,14 +207,12 @@ export const generatedDevStoriesByLanguage = {
       "title": "From a model to a room",
       "summary": "The stair used to lead to a wall of frosted glass. I wanted the walk down to reveal something worth stopping for.",
       "built": [
-        "Six openings now show work from the archive, including a live set, a fishing game and a detective’s study.",
-        "The mobile terminal projects points from the same models as the desktop gallery."
+        "Six openings became six exhibits. Points trace the bridges downstairs. A live set plays around the corner and a cabin light catches the water."
       ],
       "trouble": [
-        "The glass was still asking the graphics card to copy the room behind each opaque screen.",
-        "Some of the widest models lost their edges in square windows."
+        "Wide models clipped in narrow windows. Switching languages could put a long title right across the building."
       ],
-      "next": "Follow the sound of the stage around the corner, then cut to the live footage.",
+      "next": "I framed each model around the shape of its silhouette and the space the text occupies. On a phone, the same boat turns under a fingertip.",
       "tags": [
         "Gallery",
         "Sound",
@@ -320,246 +225,162 @@ export const generatedDevStoriesByLanguage = {
       "id": "devlog-01",
       "number": "01",
       "period": "2026.05.28",
-      "title": "先把 SPACE 骨架跑起来",
-      "summary": "第一天没急着把展厅做漂亮，先搭能继续往上长的底座：Vite、React、TypeScript、第一人称移动、Overlay、Focus、音频和 GLB 命名都得有地方接。",
+      "title": "走进第一间房",
+      "summary": "沿着墙走到转角，停下，打开菜单。关掉菜单时，脚下应该还是刚才那一块地面。",
       "built": [
-        "workspace 整理好，`apps/web` 成了 Vite + React + TypeScript 主应用。",
-        "顶栏改成 Overlay，开菜单不卸 SPACE，关掉还能回到原来的第一人称位置。",
-        "第一版移动接上 Rapier 风格的角色控制：重力、滑墙、贴地，以及跟着视角的 WASD。",
-        "顺手定了 `COL_` 碰撞网格、展品 manifest、Focus overlay 和统一播放进度条这些后面会反复用的接口。"
+        "我把移动方向和视线绑在一起。斜着撞上墙，人会顺着墙面往前走。"
       ],
       "trouble": [
-        "Pointer Lock 的浏览器提示藏不掉，只能少请求锁定。",
-        "这版更像铺地基；视觉、音频 zone、展品按钮和真实 `gallery_main.glb` 都还没展开。"
+        "每次网页重新接管鼠标，浏览器都会弹出提示。"
       ],
-      "next": "下一步把真实 gallery 模型导进来，确认 `COL_` 能走，再补展品按钮、视频、脚步声和更明确的视觉方向。",
+      "next": "我让菜单浮在房间上方，关掉菜单就能接着走。",
       "tags": [
-        "React",
-        "Rapier",
-        "Overlay",
-        "Focus GLB"
+        "行走",
+        "碰撞"
       ]
     },
     {
       "id": "devlog-02",
       "number": "02",
       "period": "2026.05.29 - 06.01",
-      "title": "WebGPU 上了，材质和性能也跟着来",
-      "summary": "主场景迁到 WebGPU 后，渲染、碰撞、移动和部署问题一起冒出来。GTAO、Toon、雾、Bloom、trimesh、线上白屏和 Blender AO bake 搅在同一轮里。",
+      "title": "墙脚的一道阴影",
+      "summary": "最早的展厅一片白。墙和地面交接的地方，少了一道能看出距离的暗边。",
       "built": [
-        "加了 WebGPU 能力检测、Renderer 初始化、错误边界和不支持时的提示页。",
-        "SpacePage 和 FocusOverlay 切到 WebGPURenderer，旧 WebGL 后处理依赖拿掉。",
-        "平台和外墙碰撞重做：root 空间烘焙、双面 trimesh、地面开孔、autostep。",
-        "视觉先落在 Toon gradientMap、Fog 和轻 Bloom，也审了一遍 `gallery_main.glb` 的三角面。"
+        "我在网页里试了实时阴影，把同一个转角放到几种不同的光照下看。"
       ],
       "trouble": [
-        "GTAO 能让墙根更有结构，但开销大，跟 Toon/Basic 叠在一起还容易过暗甚至全黑。",
-        "关掉 GTAO 后太白，只能靠色带、雾和补光把层次找回来。",
-        "线上白屏不一定是代码坏了，也可能是 `dist/assets` 没传全或 JS 404。",
-        "Blender AO bake 卡在 active Image Texture 节点，资产流程得写成字，不能只靠记。"
+        "把阴影叠在分层色块上，墙脚有了，房间深处却黑成了一片。"
       ],
-      "next": "后面想把 AO 烘进资产，少依赖实时 GTAO；占位展品减面；`dist` 上传做成无聊但稳定的流程。",
+      "next": "我先用雾和补光拉开远近，再把固定的暗部留给模型本身。",
       "tags": [
-        "WebGPU",
-        "Toon",
-        "Trimesh",
-        "AO Bake"
+        "光照",
+        "材质"
       ]
     },
     {
       "id": "devlog-03",
       "number": "03",
       "period": "2026.06.02 - 06.03",
-      "title": "展品能点开了，不对的方案也退回去了",
-      "summary": "这两天主要在做 Focus：准星、左键进入、背景虚化、独立透明 Canvas、Orbit、入口白屏和 pivot。也有方案技术上能跑，交互却不对，后来整段退掉。",
+      "title": "从准星到模型",
+      "summary": "一座楼由很多零件组成。点到栏杆、楼板或一根柱子，应该都能打开同一件作品。",
       "built": [
-        "中心射线从子 mesh 往父级找 exhibitId；入口从 E 键改成左键 mousedown。",
-        "进 Focus 释放 pointer lock，底层 Canvas 不再抢事件，前景用独立透明 WebGPU Canvas 和 OrbitControls。",
-        "做了 300ms blur/dim、150ms 内容淡入、ESC 退出和右上角返回。",
-        "入口白屏改成 2 秒淡出；准星有展品高亮和空点击脉冲。"
+        "我沿着视线找出准星碰到的第一个零件，再找到它所属的建筑。"
       ],
       "trouble": [
-        "pointer lock 里 click 不稳，换成 mousedown 后左键 Focus 才可靠。",
-        "顶层 stopPropagation 会弄坏 Orbit 拖拽，最后退回底层 Canvas `pointer-events: none`。",
-        "准星 idle 和 pulse 叠在一起会连闪两次，于是删掉常驻 idle。",
-        "按钮 hover emissive 和 Html billboard 能跑，但交互语言不对，先退掉。"
+        "早期的特写模式里，拖动模型时，背后的展厅有时也跟着转。"
       ],
-      "next": "接下来想重做 Focus 三按钮的状态和说明，继续补媒体，把闪动问题更多放回 Blender 和 AO 资产侧。",
+      "next": "我让展厅在特写期间放开鼠标。返回时，视线仍落在刚才选中的模型上。",
       "tags": [
-        "Focus",
-        "Pointer Lock",
-        "Splash",
-        "Rollback"
+        "拾取",
+        "特写"
       ]
     },
     {
       "id": "devlog-04",
       "number": "04",
       "period": "2026.06.07 - 06.08",
-      "title": "搬进 Codex 后，先救回可验证状态",
-      "summary": "这一轮像接管体检：上下文迁到 Codex App Projects，先让 lint、TypeScript、构建、包体和资源加载重新可验证，再回头做 Focus、入口彩蛋、跳跃彩蛋和展品资产表。",
+      "title": "消失的地板",
+      "summary": "如果进门时脚下空空荡荡，方向键也没反应，第一眼很容易以为起点放错了。",
       "built": [
-        "修掉 React hooks 新规则的 P1 lint，拆开 GallerySpawnContext，Fast Refresh 不再报警。",
-        "SpaceDesktopExperience 和 FocusOverlay 改 lazy；Rolldown 拆出 React、Three、Rapier vendor。",
-        "Draco decoder 放到本地 `/draco/`，不再去 gstatic 拉。",
-        "Focus 旋转中心规则、入口点击彩蛋、空格解锁跳跃和起跳/落地音接上了。",
-        "用最新 CSV 重生成 exhibit asset tracker，占位展品和表重新对齐。"
+        "追到展厅文件才发现，用来解开压缩模型的那段程序有时没能从外部网站载入。"
       ],
       "trouble": [
-        "不少 lint 来自 Three/R3F 必要的 imperative mutation，得一类一类处理。",
-        "主入口 chunk 曾经超过 4 MB；拆包后入口下来了，Three/Rapier vendor 仍大。",
-        "Draco 外链失败的表象很迷惑，可能像出生点很远、WASD 失效，其实是模型没加载。",
-        "旧 `dist` 残留大 GLB 会骗过本地预览，重新 build 后要查有没有 20 MB 以上残留。",
-        "Excel 和 CSV 一度不一致，展品资产需要明确的事实源。"
+        "建筑和它的碰撞表面一起缺席。移动起点也找不到地板。"
       ],
-      "next": "下一步手测跳跃手感和音量，重做 Focus 三按钮，上线前确认 `/draco/`、`/audio/`、`/exhibits/` 都传全。",
+      "next": "现在，解码程序随展厅一起送到浏览器。",
       "tags": [
-        "Codex",
-        "Lint",
-        "Chunk Split",
-        "Draco"
+        "模型压缩",
+        "载入"
       ]
     },
     {
       "id": "devlog-05",
       "number": "05",
       "period": "2026.06.09 - 06.16",
-      "title": "桌面稳住，手机端改走 Terminal Site",
-      "summary": "这一轮把桌面和手机拆开。桌面继续整理入口、Pointer Lock、cursor、Frosted Split、DevStories 和 `space_main`；手机不再硬塞 WebGPU SPACE，改成更轻的 Terminal Site。",
+      "title": "用拇指翻阅作品",
+      "summary": "握住手机时，拇指最自然的动作是上下滑。我给手机做了一份可以单手翻阅的目录。",
       "built": [
-        "桌面入口等 Canvas ready 后再进，并在同一次手势里请求 pointer lock。",
-        "Profile / DevStories 落在 Frosted Split：白 Profile、黑 DevStories、滑动分界、低密度 index、+/- detail。",
-        "生产主空间切到 `space_main.blend` / `space_main.glb`，加载 `/models/space_main.glb?v=20260614-space-main`。",
-        "手机端加了 MobileExperience 和 mobileArchiveData，不导入桌面 TopBar、Overlay、WebGPU SPACE 或 DevStories。",
-        "手机 terminal 做了 boot、四个 tab、中英文、Light/Dark、Ubuntu Mono、自托管字体、圆形主题 reveal、滚动折叠 header 和 fold section。"
+        "作品、工具、个人档案和联系排成四个标签。终端里的等宽字把年份、编号和标题对齐。"
       ],
       "trouble": [
-        "手机复用桌面 SPACE 太重，WebGPU、Pointer Lock、Overlay 都不合适。",
-        "boot 固定 3 秒太粗，后来改成最短 3000ms、最长 10000ms，等字体，失败再 fallback。",
-        "手机 header 初版像钉住正文，改成 CSS variables 分开 content 和 nav 的滚动补偿。",
-        "文本 load animation 放错层会抖布局，最后下沉到内部 load layer。",
-        "触控板惯性会让 DevStories 一次跳好几页，wheel paging 加了 gesture lock。"
+        "刚开始，页头会压住第一行正文。换字体时，下面的内容还会跳一下。"
       ],
-      "next": "还想用真机测 iPhone Safari 和 Android Chrome 的滚动、safe-area、字体 fallback、主题 reveal 和 Contact 链接，并把更多项目换成真实内容。",
+      "next": "我把页头的收起动作和正文的滚动分开，让正在读的那一行留在手指下面。",
       "tags": [
-        "Mobile",
-        "Terminal Site",
-        "space_main",
-        "Frosted Split"
+        "移动端",
+        "排版"
       ]
     },
     {
       "id": "devlog-06",
       "number": "06",
       "period": "2026.06.17 - 06.22",
-      "title": "跨平台开发和 space_main 管线",
-      "summary": "一边补个人页和 DevStories，一边把 Windows Codex、macOS、GitHub 和 Blender 资产管线接上。`space_main` 的出生点、楼梯、LED、碰撞和材质开始从网页临时补救，回到 Blender 源文件。",
+      "title": "能走上去的隐形楼梯",
+      "summary": "楼梯一度可以走，却看不见。人沿着空中一条倾斜的线，上了第二层。",
       "built": [
-        "LizzardKevin 个人页和 DevStories 内容层补齐了，网站不只是简历，也能看到 SPACE 怎么长出来。",
-        "做了全局自定义 cursor：圆点、hover、点击脉冲、文字选择、滚动粒子、Focus 八角星、回中心动画。",
-        "Alt / ESC 释放 pointer lock 后，自定义圆点会从屏幕中心飞回真实系统鼠标位置。",
-        "跨平台分支合入后，`.nvmrc`、package scripts、lockfile 和 contract tests 更适合双机继续开发。",
-        "Blender Plain Axes Empty 规范成 `spawn_player_main`；缺地板碰撞时 runtime 可用 marker 高度。",
-        "资产批处理改走 Blender Python Console + JSON report；生成可见 `STRUCT_STAIR_*`，给 `LIGHT_GENERIC_LIGHT_*` 写 emissive LED。"
+        "检查模型后发现，导出文件里只剩下供脚步判断高度的斜面。"
       ],
       "trouble": [
-        "Blender MCP 常返回不完整 JSON 或超时，本阶段主流程改成 Python Console。",
-        "重导 GLB 会出现重复的 `spawn_player_main.001`，批处理要保留最新 marker 并清旧节点。",
-        "新模型只有 `COL_STAIR_*` 时网页会藏碰撞体，看起来像没楼梯，所以要单独生成可见结构。",
-        "generic LED 一开始还是 dark metal，得真正写入 emissive factor / strength。",
-        "Node v26 会触发 engine warning，还会让 lockfile 无意义漂移；项目仍用 Node 24.11.0。"
+        "网页会藏起这些辅助面。楼梯没有独立的踏步，自然也一起消失了。"
       ],
-      "next": "接下来做真实 Chrome 视觉 QA，确认楼梯、LED、出生点和移动手感，再把楼梯视觉/碰撞双节点规则写回命名文档。",
+      "next": "我在 Blender 里把斜面和看得见的踏步分开，也把灯带和起点标回了模型。",
       "tags": [
-        "Cross Platform",
         "Blender",
-        "Cursor",
-        "space_main"
+        "楼梯"
       ]
     },
     {
       "id": "devlog-07",
       "number": "07",
       "period": "2026.06.23 - 06.24",
-      "title": "移动手感和 physics tick",
-      "summary": "`space_main` 进网页后，我盯着移动手感。dev-only overlay 能看位置、速度、ratio 和当前 `COL_*`。问题不在 Vite server，而是 render `dt` 和 Rapier 固定步进混用。最后把 physics 和玩家移动都固定到 1/60。",
+      "title": "把步幅固定下来",
+      "summary": "同一段路，画面越忙，脚步越不对。我把人实际走过的距离和预期的距离放在一起看。",
       "built": [
-        "加了 `space:movement-debug` 和左上角 overlay：pos、speed、ratio、target、grounded、collision count、vertical velocity、contact 名。",
-        "`COL_*`、floor、prop fallback、`SAFETY_GROUND` 都能注册 collider handle，浏览器里能直接看到踩到谁。",
-        "第一人称视角先退回可用链路，再在后面加更小的 delta 防护。",
-        "SPACE 显式设置 `<Physics timeStep={1 / 60}>`，PlayerController 也用固定 `PLAYER_PHYSICS_TIME_STEP`。",
-        "临时翻倍的走路/冲刺速度回到 2.45 / 3.85，smoothstep 和 lerp 的停止惯性保留。"
+        "我把脚下接触到的面、移动速度和位置同时显示出来。"
       ],
       "trouble": [
-        "debug ratio 一开始看起来稳，是因为 actual/desired 共用同一个动态 `dtRef`，反而把 bug 藏住了。",
-        "一度怀疑 Vite，后来确认它只负责 HMR；真正问题在浏览器运行时。",
-        "自定义 guarded pointer lock 以前把视角弄坏过，这块只能小步加防护。",
-        "新 GLB 碰撞不能靠体感猜，得用 contact 名回 Blender 找 `COL_*`。"
+        "最初两组速度看起来一致，因为它们都在跟着画面更新的快慢变化。"
       ],
-      "next": "继续用真浏览器和 debug overlay 复测；如果鼠标跳闪还在，就沿 Drei PointerLockControls 做最小防护。",
+      "next": "现在移动与碰撞每秒同步计算 60 次。停步时还会向前带一点惯性。",
       "tags": [
-        "Physics Tick",
-        "Movement Debug",
-        "Rapier",
-        "space_main"
+        "步幅",
+        "碰撞"
       ]
     },
     {
       "id": "devlog-08",
       "number": "08",
       "period": "2026.07.02",
-      "title": "项目收口，也撞上性能问题",
-      "summary": "这轮没继续加展品，而是做项目管理审查和低风险修补。repo、脚本、runtime、移动端存储和 DevStories 数据都顺了一遍；同时也很清楚：SPACE 运行时性能已经需要单独开一轮。",
+      "title": "画面之外的工作",
+      "summary": "打开一张图纸，后面的展厅就看不见了。它还要继续画吗？",
       "built": [
-        "开了独立 review 分支，并行看 repo hygiene、SPACE runtime、content/i18n/mobile/devlog。",
-        "低风险修复：root `release/` ignore 不再误伤 `apps/web/tests/release`，placement cache 去时间戳，Blender 脚本补跨平台 PATH，GitHub bootstrap 不再默认推已有 origin。",
-        "运行时补了小安全垫：Focus 非模型页暂停隐藏 Canvas；scene exhibit clone 卸载时释放自有 material；手机和 SPACE daily resume 的 localStorage 加了 try/catch。",
-        "README、DevStories 维护说明和 DevLog 7 里过期的脚本/碰撞描述对齐到当前结构。",
-        "新增 DevLog 8 和摘要，并把网页端 DevStories 1 到 8 整理成更好读的第一人称记录。"
+        "我让被作品页盖住的画面暂停，离开展品时也把它单独占用的材质释放掉。"
       ],
       "trouble": [
-        "有些建议诱人但不适合顺手改，比如搬出 public 里的源 GLB/JPG、GitHub Pages 迁移、重写 manifest、改 Focus 返回文案。",
-        "当时 DevStories 的 Markdown 和网页数据不会自动同步，新日志要同时改 `docs/devlog` 和 `apps/web/src/content/devStories.ts`。",
-        "更大的问题是多展品和主空间同时存在时，SPACE 运行时已有严重性能问题，小补丁不够。",
-        "文案可以更轻，但不能丢掉 WebGPU、Rapier、Pointer Lock、GLB、chunk、localStorage 这些线索。",
-        "那轮 build 会生成本地 `apps/web/dist`，它仍是被忽略的本地产物，不能提交。"
+        "回到展厅，几座模型同时出现在镜头里时，转身仍会发涩。"
       ],
-      "next": "部署策略交给 GitHub Pages 线程后，性能要单独查：主开销到底在 UABB、展品模型、投影图、后处理，还是 SPACE 主场景。",
+      "next": "要找到原因，得在同一个机位把房间、展品和投影的开销分开看。",
       "tags": [
-        "Review",
-        "DevLog",
-        "Repo Hygiene",
-        "Performance"
+        "场景",
+        "性能"
       ]
     },
     {
       "id": "devlog-09",
       "number": "09",
       "period": "2026.07.15",
-      "title": "性能审查之后的 Architecture V2",
-      "summary": "DevLog 8 记下了性能问题就停住。这一轮把 Architecture V2 做完并合进 main：平台 Shell、持久化 3D 路由、渲染回退、两端开始菜单、量化预算和验证过的交付。",
+      "title": "回来时还站在原地",
+      "summary": "看完一件作品，再翻几页个人档案，回到展厅时，面前仍是原来的那座楼。",
       "built": [
-        "根应用拆成桌面和移动 Shell；MobileStartMenu 与 Terminal Site 不导入 Three、R3F、Rapier、GLB 或桌面 renderer。",
-        "真实 `/space`、`/profile`、`/devstories` 和作品路由在 SPACE 启动后复用同一 Canvas、Rapier world、GLB 和玩家位置。",
-        "渲染改为 WebGPU 优先、WebGL2 回退，完整/简化两档；attempt-scoped boot controller 会丢掉过期的初始化结果。",
-        "删掉旧 Splash 和点击彩蛋，换成桌面 3D StartLobby 和移动端纯 DOM/CSS 开始菜单。",
-        "工作簿生成解耦的展品 title/subtitle，大约 50 条逐字符弹幕；字符可被吸引、旋转、保持惯性，碰到指针碎成白点，点阵场约 300px。",
-        "Focus 选中作品后加载该作品全部图片并显示进度；视觉规范、资产预算、浏览器基线和 release gates 让性能可测。"
+        "我把展厅的相机、模型和人在房间里的位置保留下来。作品的图片等选中后再加载。"
       ],
       "trouble": [
-        "从 Focus、Profile 或 DevStories 返回时最初还要多点一次；后来靠关联 pointer-lock attempt、取消过期请求、overlay 生命周期和稳定 Canvas owner 才修好。",
-        "StartLobby 在 renderer 失败或重复初始化时可能纯黑，root ownership、viewport 生命周期、renderer release 和 handoff 都要划清。",
-        "持久化 3D runtime 不等于所有冷资产常驻：轻量路由可以空闲预取代码，作品媒体仍只在选中后加载。",
-        "入口背景限制在 30fps、受控 DPR 和粒子预算内，并提供 reduced-motion，否则入口艺术本身又会变成性能负担。"
+        "最难处理的是返回时的第一次点击。上一页迟来的鼠标请求，有时会把这次点击吃掉。"
       ],
-      "next": "先看 GitHub Pages 的真实部署，再做完 iPhone Safari 和 Android Chrome 真机检查，并持续对比完整/简化档的帧和内存。KTX2、Meshopt/Draco、LOD、碰撞、Blender 或源资产改动继续留在单独授权的资产阶段。",
+      "next": "我把鼠标交接和眼前这一次操作对应起来。旧页面的请求过期后，新的操作就能生效。",
       "tags": [
-        "Architecture V2",
-        "App Shell",
-        "持久化 SPACE",
-        "WebGPU 回退",
-        "StartLobby",
-        "性能预算"
+        "页面切换",
+        "第一人称"
       ]
     },
     {
@@ -567,44 +388,35 @@ export const generatedDevStoriesByLanguage = {
       "number": "10",
       "period": "2026.11.22–23",
       "title": "把投影留给日常",
-      "summary": "展厅投影换成 94 张个人照片。我保留了 CRT 的开合节奏，让图签像展厅里的一束光。",
+      "summary": "展厅里有一面墙，留给 94 张日常照片。它们按不同的顺序出现，每一轮都能看完所有照片。",
       "built": [
-        "Q/E 沿浏览历史来回，新照片每轮洗牌且不重复。",
-        "说明和日期共用柔边墨绿渐变，文字沿用 Q/E 提示的光晕。",
-        "桌面顶栏底板用于档案转场，设置会随第一人称接管收起。",
-        "用带缩略图的工作簿校订了照片和中文说明，补齐英文并同步拍摄日期。"
+        "我保留了老式显像管开合时的一线亮光，让日期和图注落在画面下沿。"
       ],
       "trouble": [
-        "Chrome 的 WebGL2 回退曾记录上下文丢失。自适应分辨率的 30 FPS 目标仍待在目标设备实测。"
+        "随机播放很容易错过刚才那张。"
       ],
-      "next": "在展出设备上实测自适应帧率。",
+      "next": "按 Q 可以回看，按 E 沿刚才的顺序往前翻。",
       "tags": [
-        "投影",
-        "个人照片",
-        "界面"
+        "摄影",
+        "投影"
       ]
     },
     {
       "id": "devlog-11",
       "number": "11",
       "period": "2026.11.28–29",
-      "title": "让展厅重新流畅起来",
-      "summary": "站在 Lunar Station 前，展厅一度只有约 20 FPS。我追到两组反复执行的射线检测，在不降低画质的前提下重做了它们。",
+      "title": "站在月面空间站前",
+      "summary": "站在月面空间站前不动，镜头也会发涩。我把机位固定，逐个关掉场景里的计算。",
       "built": [
-        "施工提示只在显示和淡出时检测遮挡，保留原来的过渡和深度遮挡。",
-        "静态展品使用精确的空间加速结构；动态或不适用的几何体仍走原有求交。",
-        "在 RTX 4080 的相同 Full / WebGPU 机位，三次八秒采样从 21.2–21.6 提高到 239.1–239.5 FPS。",
-        "复检了同机位画面、施工提示、投影控制，以及进入 Lunar Station 后返回 SPACE。"
+        "每一帧里，展厅都在反复确认准星和标牌前面有什么。"
       ],
       "trouble": [
-        "测得的帧率接近本机刷新上限，不能代表其他设备。",
-        "反复往返作品页后，原版和修复版的浏览器节点与监听器计数都增长；原因仍待查清。"
+        "大多数时候，这些建筑和标牌根本没有动。"
       ],
-      "next": "在实际展出设备上复测，并单独追踪往返后对象增长的来源。",
+      "next": "我把静止的建筑按空间分区，先判断视线经过哪一块，再检查那里的细节。",
       "tags": [
-        "性能",
-        "射线检测",
-        "展厅"
+        "视线",
+        "空间索引"
       ]
     },
     {
@@ -614,14 +426,12 @@ export const generatedDevStoriesByLanguage = {
       "title": "从模型走进房间",
       "summary": "楼梯尽头原来是一面磨砂玻璃。我想让人走到这里，愿意停下来多看一眼。",
       "built": [
-        "六处洞口换上了作品，乐队现场、钓鱼游戏和侦探书房都进了展厅。",
-        "在手机上，黑白两套点云取自桌面展厅里的同一批模型。"
+        "六个洞口装进了六件作品。楼下的天桥由光点构成，转过拐角能听见乐队，船舱的灯映在水面上。"
       ],
       "trouble": [
-        "屏幕已经挡住了背后的空间，玻璃却还在让显卡复制整幅画面。",
-        "窗口接近方形时，几件较宽的模型会被画面边缘切掉。"
+        "最宽的模型在窄窗里会被切掉。换了语言，长标题还会伸到模型上。"
       ],
-      "next": "拍展示片时，想让人先听见拐角后面的贝斯，再看到舞台。",
+      "next": "我让相机根据文字和模型的轮廓取景。到了手机上，同一艘船变成一组能用手指转动的点。",
       "tags": [
         "展厅",
         "声音",

@@ -670,11 +670,31 @@
 
 /* ---------- /devstories ---------- */
 
+#devstories-hero {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  gap: clamp(32px, 4vw, 80px);
+  min-height: 78svh;
+  padding: max(7svh, 40px) max(var(--ark-gutter), 108px);
+  align-items: center;
+}
+.ark-journal-intro { min-width: 0; }
+.ark-journal-intro .ark-hero__title {
+  font-size: clamp(48px, 6.6vw, 156px);
+  max-width: 6ch;
+  line-height: .99;
+}
+.ark-journal-intro .ark-hero__meta { max-width: 480px; }
+.ark-journal-intro .ark-hero__subtitle { max-width: 37ch; text-wrap: pretty; }
+@media (min-width: 950px) {
+  .ark-journal-intro .ark-datastrip { grid-template-columns: 1fr 2fr; }
+}
+
 .ark-dentry {
   width: 100%;
   max-width: var(--ark-content-frame);
   margin-inline: auto;
-  padding: 9vh var(--ark-gutter) 0;
+  padding: 9vh max(var(--ark-gutter), 108px) 0;
   display: flex;
   align-items: stretch;
   gap: clamp(20px, 4vw, 64px);
@@ -761,11 +781,15 @@
 }
 
 .ark-dentry__grid {
-  margin-top: 4vh;
+  margin-top: 3.2vh;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--ark-gap-2);
+  grid-template-columns: minmax(0, 1.25fr) minmax(302px, 1fr);
+  gap: var(--ark-gap-3);
+  align-items: center;
 }
+.ark-dentry__grid .journal-frame { min-height: 100%; }
+#devlog-05 .journal-frame, #devlog-08 .journal-frame { object-fit: contain; background: var(--ark-bg); }
+.ark-dentry__panel p + p { margin-top: .95em; }
 
 .ark-dentry__panel {
   /* 表面由 ArkGlassTile 承担；内边距在 .ark-glass-tile__pad，避免框贴死文字 */
@@ -981,49 +1005,10 @@
   }
 }
 
-.ark-dentry__panelLabel {
-  display: inline-block;
-  font-family: var(--ark-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ark-accent);
-  background: transparent;
-  border: 1px solid var(--ark-accent);
-  padding: var(--ark-gap-1);
-  margin-bottom: var(--ark-gap-2);
-}
-
-.ark-dentry__panel p,
-.ark-dentry__panel li {
-  font-size: 14px;
-  line-height: 1.85;
+.ark-dentry__panel p {
+  font-size: 16px;
+  line-height: 1.75;
   color: var(--ark-text);
-}
-
-.ark-dentry__panel ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.ark-dentry__panel li {
-  position: relative;
-  padding: var(--ark-gap-1) 0 var(--ark-gap-1) var(--ark-gap-3);
-  border-bottom: 1px dashed var(--ark-line);
-}
-
-.ark-dentry__panel li:last-child { border-bottom: none; }
-
-.ark-dentry__panel li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 16px;
-  width: 6px;
-  height: 6px;
-  background: var(--ark-panel-2);
-  border: 1px solid var(--ark-line-strong);
 }
 
 /* ---------- /works/:id ---------- */
@@ -1423,9 +1408,9 @@ video.ark-wvideo__player {
   color: #d1d2d4;
 }
 
-#profile-hero, #devstories-hero { min-height: 76vh; }
+#profile-hero { min-height: 76vh; }
 #profile-hero .ark-hero__title { font-size: clamp(40px, 5.8vw, 94px); overflow-wrap: anywhere; }
-.ark-linelist li, .ark-dentry__panel li { font-size: 16px; font-weight: 400; line-height: 1.85; color: #c9cbce; }
+.ark-linelist li { font-size: 16px; font-weight: 400; line-height: 1.85; color: #c9cbce; }
 .work-edge-nav__hint { display: block; color: #eee; font: 14px/1.5 var(--ark-mono); white-space: nowrap; }
 .work-edge-nav__edge[data-phase="idle"] .work-edge-nav__title { visibility: hidden; }
 
@@ -1460,17 +1445,22 @@ video.ark-wvideo__player {
   font: 14px/1.55 var(--ark-sans);
 }
 
-@media (min-width: 1000px) {
-  .ark-dentry__grid {
-    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  }
-  .ark-dentry__panel:first-child:not(.ark-dentry__panel--trouble, .ark-dentry__panel--next) {
-    grid-row: span 2;
-  }
-  .ark-dentry__panel--trouble,
-  .ark-dentry__panel--next {
-    grid-column: 2;
-  }
+@media (max-width: 1160px) {
+  #devstories-hero, .ark-dentry { padding-inline: var(--ark-gutter); }
+  .ark-dentry__grid { grid-template-columns: 1fr; }
+  .ark-dentry__panel .ark-glass-tile__pad { padding: 20px 26px; }
+}
+@media (max-width: 900px) {
+  #devstories-hero { gap: 28px; min-height: 0; }
+  .ark-journal-intro .ark-hero__title { font-size: clamp(45px, 7.4vw, 67px); }
+  .ark-journal-intro .ark-hero__meta { margin-top: 18px; }
+  .ark-dentry__indexInner { flex-direction: row; align-items: center; }
+  .ark-dentry__index { padding-left: 0; }
+}
+@media (max-width: 740px) {
+  #devstories-hero { grid-template-columns: 1fr; }
+  .ark-journal-intro .ark-hero__title { max-width: none; }
+  .ark-journal-intro .ark-hero__subtitle { max-width: none; }
 }
 
 .ark-wgallery__tools,
@@ -1525,8 +1515,10 @@ video.ark-wvideo__player {
   top: 100%;
   left: 0;
   width: min(19rem, calc(100vw - 48px));
-  max-height: min(67vh, 32rem);
+  max-height: calc(100svh - 80px);
   overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   background: var(--ark-bg);
   border: 1px solid var(--ark-line-strong);
   box-shadow: 0 12px 24px rgb(0 0 0 / 0.22);
@@ -1610,11 +1602,11 @@ video.ark-wvideo__player {
   .ark-section-head__title { font-size: clamp(56px, 2.9167vw, 70px); }
   .ark-dentry__index { flex-basis: clamp(280px, 14.5833vw, 350px); }
   .ark-dentry__number { font-size: clamp(60px, 3.125vw, 75px); }
-  .ark-dentry__period, .ark-dentry__panelLabel { font-size: clamp(12px, 0.625vw, 15px); }
+  .ark-dentry__period { font-size: clamp(12px, 0.625vw, 15px); }
   .ark-dentry__title { font-size: clamp(52px, 2.7083vw, 65px); }
   .ark-dentry__summary { font-size: clamp(17px, 0.8854vw, 21.25px); }
   .ark-dentry__panel p { font-size: clamp(14px, 0.7292vw, 17.5px); }
-  .ark-linelist li, .ark-dentry__panel li, .ark-work-summary { font-size: clamp(16px, 0.8333vw, 20px); }
+  .ark-linelist li, .ark-work-summary { font-size: clamp(16px, 0.8333vw, 20px); }
   .ark-work-reading { width: min(100%, 37vw, clamp(650px, 33.8542vw, 812.5px)); }
   .ark-work-page .ark-hero__title { font-size: var(--work-display-size, clamp(88px, 4.5833vw, 110px)); }
   #work-hero[data-work-id="arch_uabb_exhibit"] { --work-display-size: clamp(60px, 3.125vw, 75px); }
