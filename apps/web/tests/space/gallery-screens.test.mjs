@@ -47,3 +47,59 @@ test("screens sit inside their real openings, face the public floor and accept f
     assert.equal(s.width>s.height,s.id==="music_peekaboo_live");
   }
 });
+
+const {ARCHIVE_MODELS, cloudPicker} = await importSourceModule("scenes/gallery/archiveInstallation.ts");
+const {packCloud} = await import("../../vite.point-clouds.ts");
+
+test("the three architectural panels share their actual cached XYZ data with walk-around models on the lower floors", () => {
+  const panels = GALLERY_SCREENS.map(([,id])=>id).filter(id=>id.startsWith("arch_"));
+  assert.deepEqual(ARCHIVE_MODELS.map(model=>model.id).sort(), panels.sort());
+  for (const {id,base:[x,y,z],radius,elevation,yaw} of ARCHIVE_MODELS) {
+    const floorBounds = gallery.nodes
+      .filter(node=>node.name?.startsWith("ARCH_FLOOR"))
+      .map(node=>gallery.accessors[gallery.meshes[node.mesh].primitives[0].attributes.POSITION])
+      .find(({min,max})=>Math.abs(max[1]-y)<.005 && min[0]<x-radius && max[0]>x+radius && min[2]<z-radius && max[2]>z+radius);
+    assert.ok(floorBounds,id+" must stand clear of the floor edges");
+    const bytes=packCloud(readFileSync(publicPath("particles",id+".particles.bin")),"work");
+    const samples=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength / 2);
+    const pick=new THREE.Object3D();
+    pick.position.set(x,y+elevation,z);
+    pick.rotation.y=yaw;
+    pick.updateMatrixWorld();
+    pick.raycast=cloudPicker(samples,radius);
+    const centre=pick.position.clone();
+    const sample=new THREE.Vector3().fromArray(samples).multiplyScalar(radius/32767).applyMatrix4(pick.matrixWorld);
+    const position=sample.clone().add(new THREE.Vector3(0,3,0));
+    const cast=new THREE.Raycaster(position,new THREE.Vector3(0,-1,0));
+    const [hit]=cast.intersectObject(pick);
+    assert.ok(hit && hit.distance<3.3 && hit.object===pick,id);
+    assert.ok(hit.point.distanceTo(centre)<radius*1.8);
+  }
+});
+
+test("aiming through the open centre of a projection does not select an invisible box", () => {
+  const pick=new THREE.Object3D();
+  pick.raycast=cloudPicker(new Int16Array([-24576,0,0,19000,24576,0,0,19000]),2);
+  const ray=new THREE.Raycaster(new THREE.Vector3(0,0,4),new THREE.Vector3(0,0,-1));
+  assert.equal(ray.intersectObject(pick).length,0);
+  ray.ray.origin.x=1.51;
+  assert.ok(ray.intersectObject(pick).length);
+  ray.far=2;
+  assert.equal(ray.intersectObject(pick).length,0);
+});
+
+test("the light ribbons remain bounded, indexed one draw per installation and share the same shader inputs", async () => {
+  const {archiveLighting}=await importSourceModule("scenes/gallery/archiveLighting.ts");
+  const {landingLighting}=await importSourceModule("scenes/gallery/landingLighting.ts");
+  const {entryInstallation,atriumMobile,hallLighting}=await importSourceModule("scenes/gallery/kineticLight.ts");
+  for (const build of [archiveLighting,landingLighting,entryInstallation,atriumMobile,hallLighting]) {
+    const geometry=build();
+    const {position,radiance,drift}=geometry.attributes;
+    assert.equal(radiance.count,position.count);
+    assert.equal(drift.count,position.count);
+    assert.ok(geometry.index.count%3===0 && geometry.index.array.every(i=>i<position.count));
+    assert.ok(Number.isFinite(geometry.boundingSphere.radius));
+    assert.ok(position.array.every(Number.isFinite)&&radiance.array.every(Number.isFinite));
+    geometry.dispose();
+  }
+});

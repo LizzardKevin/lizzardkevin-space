@@ -27,6 +27,31 @@ export class LightGeometry {
     this.indices.push(start, start + 1, start + 2, start + 1, start + 3, start + 2);
   }
 
+  // A soft falloff down the length of the fixture and around its ends.
+  // The edge widens as the light travels away from the source.
+  spill(a: Point, b: Point, across: Point, c: Color, power: number, spread: number) {
+    const edge = new Vector3(...b).sub(new Vector3(...a));
+    const length = edge.length();
+    edge.normalize();
+    const offsets = [-1, -0.5, 0, 0.45];
+    for (let row = 0; row <= 4; row++) {
+      const t = row / 4;
+      const width = spread * (0.27 + t * 0.73);
+      const xs = [...offsets.map((k) => k * width), ...offsets.map((k) => length - k * width).reverse()];
+      const intensity = [0, 0.22, 0.71, 1, 1, 0.71, 0.22, 0];
+      const origin = new Vector3(...a).addScaledVector(new Vector3(...across), t);
+      xs.forEach((d, i) => {
+        const p = origin.clone().addScaledVector(edge, d);
+        const k = this.positions.length / 3;
+        const value = power * (1 - t) ** 2 * intensity[i];
+        this.positions.push(p.x, p.y, p.z);
+        this.colors.push(c.r * value, c.g * value, c.b * value);
+        this.motion.push(0);
+        if (i && row) this.indices.push(k - 9, k - 8, k - 1, k - 8, k, k - 1);
+      });
+    }
+  }
+
   stroke(a: Point, b: Point, width: Point, c: Color, intensity: number, drift = 0) {
     const move = (p: Point): Point => [p[0] - width[0] / 2, p[1] - width[1] / 2, p[2] - width[2] / 2];
     this.strip(move(a), move(b), width, c, intensity, intensity, drift);

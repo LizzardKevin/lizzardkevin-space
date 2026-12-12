@@ -4,6 +4,8 @@ import { AdditiveBlending, DoubleSide, type Mesh } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { attribute, float, positionLocal, sin, uniform, varying, vec3 } from "three/tsl";
 import { readSpaceReducedMotionPreference } from "../../space/spaceMotionPolicy";
+import { landingLighting } from "./landingLighting";
+import { ArchiveModels } from "./ArchiveModels";
 import { atriumMobile, entryInstallation, hallLighting } from "./kineticLight";
 
 function createLightMaterial() {
@@ -42,6 +44,7 @@ export function GalleryLightwork() {
   const { material, advance } = useMemo(() => createLightMaterial(), []);
   const entry = useMemo(() => entryInstallation(), []);
   const mobile = useMemo(() => atriumMobile(), []);
+  const landings = useMemo(() => landingLighting(), []);
   const hall = useMemo(() => hallLighting(), []);
   const sculpture = useRef<Mesh>(null);
   const reduced = useRef(readSpaceReducedMotionPreference());
@@ -56,9 +59,10 @@ export function GalleryLightwork() {
       material.dispose();
       entry.dispose();
       mobile.dispose();
+      landings.dispose();
       hall.dispose();
     };
-  }, [material, entry, mobile, hall]);
+  }, [material, entry, mobile, landings, hall]);
   useFrame((_, dt) => {
     if (reduced.current || document.hidden) return;
     const elapsed = advance(Math.min(0.08, dt));
@@ -67,6 +71,8 @@ export function GalleryLightwork() {
   return (
     <group name="Gallery light installation" dispose={null}>
       <mesh geometry={entry} material={material} raycast={() => null} />
+      <ArchiveModels light={material} />
+      <mesh geometry={landings} material={material} raycast={() => null} />
       <mesh geometry={hall} material={material} raycast={() => null} />
       <mesh
         ref={sculpture}

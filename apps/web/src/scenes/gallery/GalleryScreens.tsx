@@ -82,12 +82,13 @@ function Screen({
   const video = useRef<HTMLVideoElement | null>(null);
   const [near, setNear] = useState(false);
   const view = useMemo(() => new THREE.Vector3(), []);
+  const towards = useMemo(() => new THREE.Vector3(), []);
   const loaded = useRef(false);
   const wide = panel.width > panel.height;
   useRegisterExhibitInteractionTarget(target);
   useFrame(({ camera }) => {
     const distance = camera.position.distanceToSquared(panel.position);
-    if (!loaded.current && distance < 21 * 21) {
+    if (!loaded.current && distance < (wide ? 29 * 29 : 21 * 21)) {
       loaded.current = true;
       setNear(true);
     }
@@ -97,10 +98,15 @@ function Screen({
       distance < 16 * 16 &&
       !document.hidden &&
       active &&
-      camera.getWorldDirection(view).dot(panel.direction) < -0.14;
+      camera.position.y > panel.position.y - panel.height / 2 &&
+      camera.getWorldDirection(view).dot(panel.direction) < -0.14 &&
+      towards.subVectors(panel.position, camera.position).dot(view) > 0.37 * Math.sqrt(distance);
     if (watch && film.paused && !film.error)
-      void film.play().catch(() => {
-        video.current = null;
+      void film.play().catch((reason: unknown) => {
+        // Turning away during the first frame pauses the element. It is
+        // still playable next time the visitor looks at the screen.
+        if (reason instanceof DOMException && reason.name === "AbortError") return;
+        if (video.current === film) video.current = null;
       });
     else if (!watch && !film.paused) film.pause();
   });

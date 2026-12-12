@@ -9,6 +9,7 @@ import type { SpaceQualityConfig } from "../../space/spaceVisualSettings";
 import type { RendererProfile } from "../../rendering/rendererProfile";
 import { SpaceProjectorInstallation } from "../projector/SpaceProjectorInstallation";
 import type { ProjectorReadout, ProjectorSlideCommand } from "../projector/projectorSlides";
+import { GalleryDirections } from "./GalleryDirections";
 import { GalleryLightwork } from "./GalleryLightwork";
 import { GalleryScreens } from "./GalleryScreens";
 import { ExhibitSelector } from "./ExhibitSelector";
@@ -190,6 +191,7 @@ export function GalleryModel({
         onReadout={onProjectorReadout}
       />
       <GalleryLightwork />
+      <GalleryDirections />
       <GalleryScreens root={gltf.scene} exhibits={exhibits} active={projectorInteractive} />
       <ExhibitSelector root={gltf.scene} />
       <ExhibitPlacement
