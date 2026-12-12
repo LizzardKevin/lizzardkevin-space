@@ -1,6 +1,7 @@
 import { publicAssetUrl } from "../../platform/publicAssets";
 
 export function workVideoPoster(exhibitId: string): string | undefined {
+  if (exhibitId === "photo_nyc_storybook") return publicAssetUrl("/exhibits/photo_nyc_storybook/video/cover.webp");
   if (exhibitId === "arch_3d_printing_architecture") {
     return publicAssetUrl("/exhibits/arch_3d_printing_architecture/video/process-poster.webp");
   }

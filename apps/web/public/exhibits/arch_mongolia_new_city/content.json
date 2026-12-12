@@ -15,6 +15,26 @@
     "en": "<p>Twin towers and their flowing podium form a focal point within the wider city. Residential clusters, public buildings and open spaces extend across the site.</p><p>Views of the overall model and public spaces trace the relationship between the landmark, the surrounding buildings and the landscape.</p>",
     "zh": "<p>双塔及其流动的裙房构成城市的视觉中心，住宅组团、公共建筑与开放空间向周边展开。</p><p>整体模型与公共空间视角呈现地标、建筑群和场地景观之间的关系。</p>"
   },
+  "imageCaptions": {
+    "en": [
+      "Twin towers in the valley",
+      "Looking from the housing clusters towards the centre",
+      "Podium and cultural buildings",
+      "Residential clusters and park paths",
+      "Walkways between civic buildings",
+      "Courtyard beneath the towers",
+      "Skyline beyond the trees"
+    ],
+    "zh": [
+      "山谷中的双塔与新城",
+      "从住宅区望向城市中心",
+      "双塔裙房与文化建筑",
+      "住宅组团与步行绿地",
+      "公共建筑之间的连廊",
+      "双塔下的入口庭院",
+      "从林缘回望天际线"
+    ]
+  },
   "tags": {
     "en": [
       "urban design",

@@ -1217,33 +1217,6 @@ video.ark-wvideo__player {
 /* ---------- 交互层挂载点（JS/GSAP 驱动，CSS 仅提供初始形态） ---------- */
 
 
-/* 顶栏下方迷你标题：显隐由 JS 切 [data-visible] */
-.ark-minititle {
-  position: absolute;
-  top: calc(var(--ark-topbar-h) + 12px);
-  left: calc(var(--ark-gutter) * 0.5);
-  z-index: 15;
-  font-family: var(--ark-mono);
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ark-dim);
-  opacity: 0;
-  transform: translateY(-8px);
-  transition: opacity 220ms ease, transform 220ms ease;
-}
-
-.ark-minititle[data-visible="true"] {
-  opacity: 1;
-  transform: none;
-}
-
-.ark-minititle__name {
-  color: var(--ark-bright);
-  font-family: var(--ark-sans);
-  font-weight: 700;
-}
-
 /* ---------- WorkDetail 粒子背景:去框体样式覆盖(仅 .ark-work-page 作用域) ---------- */
 
 /* Hero 版式:内容从底部锚定改为左上——标题在顶栏下方左区,数据带收在其下方左侧 */

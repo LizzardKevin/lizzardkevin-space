@@ -45,11 +45,13 @@ test("storybook assets preserve cover and facing-page order without source docum
   assert.deepEqual(STORYBOOK_PAGES, [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17]);
   assert.deepEqual(exhibit.media.imageUrls, STORYBOOK_PAGES.map((_, i) => storybookPageUrl(i)));
   assert.equal(STORYBOOK_PAGE_COUNT, 15);
+  assert.match(exhibit.media.imageUrls.at(-1), /bound-edition\.webp$/, "use the binding study for the last plate, not a blank frame");
+  assert.match(exhibit.media.videoUrl, /page-turn\.mp4$/);
   const directory = publicPath("exhibits", STORYBOOK_EXHIBIT_ID);
   assert.ok(fs.readdirSync(directory).every(name => !/\.(?:psd|pdf)$/i.test(name)));
   let total = 0;
   for (let i = 0; i < STORYBOOK_PAGE_COUNT; i += 1) {
-    const file = path.join(directory, `page-${String(STORYBOOK_PAGES[i]).padStart(2, "0")}.webp`);
+    const file = path.join(directory, path.basename(storybookPageUrl(i)));
     const data = fs.readFileSync(file);
     total += data.length;
     const [width, height] = readWebpDimensions(data);

@@ -67,8 +67,8 @@ xlsx 列按 `en`/`zh` 成对出现。下面按**生成脚本的硬性程度**分
 | `entry_kind` / `id` / `enabled` / `order` | `exhibit`;id 用 `学科_短名` 小写蛇形(如 `arch_treehabitat`、`music_xxx`);`enabled=Y` |
 | `title_en` / `title_zh` | 正式标题,双语。hover 提示、详情页 hero 都用它 |
 | `subtitle_en` / `subtitle_zh` | 一句话副标题,双语。hover 提示第二行、hero 副标题 |
-| `overview_en` / `overview_zh` | 一段话说清这是什么,双语(详情页 01 节) |
-| `story_en` / `story_zh` | 完整叙述,双语,**HTML 格式**(用 `<p>` 分段;详情页 STY 节原样渲染) |
+| `overview_en` / `overview_zh` | 作品首屏的中英文简介 |
+| `story_en` / `story_zh` | 作品档案的中英文长文，用 `<p>` 分段。桌面作品页展示首屏与图像、影片。手机正文使用 `mobile_story_en/zh`。 |
 | `tags_en` / `tags_zh` | 标签,双语且都非空,**每行一个**(单元格内换行分隔) |
 | `focus_glb_url` | Focus 模式模型:`/exhibits/<id>/focus_<id>.glb` |
 | `manifest_type` | 枚举:`model3d` `image` `audio` `video`,见 §4 分学科选择 |
@@ -93,8 +93,9 @@ xlsx 列按 `en`/`zh` 成对出现。下面按**生成脚本的硬性程度**分
 | `short_title_en/zh` | 短标题;缺省回退 `title` |
 | `mobile_subtitle_en/zh` | 移动端副标题;缺省回退 `subtitle` |
 | `mobile_story_en/zh` | 移动端长文 |
-| `year` `type_en/zh` `medium_en/zh` `role_en/zh` `status_en/zh` `authors` `credits_en/zh` `notes_en/zh` | metadata 八行,见 §5;填几行显示几行 |
-| `image_urls` | 图片序列,**每行一个路径** |
+| `year` `type_en/zh` `medium_en/zh` `role_en/zh` `status_en/zh` `authors` `credits_en/zh` `notes_en/zh` | 作品资料字段。首屏优先显示年份和分工，缺少这两项时取前两项资料。 |
+| `image_urls` | 图集按展示顺序填写，每行一个路径 |
+| `image_captions_en` / `image_captions_zh` | 每张图各写一行中英文图注。`content:check` 校验两种语言的条数和图片数。 |
 | `video_url` / `audio_url` | 视频/音频路径;audio 类型缺省时按约定取 `/media/<id>.mp3` |
 | `buttons_json` | 交互按钮定义(JSON),音视频类用 |
 
@@ -135,14 +136,14 @@ xlsx 列按 `en`/`zh` 成对出现。下面按**生成脚本的硬性程度**分
 
 ### 4.4 影像 / 动画
 
-- `manifest_type` = `video`;`video_url` 指向 mp4(现有范例:`arch_3d_printing_architecture/video/final-clip-without-bgm.mp4`)
+- `manifest_type` = `video`;`video_url` 指向 mp4(视频展品可参考 `music_peekaboo_live/video/reel.mp4`)
 - 资产清单:成片 mp4;静帧/分镜走 `image_urls`(可选)
 - `mobile_media_kind` = `video`
 - metadata 建议:Year / Type(动画·实拍·混合) / Medium(时长+制作工具) / Role(导演·动画·剪辑分工) / Status
 
 ### 4.5 摄影 / 平面 / 插画
 
-- `manifest_type` = `image`;`image_urls` 是唯一媒体,每行一个 webp 路径
+- `manifest_type` 选 `image`。图集用 `image_urls`，可以同时填写 `video_url` 展示翻页或制作过程。
 - 资产清单:`img/*.webp`(控制在合理体积,序列有明确观看顺序)
 - `mobile_category` = `Culture`(或按主题),`mobile_media_kind` = `image`
 - metadata 建议:Year / Type(系列·单幅) / Medium(器材/工艺) / Role / Status

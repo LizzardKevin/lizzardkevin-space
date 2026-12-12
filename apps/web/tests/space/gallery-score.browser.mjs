@@ -132,7 +132,7 @@ try {
     assert.ok(music.time > initial[0].time);
     pages.push({ path, music });
   }
-  for (const id of ["music_peekaboo_live","game_shenzhen_waters","game_detective_study"]) {
+  for (const id of ["music_peekaboo_live","game_shenzhen_waters","game_detective_study","photo_nyc_storybook","arch_3d_printing_architecture"]) {
     await navigate("works/"+id);
     const film=page.locator("video[src*='"+id+"'][controls]").first();
     await film.waitFor({state:"attached"});

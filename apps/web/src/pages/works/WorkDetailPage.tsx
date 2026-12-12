@@ -99,7 +99,7 @@ export default function WorkDetailPage({
   usePageTitle(state.status === "ready" ? resolveWorkTitle(state.exhibit.exhibitId, state.content, language)
     : state.status === "not-found" ? (language === "zh" ? "找不到作品" : "Work not found") : undefined);
   const inlineFilm = useFilmSound(
-    state.status === "ready" && state.exhibit.type === "model3d" && exhibitId?.startsWith("game_")
+    state.status === "ready" && state.exhibit.type !== "video"
       ? state.exhibit.media?.videoUrl : undefined,
   );
   const heroTitleRef = useRef<HTMLDivElement | null>(null);
@@ -198,7 +198,9 @@ export default function WorkDetailPage({
   const title = resolveWorkTitle(exhibitId, content, language);
   const galleryAlt = (index: number) => content?.imageCaptions?.[index] ?? `${title} — ${index + 1}`;
   const subtitle = content?.subtitle;
-  const heroMetadata = (content?.metadata ?? []).filter(item => ["Year", "Role", "年份", "角色"].includes(item.label));
+  const metadata = content?.metadata ?? [];
+  const credits = metadata.filter(item => ["Year", "Role", "年份", "角色"].includes(item.label));
+  const heroMetadata = credits.length ? credits : metadata.slice(0, 2);
 
   const prevWork = works.length > 1 ? works[(index - 1 + works.length) % works.length] : null;
   const nextWork = works.length > 1 ? works[(index + 1) % works.length] : null;
@@ -270,6 +272,7 @@ export default function WorkDetailPage({
       {hasMedia && exhibitId === "arch_lunar_station" ? (
         <LunarStationStory
           images={images}
+          captions={content?.imageCaptions}
           language={language}
           galleryRef={galleryRef}
           galleryCopies={galleryCopies}
@@ -281,7 +284,7 @@ export default function WorkDetailPage({
           {videoUrl ? (
             <section className="ark-section" id="work-video">
               <Reveal>
-                <SectionHeader number="01" title={copy.work.videoLabel} />
+                <SectionHeader number="01" title={isStorybook ? (language === "zh" ? "翻页 · 装帧模型" : "Turning the pages") : copy.work.videoLabel} />
               </Reveal>
               <Reveal>
                 <div className="ark-wvideo" style={{ marginTop: "3vh" }}>
@@ -299,7 +302,7 @@ export default function WorkDetailPage({
                   {exhibitId === "game_detective_study" ? <RecordingLink language={language} /> : null}
                   {exhibitId === "arch_3d_printing_architecture" ? (
                     <p className="ark-work-media-note">
-                      {language === "zh" ? "制作过程 · 从场地基座到打印构件的组装。" : "Process study · From the site base to the assembly of printed parts."}
+                      {language === "zh" ? "每一层升起，打印头和吊车的声音跟着模型的位置移动。" : "The sound follows the print head and the crane as the house rises."}
                     </p>
                   ) : null}
                 </div>
@@ -314,7 +317,7 @@ export default function WorkDetailPage({
                   <SectionHeader number={sectionNo(Boolean(videoUrl), 1)} title={reel || exhibitId === "game_shenzhen_waters" ? (language === "zh" ? "剧照" : "Stills") : exhibitId === "game_detective_study" ? (language === "zh" ? "书房 · 重新布光" : "Study · Relit in Blender") : isStorybook ? (language === "zh" ? "故事书" : "Storybook") : isMongolia ? (language === "zh" ? "效果图" : "Renderings") : copy.work.galleryLabel} />
                   <div className="ark-wgallery__tools">
                     <span className="ark-wgallery__hint">
-                      {images.length} {isStorybook ? (language === "zh" ? "页组 · 拖动浏览 / 点击放大" : "pages and spreads · Drag / Select to enlarge") : (language === "zh" ? "张 · 拖动浏览 / 点击放大" : "images · Drag to explore / Select to enlarge")}
+                      {images.length} {isStorybook ? (language === "zh" ? "幅 · 拖动浏览 / 点击放大" : "plates · Drag / Select to enlarge") : (language === "zh" ? "张 · 拖动浏览 / 点击放大" : "images · Drag to explore / Select to enlarge")}
                     </span>
                   </div>
                 </div>

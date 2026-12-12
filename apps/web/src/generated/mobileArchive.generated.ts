@@ -406,7 +406,59 @@ export const generatedMobileProjectItems = [
       "/exhibits/arch_treehabitat/img/FL-24.webp",
       "/exhibits/arch_treehabitat/img/FL-25.webp",
       "/exhibits/arch_treehabitat/img/FL-26.webp"
-    ]
+    ],
+    "imageCaptions": {
+      "en": [
+        "Guangdong–Hong Kong–Macao Greater Bay Area",
+        "Mangrove roots and urban housing",
+        "Tower site on the Shenzhen Bay waterfront",
+        "Sketches of the branching structure",
+        "Tower, canopy and supports",
+        "Atrium and courtyard sketches",
+        "Physical model in its urban context",
+        "Programme and lift zones",
+        "Model of the raised base and pedestrian entry",
+        "Components from foundations to shared floors",
+        "Air passages, facade and thermal chimney",
+        "Exploded tower and unfolded facades",
+        "Shops, dining spaces and bridges",
+        "Typical structural cluster and vertical gardens",
+        "Facade and frame connection detail",
+        "Thermal chimney and geothermal loop",
+        "Longitudinal section",
+        "Ground floor and entrance canopy",
+        "Level five plan",
+        "Level twenty-two plan",
+        "Level seventy-six plan",
+        "Overlapping terraces and atrium bridges",
+        "Looking up through the lift core"
+      ],
+      "zh": [
+        "大湾区区位图",
+        "从红树林到城市住宅",
+        "深圳湾海岸与塔楼选址",
+        "分叉结构的草图",
+        "塔身、树冠与支撑",
+        "中庭与地面庭院手稿",
+        "塔楼与周边建筑的实体模型",
+        "功能分布与电梯分区",
+        "架空层与步行入口模型",
+        "从基础到公共楼层的拆解",
+        "风道、外立面与热烟囱",
+        "塔身分解与展开立面",
+        "商业、餐饮与连桥层",
+        "典型结构单元与垂直花园",
+        "幕墙与主体连接详图",
+        "热烟囱与地热系统",
+        "塔楼纵剖面",
+        "首层平面与入口雨棚",
+        "五层平面",
+        "二十二层平面",
+        "七十六层平面",
+        "中庭连桥与错层平台",
+        "仰望垂直交通核心"
+      ]
+    }
   },
   {
     "id": "arch_uabb_exhibit",
@@ -472,7 +524,35 @@ export const generatedMobileProjectItems = [
       "/exhibits/arch_uabb_exhibit/img/uabb-board-09-page-009.webp",
       "/exhibits/arch_uabb_exhibit/img/uabb-board-10-page-010.webp",
       "/exhibits/arch_uabb_exhibit/img/uabb-board-11-page-011.webp"
-    ]
+    ],
+    "imageCaptions": {
+      "en": [
+        "Huaqiangbei stall typologies",
+        "Fieldwork contents",
+        "The rise of the Huaqiangbei electronics market",
+        "Market plan and survey route",
+        "Stall photographs and measured sketches I",
+        "Stall photographs and measured sketches II",
+        "Shenzhen street observations",
+        "Comparative neighbourhood plans I",
+        "Comparative neighbourhood plans II",
+        "Doorways, alleys and stairs",
+        "Installation and publication"
+      ],
+      "zh": [
+        "档口空间图谱",
+        "调研目录",
+        "华强北电子市场的兴起",
+        "市场平面与调研路线",
+        "档口照片与测绘草图（一）",
+        "档口照片与测绘草图（二）",
+        "深圳街道观察计划",
+        "街区平面比较（一）",
+        "街区平面比较（二）",
+        "门、巷道与楼梯的街头记录",
+        "展览现场与出版物"
+      ]
+    }
   },
   {
     "id": "arch_3d_printing_architecture",
@@ -595,7 +675,41 @@ export const generatedMobileProjectItems = [
       "/exhibits/arch_lunar_station/analysis/09-moon-operations.webp",
       "/exhibits/arch_lunar_station/analysis/10-interfaces.webp",
       "/exhibits/arch_lunar_station/analysis/11-sources.webp"
-    ]
+    ],
+    "imageCaptions": {
+      "en": [
+        "Ecology sector greenhouse",
+        "Glass facade facing the inner ring",
+        "Inner ring structure",
+        "Ring structures",
+        "Nine station views",
+        "Four sectors and shared core",
+        "Two exterior elevations",
+        "Axonometric of the four sectors and central core",
+        "Construction phases",
+        "From entry to command tower",
+        "Historical circular and radial plans",
+        "Spatial strategies for the Moon",
+        "Modular connection interface",
+        "Research and references"
+      ],
+      "zh": [
+        "生态区温室",
+        "面向内环的玻璃立面",
+        "内环结构",
+        "环形结构",
+        "空间视角九宫格",
+        "四区与共享中枢",
+        "两向外立面",
+        "四区与中央中枢轴测",
+        "分期建设",
+        "入口到指挥塔的流线",
+        "历史环形与放射状平面研究",
+        "月面环境中的空间策略",
+        "模块连接接口",
+        "研究与参考"
+      ]
+    }
   },
   {
     "id": "arch_sovereignty_of_voices",
@@ -786,17 +900,18 @@ export const generatedMobileProjectItems = [
     },
     "mediaKind": "image",
     "mediaStatus": {
-      "en": "Book spreads",
-      "zh": "书籍对页"
+      "en": "Book and page-turn film",
+      "zh": "摄影书与翻页动画"
     },
     "subtitle": {
       "en": "A New York photography storybook",
       "zh": "纽约摄影故事书"
     },
     "story": {
-      "en": "On black paper, the image and its text face each other across the spine.",
-      "zh": "在黑色的跨页上，图像与文字隔着书脊相望。"
+      "en": "I modelled the binding and the curve of each turning sheet in Blender.",
+      "zh": "我在 Blender 里做了装帧模型，让翻起的纸张从书脊到页角逐渐弯曲。"
     },
+    "videoUrl": "/exhibits/photo_nyc_storybook/video/page-turn.mp4",
     "tags": {
       "en": [
         "photography",
@@ -824,8 +939,44 @@ export const generatedMobileProjectItems = [
       "/exhibits/photo_nyc_storybook/page-13.webp",
       "/exhibits/photo_nyc_storybook/page-14.webp",
       "/exhibits/photo_nyc_storybook/page-15.webp",
-      "/exhibits/photo_nyc_storybook/page-17.webp"
-    ]
+      "/exhibits/photo_nyc_storybook/bound-edition.webp"
+    ],
+    "imageCaptions": {
+      "en": [
+        "Cover · A seat on the street",
+        "Preface · Pigeons and the colonnade",
+        "A box of cables",
+        "A passer-by against a yellow wall",
+        "Crossing a patch of sunlight",
+        "The arena at the corner",
+        "Manhattan Bridge between the brick warehouses",
+        "A motorcycle at the crossing",
+        "Branches and a stone figure",
+        "Charging Bull on the cobblestones",
+        "Crosswalk and billboard",
+        "Blue and yellow frames",
+        "Steps outside the New York Public Library",
+        "Epilogue · Fin",
+        "Binding study · Cover and facing pages"
+      ],
+      "zh": [
+        "封面 · 街头的座椅",
+        "序言 · 柱廊与鸽子",
+        "一盒旧电线",
+        "黄色墙面前的行人",
+        "穿过阳光的行人",
+        "街口的球馆",
+        "两栋砖楼间的曼哈顿大桥",
+        "路口的摩托车",
+        "石像与春天的枝叶",
+        "华尔街铜牛",
+        "人行横道与街角广告",
+        "蓝色与黄色的取景框",
+        "纽约公共图书馆前的台阶",
+        "尾声 · Fin",
+        "装帧模型 · 封面与展开的内页"
+      ]
+    }
   },
   {
     "id": "arch_mongolia_new_city",
@@ -883,7 +1034,27 @@ export const generatedMobileProjectItems = [
       "/exhibits/arch_mongolia_new_city/img/05.webp",
       "/exhibits/arch_mongolia_new_city/img/06.webp",
       "/exhibits/arch_mongolia_new_city/img/07.webp"
-    ]
+    ],
+    "imageCaptions": {
+      "en": [
+        "Twin towers in the valley",
+        "Looking from the housing clusters towards the centre",
+        "Podium and cultural buildings",
+        "Residential clusters and park paths",
+        "Walkways between civic buildings",
+        "Courtyard beneath the towers",
+        "Skyline beyond the trees"
+      ],
+      "zh": [
+        "山谷中的双塔与新城",
+        "从住宅区望向城市中心",
+        "双塔裙房与文化建筑",
+        "住宅组团与步行绿地",
+        "公共建筑之间的连廊",
+        "双塔下的入口庭院",
+        "从林缘回望天际线"
+      ]
+    }
   },
   {
     "id": "arch_the_home_alive",

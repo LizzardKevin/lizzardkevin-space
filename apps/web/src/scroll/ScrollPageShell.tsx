@@ -120,7 +120,7 @@ export function ScrollPageShell({
   footerMeta?: string[];
   /** profile ↔ devstories 互切目标；不传则不渲染切换条 */
   switchTarget?: ScrollPageSwitchTarget;
-  /** 滚过 miniTitleAfterId 后左上常驻的迷你标题（works 展品名） */
+  /** 滚过封面后，在顶栏显示作品名。 */
   miniTitle?: string;
   miniTitleAfterId?: string;
   /** 双击页面空白处返回 SPACE（works 详情页启用）；交互元素不触发 */
@@ -400,6 +400,9 @@ export function ScrollPageShell({
                   {anchor.label}
                 </button>
               ))}
+              {miniTitle && miniTitleVisible ? (
+                <span className="ark-top__currentSection" aria-hidden="true">{miniTitle}</span>
+              ) : null}
             </nav>
           )}
           {activeSection?.title ? <span className="ark-top__currentSection">{activeSection.title}</span> : null}
@@ -462,11 +465,6 @@ export function ScrollPageShell({
           </nav>
         ) : null}
 
-        {miniTitle ? (
-          <div className="ark-minititle" data-visible={miniTitleVisible || undefined}>
-            <span className="ark-minititle__name">{miniTitle}</span>
-          </div>
-        ) : null}
       </div>
     </ScrollPageContext.Provider>
   );

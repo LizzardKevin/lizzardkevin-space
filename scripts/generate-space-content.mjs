@@ -160,8 +160,8 @@ function splitList(value) {
 function imageCaptions(row) {
   const en = splitList(row.image_captions_en);
   const zh = splitList(row.image_captions_zh);
-  if (!en.length && !zh.length) return undefined;
   const count = splitList(row.image_urls).length;
+  if (!count && !en.length && !zh.length) return undefined;
   if (en.length !== count || zh.length !== count) fail(`${row.id} needs one caption per image in each language`);
   return { en, zh };
 }

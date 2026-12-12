@@ -15,6 +15,40 @@
     "en": "<p>Vehicles and supplies arrive at the base of the central core. A vertical lift links the entrance, the surrounding ring and the command tower, where the station opens to a panoramic view of the lunar surface.</p><p>The station grows from a shared core to a living unit and then to research and manufacturing sectors. A common interface anticipates structural, environmental, energy and data connections, allowing sectors to be added and maintained over time.</p><p>Plans, sections, historical references and views from the Unreal environment trace the relationship between the four programmes, the central void and everyday movement.</p>",
     "zh": "<p>人员与物资从中央中枢底层抵达，垂直电梯连接入口、环形主体与顶部指挥塔，塔楼面向月面展开环向视野。</p><p>空间站从共享中枢出发，逐步接入生活单元、科研与制造区域。共用接口预留结构、环境、能源和数据连接，为后续扩展与分区维护提供基础。</p><p>平面、剖面、历史研究与 Unreal 场景视角共同呈现四种功能、中央中庭和日常动线之间的关系。</p>"
   },
+  "imageCaptions": {
+    "en": [
+      "Ecology sector greenhouse",
+      "Glass facade facing the inner ring",
+      "Inner ring structure",
+      "Ring structures",
+      "Nine station views",
+      "Four sectors and shared core",
+      "Two exterior elevations",
+      "Axonometric of the four sectors and central core",
+      "Construction phases",
+      "From entry to command tower",
+      "Historical circular and radial plans",
+      "Spatial strategies for the Moon",
+      "Modular connection interface",
+      "Research and references"
+    ],
+    "zh": [
+      "生态区温室",
+      "面向内环的玻璃立面",
+      "内环结构",
+      "环形结构",
+      "空间视角九宫格",
+      "四区与共享中枢",
+      "两向外立面",
+      "四区与中央中枢轴测",
+      "分期建设",
+      "入口到指挥塔的流线",
+      "历史环形与放射状平面研究",
+      "月面环境中的空间策略",
+      "模块连接接口",
+      "研究与参考"
+    ]
+  },
   "tags": {
     "en": [
       "preliminary level design",

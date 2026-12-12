@@ -15,6 +15,34 @@
     "en": "<p>The floor drawing maps the street. Upright sections cut through the counters and storage behind them.</p>",
     "zh": "<p>地面图展开街巷，竖起的剖面切开柜台与背后的储货空间。</p>"
   },
+  "imageCaptions": {
+    "en": [
+      "Huaqiangbei stall typologies",
+      "Fieldwork contents",
+      "The rise of the Huaqiangbei electronics market",
+      "Market plan and survey route",
+      "Stall photographs and measured sketches I",
+      "Stall photographs and measured sketches II",
+      "Shenzhen street observations",
+      "Comparative neighbourhood plans I",
+      "Comparative neighbourhood plans II",
+      "Doorways, alleys and stairs",
+      "Installation and publication"
+    ],
+    "zh": [
+      "档口空间图谱",
+      "调研目录",
+      "华强北电子市场的兴起",
+      "市场平面与调研路线",
+      "档口照片与测绘草图（一）",
+      "档口照片与测绘草图（二）",
+      "深圳街道观察计划",
+      "街区平面比较（一）",
+      "街区平面比较（二）",
+      "门、巷道与楼梯的街头记录",
+      "展览现场与出版物"
+    ]
+  },
   "tags": {
     "en": [
       "urban research",

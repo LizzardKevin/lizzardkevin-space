@@ -12,8 +12,44 @@
     "zh": "纽约街头，几只鸽子飞过一排石柱。翻一页，画面里只剩一团旧电线。我把这些照片和短文放在一起，写下眼前的景物让我想起的事。"
   },
   "storyHtml": {
-    "en": "<p>On black paper, the image and its text face each other across the spine.</p>",
-    "zh": "<p>在黑色的跨页上，图像与文字隔着书脊相望。</p>"
+    "en": "<p>On each black spread, a photograph faces a short text. I modelled the binding and the curve of each turning sheet in Blender.</p>",
+    "zh": "<p>照片与短文隔着书脊相望。我在 Blender 里做了装帧模型，让翻起的纸张从书脊到页角逐渐弯曲。</p>"
+  },
+  "imageCaptions": {
+    "en": [
+      "Cover · A seat on the street",
+      "Preface · Pigeons and the colonnade",
+      "A box of cables",
+      "A passer-by against a yellow wall",
+      "Crossing a patch of sunlight",
+      "The arena at the corner",
+      "Manhattan Bridge between the brick warehouses",
+      "A motorcycle at the crossing",
+      "Branches and a stone figure",
+      "Charging Bull on the cobblestones",
+      "Crosswalk and billboard",
+      "Blue and yellow frames",
+      "Steps outside the New York Public Library",
+      "Epilogue · Fin",
+      "Binding study · Cover and facing pages"
+    ],
+    "zh": [
+      "封面 · 街头的座椅",
+      "序言 · 柱廊与鸽子",
+      "一盒旧电线",
+      "黄色墙面前的行人",
+      "穿过阳光的行人",
+      "街口的球馆",
+      "两栋砖楼间的曼哈顿大桥",
+      "路口的摩托车",
+      "石像与春天的枝叶",
+      "华尔街铜牛",
+      "人行横道与街角广告",
+      "蓝色与黄色的取景框",
+      "纽约公共图书馆前的台阶",
+      "尾声 · Fin",
+      "装帧模型 · 封面与展开的内页"
+    ]
   },
   "tags": {
     "en": [
