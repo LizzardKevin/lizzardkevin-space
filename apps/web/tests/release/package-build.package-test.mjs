@@ -72,46 +72,27 @@ async function writeZipArchive(sourceDir, targetZipPath) {
   });
 }
 
-const readme = `LizzardKevin Space — 本地试玩包
-================================
+const readme = `LizzardKevin SPACE  ·  王天奕的个人展厅
 
-【环境】
-- 浏览器：Chrome 或 Edge（较新版本；WebGPU 完整模式不可用时可回退 WebGL2 简化模式）
-- 本包已是编译好的静态网站，无需安装项目依赖
+解压整个文件夹，双击对应系统的启动文件。电脑上需要有 Python 3 或 Node.js。
+Windows 用「启动试玩-windows.bat」，macOS 用「启动试玩-mac.command」。
+启动后保留运行窗口。若没有自动打开浏览器，请在 Chrome 或 Edge 里打开窗口显示的网址。
 
-【启动】
-macOS：双击「启动试玩-mac.command」或在终端执行 ./启动试玩-mac.sh
-Windows：双击「启动试玩-windows.bat」
-通用：在本文件夹内执行
-  python3 -m http.server 8080
-然后浏览器打开 http://127.0.0.1:8080/
+点击 ENTER 进入展厅，用 W、A、S、D 行走，移动鼠标转向。
+点击画框、展台或屏幕打开作品。看向转台、摄影书或照片投影时，按 Q 或 E 切换。
+按 Esc 使用顶部导航，再点展厅画面继续行走。
 
-【操作】
-- 点击「Enter」进入展厅
-- WASD 移动，鼠标环顾（需允许指针锁定）
-- 顶部可打开 LizzardKevin / DevStories；点击页面「返回 SPACE」或按 Esc 返回展厅
-- 对准展品高亮后点击可进入独立作品页；页面也支持双击非交互空白区域返回 SPACE
-
-【注意】
-- 不要直接双击 index.html（资源路径会失败）
-- 若完整模式不可用，使用简化模式；若两种渲染后端都失败，请更新浏览器/显卡驱动后重试
-- Esc 返回展厅后如鼠标未锁定，点击展厅恢复环顾
+想直接看作品，可以在首页选“浏览作品”。
 `;
 
 const startMacSh = `#!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-PORT="\${PORT:-8080}"
-echo "LizzardKevin Space → http://127.0.0.1:\${PORT}/"
-echo "按 Ctrl+C 结束"
 if command -v python3 >/dev/null 2>&1; then
-  exec python3 -m http.server "\${PORT}"
-fi
-if command -v python >/dev/null 2>&1; then
-  exec python -m http.server "\${PORT}"
+  exec python3 -B preview-space.py
 fi
 if command -v npx >/dev/null 2>&1; then
-  exec npx --yes serve -l "\${PORT}"
+  exec npx --yes serve --no-clipboard -l tcp://127.0.0.1:\${PORT:-8080}
 fi
 echo "请安装 Python 3 或 Node.js 后再运行"
 read -r -p "按回车退出…"
@@ -119,18 +100,15 @@ read -r -p "按回车退出…"
 
 const startMacCommand = `#!/bin/bash
 cd "$(dirname "$0")"
-chmod +x "./启动试玩-mac.sh" 2>/dev/null || true
-exec "./启动试玩-mac.sh"
+exec /bin/bash "./启动试玩-mac.sh"
 `;
 
 const startWinBat = `@echo off
 cd /d "%~dp0"
-set PORT=8080
-echo LizzardKevin Space - http://127.0.0.1:%PORT%/
-echo Ctrl+C to stop
-where python >nul 2>&1 && python -m http.server %PORT% && exit /b 0
-where py >nul 2>&1 && py -m http.server %PORT% && exit /b 0
-where npx >nul 2>&1 && npx --yes serve -l %PORT% && exit /b 0
+if not defined PORT set PORT=8080
+where py >nul 2>&1 && py -3 -B preview-space.py && exit /b 0
+where python >nul 2>&1 && python -B preview-space.py && exit /b 0
+where npx >nul 2>&1 && npx --yes serve --no-clipboard -l tcp://127.0.0.1:%PORT% && exit /b 0
 echo Install Python 3 or Node.js, then run again.
 pause
 `;
@@ -142,10 +120,11 @@ rmSync(releaseDir, { recursive: true, force: true });
 mkdirSync(releaseDir, { recursive: true });
 
 copyDirectory(distDir, releaseDir);
+copyFileSync(join(root, "scripts", "preview-space.py"), join(releaseDir, "preview-space.py"));
 writeFileSync(join(releaseDir, "测试说明.txt"), readme, "utf8");
 writeFileSync(join(releaseDir, "启动试玩-mac.sh"), startMacSh, { utf8: true, mode: 0o755 });
 writeFileSync(join(releaseDir, "启动试玩-mac.command"), startMacCommand, { utf8: true, mode: 0o755 });
-writeFileSync(join(releaseDir, "启动试玩-windows.bat"), startWinBat, "utf8");
+writeFileSync(join(releaseDir, "启动试玩-windows.bat"), startWinBat.replace(/\r?\n/g, "\r\n"), "utf8");
 
 mkdirSync(join(root, "release"), { recursive: true });
 rmSync(zipPath, { force: true });

@@ -1,3 +1,4 @@
+import { localPointerLock } from "../helpers/localPointerLock.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -16,6 +17,7 @@ const score = AUDIO_PATHS.zoneBgmUrls.architecture.split("/").at(-1);
 const target = DEFAULT_VOLUMES.master * DEFAULT_VOLUMES.bgm;
 try {
   const page = await browser.newPage({ viewport: { width: 1360, height: 760 }, reducedMotion: "reduce" });
+  await page.addInitScript(localPointerLock);
   const requests = [];
   page.on("request", (request) => {
     if (new URL(request.url()).pathname.endsWith("/" + score)) requests.push(request.url());

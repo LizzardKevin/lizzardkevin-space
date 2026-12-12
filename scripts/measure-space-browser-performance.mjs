@@ -1,3 +1,4 @@
+import { localPointerLock } from "../apps/web/tests/helpers/localPointerLock.mjs";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -618,6 +619,7 @@ async function createContext(browser, type) {
     reducedMotion: "no-preference",
     viewport: { width: 1440, height: 900 },
   });
+  await context.addInitScript(localPointerLock);
   await context.addInitScript(PERF_INIT);
   return context;
 }

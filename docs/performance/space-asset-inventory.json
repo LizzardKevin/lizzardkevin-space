@@ -15,12 +15,12 @@
       "bytes": 304578164
     },
     "publicShipping": {
-      "files": 370,
-      "bytes": 207666217
+      "files": 363,
+      "bytes": 207457499
     },
     "sourceOnly": {
-      "files": 44,
-      "bytes": 96911947
+      "files": 51,
+      "bytes": 97120665
     },
     "imageDecodedExposure": {
       "files": 319,
@@ -129,12 +129,12 @@
     ],
     "byPhase": {
       "audio": {
-        "files": 10,
-        "bytes": 1529994
+        "files": 8,
+        "bytes": 1523099
       },
       "boot/world": {
-        "files": 17,
-        "bytes": 41535516
+        "files": 15,
+        "bytes": 41334832
       },
       "decoder": {
         "files": 3,
@@ -149,16 +149,16 @@
         "bytes": 33722
       },
       "projector/on-demand": {
-        "files": 95,
-        "bytes": 21314037
+        "files": 94,
+        "bytes": 21313316
       },
       "shared/other": {
-        "files": 87,
-        "bytes": 44605956
+        "files": 85,
+        "bytes": 44605538
       },
       "source-only": {
-        "files": 44,
-        "bytes": 96911947
+        "files": 51,
+        "bytes": 97120665
       }
     },
     "byType": {
@@ -249,23 +249,23 @@
     {
       "path": "apps/web/public/audio/.gitkeep",
       "type": "other",
-      "phase": "audio",
+      "phase": "source-only",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false
     },
     {
       "path": "apps/web/public/audio/README.md",
       "type": "documentation/license",
-      "phase": "audio",
+      "phase": "source-only",
       "bytes": 6895,
       "sha256": "f0341aa995419b936e461d7d8d27bc343ac9556aa754928b6ae99f234653f189",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false
     },
     {
@@ -3990,12 +3990,12 @@
     {
       "path": "apps/web/public/exhibits/projector-selection/README.md",
       "type": "documentation/license",
-      "phase": "projector/on-demand",
+      "phase": "source-only",
       "bytes": 721,
       "sha256": "3cd001662aabe6186deea087cb22c781b8eb739094008f23b583e7123a8e0d3c",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false
     },
     {
@@ -5892,34 +5892,34 @@
     {
       "path": "apps/web/public/media/.gitkeep",
       "type": "other",
-      "phase": "shared/other",
+      "phase": "source-only",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false
     },
     {
       "path": "apps/web/public/media/README.md",
       "type": "documentation/license",
-      "phase": "shared/other",
+      "phase": "source-only",
       "bytes": 418,
       "sha256": "fe6a1cb737410c4244149457e37acb70c8d3e667d4a061c02947c36cce75162f",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false
     },
     {
       "path": "apps/web/public/models/.gitkeep",
       "type": "other",
-      "phase": "boot/world",
+      "phase": "source-only",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false
     },
     {
@@ -5959,12 +5959,12 @@
     {
       "path": "apps/web/public/models/gallery_main.glb",
       "type": "3d",
-      "phase": "boot/world",
+      "phase": "source-only",
       "bytes": 200684,
       "sha256": "30b631e4439e4325ca75626934386cc6a68723aec23a56f8aafd59493cc37ca0",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false,
       "glb": {
         "valid": true,

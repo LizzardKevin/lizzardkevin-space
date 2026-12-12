@@ -54,6 +54,10 @@ function findStaticImportPath(rootFile, targetPattern) {
 const indexHtml = readText(indexHtmlPath);
 assert(existsSync(assetsDir), "dist/assets must exist. Run npm run build first.");
 
+for (const sourceOnly of [ "audio/README.md", "exhibits/projector-selection/README.md", "media/README.md", "models/.gitkeep", "models/gallery_main.glb" ]) {
+  assert(!existsSync(join(distDir,sourceOnly)), "Keep authoring notes and obsolete scenes out of the visitor package: " + sourceOnly);
+}
+assert(existsSync(join(distDir,"fonts/ubuntu-mono/LICENSE.txt")), "Include the font license in the published gallery.");
 const previewBase = indexHtml.includes('/lizzardkevin-space/assets/')
   ? 'https://lizzardkevin.github.io/lizzardkevin-space/' : '/';
 const { exhibits } = JSON.parse(readText(join(distDir, "exhibits/manifest.json")));
