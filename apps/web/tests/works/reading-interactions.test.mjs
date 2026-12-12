@@ -126,6 +126,17 @@ test("work history resets new entries, restores Back, and leaves language rerend
   assert.equal(scroller.scrollTop,400,"same history entry/language does not jump");
   location={key:"tree"}; navigation="POP"; hook(scroller,true);
   assert.equal(scroller.scrollTop,917);
+  location={key:"overlay",state:{imageParent:"tree"}}; navigation="PUSH";
+  hook(scroller,true);
+  assert.equal(scroller.scrollTop,917,"gallery preview shares the underlying work entry");
+  location={key:"profile"};scroller.scrollTop=5822;
+  hook(scroller,true,true);
+  assert.equal(scroller.scrollTop,5822,"the live archive keeps its own scroll position on a tab switch");
+  events.get("scroll")();
+  location={key:"game"};hook(scroller,true);
+  assert.equal(scroller.scrollTop,0);
+  location={key:"profile"};navigation="POP";hook(scroller,true,true);
+  assert.equal(scroller.scrollTop,5822,"Back from a project restores the profile chapter");
   cleanup(); assert.equal(events.size,0);
 });
 

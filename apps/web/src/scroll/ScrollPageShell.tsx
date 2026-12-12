@@ -7,8 +7,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { canonicalWorkId, resolveAppRoute } from "../app/routeConfig";
+import { profileEmailAddress } from "../content/profileContacts";
 import { getScrollPagesCopy, type ScrollPageAccent } from "../content/scrollPagesCopy";
 import type { SupportedLanguage } from "../i18n/resolveInitialLanguage";
 import Magnet from "../components/react-bits/Magnet";
@@ -126,13 +128,15 @@ export function ScrollPageShell({
   /** 背景层：默认点阵；"none" 时不挂 DotGrid（works 详情页背景由全页粒子点云承担） */
   background?: "dotgrid" | "none";
   scrollReady?: boolean;
-  rememberScroll?: boolean;
+  rememberScroll?: boolean | "archive";
   onNavigateToSpace: SpaceReturnHandler;
   children: ReactNode;
 }) {
   const language = usePageLanguage();
   const copy = useMemo(() => getScrollPagesCopy(language), [language]);
   const { hash, pathname } = useLocation();
+  const route = resolveAppRoute(pathname);
+  const navigation = useNavigationType();
   const navigate = useNavigate();
   const pageRef = useRef<HTMLDivElement | null>(null);
   const chapterIndexToggleRef = useRef<HTMLButtonElement | null>(null);
@@ -144,7 +148,7 @@ export function ScrollPageShell({
   const [content, setContent] = useState<HTMLDivElement | null>(null);
   const lenisRef = useLenisScroll(scroller, content);
   useProfileWheelSnap(scroller, lenisRef, !magnetOff && anchors.some(anchor => anchor.id === "profile-education"));
-  useRouteScrollPosition(scroller, rememberScroll && scrollReady);
+  useRouteScrollPosition(scroller, rememberScroll && scrollReady, rememberScroll === "archive");
   const [activeAnchor, setActiveAnchor] = useState<string | null>(null);
   const [miniTitleVisible, setMiniTitleVisible] = useState(false);
   const [chapterIndexOpen, setChapterIndexOpen] = useState(false);
@@ -215,6 +219,11 @@ export function ScrollPageShell({
         typeof target === "string" ? document.getElementById(target) : target;
       if (!el) return;
       const lenis = lenisRef.current;
+      if (target === "profile-hero") {
+        if (lenis) lenis.scrollTo(0, { duration: 1 });
+        else scroller?.scrollTo({top: 0, behavior: "instant"});
+        return;
+      }
       const profileStage = el.hasAttribute('data-profile-stage');
       if (lenis) {
         const offset = profileStage ? Math.max(0, (el.clientHeight - (scroller?.clientHeight ?? el.clientHeight)) / 2) : -72;
@@ -228,9 +237,10 @@ export function ScrollPageShell({
 
   useEffect(() => {
     if (!scroller || !scrollReady) return;
+    if (navigation === "POP" && scroller.scrollTop > 0) return;
     const section = anchors.find((anchor) => "#" + encodeURIComponent(anchor.id) === hash);
     if (section) scrollToTarget(section.id);
-  }, [anchors, hash, scroller, scrollReady, scrollToTarget]);
+  }, [anchors, hash, navigation, scroller, scrollReady, scrollToTarget]);
 
   function jumpToChapter(id: string) {
     const chapterHash = "#" + encodeURIComponent(id);
@@ -296,10 +306,17 @@ export function ScrollPageShell({
         ) : null}
         <CursorDot />
         <header className="ark-top">
-          <div className="ark-top__brand">
+          <Link to="/profile" className="ark-top__brand" aria-label={language === "zh" ? "LizzardKevin 个人档案" : "LizzardKevin profile"}
+            onClick={event => {
+              if (route.kind === "profile" && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                event.preventDefault();
+                if (hash) void navigate({hash:""}, {replace:true});
+                scrollToTarget("profile-hero");
+              }
+            }}>
             <span className="ark-top__brandMain">{copy.brandMain}</span>
             <span className="ark-top__brandSub">{copy.brandSub}</span>
-          </div>
+          </Link>
           <span className="ark-top__pageCode">{pageCode}</span>
           {switchTarget ? (
             <div className="ark-chapter-index" data-expanded={chapterIndexOpen}>
@@ -349,7 +366,8 @@ export function ScrollPageShell({
           )}
           {activeSection?.title ? <span className="ark-top__currentSection">{activeSection.title}</span> : null}
           <div className="ark-top__right">
-            {!/^\/works\/?$/.test(pathname) && <Link to="/works" className="ark-top__index">
+            {route.kind !== "works" && <Link to="/works" className="ark-top__index"
+              state={route.kind === "work" ? { previewWork: canonicalWorkId(route.exhibitId) } : undefined}>
               {language === "zh" ? "全部作品" : "All works"}
             </Link>}
             <LanguageSwitch />
@@ -371,7 +389,9 @@ export function ScrollPageShell({
               <div className="ark-footer__row">
                 <div className="ark-footer__meta">
                   <span>{copy.brandMain} {copy.brandSub}</span>
-                  <span>{copy.footerNote}</span>
+                  <a className="ark-footer__email" href={"mailto:" + profileEmailAddress(language)}>
+                    {profileEmailAddress(language)} <span aria-hidden="true">↗</span>
+                  </a>
                   {(footerMeta ?? []).map((line) => (
                     <span key={line}>{line}</span>
                   ))}

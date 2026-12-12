@@ -71,6 +71,7 @@ export default function ArchiveHub({ tab, onNavigateToSpace }: {
   return <ScrollPageShell accent={isProfile ? "teal" : "orange"}
     background={isProfile ? "none" : "dotgrid"}
     pageCode={isProfile ? copy.profile.pageCode : copy.devStories.pageCode}
+    rememberScroll="archive" scrollReady={view.visible === tab && view.phase === "enter"}
     anchors={anchors} switchTarget={switchTarget} onNavigateToSpace={onNavigateToSpace}>
     {view.profileVisited ? <Suspense fallback={null}>
       <ProfileParticleHost active={isProfile} />

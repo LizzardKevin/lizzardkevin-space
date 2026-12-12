@@ -1,9 +1,22 @@
-import { CanvasTexture, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from "three";
+import {
+  CanvasTexture,
+  LinearFilter,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  SRGBColorSpace,
+} from "three";
 import { publicAssetUrl } from "../../platform/publicAssets.ts";
 import { workCover } from "../../content/workCover.ts";
 import type { ProfileUniforms } from "./profileParticleMaterial.ts";
 import { profileBreathingOffset } from "./profileSceneDecorations.ts";
 
+const gameView = {
+  width: 3.65,
+  aspect: 16 / 9,
+  world: new Matrix4().makeRotationY(0.71).setPosition(0.55, 2.11, 0.12),
+};
 const films = {
   stage: {
     id: "music_peekaboo_live",
@@ -11,12 +24,8 @@ const films = {
     aspect: 1296 / 544,
     world: new Matrix4().makeTranslation(-0.02, 0.428, -1.16),
   },
-  water: {
-    id: "game_shenzhen_waters",
-    width: 3.65,
-    aspect: 16 / 9,
-    world: new Matrix4().makeRotationY(0.71).setPosition(0.55, 2.11, 0.12),
-  },
+  water: { ...gameView, id: "game_shenzhen_waters" },
+  study: { ...gameView, id: "game_detective_study" },
 };
 type Film = keyof typeof films;
 
@@ -27,6 +36,7 @@ export class ProfileScreen {
   private readonly canvas = document.createElement("canvas");
   private readonly context = this.canvas.getContext("2d")!;
   private readonly texture: CanvasTexture;
+  private readonly mask: CanvasPattern;
   private readonly transform = new Matrix4();
   private clip?: HTMLVideoElement;
   private poster?: HTMLImageElement;
@@ -48,6 +58,15 @@ export class ProfileScreen {
     this.canvas.height = 432;
     this.texture = new CanvasTexture(this.canvas);
     this.texture.colorSpace = SRGBColorSpace;
+    this.texture.minFilter = LinearFilter;
+    this.texture.generateMipmaps = false;
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = 4;
+    const lines = tile.getContext("2d")!;
+    lines.fillStyle = "rgba(0,0,0,.65)";
+    lines.fillRect(0, 0, 4, 1);
+    lines.fillRect(0, 1, 1, 3);
+    this.mask = this.context.createPattern(tile, "repeat")!;
     this.screen = new Mesh(
       geometry,
       new MeshBasicMaterial({
@@ -69,16 +88,13 @@ export class ProfileScreen {
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(image, 0, 0, w, h);
     ctx.globalCompositeOperation = "destination-out";
-    ctx.fillStyle = "rgba(0,0,0,.65)";
-    ctx.beginPath();
-    for (let y = 0; y < h; y += 4) ctx.rect(0, y, w, 1);
-    for (let x = 0; x < w; x += 4) ctx.rect(x, 0, 1, h);
-    ctx.fill();
+    ctx.fillStyle = this.mask;
+    ctx.fillRect(0, 0, w, h);
     ctx.globalCompositeOperation = "source-over";
     this.texture.needsUpdate = true;
   }
 
-  private release() {
+  private release(keepFrame = false) {
     this.pause();
     if (this.clip) {
       this.clip.removeAttribute("src");
@@ -92,8 +108,10 @@ export class ProfileScreen {
     this.lastFrame = -1;
     this.age = 0;
     this.blocked = false;
-    this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    this.texture.needsUpdate = true;
+    if (!keepFrame) {
+      this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.texture.needsUpdate = true;
+    }
     this.current = undefined;
   }
 
@@ -103,9 +121,10 @@ export class ProfileScreen {
     this.clip?.pause();
   }
 
-  update(u: ProfileUniforms, progress: number, dt: number, reduced: boolean) {
+  update(u: ProfileUniforms, progress: number, dt: number, reduced: boolean, game: string) {
+    const experiment = game === films.study.id ? "study" : "water";
     const chapter: Film | undefined =
-      Math.abs(progress - 3) < 0.37 ? "stage" : progress > 4.65 ? "water" : undefined;
+      Math.abs(progress - 3) < 0.37 ? "stage" : progress > 4.65 ? experiment : undefined;
     const visible = chapter && u.cloudVisibility.value > 0.01 && u.availableA.value === 1;
     this.screen.visible = Boolean(visible);
     if (!chapter || !visible) {
@@ -114,7 +133,7 @@ export class ProfileScreen {
     }
     const film = films[chapter];
     if (this.current !== chapter) {
-      this.release();
+      this.release(this.current !== undefined && this.current !== "stage" && chapter !== "stage");
       this.current = chapter;
       const cover = new Image();
       cover.onload = () => {
@@ -138,7 +157,8 @@ export class ProfileScreen {
       }
       const clip = this.clip;
       this.playing = true;
-      void clip.play().catch(() => {
+      void clip.play().catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
         if (this.clip === clip && this.running) this.blocked = true;
       });
     }

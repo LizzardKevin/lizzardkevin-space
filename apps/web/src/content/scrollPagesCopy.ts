@@ -14,7 +14,6 @@ export type ScrollPagesCopy = {
   backToSpace: string;
   scrollHint: string;
   indexLabel: string;
-  footerNote: string;
   switchToProfile: string;
   switchToDevStories: string;
   switchAriaPrefix: string;
@@ -60,7 +59,6 @@ const zh: ScrollPagesCopy = {
   backToSpace: "返回 SPACE",
   scrollHint: "SCROLL",
   indexLabel: "索引",
-  footerNote: "个人档案 · 持续更新",
   switchToProfile: "个人简介",
   switchToDevStories: "开发日志",
   switchAriaPrefix: "切换到",
@@ -111,7 +109,6 @@ const en: ScrollPagesCopy = {
   backToSpace: "Back to SPACE",
   scrollHint: "SCROLL",
   indexLabel: "INDEX",
-  footerNote: "Personal archive · always in progress",
   switchToProfile: "PROFILE",
   switchToDevStories: "DEV STORIES",
   switchAriaPrefix: "Switch to",

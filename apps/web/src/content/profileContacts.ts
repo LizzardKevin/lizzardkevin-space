@@ -7,8 +7,12 @@ export const PROFILE_SOCIALS={
   band:{xiaohongshu:'https://xhslink.cn/o/1F56Hmk7tBj',bilibili:'https://b23.tv/ApA9Nhc'},
 } as const;
 
+export function profileEmailAddress(language: SupportedLanguage) {
+  return language === "zh" ? "lizzardkevin@qq.com" : "lizzardkevin@gmail.com";
+}
+
 export function profileContactLinks(source:readonly ProfileLink[],language:SupportedLanguage):ProfileLink[]{
-  const email=language==='zh'?'mailto:lizzardkevin@qq.com':'mailto:lizzardkevin@gmail.com';
+  const email="mailto:"+profileEmailAddress(language);
   return [...source.filter(link=>!link.href?.startsWith('mailto:')||link.href===email)
     .map(link=>['Based in','现居'].includes(link.label)?{...link,label:language==='zh'?'所处':'Base',value:language==='zh'?'深圳':'Shenzhen'}:link),
     {label:language==='zh'?'小红书':'Xiaohongshu',value:language==='zh'?'个人主页':'Personal profile',href:PROFILE_SOCIALS.personal.xiaohongshu},

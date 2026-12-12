@@ -25,6 +25,12 @@ export function ProfileParticleHost({active}:{active:boolean}) {
     const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');canvas.dataset.profileParticleState='loading';
     Object.assign(canvas.style,{width:'100%',height:'100%',display:'block'});host.appendChild(canvas);
     const renderer=new ProfileParticleRenderer(),abort=new AbortController();
+    const chooseGame=(event:Event)=>{
+      const link=event.target instanceof Element ? event.target.closest<HTMLElement>('[data-profile-game]') : null;
+      if(link?.dataset.profileGame) renderer.previewGame(link.dataset.profileGame);
+    };
+    scroller.addEventListener('pointerover',chooseGame,{signal:abort.signal});
+    scroller.addEventListener('focusin',chooseGame,{signal:abort.signal});
     const labels=new ProfileColumnLabels();
     const labelNodes=Array.from({length:3},()=>{
       const span=document.createElement('span');span.className='profile-column-label';span.setAttribute('aria-hidden','true');host.appendChild(span);return span;

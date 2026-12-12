@@ -32,6 +32,8 @@ export class ProfileParticleRenderer {
   private cultural:ProfileCulturalCloud|undefined;
   private card:ProfileCardField|undefined;
   private stage?:ProfileScreen;
+  private game="game_shenzhen_waters";
+  previewGame(id:string){this.game=id;}
   private diffusion:ProfileDiffusion|undefined;
   private columnBounds=new Map<number,Box3>();
   private state=resolveProfileTimeline(0,[]);
@@ -167,7 +169,7 @@ export class ProfileParticleRenderer {
       this.stage=new ProfileScreen();
       this.scene.add(this.stage.screen);
     }
-    this.stage?.update(this.uniforms,progress,step,this.reducedMotion);
+    this.stage?.update(this.uniforms,progress,step,this.reducedMotion,this.game);
     const u=this.uniforms;
     if(this.wakeEnabled){
       const projection=u.projectionA.value,fixed=u.fixedProjection.value;

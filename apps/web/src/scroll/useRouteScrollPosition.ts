@@ -5,7 +5,7 @@ import { scrollBusJumpTo } from "./scrollBus";
 // Per history entry: visiting a work again through a new link starts at its hero.
 const positions = new Map<string, number>();
 
-export function useRouteScrollPosition(scroller: HTMLElement | null, ready: boolean) {
+export function useRouteScrollPosition(scroller: HTMLElement | null, ready: boolean, panelOwnsNewScroll = false) {
   const location = useLocation();
   const key = location.state?.imageParent ?? location.key;
   const navigationType = useNavigationType();
@@ -14,8 +14,10 @@ export function useRouteScrollPosition(scroller: HTMLElement | null, ready: bool
   useLayoutEffect(() => {
     if (!scroller || !ready) return;
     if (appliedKey.current !== key) {
-      const position = navigationType === "POP" ? positions.get(key) ?? 0 : 0;
-      scrollBusJumpTo(position);
+      const position = navigationType === "POP" ? positions.get(key) : undefined;
+      // A live archive tab switch restores that panel's own reading position.
+      // A return from a separate page restores this exact history entry.
+      if (position !== undefined || !panelOwnsNewScroll) scrollBusJumpTo(position ?? 0);
       appliedKey.current = key;
     }
     const record = () => {
@@ -24,5 +26,5 @@ export function useRouteScrollPosition(scroller: HTMLElement | null, ready: bool
     };
     scroller.addEventListener("scroll", record, { passive: true });
     return () => scroller.removeEventListener("scroll", record);
-  }, [scroller, ready, key, navigationType]);
+  }, [scroller, ready, key, navigationType, panelOwnsNewScroll]);
 }

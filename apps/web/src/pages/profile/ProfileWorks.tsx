@@ -18,7 +18,13 @@ export function ProfileWorks({ stage, language }: { stage: string; language: Sup
   return (
     <div className="profile-workLinks">
       {entries.map((id) => (
-        <Link key={id} to={workRoute(id)} state={{ workSource: "profile" }} className="profile-workLink">
+        <Link
+          key={id}
+          to={workRoute(id)}
+          state={{ workSource: "profile" }}
+          data-profile-game={stage === "experiments" ? id : undefined}
+          className="profile-workLink"
+        >
           <img loading="lazy" decoding="async" src={workCover(id)} alt="" />
           <span>{generatedExhibitLabels[id][language]}</span>
           <span aria-hidden="true">↗</span>
