@@ -57,7 +57,7 @@ export default function ArchiveHub({ tab, onNavigateToSpace }: {
         ...getLizzardKevinProfile(language).sections.map(section => ({
           id: section.id, label: section.number, title: section.title,
         })),
-        { id: "profile-links", label: language === "zh" ? "联系" : "Contact", title: language === "zh" ? "联系" : "Contact" },
+        { id: "profile-links", label: "07", title: language === "zh" ? "联系" : "Contact" },
       ]
     : getDevStories(language).map(story => ({
         id: story.id, label: story.number, title: story.title,

@@ -1,4 +1,4 @@
-import { Box3, Matrix4, PerspectiveCamera, Scene, Sprite, Vector3 } from 'three';
+import { Box3, Matrix4, PerspectiveCamera, Scene, Vector3 } from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
 import { createWebGPURenderer } from '../../rendering/createWebGPURenderer.ts';
 import type { RendererProfileId, RendererResolution } from '../../rendering/rendererProfile.ts';
@@ -14,9 +14,10 @@ import type { ColumnAnchor } from './profileColumnLabels.ts';
 import { ProfileCulturalCloud } from './ProfileCulturalCloud.ts';
 import type { CulturalScene } from './profileCultural.ts';
 import { ProfileScreen } from "./ProfileScreen.ts";
+import { ProfilePoints, type ProfilePointLayer } from './profilePoints.ts';
 import { ProfileCardField } from './ProfileCardField.ts';
 import { ProfileDiffusion } from './ProfileDiffusion.ts';
-import { profileCardMix, PROFILE_DIFFUSION } from './profileAtmosphere.ts';
+import { profileCardMix, profileNativeDpr, PROFILE_DIFFUSION } from './profileAtmosphere.ts';
 import { profileFlightHandoff } from './profileCardFlight.ts';
 import { ParticleWake } from '../ParticleWake.ts';
 
@@ -25,7 +26,8 @@ export class ProfileParticleRenderer {
   readonly camera=new PerspectiveCamera(50,1,.002,200);
   private readonly scene=new Scene();
   private renderer: WebGPURenderer | null=null;
-  private points: Sprite | null=null;
+  private points: ProfilePointLayer | null=null;
+  private get nativePoints(){return this.resolution?.backend==='webgl2';}
   private data:ProfileModelData|undefined;
   private shots:ProfileShot[]=[];
   private exterior:ProfileExteriorData|undefined;
@@ -50,16 +52,17 @@ export class ProfileParticleRenderer {
     const renderer=await createWebGPURenderer({canvas,alpha:true,requestedProfile,onResolved:r=>{this.resolution=r;}});
     if(this.disposed){renderer.dispose();return;}
     this.renderer=renderer;
-    this.card=new ProfileCardField(this.uniforms);this.scene.add(this.card.points);
-    this.diffusion=new ProfileDiffusion(renderer,this.scene,this.camera);
+    this.card=new ProfileCardField(this.uniforms,this.nativePoints);this.scene.add(this.card.points);
+    this.diffusion=new ProfileDiffusion(renderer,this.scene,this.camera,this.resolution?.profile==='simplified');
     this.replacePoints();
   }
   private replacePoints() {
     if(this.disposed)return;
     this.wake.reset(true);
     const arrays=buildProfileParticleArrays(this.data,this.exterior);
-    const material=createProfileParticleMaterial(arrays,this.uniforms,this.wake.uniforms);
-    const points=new Sprite(material);points.geometry=points.geometry.clone();points.count=arrays.count;points.frustumCulled=false;
+    const layer=new ProfilePoints(this.nativePoints);
+    const material=createProfileParticleMaterial(arrays,this.uniforms,this.wake.uniforms,layer);
+    const points=layer.create(material,arrays.count);
     if(this.points){this.scene.remove(this.points);this.points.geometry.dispose();this.points.material.dispose();}
     this.points=points;this.scene.add(points);
     this.card?.setTargets(arrays,this.shots);
@@ -98,6 +101,7 @@ export class ProfileParticleRenderer {
     u.cloudVisibility.value=profileFlightHandoff(1-cardMix);
     const wakeEnabled=u.cloudVisibility.value>0;
     if(wakeEnabled!==this.wakeEnabled){this.wakeEnabled=wakeEnabled;this.wake.reset();}
+    if(this.nativePoints)this.diffusion?.setCard(cardMix>.5);
     this.card?.setVisibility(cardMix,state.from==='experiments'||state.from==='links'||state.to==='links');
     if(this.points)this.points.visible=u.cloudVisibility.value>0;
     this.updateViews();
@@ -118,7 +122,8 @@ export class ProfileParticleRenderer {
     this.camera.aspect=w/h;this.camera.updateProjectionMatrix();
     this.uniforms.fixedProjection.value.set(this.camera.projectionMatrix.elements[0],this.camera.projectionMatrix.elements[5]);
     this.uniforms.aspect.value=w/h;this.uniforms.height.value=h;
-    this.renderer?.setPixelRatio(Math.min(dpr||1,this.resolution?.profile==='simplified'?1:2));
+    const maxDpr=this.resolution?.profile==='simplified'?1:2;
+    this.renderer?.setPixelRatio(this.nativePoints?profileNativeDpr(w,h):Math.min(dpr||1,maxDpr));
     this.renderer?.setSize(w,h,false);this.setTimeline(this.state);
     this.card?.resize(w,h);
   }
@@ -132,7 +137,7 @@ export class ProfileParticleRenderer {
   setCultural(scenes:CulturalScene[]){
     if(this.disposed)return;
     if(this.cultural){this.scene.remove(this.cultural.points);this.cultural.dispose();}
-    this.cultural=new ProfileCulturalCloud(scenes,this.uniforms,this.wake.uniforms);this.scene.add(this.cultural.points);
+    this.cultural=new ProfileCulturalCloud(scenes,this.uniforms,this.wake.uniforms,this.nativePoints);this.scene.add(this.cultural.points);
   }
   getCulturalState(){return this.cultural?.getState();}
   getAtmosphereState(){return {card:profileCardMix(this.state),flight:1-profileCardMix(this.state),particles:this.uniforms.cloudVisibility.value,cursor:this.uniforms.cursor.value.toArray(),diffusion:PROFILE_DIFFUSION};}

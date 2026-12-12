@@ -213,15 +213,36 @@ test("intro wiring: uniforms in material, reveal driven by morph-后 depth+heigh
   assert.match(host, /wpPerf/, "host must keep the dev-only frame-time logging hook");
 });
 
-test("scatter-state opacity: circle mask stays separate from global alpha", () => {
-  const material = readSource(resolve(particlesDir, "particlePointsMaterial.ts"));
-  // 散开态 50%:opacityNode = 圆 mask × mix(1, 0.5, morphProgress) × 入场淡入。
-  assert.match(
-    material,
-    /opacityNode\s*=\s*smoothstep\(float\(0\.32\),\s*float\(0\.5\)[\s\S]*?\.oneMinus\(\)[\s\S]*?\.mul\(mix\(float\(1\.0\),\s*float\(0\.5\),\s*uniforms\.morphProgress\)\)/,
-    "opacityNode must multiply the circle mask by mix(1, 0.5, morphProgress)",
-  );
-  assert.match(material, /alphaToCoverage\s*=\s*true/, "MSAA coverage dithering must stay enabled");
+test("scatter-state opacity and layer fades reach both multisampled and native points", async () => {
+  const {
+    createNativePointGeometry, createParticlePointsMaterial, createParticleUniforms,
+  } = await import("../../src/particles/particlePointsMaterial.ts");
+  const arrays = {
+    positions: new Float32Array([0, 1, 2, 3, 4, 5]), alts: new Float32Array(6), normals: new Float32Array(6),
+    rands: new Float32Array([.28, .66]), groundWeights: new Float32Array([0, 1]), fades: new Float32Array([1, .45]),
+  };
+  const source = readSource(resolve(particlesDir, "particlePointsMaterial.ts"));
+  assert.match(source, /const opacity\s*=\s*mix\(float\(1\.0\),\s*float\(0\.5\),\s*uniforms\.morphProgress\)/);
+  assert.match(source, /opacityNode\s*=\s*smoothstep\(float\(0\.32\),\s*float\(0\.5\)[\s\S]*?\.oneMinus\(\)\.mul\(opacity\)/);
+  const geometry = createNativePointGeometry(arrays);
+  assert.equal(geometry.getAttribute("position").array, arrays.positions, "use the original immutable buffer");
+  for (const attr of Object.values(geometry.attributes)) {
+    assert.equal(attr.count, 2);
+    assert.ok(!attr.isInstancedBufferAttribute);
+  }
+  for (const native of [geometry, undefined]) {
+    const u = createParticleUniforms();
+    const m = createParticlePointsMaterial(u, arrays, undefined, native);
+    const nodes = new Set();
+    m.opacityNode.traverse(node => nodes.add(node));
+    for (const key of ["introProgress", "morphProgress", "layerOpacity"]) {
+      assert.ok(nodes.has(u[key]), key + " must affect opacity on both backends");
+    }
+    assert.equal(m.alphaToCoverage, !native, "reserve alpha-to-coverage for multisampled circles");
+    if (native) assert.ok(m.alphaTest > 0, "discard hidden native points before depth writes");
+    m.dispose();
+  }
+  geometry.dispose();
 });
 
 console.log("intro reveal tests passed");

@@ -1437,7 +1437,7 @@ video.ark-wvideo__player {
 }
 .ark-work-page .ark-wgallery__head { align-items: flex-start; gap: 24px; flex-wrap: wrap; }
 @media (max-width: 900px) {
-  .ark-work-page .ark-hero { padding-inline: var(--ark-gutter); }
+  .ark-work-page .ark-hero { padding-inline: var(--ark-gutter); padding-top: clamp(28px, 5svh, 65px); }
   .ark-work-reading { width: min(100%, 630px); }
   .ark-work-summary { max-width: 64ch; }
   .ark-work-page .ark-hero__title, .ark-work-page .ark-hero__subtitle { max-width: 78vw; }

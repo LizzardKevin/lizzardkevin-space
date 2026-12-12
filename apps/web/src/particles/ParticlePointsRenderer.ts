@@ -1,9 +1,10 @@
-import { MathUtils, PerspectiveCamera, Scene, Spherical } from "three";
+import { MathUtils, PerspectiveCamera, Points, Scene, Spherical } from "three";
 import { Sprite, WebGPURenderer } from "three/webgpu";
 import { createWebGPURenderer } from "../rendering/createWebGPURenderer.ts";
 import type { RendererProfileId, RendererResolution } from "../rendering/rendererProfile.ts";
 import type { ParticleCacheData } from "./particleCacheLoader.ts";
 import {
+  createNativePointGeometry,
   createParticlePointsMaterial,
   createParticleUniforms,
   type ParticleUniforms,
@@ -16,6 +17,7 @@ import type { PointsNodeMaterial } from "three/webgpu";
 import { particleDeadline } from "./particleDeadline.ts";
 import { groundFrameTransform, GROUND_STYLE } from "./groundPointField.ts";
 import { ParticleWake } from "./ParticleWake.ts";
+import { workView, type WorkCopyBounds } from "./workView.ts";
 import { ParticleSurfacePass } from "./ParticleSurfacePass.ts";
 import { DEFAULT_PARTICLE_ELEVATION, DEFAULT_PARTICLE_PRESENTATION, type ParticlePresentation } from "./particlePresentation.ts";
 
@@ -46,7 +48,7 @@ export class ParticlePointsRenderer {
   uniforms: ParticleUniforms = createParticleUniforms();
 
   private outgoing: {
-    scene: Scene; camera: PerspectiveCamera; points: Sprite;
+    scene: Scene; camera: PerspectiveCamera; points: Sprite | Points;
     material: PointsNodeMaterial; uniforms: ParticleUniforms;
     radius: number; modelRadius: number; distance: number;
     groundY: number; groundReferenceDistance: number;
@@ -59,6 +61,7 @@ export class ParticlePointsRenderer {
 
   private renderer: WebGPURenderer | null = null;
   private resolution: RendererResolution | null = null;
+  private get nativePoints() { return this.resolution?.backend === "webgl2"; }
   private disposed = false;
   get unavailable(): boolean { return this.disposed; }
   private readonly scene = new Scene();
@@ -67,7 +70,7 @@ export class ParticlePointsRenderer {
   private surfacePass: ParticleSurfacePass | null = null;
   private width = 1;
   private height = 1;
-  private points: Sprite | null = null;
+  private points: Sprite | Points | null = null;
   private material: PointsNodeMaterial | null = null;
   private elapsedSec = 0;
   private readonly cursorTarget = { x: 10, y: 10 };
@@ -81,6 +84,8 @@ export class ParticlePointsRenderer {
   private baseElevation = DEFAULT_PARTICLE_ELEVATION;
   private parallaxElevation = DEFAULT_PARTICLE_ELEVATION;
   private baseDistance = 0;
+  private copyBounds?: WorkCopyBounds;
+  private modelAnchors?: Float32Array;
   private baseRadius = 1;
   private modelRadius = 1;
   private groundY = 0;
@@ -141,7 +146,7 @@ export class ParticlePointsRenderer {
     }
     this.renderer = candidateRenderer;
     this.resolution = resolved;
-    if (this.wake) this.surfacePass = new ParticleSurfacePass(candidateRenderer, this.scene, this.camera);
+    if (this.wake) this.surfacePass = new ParticleSurfacePass(candidateRenderer, this.scene, this.camera, this.nativePoints);
     onResolved?.(resolved);
     return resolved;
   }
@@ -216,6 +221,7 @@ export class ParticlePointsRenderer {
     this.reframeGround(this.uniforms, groundY, request.distance, distance, this._viewOffsetFactor * radius);
     const totalCount = merged.totalCount;
 
+    const native = this.nativePoints ? createNativePointGeometry(merged) : undefined;
     const material = createParticlePointsMaterial(this.uniforms, {
       positions: merged.positions,
       normals: merged.normals,
@@ -223,12 +229,14 @@ export class ParticlePointsRenderer {
       fades: merged.fades,
       alts: merged.alts,
       groundWeights: merged.groundWeights,
-    }, this.wake?.uniforms);
-    const points = new Sprite(material);
+    }, this.wake?.uniforms, native);
+    const points = native ? new Points(native, material) : new Sprite(material);
     // Three associates node attribute buffer cleanup with geometry disposal.
     // Each live layer owns a small quad clone; never dispose the shared Sprite quad.
-    points.geometry = points.geometry.clone();
-    points.count = totalCount;
+    if (points instanceof Sprite) {
+      points.geometry = points.geometry.clone();
+      points.count = totalCount;
+    }
     // 实例位置在着色器里注入,sprite 自身包围球覆盖不到整片点云。
     points.frustumCulled = false;
     this.scene.add(points);
@@ -261,6 +269,8 @@ export class ParticlePointsRenderer {
     this.uniforms.cursorJitterAmp.value = 2 * ((Math.floor((spacing / order) * 10) / 10) * order);
 
     this.uniforms.pointSizeBase.value = pointSize;
+    this.modelAnchors = merged.positions.subarray(0, modelCount*3);
+    this.frameModel();
 
     // 新数据落地 = 组装态,重置解构进度(setFallbackField 之后再次拿到真实缓存的场景)。
     this.uniforms.morphProgress.value = 0;
@@ -277,7 +287,7 @@ export class ParticlePointsRenderer {
       outgoingOpacity: this.outgoing?.uniforms.layerOpacity.value ?? 0,
       incomingProgress: !this.outgoing && !this.preparing ? this.uniforms.introProgress.value : 0,
       preparing: this.preparing,
-      points: this.points?.count ?? 0,
+      points: this.points instanceof Points ? this.points.geometry.getAttribute("position").count : this.points?.count ?? 0,
       morphProgress: this.uniforms.morphProgress.value,
       backend: this.resolution?.backend,
       wake: this.wake?.getState(),
@@ -337,6 +347,19 @@ export class ParticlePointsRenderer {
       this.outgoing = null;
     }
     this.settled.splice(0).forEach(resolve => resolve());
+  }
+
+  setCopyBounds(copy: WorkCopyBounds): void {
+    this.copyBounds = copy;
+    this.frameModel();
+  }
+
+  private frameModel() {
+    if (!this.copyBounds || !this.modelAnchors || !this.baseDistance) return;
+    const frame=workView(this.modelAnchors,this.baseDistance,this._viewOffsetFactor*this.baseRadius,
+      this.baseElevation,CAMERA_FOV,this.width,this.height,this.copyBounds);
+    this.camera.zoom=frame.zoom;
+    this.camera.setViewOffset(this.width,this.height,frame.x,frame.y,this.width,this.height);
   }
 
   private distanceForAspect(radius: number, aspect: number): number {
@@ -557,6 +580,7 @@ export class ParticlePointsRenderer {
       this.uniforms.depthFadeFar.value = this.baseDistance + this.modelRadius;
     }
     this.camera.updateProjectionMatrix();
+    this.frameModel();
     if (this.outgoing) {
       const old = this.outgoing;
       const distance = this.distanceForAspect(old.radius, aspect);
@@ -578,6 +602,7 @@ export class ParticlePointsRenderer {
 
   dispose(): void {
     this.disposed = true;
+    this.modelAnchors = undefined;
     this.cancelSampling?.();
     this.releaseOutgoing();
     if (this.points) {

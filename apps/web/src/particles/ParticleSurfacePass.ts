@@ -1,4 +1,4 @@
-import type { PerspectiveCamera, Scene } from 'three';
+import { type PerspectiveCamera, type Scene, UnsignedByteType } from 'three';
 import { RenderPipeline, type WebGPURenderer } from 'three/webgpu';
 import { pass } from 'three/tsl';
 import { ParticleDepthPicker } from './ParticleDepthPicker.ts';
@@ -9,8 +9,8 @@ export class ParticleSurfacePass {
   private readonly scenePass: ReturnType<typeof pass>;
   readonly picker: ParticleDepthPicker;
 
-  constructor(renderer: WebGPURenderer, scene: Scene, camera: PerspectiveCamera) {
-    this.scenePass = pass(scene, camera);
+  constructor(renderer: WebGPURenderer, scene: Scene, camera: PerspectiveCamera, lightweight = false) {
+    this.scenePass = pass(scene, camera, lightweight ? { samples: 0, type: UnsignedByteType } : {});
     this.pipeline = new RenderPipeline(renderer, this.scenePass.getTextureNode('output'));
     this.picker = new ParticleDepthPicker(this.scenePass.getTexture('depth'));
   }

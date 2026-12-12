@@ -20,3 +20,31 @@ test("particle presentation turns and scales positions around the model center w
   assert.deepEqual([...data.positions], originalPositions, "cached positions must stay unchanged");
   assert.deepEqual([...data.normals], originalNormals, "cached normals must stay unchanged");
 });
+
+test("work models clear the title and edge navigation at their authored camera angle", async () => {
+  const { workView } = await importSourceModule("particles/workView.ts");
+  const { PerspectiveCamera, Vector3 } = await import("three");
+  const models = [
+    [-.3, -2.3, 0, .2, 2.7, .3, .4, 1, -.1],
+    [-3.5, -.4, 2.1, 4.5, .2, -.4, 2.2, .7, 1.5, -2, .3, 0],
+  ];
+  for (const [w, h, right, bottom] of [[820,1040,640,371],[1366,768,605,520],[2160,900,723,691]]) {
+    for (const model of models) {
+      const points = new Float32Array(model);
+      const shift = 1.9, distance = 10, angle = .37;
+      const frame = workView(points, distance, shift, angle, 36, w, h, { right, bottom });
+      const camera = new PerspectiveCamera(36, w / h, .05, 100);
+      camera.position.set(-shift, distance * Math.sin(angle), distance * Math.cos(angle));
+      camera.lookAt(-shift, 0, 0);
+      camera.zoom = frame.zoom;
+      camera.setViewOffset(w, h, frame.x, frame.y, w, h);
+      camera.updateMatrixWorld(true);
+      for (let i = 0; i < points.length; i += 3) {
+        const p = new Vector3().fromArray(points, i).project(camera);
+        const x = (1 + p.x) * w / 2, y = (1 - p.y) * h / 2;
+        assert.ok(x >= (w <= 900 ? .059 * w : right - 12.1) && x <= (w <= 900 ? .941 : .922) * w, "clear the reading column and navigation");
+        assert.ok(y >= (w <= 900 ? bottom + 26 : h * .123) && y <= h * .951, "keep the full silhouette in frame");
+      }
+    }
+  }
+});

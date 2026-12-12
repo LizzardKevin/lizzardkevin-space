@@ -1,6 +1,7 @@
-import { InstancedBufferAttribute, Sprite } from 'three';
+import type { BufferAttribute } from 'three';
+import { ProfilePoints, type ProfilePointLayer } from './profilePoints.ts';
 import { PointsNodeMaterial } from 'three/webgpu';
-import { cos, exp, float, instancedBufferAttribute, mix, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { cos, exp, float, mix, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import type { ProfileUniforms } from './profileParticleMaterial.ts';
 import { CULTURAL, culturalAngle, culturalCycle, culturalExtent, culturalFit, culturalVerticalOffset, type CulturalScene } from './profileCultural.ts';
 import { mulberry32 } from '../seededRandom.ts';
@@ -8,13 +9,13 @@ import { particleWakeNode } from '../particleWakeNode.ts';
 import type { ParticleWakeUniforms } from '../ParticleWake.ts';
 
 export class ProfileCulturalCloud {
-  readonly points:Sprite;
+  readonly points:ProfilePointLayer;
   private clock=0;
   private index=-1;
-  private readonly from=new InstancedBufferAttribute(new Float32Array(CULTURAL.count*3),3);
-  private readonly to=new InstancedBufferAttribute(new Float32Array(CULTURAL.count*3),3);
-  private readonly colorA=new InstancedBufferAttribute(new Float32Array(CULTURAL.count*4),4);
-  private readonly colorB=new InstancedBufferAttribute(new Float32Array(CULTURAL.count*4),4);
+  private readonly from:BufferAttribute;
+  private readonly to:BufferAttribute;
+  private readonly colorA:BufferAttribute;
+  private readonly colorB:BufferAttribute;
   private readonly phase=uniform(0);
   private readonly angle=uniform(0);
   private readonly nextAngle=uniform(0);
@@ -26,14 +27,19 @@ export class ProfileCulturalCloud {
   private readonly extents:[number,number][];
   private readonly uniforms:ProfileUniforms;
   private readonly scenes:CulturalScene[];
-  constructor(scenes:CulturalScene[],u:ProfileUniforms,wake:ParticleWakeUniforms){
+  constructor(scenes:CulturalScene[],u:ProfileUniforms,wake:ParticleWakeUniforms,native=false){
     this.scenes=scenes;
     this.uniforms=u;this.extents=scenes.map(culturalExtent);
-    const a=instancedBufferAttribute<'vec3'>(this.from,'vec3'),b=instancedBufferAttribute<'vec3'>(this.to,'vec3');
-    const ca=instancedBufferAttribute<'vec4'>(this.colorA,'vec4'),cb=instancedBufferAttribute<'vec4'>(this.colorB,'vec4');
+    const layer=new ProfilePoints(native);
+    this.from=new layer.buffer(new Float32Array(CULTURAL.count*3),3);
+    this.to=new layer.buffer(new Float32Array(CULTURAL.count*3),3);
+    this.colorA=new layer.buffer(new Float32Array(CULTURAL.count*4),4);
+    this.colorB=new layer.buffer(new Float32Array(CULTURAL.count*4),4);
+    const a=layer.bind('position',this.from,'vec3'),b=layer.bind('nextPose',this.to,'vec3');
+    const ca=layer.bind('colorA',this.colorA,'vec4'),cb=layer.bind('colorB',this.colorB,'vec4');
     const random=mulberry32(0x63756c74),seeds=new Float32Array(CULTURAL.count*3);
     for(let i=0;i<seeds.length;i++)seeds[i]=random()*2-1;
-    const noise=instancedBufferAttribute<'vec3'>(new InstancedBufferAttribute(seeds,3),'vec3');
+    const noise=layer.bind('noiseSeed',new layer.buffer(seeds,3),'vec3');
     const rotate=(p:typeof a,theta:typeof this.angle)=>vec3(p.x.mul(cos(theta)).add(p.z.mul(sin(theta))),p.y,p.z.mul(cos(theta)).sub(p.x.mul(sin(theta))));
     const local=mix(rotate(a,this.angle),rotate(b,this.nextAngle),this.phase)
       .add(noise.mul(sin(this.phase.mul(Math.PI))).mul(CULTURAL.localScatter));
@@ -56,9 +62,12 @@ export class ProfileCulturalCloud {
     const alpha=color.a.mul(mix(float(1),screenFeather,this.relief));
     material.sizeNode=depth.mul(3.2).div(u.height).mul(this.visibility).mul(glow.mul(.15).add(1)).mul(alpha.sqrt());
     material.colorNode=varying(color.rgb.mul(.9).add(.035).add(glow.mul(.12)).mul(alpha.sqrt()));
-    material.opacityNode=smoothstep(float(.3),float(.5),uv().sub(vec2(.5)).length()).oneMinus().mul(varying(alpha)).mul(this.visibility);
-    material.alphaTest=.001;material.alphaToCoverage=true;material.transparent=false;material.depthWrite=true;
-    this.points=new Sprite(material);this.points.geometry=this.points.geometry.clone();this.points.count=CULTURAL.count;this.points.frustumCulled=false;
+    const opacity=varying(alpha).mul(this.visibility);
+    material.opacityNode=native
+      ? opacity.greaterThan(varying(noise.x.mul(.5).add(.5))).select(float(1),float(0))
+      : smoothstep(float(.3),float(.5),uv().sub(vec2(.5)).length()).oneMinus().mul(opacity);
+    material.alphaTest=.001;material.alphaToCoverage=!native;material.transparent=false;material.depthWrite=true;
+    this.points=layer.create(material,CULTURAL.count);
     this.update(0,4);
   }
   update(dt:number,cameraProgress:number){

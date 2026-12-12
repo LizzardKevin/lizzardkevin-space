@@ -20,6 +20,13 @@ function deferred() {
 function mount() {
   const init = deferred(), caches = new Map(), events = [], canvases = [];
   const host = { dataset: {}, appendChild() {} };
+  const text = {
+    bounds: {right: 550, bottom: 429}, scrollTop: 0,
+    getBoundingClientRect() { return this.bounds; },
+    closest(selector) { return selector === ".ark-scroll" ? this : null; },
+  };
+  let observeCopy;
+  const measurements = [];
   const refs=[], states=[], effects=[], pending=[];
   let refCursor=0, stateCursor=0, effectCursor=0, rerender=false;
   const effect = (fn,deps) => {
@@ -48,13 +55,19 @@ function mount() {
       startIntro() { events.push("intro"); }
       update() { events.push("frame"); }
       resize() {} setMorphProgress() {}
+      setCopyBounds({right,bottom}) { measurements.push([right,bottom]); }
       dispose() { events.push("dispose"); }
     },
     particleCacheUrlFor:id=>id,
     loadParticleCache:id=>{const cache=deferred();caches.set(id,cache);events.push("cache:"+id);return cache.promise;},
     requestAnimationFrame:()=>1, cancelAnimationFrame(){}, devicePixelRatio:1,
     window:{addEventListener(){},removeEventListener(){},innerWidth:1440,innerHeight:900},
-    document:{hidden:false,querySelector:()=>null,getElementById:()=>null,addEventListener(){},removeEventListener(){},
+    ResizeObserver: class {
+      constructor(callback) { this.callback = callback; }
+      observe(element) { assert.equal(element, text); observeCopy = this.callback; }
+      disconnect() { observeCopy = undefined; }
+    },
+    document:{hidden:false,querySelector:key=>key==="#work-hero .ark-work-reading"?text:null,getElementById:()=>null,addEventListener(){},removeEventListener(){},
       createElement:()=>{const canvas={dataset:{},style:{},setAttribute(){},remove(){canvas.removed=true;}};canvases.push(canvas);return canvas;}},
   });
   const render = id => {
@@ -65,7 +78,7 @@ function mount() {
     } while (rerender);
   };
   render("tree");
-  return {init,caches,get canvas(){return canvases.at(-1) ?? host;},canvases,events,render,
+  return {init,caches,text,measurements,notifyTextResize:()=>observeCopy?.(),get canvas(){return canvases.at(-1) ?? host;},canvases,events,render,
     restart:()=>{effects.toReversed().forEach(e=>e.cleanup?.());effects.length=0;render("tree");},
     cleanup:()=>effects.toReversed().forEach(e=>e.cleanup?.())};
 }
@@ -90,6 +103,18 @@ test("readiness waits for both cache and GPU, while work/callback changes reuse 
   host.caches.get("uabb").resolve("uabb"); await flush(); await flush();
   assert.equal(host.canvas.dataset.workParticleExhibit,"uabb");
   host.cleanup(); assert.equal(host.events.filter(e=>e==="dispose").length,1);
+});
+test("reflow follows translated headings without shifting the frame by the current scroll", async () => {
+  const host = mount();
+  host.init.resolve(); host.caches.get("tree").resolve("tree"); await flush(); await flush();
+  assert.deepEqual(host.measurements.at(-1),[550,429]);
+  host.text.bounds = { right: 561, bottom: 92 };
+  host.text.scrollTop = 389;
+  host.notifyTextResize();
+  assert.deepEqual(host.measurements.at(-1),[561,481]);
+  const count = host.measurements.length;
+  host.cleanup(); host.notifyTextResize();
+  assert.equal(host.measurements.length,count);
 });
 test("failed and cancelled initialization cannot announce readiness", async () => {
   const failed=mount();failed.init.reject(new Error("GPU unavailable"));await flush();

@@ -9,10 +9,33 @@ export function profileCardMix(state:Pick<ProfileTimeline,'from'|'to'|'progress'
   return card(state.from)+(card(state.to)-card(state.from))*state.progress;
 }
 
-export function createProfileCardGrid(width:number,height:number){
-  let spacing=Math.max(PROFILE_HALFTONE.spacing,Math.sqrt(width*height/PROFILE_HALFTONE.maxDots));
+export const PROFILE_CARD_RESOLUTION = .42;
+export function profileNativeDpr(width:number,height:number) {
+  return Math.min(.8, Math.sqrt(720000/(width*height)));
+}
+
+// Snap native points to alternating texels on the target. Fractional cell pitch
+// creates moving bands as a window resizes or the page crosses display scales.
+function nativeCardGrid(width:number,height:number) {
+  const ratio=profileNativeDpr(width,height);
+  const w=Math.max(1,Math.floor(width*ratio*PROFILE_CARD_RESOLUTION));
+  const h=Math.max(1,Math.floor(height*ratio*PROFILE_CARD_RESOLUTION));
+  const columns=Math.max(1,Math.floor(w/2)),rows=Math.max(1,Math.floor(h/2));
+  const coordinates=new Float32Array(columns*rows*2);
+  for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
+    const i=(row*columns+col)*2;
+    coordinates[i]=(2*col+(w>1?row%2:0)+.5)/w*2-1;
+    coordinates[i+1]=(2*row+.5)/h*2-1;
+  }
+  return {coordinates,spacing:2/(ratio*PROFILE_CARD_RESOLUTION)};
+}
+
+export function createProfileCardGrid(width:number,height:number,native=false){
+  if(native)return nativeCardGrid(width,height);
+  const limit=PROFILE_HALFTONE.maxDots;
+  let spacing=Math.max(PROFILE_HALFTONE.spacing,Math.sqrt(width*height/limit));
   let columns=Math.max(1,Math.ceil(width/spacing)),rows=Math.max(1,Math.ceil(height/spacing));
-  while(columns*rows>PROFILE_HALFTONE.maxDots){spacing*=1.01;columns=Math.ceil(width/spacing);rows=Math.ceil(height/spacing);}
+  while(columns*rows>limit){spacing*=1.01;columns=Math.ceil(width/spacing);rows=Math.ceil(height/spacing);}
   const coordinates=new Float32Array(columns*rows*2);
   for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
     const i=(row*columns+col)*2;

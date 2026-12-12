@@ -31,6 +31,25 @@ test('handoff fades coverage instead of leaving opaque black points over the mod
   cloud.dispose();card.dispose();
 });
 
+test('native profile dots retain one vertex per sample and shrink their draw range on resize',()=>{
+  const uniforms=createProfileUniforms(),card=new ProfileCardField(uniforms,true);
+  const layer=card.points;
+  assert.ok(layer.isPoints);
+  const grid=layer.geometry.getAttribute('position');
+  assert.ok(!grid.isInstancedBufferAttribute);
+  assert.equal(layer.material.alphaToCoverage,false);
+  for (const [w,h] of [[3840,2160],[1440,844],[768,824],[371,683]]) {
+    const coords=createProfileCardGrid(w,h,true).coordinates;
+    card.resize(w,h);
+    assert.equal(layer.geometry.getAttribute('position'),grid,'resize must reuse the existing attribute');
+    assert.equal(layer.geometry.drawRange.count,coords.length/2);
+    assert.ok(coords.length/2<=32000);
+    assert.ok(coords.every(n=>Number.isFinite(n)&&Math.abs(n)<1));
+    assert.deepEqual(grid.array.subarray(0,coords.length),coords);
+  }
+  card.dispose();
+});
+
 test('each CRT dot lands on a deterministic source particle at both bookends',()=>{
   const bytes=readFileSync(new URL('../../public/particles/profile/scene.bin',import.meta.url));
   const cache=decodeProfileCache(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),manifest.pointCount,manifest.model.groups.length);

@@ -1,6 +1,7 @@
-import { InstancedBufferAttribute, Matrix4, Vector2, Vector3, Vector4 } from 'three';
+import { ProfilePoints } from './profilePoints.ts';
+import { Matrix4, Vector2, Vector3, Vector4 } from 'three';
 import { PointsNodeMaterial } from 'three/webgpu';
-import { exp, float, instancedBufferAttribute, mix, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { exp, float, mix, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import type { ProfileParticleArrays } from './profileParticleArrays.ts';
 import { PROFILE_POINTER } from './profilePointer.ts';
 import { GROUND_STYLE } from '../groundPointField.ts';
@@ -24,9 +25,9 @@ export function createProfileUniforms() {
 }
 export type ProfileUniforms = ReturnType<typeof createProfileUniforms>;
 
-export function createProfileParticleMaterial(arrays: ProfileParticleArrays, u: ProfileUniforms, wake: ParticleWakeUniforms) {
-  const attr=(a:Float32Array)=>instancedBufferAttribute<'vec4'>(new InstancedBufferAttribute(a,4),'vec4');
-  const a=attr(arrays.a),ma=attr(arrays.motionA),mb=attr(arrays.motionB),control=attr(arrays.control),field=attr(arrays.ambient);
+export function createProfileParticleMaterial(arrays: ProfileParticleArrays, u: ProfileUniforms, wake: ParticleWakeUniforms, layer = new ProfilePoints(false)) {
+  const attr=(name:string,data:Float32Array)=>layer.bind(name,new layer.buffer(data,4),'vec4');
+  const a=attr('position',arrays.a),ma=attr('motionA',arrays.motionA),mb=attr('motionB',arrays.motionB),control=attr('control',arrays.control),field=attr('ambient',arrays.ambient);
   const ground=control.w.equal(1).select(float(1),float(0));
   const exterior=control.w.equal(2).select(float(1),float(0));
   const pb=profileParticleMotionNode(a,ma,mb,control,u);
@@ -89,10 +90,13 @@ export function createProfileParticleMaterial(arrays: ProfileParticleArrays, u: 
   const litSurface=mix(vec3(.44,.85,.82),vec3(.98,1,1),lighting);
   const surface=mix(litSurface,vec3(.65,1,.96),glow);
   mat.colorNode=varying(mix(surface.mul(1.12),vec3(1),ground)).mul(varying(brightness));
-  mat.opacityNode=smoothstep(float(.30),float(.5),uv().sub(vec2(.5)).length()).oneMinus().mul(mix(float(.45),float(1),u.availableA))
-    .mul(mix(float(1),control.y,ground)).mul(varying(visibility));
+  // Fixed-size WebGL points reveal by stable per-point rank instead of shrinking the quad.
+  const opacity=mix(float(.45),float(1),u.availableA).mul(mix(float(1),control.y,ground)).mul(varying(visibility));
+  mat.opacityNode=layer.geometry
+    ? opacity.mul(u.cloudVisibility).greaterThan(varying(field.w)).select(float(1),float(0))
+    : smoothstep(float(.30),float(.5),uv().sub(vec2(.5)).length()).oneMinus().mul(opacity);
   // Hidden auxiliary points and portal rejects must discard even on a single-sample surface.
   mat.alphaTest=.001;
-  mat.alphaToCoverage=true;mat.depthWrite=true;mat.depthTest=true;mat.transparent=false;
+  mat.alphaToCoverage=!layer.geometry;mat.depthWrite=true;mat.depthTest=true;mat.transparent=false;
   return mat;
 }

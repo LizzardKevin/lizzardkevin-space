@@ -1,6 +1,7 @@
-import { InstancedBufferAttribute, InstancedInterleavedBuffer, Sprite } from 'three';
+import { type BufferAttribute, InstancedInterleavedBuffer, InterleavedBuffer, Sprite } from 'three';
+import { ProfilePoints, type ProfilePointLayer } from './profilePoints.ts';
 import { PointsNodeMaterial } from 'three/webgpu';
-import { Fn, Loop, cos, exp, exp2, float, instancedBufferAttribute, mix, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, Loop, bufferAttribute, cos, exp, exp2, float, instancedBufferAttribute, mix, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import type { ProfileUniforms } from './profileParticleMaterial.ts';
 import { createProfileCardGrid, PROFILE_HALFTONE } from './profileAtmosphere.ts';
 import { PROFILE_CARD_POINTER, profileCardTargets, profileFlightHandoff } from './profileCardFlight.ts';
@@ -15,23 +16,28 @@ import { PROFILE_BREATH } from './profileSceneDecorations.ts';
  * TSL keeps the existing WebGPU / WebGL2 renderer and lifecycle in charge.
  */
 export class ProfileCardField {
-  readonly points:Sprite;
-  private readonly coordinates=new InstancedBufferAttribute(new Float32Array(PROFILE_HALFTONE.maxDots*2),2);
+  readonly points:ProfilePointLayer;
+  private readonly coordinates:BufferAttribute;
   private readonly spacing=uniform(4.4);
   private readonly visibility=uniform(1);
   private readonly flight=uniform(0);
   private readonly endpoint=uniform(0);
   // One interleaved allocation keeps both endpoints below WebGPU's 8-buffer limit.
-  private readonly targetBuffer=new InstancedInterleavedBuffer(new Float32Array(PROFILE_HALFTONE.maxDots*40),40);
+  private readonly targetBuffer:InterleavedBuffer;
   private source:ProfileParticleArrays|undefined;
   private shots:ProfileShot[]=[];
   private dotCount=0;
   private width=0;
   private height=0;
 
-  constructor(u:ProfileUniforms){
-    const grid=instancedBufferAttribute<'vec2'>(this.coordinates,'vec2');
-    const attributes=Array.from({length:2},(_,end)=>Array.from({length:5},(_,channel)=>instancedBufferAttribute<'vec4'>(this.targetBuffer,'vec4',40,end*20+channel*4)));
+  constructor(u:ProfileUniforms,native=false){
+    const layer=new ProfilePoints(native);
+    this.coordinates=new layer.buffer(new Float32Array(PROFILE_HALFTONE.maxDots*2),2);
+    const Targets=native?InterleavedBuffer:InstancedInterleavedBuffer;
+    this.targetBuffer=new Targets(new Float32Array(PROFILE_HALFTONE.maxDots*40),40);
+    const grid=layer.bind('position',this.coordinates,'vec2');
+    const read=native?bufferAttribute:instancedBufferAttribute;
+    const attributes=Array.from({length:2},(_,end)=>Array.from({length:5},(_,channel)=>read<'vec4'>(this.targetBuffer,'vec4',40,end*20+channel*4)));
     const [target,ma,mb,control,seed]=attributes[0].map((value,i)=>mix(value,attributes[1][i],this.endpoint));
     const pointerDistance=grid.sub(u.cursor).mul(vec2(u.aspect,1)).length().div(PROFILE_CARD_POINTER.radius);
     const pointer=exp(pointerDistance.mul(pointerDistance).mul(-4.5))
@@ -104,20 +110,24 @@ export class ProfileCardField {
     // Rounded phosphor cells and fine diagonal scan texture, matching the reference.
     const cell=uv().sub(.5).mul(vec2(1,.93)).length();
     const scan=sin(uv().y.add(uv().x.mul(.25)).mul(Math.PI*10)).mul(.035).add(.965);
-    material.opacityNode=smoothstep(float(.32),float(.5),cell).oneMinus().mul(scan).mul(this.visibility);
+    const coverage=native ? mix(dotScale.mul(dotScale).mul(.88),float(1),localFlight)
+      : smoothstep(float(.32),float(.5),cell).oneMinus().mul(scan);
+    material.opacityNode=coverage.mul(this.visibility);
     // The transparent queue renders after the model. Fade coverage, not RGB:
     // a nearly black, still-opaque arriving dot would cover the bright model.
     material.transparent=true;
-    material.alphaTest=.001;material.alphaToCoverage=true;material.depthWrite=false;material.depthTest=false;
-    this.points=new Sprite(material);this.points.geometry=this.points.geometry.clone();this.points.frustumCulled=false;this.points.renderOrder=-10;
+    material.alphaTest=.001;material.alphaToCoverage=!native;material.depthWrite=false;material.depthTest=false;
+    this.points=layer.create(material,0);this.points.renderOrder=-10;
   }
   resize(width:number,height:number){
     if(width===this.width&&height===this.height)return;
     this.width=width;this.height=height;
-    const grid=createProfileCardGrid(width,height);
+    const grid=createProfileCardGrid(width,height,!(this.points instanceof Sprite));
     this.coordinates.array.set(grid.coordinates);this.coordinates.needsUpdate=true;
-    this.spacing.value=grid.spacing;this.points.count=grid.coordinates.length/2;
-    this.dotCount=this.points.count;this.updateTargets();
+    this.spacing.value=grid.spacing;this.dotCount=grid.coordinates.length/2;
+    if(this.points instanceof Sprite)this.points.count=this.dotCount;
+    else this.points.geometry.setDrawRange(0,this.dotCount);
+    this.updateTargets();
   }
   setTargets(source:ProfileParticleArrays,shots:ProfileShot[]){this.source=source;this.shots=shots;this.updateTargets();}
   private updateTargets(){

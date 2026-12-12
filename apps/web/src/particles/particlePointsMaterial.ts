@@ -1,10 +1,11 @@
-import { Color, InstancedBufferAttribute, Vector2, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Color, InstancedBufferAttribute, Vector2, Vector3 } from "three";
 import { PointsNodeMaterial } from "three/webgpu";
 import { INTRO_HEIGHT_WEIGHT, INTRO_RAND_JITTER, INTRO_REVEAL_WINDOW } from "./introReveal.ts";
 import { GROUND_STYLE } from "./groundPointField.ts";
 import { particleWakeNode } from "./particleWakeNode.ts";
 import type { ParticleWakeUniforms } from "./ParticleWake.ts";
 import {
+  attribute,
   cameraProjectionMatrix,
   clamp,
   exp,
@@ -30,9 +31,7 @@ import {
  *
  * 注意:r184 的节点体系下 `THREE.Points` 在两个后端都只有 1px 点原语
  * (WebGPU 规范限制;WebGL2 fallback 的 GLSLNodeBuilder 写死 gl_PointSize = 1.0),
- * 所以粒径可控的唯一路径是官方 instanced Sprite 用法:
- * `new Sprite(new PointsNodeMaterial(...))` + `sprite.count = N`,
- * 每点数据经 `instancedBufferAttribute` 注入(而非 geometry attribute)。
+ * WebGPU 用实例面片控制粒径。WebGL2 用原生单像素点，避免在软件渲染器上逐个调度实例。
  */
 
 const TWO_PI = 6.2831853;
@@ -132,6 +131,18 @@ export type ParticleAttributeArrays = {
   groundWeights: Float32Array;
 };
 
+/** 复用采样数组，只有安装新模型时创建顶点缓冲。 */
+export function createNativePointGeometry(arrays: ParticleAttributeArrays) {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(arrays.positions, 3));
+  geometry.setAttribute("surveyNormal", new BufferAttribute(arrays.normals, 3));
+  geometry.setAttribute("surveyRandom", new BufferAttribute(arrays.rands, 1));
+  geometry.setAttribute("surveyFade", new BufferAttribute(arrays.fades, 1));
+  geometry.setAttribute("scatter", new BufferAttribute(arrays.alts, 3));
+  geometry.setAttribute("floorWeight", new BufferAttribute(arrays.groundWeights, 1));
+  return geometry;
+}
+
 /**
  * 灰阶亮度合成:法线 lambert + 深度衰减 + 微闪 + 人浪 + 光标增亮,再按 morphProgress 压暗。
  * 位移来源:人浪的极小 y 起伏、光标圆域内的可逆抖动,以及 morphProgress 驱动的
@@ -141,31 +152,32 @@ export function createParticlePointsMaterial(
   uniforms: ParticleUniforms,
   arrays: ParticleAttributeArrays,
   wake?: ParticleWakeUniforms,
+  native?: BufferGeometry,
 ): PointsNodeMaterial {
   // 必须包成 InstancedBufferAttribute:BufferAttributeNode 的 instanced 标记取自
   // value.isInstancedBufferAttribute(BufferAttributeNode.js:153);直接传裸 TypedArray 时
   // createBufferAttribute 的末态返回不会置 instanced,属性会退化成逐顶点读取(只有前 4 个点生效)。
-  const instancePosition = instancedBufferAttribute<"vec3">(
+  const instancePosition = native ? attribute<"vec3">("position","vec3") : instancedBufferAttribute<"vec3">(
     new InstancedBufferAttribute(arrays.positions, 3),
     "vec3",
   );
-  const instanceNormal = instancedBufferAttribute<"vec3">(
+  const instanceNormal = native ? attribute<"vec3">("surveyNormal","vec3") : instancedBufferAttribute<"vec3">(
     new InstancedBufferAttribute(arrays.normals, 3),
     "vec3",
   );
-  const instanceRand = instancedBufferAttribute<"float">(
+  const instanceRand = native ? attribute<"float">("surveyRandom","float") : instancedBufferAttribute<"float">(
     new InstancedBufferAttribute(arrays.rands, 1),
     "float",
   );
-  const instanceFade = instancedBufferAttribute<"float">(
+  const instanceFade = native ? attribute<"float">("surveyFade","float") : instancedBufferAttribute<"float">(
     new InstancedBufferAttribute(arrays.fades, 1),
     "float",
   );
-  const positionAlt = instancedBufferAttribute<"vec3">(
+  const positionAlt = native ? attribute<"vec3">("scatter","vec3") : instancedBufferAttribute<"vec3">(
     new InstancedBufferAttribute(arrays.alts, 3),
     "vec3",
   );
-  const groundWeight = instancedBufferAttribute<"float">(
+  const groundWeight = native ? attribute<"float">("floorWeight","float") : instancedBufferAttribute<"float">(
     new InstancedBufferAttribute(arrays.groundWeights, 1), "float",
   );
 
@@ -311,18 +323,21 @@ export function createParticlePointsMaterial(
     uniforms.introColor.mul(float(0.5).add(brightnessV)),
     smoothstep(float(0.25), float(1.0), introT).oneMinus(),
   );
-  // 圆形点:alphaToCoverage + MSAA(createWebGPURenderer antialias:true);无 MSAA 时退化为方点。
-  // 注意 three Material 的 alphaToCoverage 默认是 false,必须显式开启。
-  material.alphaToCoverage = true;
-  if (wake) material.alphaTest = .001;
-  // mask 与整体透明度分开乘:圆 mask(边缘) × 散开态透明度(成形 1 → 散开 0.5,
-  // 中间值经 MSAA 覆盖抖动呈现半透明)× 入场淡入(未生成前不可见)。
-  material.opacityNode = smoothstep(float(0.32), float(0.5), uv().sub(vec2(0.5)).length())
-    .oneMinus()
-    .mul(mix(float(1.0), float(0.5), uniforms.morphProgress))
+  // A single-sample point has no fractional area. A stable rank per particle
+  // preserves layer transitions, the floor gradient and the 50% scatter fade.
+  const opacity = mix(float(1.0), float(0.5), uniforms.morphProgress)
     .mul(mix(float(1.0), instanceFade, groundWeight))
     .mul(smoothstep(float(0.0), float(0.4), introT))
     .mul(uniforms.layerOpacity);
+  if (native) {
+    const rank = varying(instanceRand.mul(61.69).fract());
+    material.opacityNode = opacity.greaterThan(rank).select(float(1), float(0));
+    material.alphaTest = .001;
+  } else {
+    material.opacityNode = smoothstep(float(0.32), float(0.5), uv().sub(vec2(0.5)).length()).oneMinus().mul(opacity);
+    material.alphaToCoverage = true;
+    if (wake) material.alphaTest = .001;
+  }
   material.transparent = false;
   material.depthWrite = true;
   material.depthTest = true;

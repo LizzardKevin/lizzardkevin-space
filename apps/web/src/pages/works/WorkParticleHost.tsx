@@ -58,7 +58,18 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
         running = true; lastAt = 0; raf = requestAnimationFrame(frame);
       }
     };
-    const resize = () => renderer.resize(window.innerWidth, window.innerHeight, devicePixelRatio || 1);
+    const measure = () => {
+      const copy = document.querySelector<HTMLElement>("#work-hero .ark-work-reading");
+      if (disposed || !copy) return;
+      const rect = copy.getBoundingClientRect();
+      const y = copy.closest(".ark-scroll")?.scrollTop ?? 0;
+      renderer.setCopyBounds({ right: rect.right, bottom: rect.bottom + y });
+    };
+    const layout = new ResizeObserver(measure);
+    const resize = () => {
+      renderer.resize(window.innerWidth, window.innerHeight, devicePixelRatio || 1);
+      measure();
+    };
     const pointer = (event: PointerEvent) => {
       const x = event.clientX / window.innerWidth * 2 - 1;
       const y = 1 - event.clientY / window.innerHeight * 2;
@@ -95,6 +106,10 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
         if (state === "pending") { morphTrigger?.kill(); morphTrigger = null; }
         if (state === "ready") {
           hasFrame = true;
+          layout.disconnect();
+          const copy = document.querySelector<HTMLElement>("#work-hero .ark-work-reading");
+          if (copy) layout.observe(copy);
+          measure();
           bindMorph();
           if (prefersReducedMotion()) renderer.skipIntro();
           if (import.meta.env.DEV) {
@@ -131,6 +146,7 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
     window.addEventListener("blur", blur);
     const teardown = () => {
       if (disposed) return;
+      layout.disconnect();
       disposed = true; session.dispose(); sessionRef.current = null;
       cancelAnimationFrame(raf); morphTrigger?.kill();
       document.removeEventListener("visibilitychange", resume);
