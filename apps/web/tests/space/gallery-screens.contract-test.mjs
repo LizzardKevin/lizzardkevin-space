@@ -6,7 +6,7 @@ const preparation = readSourceFile("scenes/gallery/prepareGalleryScene.ts");
 assert.match(screens, /useRegisterExhibitInteractionTarget\(target, near\)/);
 assert.match(screens, /readSpaceReducedMotionPreference/);
 assert.match(screens, /document\.hidden/);
-assert.match(screens, /useLoader\(THREE\.TextureLoader, workVideoPoster\(panel.id\)!\)/);
+assert.match(screens, /useLoader\(GalleryImageLoader, workVideoPoster\(panel.id\)!\)/);
 assert.match(screens, /map=\{cover\}/, "Bind the decoded still directly until the first real film frame");
 assert.doesNotMatch(
   screens,
@@ -24,7 +24,7 @@ assert.match(screens, /geometry=\{frame\}/);
 assert.match(screens, /<videoTexture attach="map"/);
 assert.doesNotMatch(
   screens,
-  /print\.dispose\(|surface\.map\s*=|movie\?\.dispose\(/,
+  /(?:print|cover)\.dispose\(|surface\.map\s*=|movie\?\.dispose\(/,
   "Let the renderer retire each framed print and video with its material so a queued draw cannot bind a destroyed texture.",
 );
 assert.doesNotMatch(

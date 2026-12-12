@@ -1,6 +1,7 @@
 import { useGLTF } from "@react-three/drei";
 import { useLoader } from "@react-three/fiber";
 import { TextureLoader } from "three";
+import { GalleryImageLoader } from "./galleryImageLoader";
 import { publicAssetUrl } from "../../platform/publicAssets";
 
 export const archivePlatesUrl = publicAssetUrl("/models/archive-prints.webp");
@@ -11,6 +12,6 @@ export const shadeUrl = publicAssetUrl("/exhibits/game_detective_study/study-sha
 export function preloadArchive() {
   useGLTF.preload(studyUrl);
   useGLTF.preload(vesselUrl);
-  useLoader.preload(TextureLoader, archivePlatesUrl);
+  useLoader.preload(GalleryImageLoader, archivePlatesUrl);
   useLoader.preload(TextureLoader, shadeUrl);
 }

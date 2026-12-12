@@ -6,6 +6,7 @@ import { workVideoPoster } from "../../pages/works/workVideoPoster";
 import { publicAssetUrl } from "../../platform/publicAssets";
 import { readSpaceReducedMotionPreference } from "../../space/spaceMotionPolicy";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
+import { GalleryImageLoader } from "./galleryImageLoader";
 import { PRINT_FINISH } from "./galleryPrintLayout";
 import { printSurround } from "./printSurround";
 import { LIVE_SCREEN, PRINTING_SCREEN, type GalleryScreenLayout } from "./galleryScreenLayout";
@@ -19,13 +20,7 @@ type ScreenProps = {
 function ScreenFace({ panel, videoUrl, active }: ScreenProps) {
   // Both posters are stills from the films. Use the decoded image directly
   // instead of drawing a second full-size canvas in the walking frame.
-  const poster = useLoader(THREE.TextureLoader, workVideoPoster(panel.id)!);
-  const cover = useMemo(() => {
-    const photo = poster.clone();
-    photo.colorSpace = THREE.SRGBColorSpace;
-    return photo;
-  }, [poster]);
-  useEffect(() => () => cover.dispose(), [cover]);
+  const cover = useLoader(GalleryImageLoader, workVideoPoster(panel.id)!);
   const [playing, setPlaying] = useState<HTMLVideoElement | null>(null);
   const video = useRef<HTMLVideoElement | null>(null);
   const view = useMemo(() => new THREE.Vector3(), []);

@@ -1,6 +1,7 @@
 import { useFrame, useLoader } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { SRGBColorSpace, TextureLoader, type Mesh } from "three";
+import type { Mesh } from "three";
+import { GalleryImageLoader } from "./galleryImageLoader";
 import { publicAssetUrl } from "../../platform/publicAssets";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
 import {
@@ -20,18 +21,6 @@ import { printSurround } from "./printSurround";
 const atriumUrl = publicAssetUrl("/models/atrium-prints.webp");
 const drawingUrl = publicAssetUrl(keyDrawing.file);
 const moulding = { depth: PRINT_FINISH.depth, bevelEnabled: false };
-
-function usePrintTexture(url: string) {
-  const photo = useLoader(TextureLoader, url);
-  const texture = useMemo(() => {
-    const copy = photo.clone();
-    copy.colorSpace = SRGBColorSpace;
-    copy.anisotropy = 8;
-    return copy;
-  }, [photo]);
-  useEffect(() => () => texture.dispose(), [texture]);
-  return texture;
-}
 
 function PrintTarget({ work }: { work: PrintPlacement }) {
   // A ray can hit the printed face or its moulding. Keep one precise hit box
@@ -68,7 +57,7 @@ function PrintSet({
   columns: number;
   url: string;
 }) {
-  const texture = usePrintTexture(url);
+  const texture = useLoader(GalleryImageLoader, url);
   const { frames, pictures } = useMemo(() => printSheets(works, columns), [works, columns]);
   useEffect(
     () => () => {
@@ -93,7 +82,7 @@ function PrintSet({
 }
 
 function KeyDrawing() {
-  const texture = usePrintTexture(drawingUrl);
+  const texture = useLoader(GalleryImageLoader, drawingUrl);
   const { position, rotation, width, height } = keyDrawing;
   const w = width - 2 * PRINT_FINISH.rim,
     h = height - 2 * PRINT_FINISH.rim;
@@ -128,8 +117,8 @@ export function GalleryPrints() {
     const { x, y, z } = camera.position;
     if (!requested.current && y < 33 && y > 20 && z < 8) {
       requested.current = true;
-      useLoader.preload(TextureLoader, atriumUrl);
-      useLoader.preload(TextureLoader, drawingUrl);
+      useLoader.preload(GalleryImageLoader, atriumUrl);
+      useLoader.preload(GalleryImageLoader, drawingUrl);
     }
     const near = canSeeAtrium(x, y, z);
     if (near !== visible) setVisible(near);
