@@ -1,5 +1,5 @@
 import { useGLTF } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import * as THREE from "three";
 import type { ExhibitManifestItem, ExhibitSceneConfig } from "../../exhibits/manifest.ts";
@@ -12,6 +12,8 @@ import {
 import { addExhibitInkOutline, disposeExhibitInkOutline } from "../gallery/galleryInkOutline.ts";
 import { refreshStaticShadowMap } from "../gallery/galleryShadow.ts";
 import { mountExhibitMaterials, sceneExhibitHoverIntensity } from "./exhibitMaterialOverrides.ts";
+import { mountExhibitLight, readExhibitLight } from "./exhibitLight";
+import lightUrl from "./exhibitLight.bin?url";
 import { configureSceneExhibitShadows } from "./sceneExhibitShadows.ts";
 import { accelerateExhibitRaycasts } from "./accelerateExhibitRaycasts.ts";
 import { useRegisterExhibitInteractionTarget } from "./exhibitInteractionRegistry";
@@ -23,6 +25,9 @@ import {
   isSceneExhibitInRange,
   resolveExhibitFloorSnap,
 } from "./exhibitPlacement.ts";
+
+const lightLoader = new THREE.FileLoader().setResponseType("arraybuffer");
+useLoader.preload(lightLoader, lightUrl);
 
 function applySceneScale(object: THREE.Object3D, scale: ExhibitSceneConfig["scale"]) {
   if (Array.isArray(scale)) object.scale.set(scale[0], scale[1], scale[2]);
@@ -91,6 +96,8 @@ function SceneExhibitModel({
   const applySelectorFrame = selectorTransforms[slot];
   const url = sceneConfig.modelUrl;
   const gltf = useGLTF(url, GLTF_DRACO_DECODER_PATH);
+  const bytes = useLoader(lightLoader, lightUrl);
+  const lighting = useMemo(() => readExhibitLight(bytes as ArrayBuffer), [bytes]);
   const placed = useMemo(() => {
     const object = gltf.scene.clone(true);
     const hoverIntensity = sceneExhibitHoverIntensity(exhibit.exhibitId);
@@ -159,6 +166,7 @@ function SceneExhibitModel({
 
   useLayoutEffect(() => {
     const releaseMaterials = mountExhibitMaterials(placed.object, exhibit.exhibitId);
+    const releaseLight = mountExhibitLight(placed.object, exhibit.exhibitId, lighting);
     configureSceneExhibitShadows(placed.object);
     const releaseRaycasts = accelerateExhibitRaycasts(placed.object);
     // Setup must be replayable: React StrictMode rehearses effect cleanup/setup
@@ -171,10 +179,11 @@ function SceneExhibitModel({
     return () => {
       releaseRaycasts();
       disposeExhibitInkOutline(placed.object);
+      releaseLight();
       releaseMaterials();
       refreshStaticShadowMap(scene);
     };
-  }, [exhibit.exhibitId, gltf.scene, placed.object, scene]);
+  }, [exhibit.exhibitId, gltf.scene, lighting, placed.object, scene]);
 
   return <primitive object={placed.object} />;
 }

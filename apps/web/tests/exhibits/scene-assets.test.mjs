@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { importSourceModule, publicPath } from "../helpers/projectPaths.mjs";
+import { importSourceModule, publicPath, sourcePath } from "../helpers/projectPaths.mjs";
 import { readGlbJson } from "../helpers/glb.mjs";
 
 const publicDir = publicPath();
@@ -289,7 +289,7 @@ test("UABB retains its ten pink column groups and renders the floor diagram on a
   const vertices = columns.geometry.attributes.position;
   let sourceTriangles = 0;
   for (let index = 715; index <= 726; index++) {
-    // Three adjacent pieces (720–722) are one column group.
+    // Three adjacent pieces (720ï¿½722) are one column group.
     const piece = source.scene.getObjectByName(`MODEL_WHITE_${index}`);
     assert.ok(piece?.isMesh);
     sourceTriangles += piece.geometry.index.count / 3;
@@ -623,4 +623,59 @@ test("space_main GLB does not ship vertex AO color attributes", () => {
   }
 
   assert.deepEqual(colorPrimitives, []);
+});
+
+test("every miniature retains its authored buffers, has up-to-date diffuse lighting and remounts cleanly", async () => {
+  const { readExhibitLight, mountExhibitLight } = await importSourceModule("scenes/exhibits/exhibitLight.ts");
+  const { mountExhibitMaterials } = await importSourceModule("scenes/exhibits/exhibitMaterialOverrides.ts");
+  const bytes = fs.readFileSync(sourcePath("scenes/exhibits/exhibitLight.bin"));
+  const lighting = readExhibitLight(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  const { exhibits } = JSON.parse(fs.readFileSync(publicPath("exhibits/manifest.json"),"utf8"));
+  const models = exhibits.filter(item => item.scene);
+  assert.deepEqual(Object.keys(lighting.entries).sort(), models.map(item => item.exhibitId).sort());
+  let offset = 0;
+  for (const {exhibitId:id,scene} of models) {
+    const glb = fs.readFileSync(publicPath(scene.modelUrl));
+    const row = lighting.entries[id];
+    assert.equal(row.hash, createHash("sha256").update(glb).digest("hex"),
+      id + " changed. Refresh its light by running node scripts/bake-exhibit-light.mjs");
+    assert.equal(row.offset, offset);
+    offset += Math.ceil(row.counts.reduce((sum,n)=>sum+n,0)/2);
+    const root = (await loadUabbSceneWithoutBrowserTexture(glb)).scene;
+    const original = new Map();
+    root.traverse(mesh => {
+      if(mesh.isMesh) original.set(mesh,[mesh.material,mesh.geometry.getAttribute("position"),mesh.geometry.index]);
+    });
+    const cached = [];
+    for(let run=0;run<2;run++){
+      const restore = mountExhibitMaterials(root,id);
+      const release = mountExhibitLight(root,id,lighting);
+      let index = 0;
+      for(const mesh of original.keys()) {
+        const color = mesh.geometry.getAttribute("color");
+        if(mesh.material.transparent){
+          assert.equal(color, undefined, id+" must leave glass and alpha textures alone");
+          continue;
+        }
+        assert.equal(color.count, row.counts[index]);
+        assert.equal(color.normalized, true);
+        assert.equal(color.itemSize, 4);
+        assert.equal(mesh.material.vertexColors, true);
+        assert.ok(color.array.every((v,i) => i%4===3 ? v===255 : v>0));
+        if(run)assert.equal(color, cached[index]);
+        else cached.push(color);
+        index++;
+      }
+      assert.equal(index,row.counts.length);
+      release();
+      restore();
+      for(const [mesh,[material,position,indices]] of original) {
+        assert.equal(mesh.material,material);
+        assert.equal(mesh.geometry.getAttribute("position"),position);
+        assert.equal(mesh.geometry.index,indices);
+        assert.equal(mesh.geometry.getAttribute("color"),undefined);
+      }
+    }
+  }
+  assert.equal(offset,lighting.data.length);
 });
