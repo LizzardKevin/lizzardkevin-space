@@ -130,7 +130,7 @@ test("rotating the studio, boat or city keeps every point inside narrow and land
       for(let step=0;step<12;step++){
         const dark=step%2===1;
         const ink=dark?0xf4f4ef:0x101010, accent=dark?0x4f8cff:0xd95420;
-        paint(pixels,yaw+step*Math.PI/6,step*.5,1,ink,accent);
+        paint(pixels,yaw+step*Math.PI/6,1,ink,accent);
         let count=0;
         for(let i=0;i<pixels.length;i++)if(pixels[i]>>>24) {
           const x=i%w,y=Math.floor(i/w);
@@ -148,7 +148,7 @@ test("photo relief uses dark marks on the light theme and reverses the halftone 
   const pixels=new Uint32Array(200*140);
   const print=createProjection(points,200,140,0,0,"photograph");
   for(const ink of [0x101010,0xfafafa]){
-    print(pixels,0,0,1,ink,0x4f8cff);
+    print(pixels,0,1,ink,0x4f8cff);
     let count=0;
     for(let i=0;i<pixels.length;i++)if(pixels[i]>>>24){
       assert.equal(i%200>100,ink===0xfafafa);

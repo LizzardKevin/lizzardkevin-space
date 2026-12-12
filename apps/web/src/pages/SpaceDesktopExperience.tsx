@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
-import type { ExhibitTarget } from "../exhibits/exhibitTarget";
+import type { ExhibitTarget, WorkExhibitTarget } from "../exhibits/exhibitTarget";
 import { loadManifest } from "../exhibits/manifest";
 import type { ExhibitManifestItem } from "../exhibits/manifest";
 import type { ProjectorReadout, ProjectorSlideCommand, ProjectorSlideDirection } from "../scenes/projector/projectorSlides";
@@ -12,7 +12,7 @@ import { useAudioDirector } from "../audio/useAudioDirector";
 import { generatedExhibitLabels } from "../generated/exhibitLabels.generated";
 import { STORYBOOK_EXHIBIT_ID, STORYBOOK_INITIAL_PAGE, STORYBOOK_PAGE_COUNT, STORYBOOK_PAGE_EVENT } from "../storybook/storybookAssets";
 import {
-  SELECTOR_EXHIBIT_IDS, exhibitSelector, isSelectorExhibitActive, selectorExhibitSlot, SELECTOR_SLOT_NAMES, selectorOpeningOccupied,
+  SELECTOR_EXHIBIT_IDS, exhibitSelector, canOpenExhibit, targetsTurntable, SELECTOR_SLOT_NAMES, selectorOpeningOccupied,
 } from "../scenes/gallery/exhibitSelectorMotion";
 
 import { SPACE_POINTER_LOCK_FAILED_EVENT } from "../space/requestSpacePointerLock";
@@ -321,8 +321,9 @@ export function SpaceDesktopExperience({
   }, [dailyResumeSavingEnabled]);
 
   const handleFocusExhibit = useCallback(
-    (id: string) => {
-      if (!isSelectorExhibitActive(id, exhibitSelector.getSnapshot())) return;
+    (target: WorkExhibitTarget) => {
+      if (!canOpenExhibit(target, exhibitSelector.getSnapshot())) return;
+      const id = target.exhibitId;
       if (manifest === null) {
         setToast({ key: "space.exhibitLoading" });
         return;
@@ -358,8 +359,7 @@ export function SpaceDesktopExperience({
     exhibitTarget?.interactionKind === "projector";
   const storybookHintVisible = pointerLocked && controlsEnabled && !onboardingEnabled &&
     exhibitTarget?.interactionKind === "exhibit" && exhibitTarget.exhibitId === STORYBOOK_EXHIBIT_ID;
-  const selectorTargeted = exhibitTarget?.interactionKind === "selector" ||
-    (exhibitTarget?.interactionKind === "exhibit" && selectorExhibitSlot(exhibitTarget.exhibitId) >= 0);
+  const selectorTargeted = targetsTurntable(exhibitTarget);
   const slotExhibitId = SELECTOR_EXHIBIT_IDS[selector.slot];
   const slotLabel = generatedExhibitLabels[slotExhibitId];
   const selectorHintVisible = pointerLocked && controlsEnabled && !onboardingEnabled && (selector.busy || selectorTargeted);

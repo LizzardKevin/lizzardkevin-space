@@ -41,7 +41,7 @@ assert(
 assert(
   files.css.includes(".space-exhibit-hint__title") &&
     files.css.includes(".space-exhibit-hint__subtitle") &&
-    files.css.includes("bottom: 40px"),
+    /\.space-exhibit-hint\s*\{[^}]*left: 50%;[^}]*bottom: max\(26px,\s*4vh\);[^}]*translateX\(-50%\)/.test(files.css),
   "exhibit hint should be styled bottom-center in the HUD language",
 );
 
@@ -74,28 +74,28 @@ assert(
   "projector hover must expose a small center-bottom Q/E hint outside the 3D mesh",
 );
 const projectorHintRule = cssRule(files.css, ".projector-controls-hint");
-const projectorGlowRule = cssRule(files.css, ".projector-controls-hint,\n.projector-readout__caption");
+const projectorLabelRule = cssRule(files.css, ".projector-controls-hint,\n.projector-readout__caption");
 assert.equal(
   declarationValue(projectorHintRule, "background"),
-  "transparent",
-  "projector Q/E hint should not draw a rectangular surface",
+  "var(--space-hud-surface)",
+  "projector controls need legible contrast on light walls and dark slides",
 );
 assert.equal(
   declarationValue(projectorHintRule, "border"),
   "0",
   "projector Q/E hint should not draw a border",
 );
-assert.match(
-  declarationValue(projectorGlowRule, "text-shadow"),
-  /0 0/,
-  "projector captions and Q/E hints should share a glowing glyph outline",
+assert.equal(
+  declarationValue(projectorLabelRule, "text-shadow"),
+  "none",
+  "keep projected photographs free of luminous caption outlines",
 );
 assert(!files.css.includes(".jump-hint"), "the retired jump notice must not leave CSS behind");
 assert(!files.hud.includes("JumpHint"), "the retired jump notice must not remain mounted in the HUD");
 const toastRule = cssRule(files.css, ".space-toast");
-assert.equal(declarationValue(toastRule, "background"), "transparent");
+assert.equal(declarationValue(toastRule, "background"), "var(--space-hud-panel)");
 assert.equal(declarationValue(toastRule, "border"), "0");
-assert.match(declarationValue(toastRule, "text-shadow"), /0 0/);
+assert.doesNotMatch(toastRule,/text-shadow|text-stroke/);
 assert.match(files.toast, /className=["']space-toast["']/);
 assert(
   files.desktop.includes("event.repeat"),

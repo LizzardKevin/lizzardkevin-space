@@ -3,11 +3,7 @@ import { existsSync } from "node:fs";
 import { cssRule, declarationValue } from "../helpers/cssAssertions.mjs";
 import { projectPath, readProjectFile, readSourceFile, readWebFile } from "../helpers/projectPaths.mjs";
 
-/**
- * SPACE 探索提示 + 全息小地图的集成契约:
- * 字符串级断言保证两个 widget 始终挂在既有 HUD/pose/交互链路上,
- * 视觉与动效遵守探索提示系统规格(无框/空心方格/橙色填充/粗体 35% 文字)。
- */
+/** Paused visitor guide: both layers share the same visibility and pose sources. */
 
 const hud = readSourceFile("space/SpaceHud.tsx");
 const desktop = readSourceFile("pages/SpaceDesktopExperience.tsx");
@@ -28,7 +24,7 @@ const packageJson = JSON.parse(readProjectFile("package.json"));
 for (const widget of ["SpaceQuestHud", "SpaceMinimap"]) {
   assert.ok(hud.includes(widget), `SpaceHud must mount ${widget}`);
 }
-assert.match(hud, /widgetsVisible/, "两个 widget 共享同一个可见性门");
+assert.match(hud, /const widgetsVisible =[\s\S]*?!pointerLocked &&/, "行走时收起地图和清单，让出展厅视野");
 for (const gate of ["onboardingCompleted", "routeBlocked", "rendererFailed"]) {
   assert.ok(hud.includes(gate), `SpaceHud visibility gate must include ${gate}`);
 }
@@ -111,8 +107,8 @@ assert.ok(!minimap.includes("useFrame"), "小地图不得使用 R3F useFrame(会
 assert.ok(!minimap.includes("GalleryRenderPipeline"), "小地图不得触碰主后处理管线");
 assert.ok(minimap.includes("colors.signal"), "玩家点必须使用既有 signal 橙色 token");
 assert.ok(
-  minimap.includes("SPACE_MINIMAP_LAYER_OPACITY") && minimap.includes("colors.paper"),
-  "全息模型必须是纯白分层透明度材质",
+  minimap.includes("SPACE_MINIMAP_LAYER_OPACITY") && minimap.includes("colors.ink"),
+  "纸色地图必须使用分层墨色，以免墙体看不清",
 );
 assert.ok(
   minimapModel.includes("buildSpaceMinimapModel") && minimapModel.includes("buildSpaceHologramModel"),
@@ -169,21 +165,16 @@ assert.equal(
   const doneCheck = cssRule(css, ".space-quests__row[data-done] .space-quests__check");
   assert.equal(declarationValue(doneCheck, "background"), "var(--space-signal)", "完成方格填项目橙");
   const doneLabel = cssRule(css, ".space-quests__row[data-done] .space-quests__label");
-  assert.equal(declarationValue(doneLabel, "opacity"), "0.35", "完成文字透明度精确 0.35");
+  assert.equal(declarationValue(doneLabel, "opacity"), "0.68", "完成项需要在浅色纸上清晰可读");
   assert.equal(declarationValue(doneLabel, "font-weight"), "700", "完成文字必须粗体");
   const check = cssRule(css, ".space-quests__check");
   assert.match(declarationValue(check, "transition"), /160ms/, "方格填充过渡约 160ms");
   const label = cssRule(css, ".space-quests__label");
   assert.match(declarationValue(label, "transition"), /180ms/, "文字淡化过渡约 180ms");
-  const row = cssRule(css, ".space-quests__row[data-done]");
-  assert.doesNotMatch(row, /text-decoration|display:\s*none/, "完成项不打删除线、不隐藏");
-  const frame = declarationValue(cssRule(css, ".space-quests__frame"), "padding");
-  assert.ok(frame, "面板容器仅承担布局");
-  assert.doesNotMatch(
-    cssRule(css, ".space-quests__frame"),
-    /background|border|box-shadow/,
-    "面板无背景板/边框/阴影",
-  );
+  const frame = cssRule(css, ".space-quests__frame");
+  assert.equal(declarationValue(frame, "background"), "var(--space-paper)", "清单必须和明亮的展厅分开");
+  assert.equal(declarationValue(cssRule(css, ".space-quests__row"), "color"), "var(--space-ink)");
+  assert.doesNotMatch(doneLabel, /text-decoration|display:\s*none/, "完成的地点也保留原来的名称");
 }
 assert.match(
   css,
@@ -196,7 +187,7 @@ assert.match(css, /\.space-quests\s*\{[\s\S]*?z-index:\s*9;/, "quest panel stays
 assert.match(css, /\.space-minimap\s*\{[\s\S]*?z-index:\s*9;/, "minimap stays below the topbar");
 {
   const minimapRule = /\.space-minimap\s*\{([^}]*?)\}/.exec(css)?.[1] ?? "";
-  assert.ok(!/border|background/.test(minimapRule), "全息地图无外框无底色");
+  assert.equal(declarationValue(minimapRule, "background"), "var(--space-paper)", "地图应有纸色底，保证墙体清晰");
   assert.ok(!css.includes(".space-minimap__frame") && !css.includes(".space-minimap__label"));
 }
 

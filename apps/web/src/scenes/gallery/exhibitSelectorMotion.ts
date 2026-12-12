@@ -1,3 +1,5 @@
+import type { ExhibitTarget, WorkExhibitTarget } from "../../exhibits/exhibitTarget.ts";
+
 export const SELECTOR_SLOT_NAMES = ["A", "B", "C", "D"] as const;
 export type SelectorSlot = 0 | 1 | 2 | 3;
 export type SelectorDirection = -1 | 1;
@@ -22,6 +24,16 @@ export function selectorExhibitSlot(id: string): number {
 export function isSelectorExhibitActive(id: string, state: SelectorSnapshot): boolean {
   const slot = selectorExhibitSlot(id);
   return slot < 0 || (!state.busy && state.slot === slot);
+}
+
+// A work can be shown both on the turntable and as a framed photograph.
+export function targetsTurntable(target: ExhibitTarget | null) {
+  return target?.interactionKind === "selector" ||
+    (target?.interactionKind === "exhibit" && target.object.userData.onTurntable === true);
+}
+
+export function canOpenExhibit(target: WorkExhibitTarget, state: SelectorSnapshot) {
+  return !targetsTurntable(target) || isSelectorExhibitActive(target.exhibitId, state);
 }
 
 export type SelectorSnapshot = Readonly<{

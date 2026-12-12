@@ -15,34 +15,34 @@ const { SPACE_VISUAL_CSS_PROPERTIES, SPACE_VISUAL_TOKENS } = await importSourceM
 );
 
 assert.deepEqual(SPACE_VISUAL_TOKENS.colors, {
-  brandTeal: "#67c2be",
-  ink: "#17282a",
+  brandAccent: "#d7c4a5",
+  ink: "#282621",
   paper: "#f3f0e7",
-  atmosphere: "#a9bfbc",
-  architecture: "#c7d0cc",
-  wall: "#9eaeaa",
-  floor: "#3f4d4d",
-  ceiling: "#e8e4d8",
-  metal: "#667271",
-  signal: "#ef8b61",
-  inkOutline: "#17282a",
+  atmosphere: "#e6e3dc",
+  architecture: "#dedad0",
+  wall: "#e7e5df",
+  floor: "#a6a097",
+  ceiling: "#eeece6",
+  metal: "#75736e",
+  signal: "#af6542",
+  inkOutline: "#37352e",
 });
 assert.deepEqual(SPACE_VISUAL_TOKENS.toonBands, {
-  shadow: "#31413f",
-  mid: "#69827e",
-  light: "#b9cbc6",
+  shadow: "#494743",
+  mid: "#87857f",
+  light: "#c9c6be",
   highlight: "#f3f0e7",
 });
 assert.deepEqual(SPACE_VISUAL_TOKENS.fog, {
-  density: 0.008,
+  density: 0.0035,
   near: 12,
   far: 42,
 });
 assert.deepEqual(SPACE_VISUAL_TOKENS.lighting, {
-  ambientIntensity: 0.28,
-  hemisphere: { sky: "#dce9e4", ground: "#3f4d4d", intensity: 0.55 },
-  key: { position: [2, 10, -2], color: "#f3f0e7", intensity: 1.08 },
-  fill: { position: [5, 3, -7], color: "#67c2be", intensity: 0.22 },
+  ambientIntensity: 1.03,
+  hemisphere: { sky: "#f3f6fc", ground: "#c6b9ab", intensity: 0.94 },
+  key: { position: [2, 10, -2], color: "#fff7e9", intensity: 1.45 },
+  fill: { position: [5, 3, -7], color: "#f2f6ff", intensity: 0.38 },
 });
 assert.deepEqual(SPACE_VISUAL_TOKENS.hud, {
   topPx: 8,
@@ -61,21 +61,21 @@ assert.deepEqual(SPACE_VISUAL_TOKENS.hud, {
 });
 
 assert.deepEqual(SPACE_VISUAL_CSS_PROPERTIES, {
-  "--space-brand-teal": "#67c2be",
-  "--space-ink": "#17282a",
+  "--space-accent": "#d7c4a5",
+  "--space-ink": "#282621",
   "--space-paper": "#f3f0e7",
-  "--space-atmosphere": "#a9bfbc",
-  "--space-architecture": "#c7d0cc",
-  "--space-wall": "#9eaeaa",
-  "--space-floor": "#3f4d4d",
-  "--space-ceiling": "#e8e4d8",
-  "--space-metal": "#667271",
-  "--space-signal": "#ef8b61",
-  "--space-hud-surface": "rgb(23 40 42 / 0.78)",
-  "--space-hud-panel": "rgb(23 40 42 / 0.94)",
+  "--space-atmosphere": "#e6e3dc",
+  "--space-architecture": "#dedad0",
+  "--space-wall": "#e7e5df",
+  "--space-floor": "#a6a097",
+  "--space-ceiling": "#eeece6",
+  "--space-metal": "#75736e",
+  "--space-signal": "#af6542",
+  "--space-hud-surface": "rgb(34 33 30 / 0.78)",
+  "--space-hud-panel": "rgb(34 33 30 / 0.94)",
   "--space-hud-border": "rgb(243 240 231 / 0.28)",
   "--space-hud-panel-border": "rgb(243 240 231 / 0.22)",
-  "--space-hud-selected": "rgb(103 194 190 / 0.28)",
+  "--space-hud-selected": "rgb(219 203 177 / 0.20)",
 });
 
 function relativeLuminance(hex) {
@@ -93,7 +93,7 @@ function contrastRatio(foreground, background) {
 }
 
 assert.ok(contrastRatio(SPACE_VISUAL_TOKENS.colors.paper, SPACE_VISUAL_TOKENS.colors.ink) >= 4.5);
-assert.ok(contrastRatio(SPACE_VISUAL_TOKENS.colors.ink, SPACE_VISUAL_TOKENS.colors.brandTeal) >= 4.5);
+assert.ok(contrastRatio(SPACE_VISUAL_TOKENS.colors.ink, SPACE_VISUAL_TOKENS.colors.brandAccent) >= 4.5);
 
 const config = await importSourceModule("scenes/gallery/galleryConfig.ts");
 assert.equal(config.GALLERY_TOON.background, SPACE_VISUAL_TOKENS.colors.atmosphere);
@@ -168,10 +168,10 @@ const selected = cssRule(css, '.topbar__settingsSegment button[aria-pressed="tru
 
 assert.equal(declarationValue(topbar, "top"), "8px");
 assert.equal(declarationValue(topbar, "height"), "36px");
-assert.equal(declarationValue(cssRule(css, ".desktop-app"), "--topbar-ink"), "rgb(20 24 26 / 0.92)");
+assert.equal(declarationValue(cssRule(css, ".desktop-app"), "--topbar-ink"), "rgb(37 35 31 / .94)");
 assert.equal(declarationValue(topbarSurface, "background"), "var(--topbar-ink)",
   "navigation needs stable contrast against bright skylights");
-assert.match(declarationValue(topbarSurface, "clip-path"), /^polygon\(/);
+assert.equal(declarationValue(topbarSurface, "border-radius"), "3px");
 assert.doesNotMatch(cluster, /clip-path:/, "the cut corners should only shape the background");
 assert.doesNotMatch(cluster, /border:/, "navigation does not need an extra frame");
 assert.equal(declarationValue(button, "min-height"), "32px");
@@ -186,12 +186,12 @@ assert.equal(declarationValue(settings, "border-radius"), "0");
 assert.equal(declarationValue(settingsPlate, "--settings-width"), "210px");
 assert.equal(declarationValue(topbarSurface, "inset"), "0", "the settings backdrop must fit all panel rows");
 assert.doesNotMatch(panel, /(?:height|block-size):/, "settings height must follow its contents");
-assert.equal(declarationValue(musicButton, "background"), "transparent");
+assert.equal(declarationValue(musicButton, "background"), "var(--topbar-ink)");
 assert.equal(declarationValue(musicButton, "border"), "0");
 assert.equal(declarationValue(panel, "width"), "var(--settings-width)");
 assert.equal(declarationValue(panel, "inset"), "36px auto auto 0");
 assert.equal(declarationValue(panel, "box-sizing"), "border-box");
-assert.doesNotMatch(panel, /background:/, "the cut corners should only shape the panel backdrop");
+assert.doesNotMatch(panel, /background:/, "the shared backdrop sets the panel colour");
 assert.doesNotMatch(selected, /background:/);
 assert.equal(declarationValue(selected, "color"), "var(--topbar-highlight)");
 assert.equal(declarationValue(selected, "font-weight"), "700");

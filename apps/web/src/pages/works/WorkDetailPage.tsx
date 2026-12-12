@@ -13,10 +13,7 @@ import {
 import { usePageLanguage } from "../../scroll/usePageLanguage";
 import { useScrubSections } from "../../scroll/useScrubSections";
 import { prefersReducedMotion } from "../../scroll/useLenisScroll";
-import { AsciiText } from "../../scroll/AsciiText";
-import { AsciiContext } from "../../scroll/asciiContext";
 import { Reveal } from "../../scroll/Reveal";
-import { MosaicTitle } from "../../scroll/MosaicTitle";
 import { ImageLightbox } from "../../scroll/ImageLightbox";
 import { useGallerySelection } from "../../scroll/useGallerySelection";
 import { DataStrip, SectionHeader } from "../../scroll/primitives";
@@ -97,7 +94,10 @@ export default function WorkDetailPage({
   const state = useWorkDetail(requestedId, language);
   const exhibitId = state.status === "ready" ? state.exhibit.exhibitId : requestedId;
   usePageTitle(state.status === "ready" ? resolveWorkTitle(state.exhibit.exhibitId, state.content, language)
-    : state.status === "not-found" ? (language === "zh" ? "找不到作品" : "Work not found") : undefined);
+    : state.status === "not-found" ? (language === "zh" ? "找不到作品" : "Work not found") : undefined,
+    state.status === "ready"
+      ? { id: state.exhibit.exhibitId, description: state.content?.overview ?? state.content?.subtitle }
+      : undefined);
   const inlineFilm = useFilmSound(
     state.status === "ready" && state.exhibit.type !== "video"
       ? state.exhibit.media?.videoUrl : undefined,
@@ -174,7 +174,7 @@ export default function WorkDetailPage({
         onNavigateToSpace={onNavigateToSpace}
       >
         <section className="ark-hero">
-          <p className="ark-hero__eyebrow"><AsciiText text={copy.work.eyebrow} /></p>
+          <p className="ark-hero__eyebrow">{copy.work.eyebrow}</p>
           <h1 className="ark-hero__title">
             {resolveWorkTitle(exhibitId, null, language)}
           </h1>
@@ -226,23 +226,23 @@ export default function WorkDetailPage({
       ) : null}
       {exhibitId !== "arch_lunar_station" ? <WorkEdgeNav prev={prevTarget} next={nextTarget} /> : null}
       {/* 粒子背景下的去框体样式作用域(display:contents 不改变布局) */}
-      <AsciiContext.Provider value={{ phase: "enter", epoch: `${exhibitId}|${language}` }}>
+
       <div
         className="ark-work-page"
         style={{ display: "contents" }}
       >
       <section className="ark-hero" id="work-hero" data-work-id={exhibitId} lang={language}>
-        <AsciiContext.Provider value={{ phase: "enter", epoch: `${exhibitId}|${language}`, enterSeconds: 1, enterOpacityFloor: 0.8, maxFrameStepMs: 50 }}>
+
         {isStorybook ? <StorybookCoverDots /> : null}
         {reel && <WorkReel key={exhibitId} source={reel} poster={videoPoster} title={title} />}
         <div className="ark-work-reading">
           <p className="ark-hero__eyebrow">
-            <AsciiText text={copy.work.eyebrow} />
+            {copy.work.eyebrow}
           </p>
           <div ref={heroTitleRef}>
-            <MosaicTitle key={exhibitId} text={title} className="ark-hero__title" as="h1" />
+            <h1 key={exhibitId} className="ark-hero__title">{title}</h1>
           </div>
-          {subtitle ? <p className="ark-hero__subtitle"><AsciiText text={subtitle} /></p> : null}
+          {subtitle ? <p className="ark-hero__subtitle">{subtitle}</p> : null}
           {heroMetadata.length || content?.overview ? (
             <div className="ark-reading-zone ark-work-details">
               <DataStrip className="ark-hero__meta" items={heroMetadata} />
@@ -250,8 +250,8 @@ export default function WorkDetailPage({
             </div>
           ) : null}
         </div>
-        <span className="ark-hero__scrollHint"><AsciiText text={copy.scrollHint} /></span>
-        </AsciiContext.Provider>
+        <span className="ark-hero__scrollHint">{copy.scrollHint}</span>
+
       </section>
 
       {particleFailed ? (
@@ -384,7 +384,7 @@ export default function WorkDetailPage({
         />
       ) : null}
       </div>
-      </AsciiContext.Provider>
+
       <WorkEdgeNav prev={prevTarget} next={nextTarget} placement="end" />
     </ScrollPageShell>
   );

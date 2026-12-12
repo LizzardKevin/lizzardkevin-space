@@ -188,11 +188,15 @@ test("Focus arms the return handoff before making exactly one pointer-lock reque
   assert.equal((navigateBody.match(/resumeSpaceFirstPersonAfterEscape\(/g) ?? []).length, 1);
 });
 
-test("Profile and DevStories navigate after the top bar plate covers the gallery", () => {
+test("Works, Profile and DevStories navigate after the top bar plate covers the gallery", () => {
   const desktop = source("app/DesktopApp.tsx");
   const topbar = source("desktop/DesktopTopBar.tsx");
 
-  assert.match(topbar, /onOpenArchive\(tab === ["']devStories["'] \? ["']\/devstories["'] : ["']\/profile["'], plate\)/);
+  assert.match(topbar, /onOpenArchive\(APP_ROUTE_PATHS\[tab\], plate\)/);
+  for (const path of ["works", "profile", "devstories"]) {
+    assert.ok(desktop.includes('<ArchiveCommit path="/' + path + '" onReady={revealTopBarDestination} />'),
+      'The ' + path + ' tab must uncover after its lazy content mounts.');
+  }
   assert.match(desktop, /event\.animationName === "desktopArchiveCover"[\s\S]*?navigate\(topBarTransition\.path\)/);
   assert.doesNotMatch(desktop, /beginOverlayClose|closingOverlay|ClosingOverlay|presentedOverlayTab/);
   assert.match(desktop, /routeBlocked=\{routeBlocked\}/);

@@ -46,9 +46,10 @@ function collectSites(scene: Scene, exhibits: ExhibitManifestItem[] | null) {
   }
   for (const [i, model] of ARCHIVE_MODELS.entries()) {
     const [x, y, z] = model.base;
+    const [width, height, depth] = model.size;
     sites.push({
-      kind: "exhibit", position: new Vector3(x, y + model.elevation, z),
-      reach: model.radius + 3.1, pitch: notes[i],
+      kind: "exhibit", position: new Vector3(x, y + height + 0.32, z),
+      reach: Math.max(width, depth) / 2 + 3.1, pitch: notes[i],
     });
   }
   return sites;

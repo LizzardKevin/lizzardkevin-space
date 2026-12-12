@@ -1,5 +1,4 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { lightOrbit, paintOrbit } from "./lobbyOrbit";
 import { useTranslation } from "react-i18next";
 import { generatedStartLobbyExhibitText } from "../generated/startLobbyExhibitText.generated.ts";
 import {
@@ -17,9 +16,9 @@ import {
 export const START_LOBBY_BARRAGE_MAX_DPR = 1.25;
 export const START_LOBBY_BARRAGE_FRAME_MS = 1000 / 60;
 
-const FIELD_COLOR = "#69827e";
-const FIELD_DOT_COLOR = "rgba(181, 252, 238, 0.24)";
-const GLYPH_COLOR = "#f3f0e7";
+const FIELD_COLOR = "#f2f0ea";
+const FIELD_DOT_COLOR = "rgba(48, 45, 38, 0.08)";
+const GLYPH_COLOR = "#373634";
 const START_LOBBY_FONT_SCALE = 1.25;
 const POINTER_DOT_FIELD_RADIUS_PX = 300;
 const POINTER_DOT_MAX_PULL_PX = 30;
@@ -187,7 +186,6 @@ function createBarrageRuntime(
       return;
     }
     fieldContext.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paintOrbit(fieldContext, width, height);
     fieldContext.fillStyle = FIELD_DOT_COLOR;
     const step = Math.max(9, Math.round(width / 120));
     for (let y = step / 2; y < height; y += step) {
@@ -226,7 +224,7 @@ function createBarrageRuntime(
     context.beginPath();
     context.arc(pointer.x, pointer.y, fieldRadius, 0, Math.PI * 2);
     context.clip();
-    context.fillStyle = "rgba(179, 249, 246, 0.39)";
+    context.fillStyle = "rgba(66, 59, 52, 0.15)";
     const startX = Math.floor((pointer.x - fieldRadius) / step) * step + step / 2;
     const startY = Math.floor((pointer.y - fieldRadius) / step) * step + step / 2;
     for (let y = startY; y <= pointer.y + fieldRadius; y += step) {
@@ -362,7 +360,7 @@ function createBarrageRuntime(
       context.translate(fragment.x, fragment.y);
       context.rotate(fragment.rotation);
       context.globalAlpha = life * 0.74;
-      context.fillStyle = "#ffffff";
+      context.fillStyle = "#575146";
       context.fillRect(-fragment.length / 2, -0.55, fragment.length, 1.1);
       context.restore();
       retained.push(fragment);
@@ -383,7 +381,6 @@ function createBarrageRuntime(
       context.fillStyle = FIELD_COLOR;
       context.fillRect(0, 0, width, height);
     }
-    lightOrbit(context, width, height, reducedMotionQuery.matches ? 0 : nowMs * .001);
     drawPointerField();
     updateAndDrawStreams(nowMs, deltaSeconds);
     updateAndDrawFragments(nowMs, deltaSeconds);

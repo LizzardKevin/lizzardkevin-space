@@ -87,8 +87,8 @@ export function createProfileParticleMaterial(arrays: ProfileParticleArrays, u: 
     .mul(glow.mul(PROFILE_POINTER.sizeGain).add(1)).mul(visibility).mul(groundFade.sqrt()).mul(u.cloudVisibility.sqrt());
   // Reveal the opaque cloud by area while preserving each point's light level.
   // Dimming opaque RGB can write black points over the page during handoff.
-  const litSurface=mix(vec3(.44,.85,.82),vec3(.98,1,1),lighting);
-  const surface=mix(litSurface,vec3(.65,1,.96),glow);
+  const litSurface=mix(vec3(.60,.59,.56),vec3(1,.995,.97),lighting);
+  const surface=mix(litSurface,vec3(1,.90,.74),glow);
   mat.colorNode=varying(mix(surface.mul(1.12),vec3(1),ground)).mul(varying(brightness));
   // Fixed-size WebGL points reveal by stable per-point rank instead of shrinking the quad.
   const opacity=mix(float(.45),float(1),u.availableA).mul(mix(float(1),control.y,ground)).mul(varying(visibility));

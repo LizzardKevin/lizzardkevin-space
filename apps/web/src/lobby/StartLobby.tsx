@@ -76,19 +76,19 @@ type LobbyWordReady = (word: string) => void;
 
 const START_LOBBY_WORD_COUNT = 2;
 const LOBBY_SPACE_KERNING = { PA: -0.08, AC: -0.07 };
-const LOBBY_SURFACE_COLORS = [new Color("#fafff8"), new Color("#112831"), new Color("#6af2da")];
+const LOBBY_SURFACE_COLORS = [new Color("#262521"), new Color("#756e61"), new Color("#a08768")];
 
 // The extrusions have separate face vertices. Baking their three finishes keeps each moving piece to one draw.
 function colorLobbySurface(geometry: BufferGeometry) {
   const positions = geometry.getAttribute("position");
   const colors = new Float32Array(positions.count * 3);
-  const ice = new Color("#98dacf");
+  const shadow = new Color("#141310");
   const face = new Color();
   for (const { start, count, materialIndex } of geometry.groups) {
     const color = LOBBY_SURFACE_COLORS[materialIndex ?? 0];
     for (let i = start; i < start + count; i++) {
       const shade = Math.max(0, Math.min(1, .34 - positions.getY(i) * .64));
-      const surface = materialIndex === 0 ? face.copy(color).lerp(ice, shade * .84) : color;
+      const surface = materialIndex === 0 ? face.copy(color).lerp(shadow, shade * .5) : color;
       surface.toArray(colors, i * 3);
     }
   }
@@ -305,10 +305,10 @@ function LobbyScene({
 }) {
   return (
     <>
-      <fog attach="fog" args={["#69827e", 8, 18]} />
+      <fog attach="fog" args={["#f2f0ea", 8, 18]} />
       <ambientLight intensity={2.15} />
       <directionalLight position={[-3, 5, 7]} intensity={3.05} />
-      <directionalLight position={[6, -2, -4]} color="#63f4ec" intensity={2.2} />
+      <directionalLight position={[6, -2, -4]} color="#fff8eb" intensity={1.7} />
       <Suspense fallback={null}>
         <LobbyTypography artRef={artRef} shatterClock={shatterClock} hover={hover} onWordReady={onWordReady} />
       </Suspense>

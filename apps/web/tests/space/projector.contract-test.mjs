@@ -53,10 +53,9 @@ assert(
 assert(
   !projector.includes("shaderMaterial") &&
     projector.includes("meshBasicMaterial") &&
-    projector.includes("CanvasTexture") &&
-    projector.includes("PROJECTOR_SCANLINE_OPACITY") &&
-    projector.includes("PROJECTOR_WALL_SCANLINES"),
-  "wall projection must render WebGPU-compatible image and scanline materials",
+    !projector.includes("PROJECTOR_WALL_SCANLINES") &&
+    !projector.includes("PROJECTOR_SCANLINE_OPACITY"),
+  "show the original photograph without an artificial scanline overlay",
 );
 assert(
   slides.includes("PROJECTOR_IMAGE_FILES") &&

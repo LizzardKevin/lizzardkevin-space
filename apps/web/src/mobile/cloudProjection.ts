@@ -46,9 +46,7 @@ export function createProjection(
   let left = Infinity,
     right = -Infinity,
     top = Infinity,
-    bottom = -Infinity,
-    low = 32767,
-    high = -32767;
+    bottom = -Infinity;
   for (const delta of [-0.185, 0, 0.185]) {
     const a = azimuth + delta,
       c = Math.cos(a),
@@ -63,8 +61,6 @@ export function createProjection(
       right = Math.max(right, px);
       top = Math.min(top, py);
       bottom = Math.max(bottom, py);
-      low = Math.min(low, y);
-      high = Math.max(high, y);
     }
   }
   const fit = 0.938 * Math.min(w / (right - left), h / (bottom - top));
@@ -77,12 +73,10 @@ export function createProjection(
     midY = (bottom + top) * 0.5;
   const padX = w * 0.472,
     padY = h * 0.472;
-  const height = Math.max(1, high - low);
 
   return function paint(
     pixels: Uint32Array,
     angle: number,
-    time: number,
     progress: number,
     ink: number,
     accent: number,
@@ -90,8 +84,6 @@ export function createProjection(
     const c = Math.cos(angle),
       s = Math.sin(angle);
     const onDark = (ink & 255) > 127;
-    const blade = low + (0.5 + Math.sin(time * 0.94 - 0.34) * 0.435) * height;
-    const scan = 0.5 + Math.sin(time * 0.83 - 0.48) * 0.391;
     const rise = 1 - progress * 1.36;
     const drift = progress < 1;
     let xmin = Infinity,
@@ -151,9 +143,10 @@ export function createProjection(
       } else {
         strength = tone * 1.1;
       }
-      const line = model ? Math.abs(points[i + 1] - blade) < height * 0.025 : Math.abs(py / h - scan) < 0.016;
-      const color = line || (model && i % 79 === 0) ? accent : ink;
-      const alpha = Math.min(255, (1 - projected[i + 3]) * strength * (line ? 366 : 287));
+      // Colour belongs to the sample, so the marked points turn with the model.
+      const marking = model && i % 19 === 0;
+      const color = marking ? accent : ink;
+      const alpha = Math.min(255, (1 - projected[i + 3]) * strength * (marking ? 338 : 287));
       if (alpha <= 6) continue;
       const cell = y * w + x;
       const phase = (((py - y) * 8) | 0) * 8 + (((px - x) * 8) | 0);

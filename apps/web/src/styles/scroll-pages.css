@@ -45,7 +45,7 @@
   font-family: var(--ark-sans);
 }
 
-.ark-page[data-accent="teal"] { --ark-accent: #67c2be; }
+.ark-page[data-accent="teal"] { --ark-accent: #c9bca4; }
 .ark-page[data-accent="orange"] { --ark-accent: #ef8b61; }
 .ark-page[data-accent="yellow"] { --ark-accent: #e8d44d; }
 
@@ -275,6 +275,16 @@
 }
 
 /* ArchiveHub：占满滚动区剩余高度，把底栏推到视口底部（对齐 works 长页观感） */
+.ark-hub[data-archive-phase="exit"] { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ark-hub { transition: opacity 120ms ease; }
+  .ark-hero__title { animation: title-settle 340ms ease-out both; }
+}
+@keyframes title-settle {
+  from { opacity: .38; translate: 0 .08em; }
+  to { opacity: 1; translate: 0; }
+}
+
 .ark-hub {
   position: relative;
   flex: 1 0 auto;

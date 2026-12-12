@@ -1,7 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
-import { buildExhibitTarget, isExhibitWithinRange, type ExhibitTarget } from "../../exhibits/exhibitTarget";
+import { buildExhibitTarget, isExhibitWithinRange, type ExhibitTarget, type WorkExhibitTarget } from "../../exhibits/exhibitTarget";
 import { isPendingEscapePointerLockRecovery } from "../../space/requestSpacePointerLock";
 import { findSceneExhibitRoot } from "./exhibitPlacement.ts";
 import { createExhibitOcclusion } from "./accelerateExhibitRaycasts.ts";
@@ -20,7 +20,7 @@ export function ExhibitRaycast({
   enabled,
 }: {
   onTargetChange: (target: ExhibitTarget | null) => void;
-  onFocusExhibit: (exhibitId: string) => void;
+  onFocusExhibit: (target: WorkExhibitTarget) => void;
   onEmptyClick: () => void;
   focusSampleRef: RefObject<ExhibitFocusSample | null>;
   enabled: boolean;
@@ -169,7 +169,7 @@ export function ExhibitRaycast({
       const target = lastTarget.current;
       if (target?.interactionKind === "projector") return;
       if (target?.interactionKind === "selector") return;
-      if (target?.interactionKind === "exhibit") onFocusExhibitRef.current(target.exhibitId);
+      if (target?.interactionKind === "exhibit") onFocusExhibitRef.current(target);
       else onEmptyClickRef.current();
     };
 

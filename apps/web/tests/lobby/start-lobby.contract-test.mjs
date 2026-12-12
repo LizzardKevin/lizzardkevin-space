@@ -70,7 +70,7 @@ test("StartLobby uses real extruded text and the approved restrained palette", (
   assert.match(source, /LOBBY_SPACE_KERNING = \{ PA: -0\.08, AC: -0\.07 \}/);
   assert.deepEqual(
     [threeFog?.[1], fieldColor?.[1]],
-    ["#69827e", "#69827e"],
+    ["#f2f0ea", "#f2f0ea"],
     "Three fog and the CSS fallback must share the approved field color",
   );
   assert.match(lobbyRule?.[1] ?? "", /background:\s*var\(--space-lobby-field\)/);
@@ -90,9 +90,8 @@ test("StartLobby Enter is a text-only control with depth and glyph focus", () =>
   assert.equal(declarationValue(enterRule, "background"), "transparent");
   assert.doesNotMatch(enterRule, /\bmin-width\s*:/);
   assert.equal(declarationValue(enterRule, "font-size"), "clamp(17px, 1.3vw, 20px)");
-  assert.match(declarationValue(enterRule, "text-shadow"), /1px 1px 0.*2px 2px 0/);
-  assert.match(css, /\.start-lobby__enter:focus-visible\s*\{\s*outline:\s*none;/);
-  assert.match(declarationValue(focusRule, "text-shadow"), /0 0/);
+  assert.doesNotMatch(enterRule,/text-shadow|box-shadow/);
+  assert.match(declarationValue(focusRule,"outline"),/2px solid currentColor/);
 });
 
 test("StartLobby hides the native cursor while the barrage owns the visible pointer dot", () => {

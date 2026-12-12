@@ -34,8 +34,11 @@ test('names occupy at most three unique growing columns and last 3–8 seconds',
   assert.equal(scheduler.update(121,anchors,[],'').length,0);
   assert.equal(new ProfileColumnLabels().update(10,anchors.map(a=>({...a,growing:false})),titles,'student').length,0);
 });
-test('name text alternates between ASCII and readable title during its bounded lifetime',()=>{
+test('column titles stay legible during their whole fade',()=>{
   const label={column:4,title:'Tree Habitat',start:0,duration:5};
   const frames=Array.from({length:50},(_,i)=>profileColumnLabelFrame(label,i*.1).text);
-  assert.ok(frames.includes(label.title));assert.ok(frames.some(text=>text!==label.title&&/[<>/\\\[\]{}#%+=_:;01]/.test(text)));
+  assert.ok(frames.every(text=>text===label.title));
+  assert.equal(profileColumnLabelFrame(label,0).opacity,0);
+  assert.equal(profileColumnLabelFrame(label,5).opacity,0);
+  assert.ok(profileColumnLabelFrame(label,2).opacity>.75);
 });

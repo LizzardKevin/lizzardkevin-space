@@ -103,7 +103,7 @@ export function createParticleUniforms() {
      */
     introProgress: uniform(1),
     /** 入场生成色(页面冰蓝 #9bbfea):单点生成瞬间着色,随后混回灰阶白。 */
-    introColor: uniform(new Color(0x9bbfea)),
+    introColor: uniform(new Color(0xdccfb5)),
     /**
      * 入场高度归一化区间(局部 y,模型最低点到模型顶):intro reveal 的
      * "从下往上"轴按 (y − introYMin) / (introYMax − introYMin) 归一化。
@@ -311,13 +311,9 @@ export function createParticlePointsMaterial(
   material.sizeNode = mix(uniforms.pointSizeBase.mul(1.28), floorSize, groundWeight)
     .mul(uniforms.pixelRatio)
     .mul(float(1.0).add(uniforms.cursorSizeGain.mul(cursorResponse)));
-  // A moving section line follows the model in local coordinates. The ground
-  // stays still and neutral, even while the particles scatter during scroll.
-  const section = sin(uniforms.time.mul(.55)).mul(.46).add(.5);
-  const edge = smoothstep(float(.004), float(.023), introHeightNorm.sub(section).abs()).oneMinus();
-  const surface = mix(vec3(.37,.71,.87), vec3(.92,1,.97), lambert);
-  const tint = mix(surface,vec3(1,.62,.28),edge.mul(.91));
-  const light = varying(mix(tint.mul(edge.mul(.7).add(1)),vec3(1),groundWeight));
+  // Surface normals carry the light. Keep the model neutral throughout the rotation.
+  const surface = mix(vec3(.49,.47,.44), vec3(1,.995,.96), lambert);
+  const light = varying(mix(surface,vec3(1),groundWeight));
   material.colorNode = mix(
     light.mul(brightnessV),
     uniforms.introColor.mul(float(0.5).add(brightnessV)),

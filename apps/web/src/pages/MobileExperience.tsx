@@ -244,7 +244,8 @@ export function MobileExperience({
     : activeTab ? (language === "zh"
         ? { projects: "作品", skills: "技能", soul: "个人档案", contact: "联系" }
         : { projects: "Projects", skills: "Skills", soul: "Profile", contact: "Contact" })[activeTab]
-      : undefined);
+      : undefined,
+    selectedProject ? { id: selectedProject.id, description: selectedProject.summary[language] } : undefined);
   const documentKey = selectedProject
     ? `project-${selectedProject.id}-${language}-${viewLoadKey}`
     : `${chapter ?? activeTab ?? "idle"}-${language}-${viewLoadKey}`;
@@ -691,6 +692,7 @@ export function MobileExperience({
               <section className="mobile-terminal-document" data-route-not-found="true">
                 <div className="mobile-terminal-loadLayer mobile-terminal-document--loading">
                   <div className="mobile-terminal-command">{t("route.notFoundTerminal")}</div>
+                  <PocketCloud id="arch_treehabitat" />
                   <div className="mobile-terminal-recovery">
                     <button type="button" className="mobile-terminal-back" onClick={() => onNavigateTab("projects")}>
                       {t("route.browseWorks")}

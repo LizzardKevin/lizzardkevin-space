@@ -35,7 +35,7 @@ function SpaceOnboardingSignText({ sign, active, exiting, canPractice }: {
       <div className={className} aria-hidden={!active} data-step={sign.id}>
         <span className="space-onboarding-sign__text">{t(sign.textKey, { lng })}</span>
         {sign.keycaps && (
-          <span className="space-onboarding-sign__keycaps" aria-hidden>
+          <span className="space-onboarding-sign__keycaps">
             {sign.keycaps.map(cap => <kbd key={cap} className="space-onboarding-sign__keycap">{cap}</kbd>)}
           </span>
         )}

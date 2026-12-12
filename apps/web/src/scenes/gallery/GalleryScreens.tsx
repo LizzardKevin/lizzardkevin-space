@@ -1,4 +1,4 @@
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useLoader } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import * as THREE from "three";
@@ -7,116 +7,90 @@ import { publicAssetUrl } from "../../platform/publicAssets";
 import { workCover } from "../../content/workCover";
 import { readSpaceReducedMotionPreference } from "../../space/spaceMotionPolicy";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
+import { printSurround } from "./printSurround";
 import { LOWER_MASK } from "./galleryViewLayers";
 import { HarbourModel } from "./HarbourModel";
 import { galleryScreenLayout, PRINTING_SCREEN, type GalleryScreenLayout } from "./galleryScreenLayout";
 import type { ExhibitManifestItem } from "../../exhibits/manifest";
 
-function createPrint(panel: GalleryScreenLayout, title: string) {
+function createPrint(panel: GalleryScreenLayout, title: string, image: HTMLImageElement) {
   const canvas = document.createElement("canvas");
   const wide = panel.width > panel.height;
   const w = (canvas.width = wide ? 1440 : 640),
     h = (canvas.height = Math.round((w * panel.height) / panel.width));
   const ctx = canvas.getContext("2d")!;
+  const accent = "#585247";
+  ctx.fillStyle = "#f6f3eb";
+  ctx.fillRect(0, 0, w, h);
+  if (!wide) {
+    ctx.font = "500 25px Arial, sans-serif";
+    ctx.fillStyle = accent;
+    ctx.fillText(panel.number, 38, 65);
+    ctx.textAlign = "right";
+    ctx.fillText(panel.caption, w - 38, 65);
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#25231f";
+    ctx.font = '600 54px "Microsoft YaHei", Arial, sans-serif';
+    ctx.fillText(title, 36, h - 74, w - 72);
+  }
+
+  const height = wide ? h : h - 270,
+    y = wide ? 0 : 104;
+  const width = wide ? w : w - 72;
+  const scale = Math.max(width / image.width, height / image.height);
+  ctx.drawImage(
+    image,
+    (image.width - width / scale) / 2,
+    (image.height - height / scale) / 2,
+    width / scale,
+    height / scale,
+    (w - width) / 2,
+    y,
+    width,
+    height,
+  );
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
-  const accent = panel.id.startsWith("arch_") ? "#a4fae9" : "#ff926a";
-  ctx.fillStyle = "#0c171d";
-  ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = accent;
-  ctx.fillRect(0, 0, w, 9);
-  if (!wide) {
-    ctx.font = "bold 25px monospace";
-    ctx.fillText("SPACE  /  " + panel.number, 34, 68);
-    ctx.textAlign = "right";
-    ctx.fillText(panel.caption, w - 34, 68);
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#f7f6ed";
-    ctx.font = '700 60px "Microsoft YaHei", Arial, sans-serif';
-    ctx.fillText(title, 32, h - 84, w - 64);
-    ctx.fillStyle = accent;
-    ctx.fillRect(32, h - 40, w - 64, 2);
-    for (let j = 0; j < 23; j++) ctx.fillRect(w - 34 - j * 7, h - 53, 2, j % 5 ? 12 : 22);
-  }
-  const image = new Image();
-  image.onload = () => {
-    const height = wide ? h : h - 270,
-      y = wide ? 0 : 104;
-    const scale = Math.max(w / image.width, height / image.height);
-    ctx.drawImage(
-      image,
-      (image.width - w / scale) / 2,
-      (image.height - height / scale) / 2,
-      w / scale,
-      height / scale,
-      0,
-      y,
-      w,
-      height,
-    );
-    if (panel.id === "game_shenzhen_waters") {
-      const shade = ctx.createLinearGradient(0, y, 0, y + height);
-      shade.addColorStop(0, "rgba(4,22,32,0)");
-      shade.addColorStop(0.39, "rgba(4,22,32,.35)");
-      shade.addColorStop(0.77, "rgba(4,22,32,.94)");
-      shade.addColorStop(1, "rgb(4,22,32)");
-      ctx.fillStyle = shade;
-      ctx.fillRect(0, y, w, height);
-    }
-    ctx.fillStyle = "rgba(10,26,36,.115)";
-    for (let i = y; i < y + height; i += 4) ctx.fillRect(0, i, w, 1);
-    texture.needsUpdate = true;
-  };
-  image.src = workCover(panel.id);
-  return {
-    texture,
-    dispose() {
-      image.onload = null;
-      texture.dispose();
-    },
-  };
+  return texture;
 }
 
-function Screen({
-  panel,
-  videoUrl,
-  active,
-}: {
+type ScreenProps = {
   panel: GalleryScreenLayout;
   videoUrl?: string;
   active: boolean;
-}) {
-  const { i18n } = useTranslation();
-  const title = generatedExhibitLabels[panel.id][i18n.resolvedLanguage === "zh" ? "zh" : "en"];
-  const [target, setTarget] = useState<THREE.Group | null>(null);
+};
+
+function ScreenFace({ panel, title, videoUrl, active, mask }: ScreenProps & { title: string; mask: number }) {
+  // Decode the cover before building the print. On the first view the WebGPU
+  // renderer must see the finished canvas, including its photographic layer.
+  const cover = useLoader(THREE.TextureLoader, workCover(panel.id));
+  const print = useMemo(
+    () => createPrint(panel, title, cover.image as HTMLImageElement),
+    [panel, title, cover],
+  );
+  useEffect(() => () => print.dispose(), [print]);
   const material = useRef<THREE.MeshBasicMaterial>(null);
   const video = useRef<HTMLVideoElement | null>(null);
-  const [near, setNear] = useState(false);
   const view = useMemo(() => new THREE.Vector3(), []);
   const towards = useMemo(() => new THREE.Vector3(), []);
-  const loaded = useRef(false);
   const isPrinting = panel === PRINTING_SCREEN;
   const wide = panel.width > panel.height;
-  useRegisterExhibitInteractionTarget(target);
   useFrame(({ camera }) => {
-    const distance = camera.position.distanceToSquared(panel.position);
-    if (!loaded.current && distance < (isPrinting ? 13 * 13 : wide ? 29 * 29 : 21 * 21)) {
-      loaded.current = true;
-      setNear(true);
-    }
     const film = video.current;
     if (!film) return;
+    const distance = camera.position.distanceToSquared(panel.position);
     const watch =
       distance < (isPrinting ? 7 * 7 : 16 * 16) &&
       !document.hidden &&
       active &&
       camera.position.y > panel.position.y - panel.height / 2 - 0.6 &&
+      camera.position.y < panel.position.y + panel.height / 2 + 1 &&
       camera.getWorldDirection(view).dot(panel.direction) < -0.14 &&
       towards.subVectors(panel.position, camera.position).dot(view) > 0.37 * Math.sqrt(distance);
     if (watch && film.paused && !film.error)
       void film.play().catch((reason: unknown) => {
-        // Turning away during the first frame pauses the element. It is
+        // Turning away during the first frame pauses the clip. It is
         // still playable next time the visitor looks at the screen.
         if (reason instanceof DOMException && reason.name === "AbortError") return;
         if (video.current === film) video.current = null;
@@ -125,52 +99,64 @@ function Screen({
   });
   useEffect(() => {
     const surface = material.current;
-    if (!near || !surface) return;
-    const print = createPrint(panel, title);
-    surface.color.set(0xffffff);
-    surface.map = print.texture;
-    surface.needsUpdate = true;
+    if (!surface || !wide || !videoUrl || readSpaceReducedMotionPreference()) return;
     let movie: THREE.VideoTexture | undefined;
-    let clip: HTMLVideoElement | undefined;
-    if (wide && videoUrl && !readSpaceReducedMotionPreference()) {
-      const element = document.createElement("video");
-      clip = element;
-      video.current = clip;
-      element.loop = true;
-      element.muted = true;
-      element.playsInline = true;
-      element.preload = "none";
-      element.onplaying = () => {
-        if (movie) return;
-        movie = new THREE.VideoTexture(element);
-        movie.colorSpace = THREE.SRGBColorSpace;
-        surface.map = movie;
-        surface.needsUpdate = true;
-      };
-      element.src = videoUrl;
-    }
+    const clip = document.createElement("video");
+    video.current = clip;
+    clip.loop = true;
+    clip.muted = true;
+    clip.playsInline = true;
+    clip.preload = "none";
+    clip.onplaying = () => {
+      if (movie) return;
+      movie = new THREE.VideoTexture(clip);
+      movie.colorSpace = THREE.SRGBColorSpace;
+      surface.map = movie;
+      surface.needsUpdate = true;
+    };
+    clip.src = videoUrl;
     const pause = () => {
-      if (document.hidden) clip?.pause();
+      if (document.hidden) clip.pause();
     };
     document.addEventListener("visibilitychange", pause);
     return () => {
       document.removeEventListener("visibilitychange", pause);
-      if (clip) {
-        clip.onplaying = null;
-        clip.pause();
-        clip.removeAttribute("src");
-        clip.load();
-      }
+      clip.onplaying = null;
+      clip.pause();
+      clip.removeAttribute("src");
+      clip.load();
       video.current = null;
-      surface.map = null;
+      surface.map = print;
+      surface.needsUpdate = true;
       movie?.dispose();
-      print.dispose();
     };
-  }, [near, panel, title, videoUrl, wide]);
+  }, [print, videoUrl, wide]);
   useEffect(() => {
     if (!active) video.current?.pause();
   }, [active]);
+
+  return (
+    <mesh layers-mask={mask} position={[0, 0, 0.006]}>
+      <planeGeometry args={[panel.width - 0.095, panel.height - 0.095]} />
+      <meshBasicMaterial ref={material} map={print} toneMapped={false} />
+    </mesh>
+  );
+}
+
+function Screen({ panel, videoUrl, active }: ScreenProps) {
+  const { i18n } = useTranslation();
+  const title = generatedExhibitLabels[panel.id][i18n.resolvedLanguage === "zh" ? "zh" : "en"];
+  const [target, setTarget] = useState<THREE.Group | null>(null);
+  const [near, setNear] = useState(false);
+  const isPrinting = panel === PRINTING_SCREEN;
+  const wide = panel.width > panel.height;
+  useRegisterExhibitInteractionTarget(target);
+  const preloadDistance = isPrinting ? 13 : wide ? 29 : 21;
+  useFrame(({ camera }) => {
+    if (!near && camera.position.distanceToSquared(panel.position) < preloadDistance ** 2) setNear(true);
+  });
   const { width: w, height: h } = panel;
+  const frame = useMemo(() => printSurround(w - 0.05, h - 0.05, w - 0.095, h - 0.095), [w, h]);
   const mask = panel.position.y < 18 ? LOWER_MASK : 1;
   return (
     <group
@@ -181,29 +167,24 @@ function Screen({
       userData={{
         exhibitId: panel.id,
         archiveScreen: !isPrinting,
+        disableExhibitHoverHighlight: true,
         exhibitMaxDistance: isPrinting ? 7 : wide ? 15 : 9,
       }}
     >
       <mesh layers-mask={mask}>
-        <planeGeometry args={[w - 0.05, h - 0.05]} />
-        <meshBasicMaterial color="#0e1c23" toneMapped={false} />
+        <shapeGeometry args={[frame]} />
+        <meshBasicMaterial color="#39352f" toneMapped={false} />
       </mesh>
-      <mesh layers-mask={mask} position={[0, 0, 0.006]}>
-        <planeGeometry args={[w - 0.095, h - 0.095]} />
-        <meshBasicMaterial ref={material} color="#18282a" toneMapped={false} />
-      </mesh>
+      {near && (
+        <Suspense fallback={null}>
+          <ScreenFace panel={panel} title={title} videoUrl={videoUrl} active={active} mask={mask} />
+        </Suspense>
+      )}
       {near && panel.id === "game_shenzhen_waters" ? (
         <Suspense fallback={null}>
           <HarbourModel title={title} />
         </Suspense>
       ) : null}
-      <mesh layers-mask={mask} position={[0, h / 2 - 0.024, 0.01]}>
-        <planeGeometry args={[w - 0.06, 0.024]} />
-        <meshBasicMaterial
-          color={wide && !isPrinting ? [2, 0.32, 0.16] : [0.25, 1.65, 1.39]}
-          toneMapped={false}
-        />
-      </mesh>
     </group>
   );
 }

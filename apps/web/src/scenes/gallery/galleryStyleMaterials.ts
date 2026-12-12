@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { galleryFinish } from "./galleryFinishes.ts";
 import { GALLERY_ALUMINUM_MATERIAL, GALLERY_GLASS, GALLERY_LIGHT_EMISSIVE, GALLERY_TOON } from "./galleryConfig.ts";
-import { getGalleryToonGradientMap } from "./galleryToonMaterial.ts";
 
 type GalleryMaterialStyleAction = "preserve" | "stylize";
 
@@ -83,22 +82,23 @@ function colorForGalleryMesh(name: string) {
 
 const stylizedMaterialCache = new Map<string, ReturnType<typeof galleryFinish>>();
 
-export function getGalleryStylizedMaterial(meshName: string) {
+export function getGalleryStylizedMaterial(meshName: string, daylight?: THREE.Texture) {
   const color = colorForGalleryMesh(meshName);
-  const kind = meshName.includes("_STAIR_") ? "stair" : meshName.includes("_FLOOR_") ? "floor" : "wall";
-  const key = kind + color;
+  const kind = meshName.includes("_STAIR_") ? "stair" : meshName.includes("_FLOOR_") ? "floor"
+    : meshName.includes("_CEILING_") ? "ceiling" : meshName.includes("_SELECTOR_") ? "plinth" : "wall";
+  const key = kind + color + (daylight?.uuid ?? "");
   const cached = stylizedMaterialCache.get(key);
   if (cached) return cached;
 
-  const material = galleryFinish(color, getGalleryToonGradientMap(), kind);
+  const material = galleryFinish(color, kind, daylight);
   material.name = `space_stylized_${color.slice(1)}`;
   stylizedMaterialCache.set(key, material);
   return material;
 }
 
-export function applyGalleryStylizedMaterial(mesh: THREE.Mesh) {
+export function applyGalleryStylizedMaterial(mesh: THREE.Mesh, daylight?: THREE.Texture) {
   if (getGalleryMaterialStyleAction(mesh.name) !== "stylize") return false;
-  mesh.material = getGalleryStylizedMaterial(mesh.name);
+  mesh.material = getGalleryStylizedMaterial(mesh.name, mesh.geometry.hasAttribute("daylightUV") ? daylight : undefined);
   return true;
 }
 
@@ -198,9 +198,9 @@ export function applyGalleryPreservedMaterialStyle(mesh: THREE.Mesh) {
   return false;
 }
 
-export function applyGallerySceneMaterialStyle(mesh: THREE.Mesh) {
+export function applyGallerySceneMaterialStyle(mesh: THREE.Mesh, daylight?: THREE.Texture) {
   if (isGalleryLightMesh(mesh.name)) return applyGalleryLightMaterial(mesh);
-  if (getGalleryMaterialStyleAction(mesh.name) === "stylize") return applyGalleryStylizedMaterial(mesh);
+  if (getGalleryMaterialStyleAction(mesh.name) === "stylize") return applyGalleryStylizedMaterial(mesh, daylight);
   return applyGalleryPreservedMaterialStyle(mesh);
 }
 

@@ -56,23 +56,23 @@ test("returns explicit material style actions for visible mesh families", async 
   assert.equal(style.getGalleryMaterialStyleAction("EXHIBITS_FRAME_001"), "preserve");
 });
 
-test("gallery toon palette uses the approved SPACE hierarchy", async () => {
+test("gallery plaster uses neutral skylight and a warm key", async () => {
   const { GALLERY_BULB, GALLERY_LIGHT_EMISSIVE, GALLERY_TOON } = await importSourceModule(
     "scenes/gallery/galleryConfig.ts",
   );
 
-  assert.equal(GALLERY_TOON.background, "#a9bfbc");
-  assert.equal(GALLERY_TOON.fogColor, "#a9bfbc");
-  assert.equal(GALLERY_TOON.hemisphere.sky, "#dce9e4");
-  assert.equal(GALLERY_TOON.hemisphere.ground, "#3f4d4d");
-  assert.equal(GALLERY_TOON.keyLight.color, "#f3f0e7");
-  assert.equal(GALLERY_TOON.fillLight.color, "#67c2be");
+  assert.equal(GALLERY_TOON.background, "#e6e3dc");
+  assert.equal(GALLERY_TOON.fogColor, "#e6e3dc");
+  assert.equal(GALLERY_TOON.hemisphere.sky, "#f3f6fc");
+  assert.equal(GALLERY_TOON.hemisphere.ground, "#c6b9ab");
+  assert.equal(GALLERY_TOON.keyLight.color, "#fff7e9");
+  assert.equal(GALLERY_TOON.fillLight.color, "#f2f6ff");
   assert.equal(GALLERY_BULB.color, "#f3f0e7");
   assert.equal(GALLERY_LIGHT_EMISSIVE.color, "#f3f0e7");
   assert.deepEqual(GALLERY_TOON.gradientStops, {
-    shadow: "#31413f",
-    mid: "#69827e",
-    light: "#b9cbc6",
+    shadow: "#494743",
+    mid: "#87857f",
+    light: "#c9c6be",
     highlight: "#f3f0e7",
   });
 });
@@ -88,8 +88,8 @@ test("stairs align to floor tone and white plaster aligns to wall tone", async (
   const stair = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
   stair.name = "ARCH_STAIR_001";
 
-  assert.equal(style.getGalleryStylizedMaterial(plaster.name).color.getHexString(), "9eaeaa");
-  assert.equal(style.getGalleryStylizedMaterial(stair.name).color.getHexString(), "3f4d4d");
+  assert.equal(style.getGalleryStylizedMaterial(plaster.name).color.getHexString(), "e7e5df");
+  assert.equal(style.getGalleryStylizedMaterial(stair.name).color.getHexString(), "a6a097");
 });
 
 test("metal aluminum is darker than walls and ceiling with a matte metallic finish", async () => {
@@ -107,7 +107,7 @@ test("metal aluminum is darker than walls and ceiling with a matte metallic fini
 
   const material = metal.material;
   assert.equal(`#${material.color.getHexString()}`, GALLERY_ALUMINUM_MATERIAL.color);
-  assert.equal(GALLERY_ALUMINUM_MATERIAL.color, "#667271");
+  assert.equal(GALLERY_ALUMINUM_MATERIAL.color, "#75736e");
   const metalRgb = hexToRgb(GALLERY_ALUMINUM_MATERIAL.color);
   const wallRgb = hexToRgb(GALLERY_TOON.stylizedMaterials.wall);
   const ceilingRgb = hexToRgb(GALLERY_TOON.stylizedMaterials.ceiling);
@@ -152,7 +152,7 @@ test("gallery visual settings default to the full renderer profile with restrain
   assert.ok(config.post.bloom.threshold >= 0.9);
   assert.equal("motionBlur" in config.post, false);
   assert.equal("celDepthLayer" in config, false);
-  assert.ok(config.lighting.lightEmissiveIntensity >= 6);
+  assert.ok(config.lighting.lightEmissiveIntensity >= 1 && config.lighting.lightEmissiveIntensity <= 1.2);
 });
 
 test("quality profile is the only bloom authority and optional global effects stay off", async () => {
@@ -162,10 +162,7 @@ test("quality profile is the only bloom authority and optional global effects st
   assert.equal("GALLERY_BLOOM" in config, false);
   assert.equal(config.ENABLE_GALLERY_VIGNETTE, false);
   assert.equal(config.ENABLE_GALLERY_COLOR_GRADE, false);
-  assert.equal(config.ENABLE_GALLERY_LIGHT_HALOS, false);
-  assert.ok(config.GALLERY_LIGHT_HALO.opacity >= 0.1);
-  assert.ok(config.GALLERY_LIGHT_HALO.scale >= 4);
-  assert.equal(config.GALLERY_LIGHT_HALO.maxCount, 0);
+  assert.equal("GALLERY_LIGHT_HALO" in config, false, "artwork is lit by the gallery, not additive sprites");
 });
 
 test("preserved exhibit materials keep their authored color and properties", async () => {

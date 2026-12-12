@@ -30,11 +30,6 @@ export type BulbLightSpec = {
   position: [number, number, number];
 };
 
-export type GalleryLightHaloSpec = {
-  name: string;
-  position: [number, number, number];
-};
-
 const SCREEN_BACKING_PATTERN = /^TEMP_BLOCKER(?:_|$)/i;
 
 export function isScreenBacking(name: string): boolean {
@@ -48,7 +43,7 @@ function disposeMaterial(material: THREE.Material | THREE.Material[]) {
 
 function createScreenBacking() {
   return new THREE.MeshBasicMaterial({
-    name: "gallery_screen_backing", color: 0x10202a, side: THREE.DoubleSide,
+    name: "gallery_screen_backing", color: 0x36332f, side: THREE.DoubleSide,
   });
 }
 
@@ -62,11 +57,10 @@ function applyGallerySurfaceMaterial(mesh: THREE.Mesh, color: string) {
     : new THREE.MeshBasicMaterial({ color });
 }
 
-export function prepareGalleryScene(root: THREE.Object3D) {
+export function prepareGalleryScene(root: THREE.Object3D, daylight?: THREE.Texture) {
   bindExhibitIds(root);
 
   const bulbs: BulbLightSpec[] = [];
-  const lightHalos: GalleryLightHaloSpec[] = [];
   const seen = new Map<string, THREE.Mesh>();
   const screenBacking = createScreenBacking();
   const worldPosition = new THREE.Vector3();
@@ -100,7 +94,7 @@ export function prepareGalleryScene(root: THREE.Object3D) {
     if (ENABLE_GALLERY_OVERRIDE_MATERIALS && !isScreen) {
       applyGallerySurfaceMaterial(obj, GALLERY_SURFACE_COLOR);
     } else if (ENABLE_GALLERY_SELECTIVE_STYLIZATION && !isScreen) {
-      applyGallerySceneMaterialStyle(obj);
+      applyGallerySceneMaterialStyle(obj,daylight);
     }
 
     if (
@@ -133,14 +127,6 @@ export function prepareGalleryScene(root: THREE.Object3D) {
       !obj.name.startsWith("GLASS_") &&
       !isGalleryLightMesh(obj.name);
 
-    if (isGalleryLightMesh(obj.name)) {
-      obj.getWorldPosition(worldPosition);
-      lightHalos.push({
-        name: obj.name,
-        position: [worldPosition.x, worldPosition.y, worldPosition.z],
-      });
-    }
-
     if (obj.name.startsWith("bulb_")) {
       obj.getWorldPosition(worldPosition);
       bulbs.push({
@@ -156,5 +142,5 @@ export function prepareGalleryScene(root: THREE.Object3D) {
 
   if (!assignedScreenBacking) screenBacking.dispose();
 
-  return { bulbs, lightHalos };
+  return { bulbs };
 }

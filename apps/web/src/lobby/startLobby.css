@@ -5,7 +5,7 @@
   min-height: 100dvh;
   overflow: hidden;
   background: var(--space-lobby-field);
-  color: #17282a;
+  color: #282621;
   touch-action: none;
 }
 
@@ -113,7 +113,7 @@
   bottom: clamp(6px, 2.1vh, 32px);
   left: 50%;
   transform: translateX(-50%);
-  color: #d5f6ee;
+  color: #59554c;
   text-decoration: none;
   padding: 10px 16px;
   font: 500 14px/1.4 "Ubuntu Mono Web","Microsoft YaHei",monospace;
@@ -121,7 +121,7 @@
   transition: color .18s ease-out, opacity .32s ease-out;
   z-index: 1;
 }
-.start-lobby__browse:hover, .start-lobby__browse:focus-visible { color: #ffb27e; }
+.start-lobby__browse:hover, .start-lobby__browse:focus-visible { color: #734627; }
 .start-lobby[data-intro="active"]:not(:has(.start-lobby__intro[data-font-delayed])) .start-lobby__browse { opacity: 0; }
 .start-lobby__enter {
   position: absolute;
@@ -132,7 +132,7 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: #f3f0e7;
+  color: #242420;
   font-size: clamp(17px, 1.3vw, 20px);
   font-weight: 720;
   letter-spacing: 0.16em;
@@ -140,15 +140,9 @@
   text-transform: uppercase;
   cursor: pointer;
   transform: translateX(-50%);
-  text-shadow:
-    1px 1px 0 #17282a,
-    2px 2px 0 #17282a,
-    3px 3px 0 rgba(23, 40, 42, 0.78),
-    0 8px 18px rgba(16, 25, 26, 0.32);
   transition:
     color 180ms ease,
     opacity 180ms ease,
-    text-shadow 180ms ease,
     transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -175,14 +169,13 @@
 .start-lobby__pointer::before {
   width: 23px;
   height: 23px;
-  border: 1px solid rgba(200, 255, 248, .8);
+  border: 1px solid rgba(42,39,33,.38);
 }
 
 .start-lobby__pointer::after {
   width: 9px;
   height: 9px;
-  background: #ffb27e;
-  box-shadow: 0 0 13px #f68a3a;
+  background: #2b2923;
 }
 
 .start-lobby__enter::before, .start-lobby__enter::after {
@@ -191,7 +184,7 @@
   height: 1px;
   position: absolute;
   top: 50%;
-  background: #a6efe1;
+  background: currentColor;
   transition: width .23s ease-out;
 }
 .start-lobby__enter::before { right: 100%; }
@@ -199,31 +192,13 @@
 .start-lobby__enter:is(:hover,:focus-visible)::before,
 .start-lobby__enter:is(:hover,:focus-visible)::after { width: 56px; }
 
-.start-lobby__enter:hover,
+.start-lobby__enter:hover { color: #8a5e3b; }
 .start-lobby__enter:focus-visible {
-  color: #f3f0e7;
-  text-shadow:
-    1px 1px 0 #17282a,
-    2px 2px 0 #17282a,
-    3px 3px 0 rgba(23, 40, 42, 0.82),
-    0 0 8px rgba(243, 240, 231, 0.72),
-    0 0 20px rgba(103, 194, 190, 0.5),
-    0 10px 22px rgba(16, 25, 26, 0.34);
-  transform: translateX(-50%) translateY(-2px);
+  color: #8a5e3b;
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
 }
-
-.start-lobby__enter:focus-visible {
-  outline: none;
-}
-
-.start-lobby__enter:active {
-  color: #dfe6df;
-  text-shadow:
-    1px 1px 0 #17282a,
-    2px 2px 0 rgba(23, 40, 42, 0.82),
-    0 0 8px rgba(243, 240, 231, 0.5);
-  transform: translateX(-50%) translateY(1px);
-}
+.start-lobby__enter:active { transform: translateX(-50%) translateY(1px); }
 
 .start-lobby__enter:disabled {
   opacity: 0;
@@ -243,7 +218,7 @@
   place-items: center;
   padding: 24px;
   background: #fbfbf8;
-  color: #17282a;
+  color: #282621;
   opacity: 1;
   text-align: center;
   animation: startLobbyMinWhite 2000ms linear both;
@@ -264,7 +239,7 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   line-height: 1.5;
-  color: #314f50;
+  color: #4c463e;
 }
 
 .start-lobby-handoff__failure {
@@ -278,9 +253,9 @@
 
 .start-lobby-handoff__failure button {
   padding: 11px 22px;
-  border: 1px solid #67c2be;
+  border: 1px solid #cfbd9c;
   border-radius: 0;
-  background: #67c2be;
+  background: #cfbd9c;
   color: #10191a;
   font: inherit;
   font-weight: 720;

@@ -9,7 +9,7 @@ import { storeBgmMuted } from "../audio/bgmPreference";
 
 type SupportedLanguage = "zh" | "en";
 
-export type TopBarTab = "lizzardkevin" | "devStories";
+export type TopBarTab = "profile" | "works" | "devStories";
 export type TopBarPlate = Pick<DOMRectReadOnly, "left" | "top" | "right" | "bottom">;
 
 function normalizeLanguage(language: string | undefined): SupportedLanguage {
@@ -132,8 +132,9 @@ export function TopBar({
   return (
     <div className="topbar">
       <div ref={clusterRef} className="topbar__cluster">
-        <TopButton label={t("nav.lizzardkevin")} onClick={() => activateNav("lizzardkevin")} />
         <TopButton label={t("nav.space")} onClick={() => activateNav("space")} spaceWordOrigin />
+        <TopButton label={t("nav.works")} onClick={() => activateNav("works")} />
+        <TopButton label={t("nav.lizzardkevin")} onClick={() => activateNav("profile")} />
         <TopButton label={t("nav.devStories")} onClick={() => activateNav("devStories")} />
       </div>
 
@@ -251,12 +252,11 @@ export function TopBar({
         aria-pressed={bgmEnabled}
         onClick={() => changeBgmEnabled(!bgmEnabled)}
       >
-        <span aria-hidden="true">♫</span>
-        {bgmEnabled && (
-          <span className="topbar__musicNotes" aria-hidden="true">
-            <i>♪</i><i>♫</i><i>♪</i>
-          </span>
-        )}
+        <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none"
+          stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
+          <path d="M4 9h4l5-5v16l-5-5H4z" />
+          {bgmEnabled ? <path d="M16 8a6.4 6.4 0 0 1 0 8m3-11a11 11 0 0 1 0 14"/> : <path d="m17 10 5 5m0-5-5 5"/>}
+        </svg>
       </button>
     </div>
   );

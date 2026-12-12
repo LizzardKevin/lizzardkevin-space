@@ -6,10 +6,32 @@ import { createHash } from "node:crypto";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { publicPath, projectPath } from "../helpers/projectPaths.mjs";
 import {
-  createExhibitSelector, isSelectorExhibitActive, sampleSelectorMotion, selectorOpeningOccupied,
+  canOpenExhibit, targetsTurntable, createExhibitSelector, isSelectorExhibitActive, sampleSelectorMotion, selectorOpeningOccupied,
   SELECTOR_OPENING_CENTER, SELECTOR_OPENING_HALF_WIDTH, SELECTOR_PIVOT, SELECTOR_EXHIBIT_IDS,
 } from "../../src/scenes/gallery/exhibitSelectorMotion.ts";
 import { applyHomeAliveSelectorFrame, applyLunarSelectorFrame, selectorTransforms } from "../../src/scenes/gallery/exhibitSelectorTransform.ts";
+
+test("a wall print opens independently of the turntable showing the same work", () => {
+  const selector = createExhibitSelector();
+  const targets = SELECTOR_EXHIBIT_IDS.map(exhibitId => {
+    const photo = { exhibitId, interactionKind:"exhibit", object:new THREE.Group() };
+    const model = { ...photo, object:new THREE.Group() };
+    model.object.userData.onTurntable = true;
+    return { photo, model };
+  });
+  function check() {
+    const state = selector.getSnapshot();
+    for (const [slot, {photo, model}] of targets.entries()) {
+      assert.equal(targetsTurntable(photo), false, "A corridor photo must never offer Q/E or change the platform");
+      assert.equal(canOpenExhibit(photo, state), true);
+      assert.equal(targetsTurntable(model), true);
+      assert.equal(canOpenExhibit(model, state), !state.busy && slot === state.slot);
+    }
+  }
+  check();
+  selector.request(1);
+  check();
+});
 
 test("the selector lowers, rotates one quarter turn, then raises the next platform", () => {
   const start = sampleSelectorMotion(0, 0, 1, 0);

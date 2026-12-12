@@ -27,24 +27,22 @@ function typeset(language: SupportedLanguage) {
     uv: number[] = [],
     indices: number[] = [];
   placements.forEach(([level, stop, x, y, z, angle, width, turn], i) => {
-    const color = stop === "detective" ? "#ff9463" : "#68ede7";
+    const color = "#805333";
     const label =
       stop === "detective"
         ? generatedExhibitLabels.game_detective_study[language]
         : galleryLocationName(stop, language).split(" · ")[0];
     ctx.save();
     ctx.translate(0, i * h);
-    ctx.fillStyle = "#ecf9f6";
+    ctx.fillStyle = "#393632";
     ctx.globalAlpha = 0.89;
     ctx.font = "900 212px Arial, sans-serif";
     ctx.fillText(level, 8, 189, 262);
     ctx.fillStyle = color;
     ctx.fillRect(294, 36, 3, 152);
-    ctx.fillRect(298, 36, 21, 3);
-    ctx.fillRect(298, 185, 21, 3);
     ctx.font = language === "zh" ? '700 56px "Microsoft YaHei", sans-serif' : "700 46px Arial, sans-serif";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#ecf9f6";
+    ctx.fillStyle = "#393632";
     if (ctx.measureText(label).width > 408 && label.includes(" ")) {
       const split = label.indexOf(" ");
       ctx.fillText(label.slice(0, split), 338, 88, 293);

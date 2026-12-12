@@ -1,84 +1,100 @@
-import { Color, type DataTexture } from "three";
-import { MeshToonNodeMaterial, type Node } from "three/webgpu";
+import {
+  Color,
+  DataTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  RepeatWrapping,
+  type Texture,
+} from "three";
+import { MeshStandardNodeMaterial, type Node } from "three/webgpu";
 import {
   abs,
-  cameraPosition,
-  dot,
-  float,
+  attribute,
   fract,
-  max,
   min,
-  mix,
   normalWorld,
   positionWorld,
   smoothstep,
+  texture,
   vec2,
   vec3,
 } from "three/tsl";
 
-// Match the two actual skylights. Intersect the view ray reflected by a
-// horizontal floor with the diffuser plane, without re-rendering the room.
-function reflectedRoof() {
+import { mulberry32 } from "../../particles/seededRandom.ts";
+
+// Several scales of the same continuous grain. No additional texture requests
+// are needed for the plaster, limestone, handrail or oak display cases.
+function materialSample() {
+  const n = 256,
+    data = new Uint8Array(n * n * 4);
+  const rng = mulberry32(75184);
+  const fibres = Array.from({ length: n }, () => rng());
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const off = (y * n + x) * 4;
+      const wave = Math.sin((y * Math.PI) / 128) * 1.47 + Math.cos((y * Math.PI) / 64) * 0.65;
+      const band = Math.sin(((x + wave + Math.sin((x * Math.PI) / 32) * 1.25) * Math.PI) / 6.4);
+      const f = fibres[(x + Math.round(wave) + n) % n];
+      data[off] = Math.floor(255 * rng());
+      data[off + 1] = Math.max(0, Math.min(255, 92 + band * 28 + f * 68 + 36 * (rng() - 0.5)));
+      data[off + 2] = Math.floor(255 * rng());
+      data[off + 3] = 255;
+    }
+  const map = new DataTexture(data, n, n);
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.magFilter = LinearFilter;
+  map.minFilter = LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  return map;
+}
+const grain = materialSample();
+export function ashFinish(base: string) {
+  const finish = new MeshStandardNodeMaterial({ roughness: 0.69, metalness: 0 });
   const p = positionWorld;
-  const delta = cameraPosition.sub(p);
-  const travel = float(40.82).sub(p.y).div(max(delta.y, 0.15));
-  const hit = p.xz.sub(delta.xz.mul(travel));
-  const gate = abs(hit.sub(vec2(-0.55, -37.015))).div(vec2(2.75, 14.8));
-  const hall = abs(hit.sub(vec2(-19.76, -5.64))).div(vec2(11.9, 7.52));
-  const corridor = float(1)
-    .sub(smoothstep(0.87, 1.05, max(gate.x, gate.y)))
-    .mul(smoothstep(35.6, 35.92, p.y));
-  const skylight = float(1)
-    .sub(smoothstep(0.83, 1.08, max(hall.x, hall.y)))
-    .mul(smoothstep(21.6, 21.95, p.y));
-  const grid = abs(fract(hit.add(vec2(0.55, 0.31)).mul(0.667)).sub(0.5));
-  const light = smoothstep(0.0, 0.17, min(grid.x, grid.y));
-  const rayFade = float(1).sub(smoothstep(10, 49, dot(delta.xz, delta.xz).sqrt()));
-  return vec3(0.075, 0.14, 0.17)
-    .mul(light.mul(0.84).add(0.16))
-    .mul(max(corridor, skylight))
-    .mul(rayFade)
-    .mul(max(0, normalWorld.y));
+  const cut = vec2(p.x.mul(0.64).add(p.z), p.y.mul(0.53));
+  const fibre = texture(grain, cut).g.sub(0.5);
+  const pore = texture(grain, cut.mul(2.6)).r.sub(0.5);
+  finish.colorNode = vec3(...new Color(base).toArray()).mul(fibre.mul(0.45).add(pore.mul(0.11)).add(1));
+  return finish;
 }
 
-export function galleryFinish(base: string, gradientMap: DataTexture, kind: "floor" | "wall" | "stair") {
-  // NodeMaterial reads emissiveNode for all lit materials, although Three's
-  // typings currently declare it only on the standard material.
-  const finish: MeshToonNodeMaterial & { emissiveNode?: Node<"vec3"> } = new MeshToonNodeMaterial({
+export type Surface = "floor" | "wall" | "ceiling" | "stair" | "plinth";
+
+export function galleryFinish(base: string, kind: Surface, map?: Texture) {
+  const finish = new MeshStandardNodeMaterial({
     color: base,
-    gradientMap,
+    roughness: kind === "floor" ? 0.71 : 0.87,
+    metalness: 0,
   });
   const p = positionWorld;
   const albedo = vec3(...new Color(base).toArray());
-  const plane = kind === "floor";
-  const seams = abs(fract(p.xz.add(vec2(0.55, 0.22)).div(1.5)).sub(0.5));
-  const tile = smoothstep(0, 0.007, min(seams.x, seams.y));
-  if (plane) {
-    const high = smoothstep(21, 22, p.y);
-    const glaze = albedo.mul(vec3(0.41, 0.67, 0.85)).mul(tile.mul(0.46).add(0.54));
-    finish.colorNode = glaze;
-    finish.emissiveNode = reflectedRoof()
-      .mul(high)
-      .add(vec3(0.002, 0.005, 0.009).mul(tile));
+  const up = normalWorld.y.max(0);
+  let surface: Node<"vec3"> = albedo;
+  if (kind === "floor") {
+    const grout = abs(fract(p.xz.add(0.6).div(1.2)).sub(0.5));
+    const slab = smoothstep(0, 0.004, min(grout.x, grout.y));
+    const aggregate = texture(grain, p.xz.mul(0.42)).r.sub(0.5);
+    const fleck = texture(grain, p.xz.mul(1.86)).b.sub(0.5);
+    surface = albedo.mul(slab.mul(0.17).add(0.83)).mul(aggregate.mul(0.093).add(fleck.mul(0.19)).add(1));
   } else if (kind === "wall") {
-    const level = smoothstep(22, 37.2, p.y);
-    const nearFloor = abs(fract(p.y.add(0.02).div(4)).sub(0.25));
-    const baseWash = float(1)
-      .sub(smoothstep(0.15, 0.25, nearFloor))
-      .pow(2);
-    const vertical = abs(normalWorld.y);
-    const horizontal = abs(normalWorld.x).greaterThan(0.5).select(p.z, p.x);
-    const panel = abs(fract(horizontal.mul(0.6667)).sub(0.5));
-    const joint = smoothstep(0.0, 0.005, panel);
-    const finishTint = mix(vec3(0.32, 0.53, 0.72), vec3(0.73, 0.86, 0.93), level);
-    const metal = finishTint.mul(joint.mul(0.27).add(0.73)).mul(baseWash.mul(0.28).add(0.72));
-    finish.colorNode = albedo.mul(mix(metal, vec3(1), vertical));
-    const spill = abs(p.y.sub(36.15));
-    const strip = float(1).sub(smoothstep(0.02, 2.48, spill));
-    finish.emissiveNode = vec3(0.003, 0.024, 0.03).mul(strip).mul(strip);
-  } else {
-    finish.colorNode = albedo.mul(vec3(0.7, 0.85, 0.98));
-    finish.emissiveNode = vec3(0.004, 0.011, 0.014).mul(max(0, normalWorld.y));
+    const plane = vec2(abs(normalWorld.x).greaterThan(0.5).select(p.z, p.x), p.y);
+    const stucco = texture(grain, plane.mul(0.73)).r.sub(0.5);
+    surface = albedo.mul(stucco.mul(0.046).add(1));
   }
+  if (kind === "stair") surface = albedo.mul(up.mul(0.18).add(0.82));
+  if (map) {
+    const uv = attribute<"vec2">("daylightUV", "vec2");
+    const irradiance = texture(map, vec2(uv.x, uv.y.oneMinus()));
+    // R and G store short and long range visibility. B is the solid angle
+    // subtended by the glazed roofs and recessed lights, encoded as sqrt.
+    const near = irradiance.r.mul(0.75).add(0.25);
+    const bounce = irradiance.g.mul(0.67).add(0.425);
+    const sky = irradiance.b.mul(0.72);
+    const cool = vec3(0.99, 1, 1.03);
+    const warm = vec3(1.015, 0.995, 0.95);
+    surface = surface.mul(near).mul(warm.mul(bounce).add(cool.mul(sky)));
+  }
+  finish.colorNode = surface;
   return finish;
 }

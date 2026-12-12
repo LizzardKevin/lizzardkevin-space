@@ -41,17 +41,10 @@ export const GALLERY_SURFACE_COLOR = SPACE_VISUAL_TOKENS.colors.architecture;
  */
 export const ENABLE_GALLERY_OVERRIDE_MATERIALS = false;
 
-/**
- * Low-cost Flat Kit inspired pass: stylize only large architecture/floor/stair
- * families while preserving glass, metal, emissive lights, exhibits, and helpers.
- */
+/** Plaster, limestone and the entry stair share the building's daylight atlas. */
 export const ENABLE_GALLERY_SELECTIVE_STYLIZATION = true;
 
-/**
- * SPACE visual hierarchy: cool fog + tuned lights. Mesh material override remains off
- * for production so Blender/glTF PBR materials drive metal, glass, and floor finish.
- * 仅在与 OVERRIDE_MATERIALS 同时为 true 时才会给 mesh 套上 toon；否则只影响雾与灯光。
- */
+/** The global light settings also illuminate exhibits authored in Blender. */
 export const ENABLE_GALLERY_TOON = true;
 
 /** Cel band colors sampled by gradientMap (shadow → highlight). */
@@ -91,8 +84,8 @@ export const ENABLE_GALLERY_RUNTIME_SHADOWS = true;
 export const GALLERY_SHADOW = {
   mapSize: 4096,
   /** PCF radius in shadow texels. The narrow filter keeps handrail silhouettes legible. */
-  radius: 1.55,
-  intensity: 0.8,
+  radius: 2.2,
+  intensity: 0.72,
   /**
    * Offsets wall surfaces out of their own shadow depth — kills shadow acne.
    * Keep small: the offset follows each surface normal, so perpendicular walls
@@ -111,7 +104,7 @@ export const GALLERY_SHADOW = {
  * (Messenger-style bold outer contours). Backend-agnostic: plain geometry +
  * one shared MeshBasicMaterial, no post pass required.
  */
-export const ENABLE_GALLERY_INK_OUTLINES = true;
+export const ENABLE_GALLERY_INK_OUTLINES = false;
 
 /** SPACE exhibit clones keep their authored silhouettes without ink shells. */
 export const ENABLE_EXHIBIT_INK_OUTLINES = false;
@@ -160,20 +153,20 @@ export const GALLERY_VIGNETTE = {
 
 /** Full-profile GLB bulb point lights, bounded by maxCount. */
 export const GALLERY_BULB = {
-  intensity: 12,
-  distance: 10,
+  intensity: 6,
+  distance: 9,
   color: SPACE_VISUAL_TOKENS.colors.paper,
   maxCount: 8,
 };
 
-/** Visible emissive surface for GLB light meshes; paper white feeds bloom. */
+/** Keep luminous ceiling diffusers close to paper white. */
 export const GALLERY_LIGHT_EMISSIVE = {
   surfaceColor: SPACE_VISUAL_TOKENS.colors.paper,
   color: SPACE_VISUAL_TOKENS.colors.paper,
-  intensity: 6.2,
+  intensity: 1.12,
 };
 
-/** Cool brushed aluminum: darker than walls/ceiling, high roughness for a matte read. */
+/** Brushed aluminium is darker than the surrounding plaster. */
 export const GALLERY_ALUMINUM_MATERIAL = {
   color: SPACE_VISUAL_TOKENS.colors.metal,
   emissive: "#000000",
@@ -185,16 +178,6 @@ export const GALLERY_ALUMINUM_MATERIAL = {
 export const GALLERY_GLASS = {
   clear: palette.finishes.clearGlass,
   frosted: palette.finishes.frostedGlass,
-};
-
-/** Optional additive light sprites; disabled by default to protect 2K/60. */
-export const ENABLE_GALLERY_LIGHT_HALOS = false;
-
-export const GALLERY_LIGHT_HALO = {
-  color: "#ffffff",
-  opacity: 0.12,
-  scale: 4.8,
-  maxCount: 0,
 };
 
 /** Exhibit raycast and hover highlight tuning. */

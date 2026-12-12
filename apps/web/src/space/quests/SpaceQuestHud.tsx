@@ -4,7 +4,7 @@ import { spaceExplorationStore } from "./spaceQuests";
 
 /**
  * 左上角探索提示:只显示暗示性名称,永不显示完成条件/进度/奖励。
- * 空心方格(未完成)→ 橙色实底 + 粗体 35% 文字(完成);无删除线、不重排、不隐藏。
+ * 完成后只改变排版与方格填色，不重排或隐藏。
  * 仅在 store active(引导完成 + 进入下坡走廊)且外层可见门允许时显示。
  */
 export function SpaceQuestHud({ visible }: { visible: boolean }) {

@@ -166,7 +166,7 @@ export function PocketCloud({
         : turn + (target - turn) * (1 - Math.exp(-dt * (drag === undefined ? 14 : 29)));
       const time = motion.matches ? 0 : elapsed;
       const angle = azimuth + turn + Math.sin(time * 0.49) * (relief ? 0.078 : 0.175);
-      paint(pixels, angle, time, motion.matches ? 1 : Math.min(1, elapsed * 1.55), ink, accent);
+      paint(pixels, angle, motion.matches ? 1 : Math.min(1, elapsed * 1.55), ink, accent);
       context.putImageData(image, 0, 0);
       if (!motion.matches && !initial) wake();
     }

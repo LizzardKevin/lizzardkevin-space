@@ -6,6 +6,10 @@ const preparation=readSourceFile("scenes/gallery/prepareGalleryScene.ts");
 assert.match(screens,/useRegisterExhibitInteractionTarget\(target\)/);
 assert.match(screens,/readSpaceReducedMotionPreference/);
 assert.match(screens,/document\.hidden/);
+assert.match(screens,/useLoader\(THREE\.TextureLoader, workCover\(panel\.id\)\)/);
+assert.ok(screens.indexOf("ctx.drawImage(") < screens.indexOf("new THREE.CanvasTexture("),
+  "Decode and draw the photograph before uploading a cover to avoid empty frames on first view.");
+assert.doesNotMatch(screens,/image\.onload\s*=/);
 assert.match(screens,/clip\.pause\(\)/);
 assert.match(screens,/movie\?\.dispose\(\)/);
 assert.doesNotMatch(preparation,/transmission:/,"Opaque archive screens must not request a scene transmission pass");

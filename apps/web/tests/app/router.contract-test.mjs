@@ -24,8 +24,8 @@ assert.match(main, /<BrowserRouter\s+basename=\{normalizeRouterBasename\(import\
 for (const path of ['"/"', '"/works/:exhibitId"', '"/profile"', '"/devstories"', '"/dev/particle-calibrator"']) {
   assert(routeConfig.includes(path), `shared route contract must declare ${path}`);
 }
-assert.match(routes, /function\s+SpaceAliasRoute[\s\S]*?<Navigate\s+replace\s+to=["']\/["']/);
-assert.match(routes, /function\s+ProfileAliasRoute[\s\S]*?<Navigate\s+replace\s+to=["']\/profile["']/);
+assert.match(routes, /function\s+SpaceAliasRoute[\s\S]*?<Navigate\s+replace\s+to=\{\{\s*pathname:\s*["']\/["'],\s*search,\s*hash/);
+assert.match(routes, /function\s+ProfileAliasRoute[\s\S]*?<Navigate\s+replace\s+to=\{\{\s*pathname:\s*["']\/profile["'],\s*search,\s*hash/);
 assert.match(desktop, /path=["']\/space["'][\s\S]*?<SpaceAliasRoute/);
 assert.match(desktop, /path=["']\/lizzardkevin["'][\s\S]*?<ProfileAliasRoute/);
 assert.match(mobile, /aliasRedirectTo[\s\S]*?route\.kind === ["']space-alias["'][\s\S]*?["']\/["']/);
@@ -65,7 +65,8 @@ for (const text of [routes, desktop, mobile, chrome, topBar, workPage, shell]) {
   assert(!text.includes("replaceState"), "application routing must not call replaceState");
   assert(!text.includes("popstate"), "application routing must not listen to popstate");
 }
-assert.match(chrome, /onOpenArchive\(tab === "devStories" \? "\/devstories" : "\/profile", plate\)/);
+assert.match(chrome, /onOpenArchive\(APP_ROUTE_PATHS\[tab\], plate\)/);
+assert.match(source("components/TopBar.tsx"), /activateNav\("works"\)/);
 assert.doesNotMatch(chrome, /spaceWordSourceRect/, "topbar no longer captures space word rects");
 assert.doesNotMatch(desktop, /location\.state/, "desktop routes no longer read location state");
 assert.match(workPage, /\buseParams\b|exhibitId/);

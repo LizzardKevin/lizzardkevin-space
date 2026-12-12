@@ -10,12 +10,10 @@ import { spaceExplorationStore } from "../../space/quests/spaceQuests";
 
 const PROJECTOR_SCREEN_NODE_NAME = "EXHIBITS_Projector_001";
 const PROJECTOR_SCREEN_FRONT_OFFSET = 0.055;
-const PROJECTOR_SCANLINE_FRONT_OFFSET = 0.006;
 const PROJECTOR_SCREEN_WIDTH_RATIO = 0.84;
 const PROJECTOR_SCREEN_HEIGHT_RATIO = 0.72;
 const PROJECTOR_SCREEN_OPACITY = 0.88;
 const PROJECTOR_INTERACTION_DISTANCE = 25;
-const PROJECTOR_SCANLINE_OPACITY = 0.34;
 
 type ProjectorLayout = {
   screenPosition: [number, number, number];
@@ -68,31 +66,6 @@ function resolveProjectorLayout(screen: THREE.Mesh): ProjectorLayout {
 
 function disableProjectorRaycast() {}
 
-function createProjectorScanlineTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 8;
-  canvas.height = 256;
-  const context = canvas.getContext("2d");
-
-  if (context) {
-    for (let y = 0; y < canvas.height; y += 5) {
-      context.fillStyle = "rgba(0, 0, 0, 0.72)";
-      context.fillRect(0, y, canvas.width, 1);
-      context.fillStyle = "rgba(255, 255, 255, 0.08)";
-      context.fillRect(0, y + 2, canvas.width, 1);
-    }
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.generateMipmaps = false;
-  texture.minFilter = THREE.LinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  return texture;
-}
-
 export function SpaceProjectorInstallation({
   root,
   interactive,
@@ -109,22 +82,9 @@ export function SpaceProjectorInstallation({
   const layout = useMemo(() => (screen ? resolveProjectorLayout(screen) : null), [screen]);
   const projection = useRef<THREE.Group>(null);
   const image = useRef<THREE.MeshBasicMaterial>(null);
-  const scanlines = useRef<THREE.MeshBasicMaterial>(null);
   const fittedSize = useRef<[number, number]>([1, 1]);
   const mounted = Boolean(layout && PROJECTOR_SLIDES.length > 0);
   const canControl = mounted && interactive && PROJECTOR_SLIDES.length > 1;
-
-  useLayoutEffect(() => {
-    const material = scanlines.current;
-    if (!mounted || !material) return;
-    const texture = createProjectorScanlineTexture();
-    material.map = texture;
-    material.needsUpdate = true;
-    return () => {
-      material.map = null;
-      texture.dispose();
-    };
-  }, [mounted]);
 
   useLayoutEffect(() => {
     if (screen && canControl) return markProjectorScreen(screen);
@@ -155,14 +115,11 @@ export function SpaceProjectorInstallation({
         }
       },
       draw(frame: ProjectorFrame) {
-        const ink = scanlines.current;
         const picture = image.current;
         const surface = projection.current;
-        if (!ink || !picture || !surface) return;
+        if (!picture || !surface) return;
         surface.visible = picture.map !== null && frame.opacity > 0;
-        surface.scale.set(fittedSize.current[0], fittedSize.current[1] * frame.height, 1);
         picture.opacity = PROJECTOR_SCREEN_OPACITY * frame.opacity;
-        ink.opacity = PROJECTOR_SCANLINE_OPACITY * frame.opacity;
       },
       clear() {
         onReadout(null);
@@ -188,24 +145,6 @@ export function SpaceProjectorInstallation({
             color="#ffffff"
             transparent
             opacity={PROJECTOR_SCREEN_OPACITY}
-            depthTest
-            depthWrite={false}
-            toneMapped={false}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-        <mesh
-          name="PROJECTOR_WALL_SCANLINES"
-          position={[0, 0, -PROJECTOR_SCANLINE_FRONT_OFFSET]}
-          renderOrder={9}
-          raycast={disableProjectorRaycast}
-        >
-          <planeGeometry />
-          <meshBasicMaterial
-            ref={scanlines}
-            color="#111111"
-            transparent
-            opacity={PROJECTOR_SCANLINE_OPACITY}
             depthTest
             depthWrite={false}
             toneMapped={false}

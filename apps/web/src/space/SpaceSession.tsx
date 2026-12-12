@@ -1,7 +1,7 @@
 import { Physics, useRapier } from "@react-three/rapier";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useRef, type RefObject } from "react";
-import type { ExhibitTarget } from "../exhibits/exhibitTarget";
+import type { ExhibitTarget, WorkExhibitTarget } from "../exhibits/exhibitTarget";
 import type { ExhibitManifestItem } from "../exhibits/manifest";
 import { GalleryRenderPipeline } from "../rendering/GalleryRenderPipeline";
 import { nextSceneDpr, type RendererProfile } from "../rendering/rendererProfile";
@@ -57,7 +57,7 @@ export type SpaceSessionProps = {
   controlsEnabled: boolean;
   projectorCommand: ProjectorSlideCommand | null;
   onProjectorReadout: (readout: ProjectorReadout | null) => void;
-  onFocusExhibit: (exhibitId: string) => void;
+  onFocusExhibit: (target: WorkExhibitTarget) => void;
   onEmptyClick: () => void;
   onboardingEnabled: boolean;
   initialPose: SpacePlayerPose | null;

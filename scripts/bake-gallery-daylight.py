@@ -1,0 +1,424 @@
+"""Offline daylight for the gallery. Run with Python 3.12 and Node 24.
+
+The input is the source GLB, before Vite's lossless mesh packing.
+R/G store near and broad visibility, B stores the contribution of skylights
+and reading lamps. Keep the transfer function in sync with galleryFinishes.ts.
+See requirements-gallery.txt for the production bake environment.
+"""
+
+import argparse
+import json
+import math
+import subprocess
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numba as nb
+import numpy as np
+import trimesh
+import xatlas
+from embreex import rtcore_scene
+from embreex.mesh_construction import TriangleMesh
+from PIL import Image
+from scipy import ndimage
+from scipy.spatial.transform import Rotation
+
+ROOT = Path(__file__).resolve().parents[1]
+MODELS = ROOT / "apps/web/public/models"
+origin = time.time()
+
+
+def note(*a):
+    print(round(time.time() - origin, 2), *a, flush=True)
+
+
+def read_building(src):
+    """Read the source mesh order, before any merging or topology changes."""
+    raw = src.read_bytes()
+    head = int.from_bytes(raw[12:16], "little")
+    g = json.loads(raw[20 : 20 + head])
+
+    def accessor(i):
+        a = g["accessors"][i]
+        v = g["bufferViews"][a["bufferView"]]
+        if v.get("byteStride"):
+            raise ValueError(
+                "Daylight needs an unpacked GLB. Export with separate attribute buffers."
+            )
+        start = 28 + head + v.get("byteOffset", 0) + a.get("byteOffset", 0)
+        c = {"SCALAR": 1, "VEC3": 3}[a["type"]]
+        return np.frombuffer(
+            raw,
+            {5126: "<f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}[a["componentType"]],
+            c * a["count"],
+            start,
+        ).reshape(a["count"], c)
+
+    def matrix(n):
+        if "matrix" in n:
+            return np.array(n["matrix"]).reshape(4, 4).T
+        out = np.eye(4)
+        if "translation" in n:
+            out[:3, 3] = n["translation"]
+        if "rotation" in n:
+            out[:3, :3] = Rotation.from_quat(n["rotation"]).as_matrix()
+        out[:3, :3] *= np.array(n.get("scale", [1] * 3))[None, :]
+        return out
+
+    def nodes(ns, base):
+        for i in ns:
+            n = g["nodes"][i]
+            m = base @ matrix(n)
+            if "mesh" in n:
+                mm = g["meshes"][n["mesh"]]
+                if len(mm["primitives"]) != 1:
+                    raise ValueError(f"Merge material groups before baking {n['name']}")
+                prim = mm["primitives"][0]
+                attr = prim["attributes"]
+                v = accessor(attr["POSITION"])
+                f = accessor(prim["indices"]).reshape(-1, 3).astype(np.uint32)
+                xyz = np.ascontiguousarray(v @ m[:3, :3].T + m[:3, 3], np.float32)
+                norm = accessor(attr["NORMAL"]) @ np.linalg.inv(m[:3, :3])
+                norm /= np.maximum(1e-6, np.linalg.norm(norm, axis=1))[:, None]
+                yield n["name"], xyz, f, norm.astype("f")
+            yield from nodes(n.get("children", []), m)
+
+    return list(nodes(g["scenes"][g.get("scene", 0)]["nodes"], np.eye(4)))
+
+
+def solid(name):
+    return name.startswith(
+        ("ARCH_WALL", "ARCH_FLOOR", "ARCH_STAIR", "ARCH_CEILING", "PLASTER_")
+    )
+
+
+def group(cases):
+    names = []
+    verts = []
+    faces = []
+    normals = []
+    ends = [0]
+    off = 0
+    for name, v, f, n in cases:
+        names.append(name)
+        verts.append(v)
+        faces.append(f + off)
+        normals.append(n)
+        ends.append(len(f) + ends[-1])
+        off += len(v)
+    return (
+        names,
+        np.concatenate(verts),
+        np.concatenate(faces),
+        np.concatenate(normals),
+        ends,
+    )
+
+
+def chart(coords, tri):
+    a = xatlas.Atlas()
+    a.add_mesh(coords, tri)
+    po = xatlas.PackOptions()
+    po.resolution = 2688
+    po.padding = 3
+    po.bilinear = True
+    po.bruteForce = False
+    co = xatlas.ChartOptions()
+    co.max_iterations = 1
+    a.generate(co, po)
+    m, f, uv = a[0]
+    if a.atlas_count != 1 or not np.array_equal(m[f], tri):
+        raise ValueError(
+            "The light map must use one atlas in the original GLB triangle order."
+        )
+    return np.round(uv[f] * 65535).astype("<u2"), a.width, a.height
+
+
+def extras():
+    reference = subprocess.check_output(
+        [
+            "node",
+            "-e",
+            """const dir='./apps/web/src/scenes/gallery/';
+ console.log(JSON.stringify({...require(dir+'galleryPrintLayout.ts'), ...require(dir+'archiveInstallation.ts')}))""",
+        ],
+        cwd=ROOT,
+    )
+    state = json.loads(reference)
+    panels = state["mountedPrints"]
+    fixtures = []
+
+    def box(centre, extent, rotation=None):
+        cage = trimesh.creation.box(extents=extent)
+        if rotation is not None:
+            cage.apply_transform(rotation)
+        cage.apply_translation(centre)
+        fixtures.append(
+            (
+                "case",
+                np.asarray(cage.vertices, dtype="f"),
+                np.asarray(cage.faces, dtype=np.uint32),
+                np.asarray(cage.vertex_normals, dtype="f"),
+            )
+        )
+
+    for panel in panels:
+        angle = panel["rotation"]
+        pos = np.array(panel["position"]) + 0.048 * np.array(
+            [math.sin(angle), 0, math.cos(angle)]
+        )
+        box(
+            pos,
+            (panel["width"], panel["height"], 0.093),
+            trimesh.transformations.rotation_matrix(angle, [0, 1, 0]),
+        )
+    for model in state["ARCHIVE_MODELS"]:
+        x, y, z = model["base"]
+        w, h, d = model["size"]
+        box((x, y + h / 2, z), (w - 0.03, h, d - 0.03))
+    # Simplified shadow casters for the two rails on the long stair in Arrival.tsx.
+    for x in [-1.46, 0.36]:
+        box(
+            (x, 33.365, -16.495),
+            (0.07, 0.07, 12.608),
+            trimesh.transformations.rotation_matrix(math.atan2(6.99, 10.49), [1, 0, 0]),
+        )
+    return fixtures, np.array(state["readingLamps"], np.float32)
+
+
+def trace_scene(world, fixtures):
+    surfaces = [
+        o
+        for o in world
+        if solid(o[0])
+        or o[0].startswith(("METAL_", "TEMP_BLOCK", "EXHIBITS_", "LIGHT_GENERIC"))
+    ]
+    surfaces.extend(fixtures)
+    surfaces.sort(key=lambda o: o[0].startswith("LIGHT_GENERIC"))
+    sn, sv, sf, _, se = group(surfaces)
+    first = next(se[i] for i, n in enumerate(sn) if n.startswith("LIGHT_GENERIC"))
+    scene = rtcore_scene.EmbreeScene()
+    _geometry = TriangleMesh(scene, sv, sf.astype(np.int32))
+    return scene, first
+
+
+@nb.njit
+def raster(xy, width, height):
+    """Locate the triangle and barycentric coordinates at each texel centre."""
+    ids = np.full(width * height, -1, np.int32)
+    bary = np.zeros((width * height, 2), np.float32)
+    for idx in range(len(xy)):
+        ax, ay = xy[idx, 0, 0], xy[idx, 0, 1]
+        bx, by = xy[idx, 1, 0], xy[idx, 1, 1]
+        cx, cy = xy[idx, 2, 0], xy[idx, 2, 1]
+        det = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+        if abs(det) < 1e-10:
+            continue
+        for y in range(
+            max(0, int(math.ceil(min(ay, by, cy)))),
+            min(height, int(math.floor(max(ay, by, cy))) + 1),
+        ):
+            for x in range(
+                max(0, int(math.ceil(min(ax, bx, cx)))),
+                min(width, int(math.floor(max(ax, bx, cx))) + 1),
+            ):
+                u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / det
+                v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / det
+                if u >= -1e-5 and v >= -1e-5 and u + v <= 1.00001:
+                    k = y * width + x
+                    ids[k] = idx
+                    bary[k, 0] = u
+                    bary[k, 1] = v
+    return ids, bary
+
+
+@nb.njit(nogil=True)
+def launch(offsets, faces, bary, tri, coords, normals, directions):
+    """Trace a cosine-weighted hemisphere in the local frame of each surface."""
+    rays = np.zeros((len(offsets) * len(directions), 3), np.float32)
+    origin = np.empty_like(rays)
+    for j, k in enumerate(offsets):
+        a, b, c = tri[faces[k]]
+        u, v = bary[k]
+        nx, ny, nz = normals[a] * (1 - u - v) + normals[b] * u + normals[c] * v
+        idist = 1 / max(0.00001, math.sqrt(nx * nx + ny * ny + nz * nz))
+        nx *= idist
+        ny *= idist
+        nz *= idist
+        if abs(nz) < 0.985:
+            s = 1 / math.sqrt(nx * nx + ny * ny)
+            ux, uy, uz = -ny * s, nx * s, 0.0
+        else:
+            s = 1 / math.sqrt(ny * ny + nz * nz)
+            ux, uy, uz = 0.0, -nz * s, ny * s
+        vx = ny * uz - nz * uy
+        vy = nz * ux - nx * uz
+        vz = nx * uy - ny * ux
+        ox, oy, oz = coords[a] * (1 - u - v) + coords[b] * u + coords[c] * v
+        # Rotate the cosine sample disc about the smooth normal at every texel.
+        th = (k * 2.39996322973 + (k // 443) * 1.1737) % 6.283185307
+        co, si = math.cos(th), math.sin(th)
+        for m in range(len(directions)):
+            idx = j * len(directions) + m
+            s, t, w = directions[m]
+            du = s * co - t * si
+            dv = s * si + t * co
+            x = du * ux + dv * vx + w * nx
+            y = du * uy + dv * vy + w * ny
+            z = du * uz + dv * vz + w * nz
+            origin[idx, 0] = ox + 0.009 * nx + 0.0007 * x
+            origin[idx, 1] = oy + 0.009 * ny + 0.0007 * y
+            origin[idx, 2] = oz + 0.009 * nz + 0.0007 * z
+            rays[idx, 0] = x
+            rays[idx, 1] = y
+            rays[idx, 2] = z
+    return origin, rays
+
+
+@nb.njit(nogil=True)
+def measure(out, offsets, distance, hits, lightstart, rays):
+    n = distance.shape[0] // len(offsets)
+    for i, k in enumerate(offsets):
+        close = 0.0
+        far = 0.0
+        lit = 0.0
+        for j in range(n):
+            q = i * n + j
+            d = distance[q]
+            close += d / (d + 0.36)
+            far += d / (d + 5.4)
+            if hits[q] >= lightstart:
+                lit += 1
+            elif hits[q] < 0:
+                lit += max(rays[q, 1], 0) * 0.65
+        out[k, 0] = close / n
+        out[k, 1] = far / n
+        out[k, 2] = math.sqrt(lit / n)
+
+
+@nb.njit(nogil=True)
+def reading_lamps(out, offsets, faces, bary, tri, coords, normals, lamps):
+    for j, k in enumerate(offsets):
+        a, b, c = tri[faces[k]]
+        u, v = bary[k]
+        x, y, z = coords[a] * (1 - u - v) + coords[b] * u + coords[c] * v
+        if y > 18.7 or x > 1 or x < -15 or z > 9.5 or z < -11:
+            continue
+        nx, ny, nz = normals[a] * (1 - u - v) + normals[b] * u + normals[c] * v
+        spill = 0.0
+        for i in range(len(lamps)):
+            lx, ly, lz, tx, ty, tz = lamps[i]
+            dx, dy, dz = x - lx, y - ly, z - lz
+            ax, ay, az = tx - lx, ty - ly, tz - lz
+            r2 = dx * dx + dy * dy + dz * dz
+            beam = (dx * ax + dy * ay + dz * az) / math.sqrt(
+                (ax * ax + ay * ay + az * az) * max(0.01, r2)
+            )
+            cosI = -(dx * nx + dy * ny + dz * nz) / math.sqrt(max(0.01, r2))
+            if beam > 0.65 and cosI > 0:
+                spill += cosI * beam**12 * 7.0 / (r2 + 2)
+        out[k, 2] = min(0.95, out[k, 2] + spill * 0.92)
+
+
+def write_charts(path, active, uv, names, ends):
+    """One UV per vertex followed by sparse seam patches for galleryDaylight.ts."""
+    meta = {}
+    parts = []
+    byte_count = 0
+    for i, name in enumerate(names):
+        start, end = ends[i : i + 2]
+        xyz = active[i][1]
+        idx = active[i][2].ravel()
+        pairs = uv[start:end].reshape(-1, 2)
+        main = np.zeros((len(xyz), 2), dtype="<u2")
+        main[idx] = pairs
+        diff = np.flatnonzero(np.any(main[idx] != pairs, axis=1))
+        more = np.empty((len(diff), 2), dtype="<u4")
+        more[:, 0] = diff
+        more[:, 1] = pairs[diff].copy().view("<u4").ravel()
+        meta[name] = [len(xyz), len(idx), byte_count, len(diff)]
+        parts.extend([main.tobytes(), more.tobytes()])
+        byte_count += main.nbytes + more.nbytes
+    header = json.dumps(meta, separators=(",", ":")).encode("utf8")
+    header += b" " * (-len(header) % 4)
+    path.write_bytes(len(header).to_bytes(4, "little") + header + b"".join(parts))
+    note("chart data", path.stat().st_size)
+
+
+def bake(out_dir, samples):
+    world = read_building(MODELS / "space_main.glb")
+    active = [o for o in world if solid(o[0])]
+    names, coords, tri, normals, ends = group(active)
+    fixtures, spots = extras()
+    uv, width, height = chart(coords, tri)
+    note("Light atlas", width, height, "for", len(active), "surfaces")
+    faces, bary = raster(
+        uv.astype(np.float64) / 65535 * [width, height] - 0.5, width, height
+    )
+    offsets = np.flatnonzero(faces >= 0).astype(np.int32)
+    output = np.zeros((len(faces), 3), np.float32)
+    note("texels", len(offsets))
+    scene, first = trace_scene(world, fixtures)
+    q = np.arange(samples)
+    r = np.sqrt((q + 0.5) / samples)
+    dirs = np.array(
+        [
+            r * np.cos(q * 2.39996322973),
+            r * np.sin(q * 2.39996322973),
+            np.sqrt(1 - r * r),
+        ],
+        np.float32,
+    ).T.copy()
+
+    def block(offs):
+        ori, ray = launch(offs, faces, bary, tri, coords, normals, dirs)
+        ret = scene.run(ori, ray, output=1)
+        measure(output, offs, ret["tfar"], ret["primID"], first, ray)
+        return len(offs)
+
+    # Compile the kernels and commit Embree's scene before distributing independent texels.
+    block(offsets[:5])
+    size = max(1024, int(333333 // samples))
+    with ThreadPoolExecutor(max_workers=7) as pool:
+        batches = (offsets[i : i + size] for i in range(0, len(offsets), size))
+        for i, n in enumerate(pool.map(block, batches)):
+            if i % 100 == 0:
+                note(
+                    "rays",
+                    i * size * samples // 1000000,
+                    "M",
+                    round(i * size / len(offsets) * 100, 1),
+                    "%",
+                )
+    reading_lamps(output, offsets, faces, bary, tri, coords, normals, spots)
+    # Extend chart borders before filtering, so the mip levels cannot sample black seams.
+    mask = faces.reshape(height, width) < 0
+    nearest = ndimage.distance_transform_edt(
+        mask, return_distances=False, return_indices=True
+    )
+    img = output.reshape(height, width, 3)[tuple(nearest)]
+    for ch, blur in enumerate([0.66, 1.1, 1.37]):
+        img[:, :, ch] = ndimage.gaussian_filter(img[:, :, ch], blur)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    write_charts(out_dir / "light-charts.bin", active, uv, names, ends)
+    path = out_dir / "room-light.webp"
+    Image.fromarray(np.round(np.clip(img * 255, 0, 255)).astype("u1")).save(
+        path, quality=92, method=5
+    )
+    note("Done", path, path.stat().st_size)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=MODELS)
+    parser.add_argument(
+        "--rays",
+        type=int,
+        default=512,
+        help="Directions per texel (512 for production)",
+    )
+    args = parser.parse_args()
+    if args.rays <= 0:
+        parser.error("Use at least one direction per texel.")
+    bake(args.output, args.rays)

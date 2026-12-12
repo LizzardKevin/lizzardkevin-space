@@ -1,5 +1,7 @@
 import { useGLTF } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
+import { applyDaylightCharts } from "./galleryDaylight";
+import { publicAssetUrl } from "../../platform/publicAssets";
+import { useLoader, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { ColColliders } from "../collision/colColliders";
@@ -9,17 +11,17 @@ import type { SpaceQualityConfig } from "../../space/spaceVisualSettings";
 import type { RendererProfile } from "../../rendering/rendererProfile";
 import { SpaceProjectorInstallation } from "../projector/SpaceProjectorInstallation";
 import type { ProjectorReadout, ProjectorSlideCommand } from "../projector/projectorSlides";
+import { Arrival } from "./Arrival";
+import { GalleryPrints } from "./GalleryPrints";
 import { GalleryDirections } from "./GalleryDirections";
 import { galleryViewLayer, mountGalleryViewLayers } from "./galleryViewLayers";
-import { GalleryLightwork } from "./GalleryLightwork";
+import { ArchiveModels } from "./ArchiveModels";
 import { GalleryScreens } from "./GalleryScreens";
 import { ExhibitSelector } from "./ExhibitSelector";
 import { useGallerySpawn } from "./useGallerySpawn";
 import {
-  ENABLE_GALLERY_LIGHT_HALOS,
   GALLERY_BULB,
   GALLERY_GLB_URL,
-  GALLERY_LIGHT_HALO,
   GLTF_DRACO_DECODER_PATH,
   USE_OUTSIDE_GALLERY_SPAWN,
 } from "./galleryConfig";
@@ -66,54 +68,6 @@ function GalleryBulbLights({
   );
 }
 
-function GalleryLightHalos({
-  lights,
-}: {
-  lights: { name: string; position: [number, number, number] }[];
-}) {
-  const visibleLights = useMemo(() => {
-    if (lights.length <= GALLERY_LIGHT_HALO.maxCount) return lights;
-    if (GALLERY_LIGHT_HALO.maxCount <= 0) return [];
-
-    const lastIndex = lights.length - 1;
-    const step = lastIndex / Math.max(GALLERY_LIGHT_HALO.maxCount - 1, 1);
-    return Array.from({ length: GALLERY_LIGHT_HALO.maxCount }, (_, index) => {
-      return lights[Math.round(index * step)];
-    });
-  }, [lights]);
-
-  const material = useMemo(() => {
-    const spriteMaterial = new THREE.SpriteMaterial({
-      color: GALLERY_LIGHT_HALO.color,
-      opacity: GALLERY_LIGHT_HALO.opacity,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      depthTest: true,
-    });
-    spriteMaterial.toneMapped = false;
-    return spriteMaterial;
-  }, []);
-
-  useEffect(() => () => material.dispose(), [material]);
-
-  if (!ENABLE_GALLERY_LIGHT_HALOS || visibleLights.length === 0) return null;
-
-  return (
-    <>
-      {visibleLights.map((light) => (
-        <sprite
-          key={light.name}
-          material={material}
-          position={light.position}
-          scale={[GALLERY_LIGHT_HALO.scale, GALLERY_LIGHT_HALO.scale, 1]}
-          raycast={() => null}
-        />
-      ))}
-    </>
-  );
-}
-
 export function GalleryModel({
   loadExhibits,
   exhibits,
@@ -144,7 +98,12 @@ export function GalleryModel({
   const sceneExhibits = useMemo(() => exhibits?.filter(exhibit => exhibit.scene) ?? null, [exhibits]);
   const gltf = useGLTF(GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH);
   const { spawn, setSpawn, setSafetyGroundY, setSafetyCenter } = useGallerySpawn();
-  const { bulbs, lightHalos } = useMemo(() => prepareGalleryScene(gltf.scene), [gltf.scene]);
+  const charts = useLoader(THREE.FileLoader, publicAssetUrl("/models/light-charts.bin"), loader=>loader.setResponseType("arraybuffer")) as ArrayBuffer;
+  const light = useLoader(THREE.TextureLoader,publicAssetUrl("/models/room-light.webp"));
+  const { bulbs } = useMemo(() => {
+    applyDaylightCharts(gltf.scene,charts);
+    return prepareGalleryScene(gltf.scene,light);
+  }, [gltf.scene,charts,light]);
 
   useEffect(() => {
     onEnvironmentReady();
@@ -182,7 +141,6 @@ export function GalleryModel({
   return (
     <group>
       <primitive object={gltf.scene} />
-      {ENABLE_GALLERY_LIGHT_HALOS ? <GalleryLightHalos lights={lightHalos} /> : null}
       <GalleryBulbLights
         bulbs={bulbs}
         quality={quality}
@@ -194,8 +152,10 @@ export function GalleryModel({
         command={projectorCommand}
         onReadout={onProjectorReadout}
       />
-      <GalleryLightwork simplified={profile.id==="simplified"} />
+      <ArchiveModels />
       <GalleryDirections />
+      <GalleryPrints />
+      <Arrival />
       <GalleryScreens root={gltf.scene} exhibits={exhibits} active={projectorInteractive} />
       <ExhibitSelector root={gltf.scene} />
       <ExhibitPlacement

@@ -30,13 +30,12 @@ const films = {
 type Film = keyof typeof films;
 
 // The two projections use the same saved camera and parallax as the particles.
-// The digital screen has a slight cylindrical bow and a staggered LED mask.
+// The screening wall follows a shallow curve.
 export class ProfileScreen {
   readonly screen: Mesh<PlaneGeometry, MeshBasicMaterial>;
   private readonly canvas = document.createElement("canvas");
   private readonly context = this.canvas.getContext("2d")!;
   private readonly texture: CanvasTexture;
-  private readonly mask: CanvasPattern;
   private readonly transform = new Matrix4();
   private clip?: HTMLVideoElement;
   private poster?: HTMLImageElement;
@@ -63,13 +62,6 @@ export class ProfileScreen {
     this.texture.colorSpace = SRGBColorSpace;
     this.texture.minFilter = LinearFilter;
     this.texture.generateMipmaps = false;
-    const tile = document.createElement("canvas");
-    tile.width = tile.height = 4;
-    const lines = tile.getContext("2d")!;
-    lines.fillStyle = "rgba(0,0,0,.65)";
-    lines.fillRect(0, 0, 4, 1);
-    lines.fillRect(0, 1, 1, 3);
-    this.mask = this.context.createPattern(tile, "repeat")!;
     this.screen = new Mesh(
       geometry,
       new MeshBasicMaterial({
@@ -90,10 +82,6 @@ export class ProfileScreen {
       h = this.canvas.height;
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(image, 0, 0, w, h);
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.fillStyle = this.mask;
-    ctx.fillRect(0, 0, w, h);
-    ctx.globalCompositeOperation = "source-over";
     this.texture.needsUpdate = true;
   }
 

@@ -1,6 +1,6 @@
 # LizzardKevin Space
 
-WebGPU 3D 展厅（React + Three.js + Rapier）。主场景 `space_main.glb`，展品 Focus 特写与 manifest 驱动交互。
+王天奕的个人展厅。桌面端从入口长廊开始，手机端通过黑白点云和文字目录浏览同一组作品。可直接打开 [作品目录](apps/web/src/pages/works/WorksIndex.tsx) 对应的 `/works/`、个人档案 `/profile/` 和开发日志 `/devstories/`。
 
 ## 开发
 
@@ -12,7 +12,7 @@ npm run build        # 产物 apps/web/dist
 npm run package:test # 本地试玩 zip → release/
 ```
 
-**浏览器**：Chrome 或 Edge（需 WebGPU）。
+推荐使用开启硬件加速的 Chrome 或 Edge。桌面支持 WebGPU 和简化的 WebGL 2 渲染。点击进入展厅后，用 W、A、S、D 行走，移动鼠标转向，点击模型或画框打开作品。按 Esc 可使用顶部导航，点击展厅继续行走。看向转台、摄影书或投影时，用 Q、E 切换。
 
 ## 部署
 
@@ -25,13 +25,20 @@ npm run package:test # 本地试玩 zip → release/
 | 路径 | 说明 |
 |------|------|
 | `apps/web/` | Vite 前端 |
-| `apps/web/public/models/` | 主场景 GLB |
-| `apps/web/public/exhibits/` | 展品 `manifest.json`、Focus 模型与 `content.json` |
+| `apps/web/public/models/` | 主场景、下层展柜模型和静态光照 |
+| `apps/web/public/exhibits/` | 作品清单、模型、双语图注、照片和原声片段 |
 | `docs/` | 命名规范、部署、DevLog（[`docs/devlog/`](docs/devlog/)） |
 
 ## 内容维护（本地）
 
-改 GLB / JSON / 网页内容数据后先执行 `npm run verify:quick`；涉及构建、路由、部署入口或静态资源路径时再执行 `npm run build:chunks`。DevStories 的维护方式见 [`docs/devstories.md`](docs/devstories.md)。
+双语内容和图注沿用 [作品工作簿](docs/assets/space-exhibit-index.xlsx)。修改后运行 `npm run content:generate` 和 `npm run content:check`。开发日志的图片与文字见 [内容入口](docs/devstories.md)。
+
+模型和光照已随源码提供，浏览网站或构建时无需安装三维软件。调整展墙、灯具或展柜时，可用 Python 3.12、Node 24 和 [离线制作依赖](scripts/requirements-gallery.txt) 从仓库根目录重新生成资源。
+
+- [下层展品](scripts/prepare-archive-models.py) 接收原作目录 `SPACE exhibits` 的路径。三环入村和 Sky Village 读取 Rhino 文件里的渲染网格，Storyline Studio 根据原有点云的共面部分重建剖面。
+- [展厅采光](scripts/bake-gallery-daylight.py) 读取源场景、展台和画框位置，同时生成光照图和顶点对应表。两个脚本都可用 `--output` 指定独立输出目录。
+
+修改后运行 `npm run verify:quick`。静态资源变化后先用 `npm run asset:audit` 更新资产清单，交付前运行 `npm run verify:release`。
 
 ## 按需视觉效果
 

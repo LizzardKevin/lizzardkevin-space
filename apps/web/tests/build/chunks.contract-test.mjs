@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { webPath } from "../helpers/projectPaths.mjs";
+import { previousWorkIds } from "../../src/app/previousWorks.ts";
+import { pagePath, siteSections } from "../../src/app/sitePreview.ts";
 
 const distDir = webPath("dist");
 const assetsDir = webPath("dist/assets");
 const indexHtmlPath = webPath("dist/index.html");
+
 const MAX_HTML_PRELOAD_JS_BYTES = 500 * 1024;
 
 function readText(url) {
@@ -50,6 +53,34 @@ function findStaticImportPath(rootFile, targetPattern) {
 
 const indexHtml = readText(indexHtmlPath);
 assert(existsSync(assetsDir), "dist/assets must exist. Run npm run build first.");
+
+const previewBase = indexHtml.includes('/lizzardkevin-space/assets/')
+  ? 'https://lizzardkevin.github.io/lizzardkevin-space/' : '/';
+const { exhibits } = JSON.parse(readText(join(distDir, "exhibits/manifest.json")));
+const targets = [...Object.keys(siteSections), ...exhibits.map(work => work.exhibitId)];
+const descriptions = new Set();
+for (const key of targets) {
+  const route = pagePath(key);
+  const html = readText(join(distDir,route,"index.html"));
+  const title = html.match(/<title>(.+?)<\/title>/)?.[1];
+  const description = html.match(/name="description" content="([^"]+)"/)?.[1];
+  assert.ok(title?.endsWith("LizzardKevin SPACE") && description, `Missing title or description for ${key}`);
+  assert(!descriptions.has(description), `Write an individual description for ${key}`);
+  descriptions.add(description);
+  assert(html.includes(`property="og:title" content="${title}"`), `Social title does not match ${key}`);
+  assert(html.includes(`property="og:url" content="${previewBase}${route}"`), `Wrong shared URL for ${key}`);
+  const image = `share/${key}.jpg`;
+  assert(existsSync(join(distDir, image)), `Missing link image for ${key}`);
+  assert(html.includes(`property="og:image" content="${previewBase}${image}"`));
+  assert(html.includes(`name="twitter:image" content="${previewBase}${image}"`));
+  if (previewBase !== "/") assert(html.includes(`rel="canonical" href="${previewBase}${route}"`));
+}
+for(const [alias, id] of previousWorkIds) {
+  const legacy = readText(join(distDir,"works",alias,"index.html"));
+  assert.equal(legacy,readText(join(distDir,"works",id,"index.html")), `Legacy link ${alias} should open ${id}`);
+}
+assert.equal(readText(join(distDir,"space","index.html")),indexHtml);
+assert.equal(readText(join(distDir,"lizzardkevin","index.html")),readText(join(distDir,"profile","index.html")));
 
 const assetFiles = readdirSync(assetsDir).filter((file) => file.endsWith(".js"));
 const rapierChunks = assetFiles.filter((file) => /^rapier-vendor-[\w.-]+\.js$/.test(file));

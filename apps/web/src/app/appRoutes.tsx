@@ -1,12 +1,15 @@
 import { useTranslation } from "react-i18next";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
+import { publicAssetUrl } from "../platform/publicAssets";
 
 export function SpaceAliasRoute() {
-  return <Navigate replace to="/" />;
+  const { search, hash } = useLocation();
+  return <Navigate replace to={{ pathname: "/", search, hash }} />;
 }
 
 export function ProfileAliasRoute() {
-  return <Navigate replace to="/profile" />;
+  const { search, hash } = useLocation();
+  return <Navigate replace to={{ pathname: "/profile", search, hash }} />;
 }
 
 export function NotFound({ terminal = false }: { terminal?: boolean }) {
@@ -16,12 +19,14 @@ export function NotFound({ terminal = false }: { terminal?: boolean }) {
       role="main"
       data-route-not-found="true"
       className={terminal ? "mobile-site mobile-terminal-site" : "app-route-layer app-route-message"}
-      style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#fff" }}
     >
+      <img className="space-public-route__hall" src={publicAssetUrl("/journal/devlog-01.webp")} alt="" />
       <section className="space-public-route__empty">
+        <span aria-hidden="true">404</span>
         <h1>{terminal ? t("route.notFoundTerminal") : t("route.notFound")}</h1>
         <div className="space-public-route__actions">
-          <Link to="/">{t(terminal ? "route.browseWorks" : "route.enterSpace")}</Link>
+          <Link to="/works">{t("route.browseWorks")} <span aria-hidden="true">↗</span></Link>
+          <Link to="/">{t("route.enterSpace")} <span aria-hidden="true">↗</span></Link>
         </div>
       </section>
     </main>

@@ -96,9 +96,10 @@ export function SpaceHud({
   exhibitHint,
 }: SpaceHudProps) {
   const { t } = useTranslation();
-  // 探索目标与全息地图:onboarding 结束、无遮盖层、路由未被接管时才展示。
+  // Keep the route guide and visit checklist together while the visitor pauses.
   const widgetsVisible =
     entered &&
+    !pointerLocked &&
     !overlayOpen &&
     onboardingCompleted &&
     !routeBlocked &&

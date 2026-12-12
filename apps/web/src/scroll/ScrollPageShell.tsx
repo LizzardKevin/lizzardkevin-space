@@ -38,7 +38,7 @@ export type ScrollPageSwitchTarget = {
 
 /** 与 --ark-accent / 切换条 halo 同源的色值。 */
 const PAGE_ACCENT_COLORS: Record<ScrollPageAccent, string> = {
-  teal: "#67c2be",
+  teal: "#c9bca4",
   orange: "#ef8b61",
   yellow: "#e8d44d",
 };
@@ -316,7 +316,7 @@ export function ScrollPageShell({
     [scroller],
   );
 
-  // 迷你标题：滚过指定 section 后左上常驻。
+  // 标题滚出画面后，作品名留在顶栏。
   useEffect(() => {
     if (!scroller || !miniTitleAfterId) return undefined;
     const anchorSection = document.getElementById(miniTitleAfterId);

@@ -3,7 +3,7 @@ import test from "node:test";
 import * as THREE from "three";
 import { importSourceModule } from "../helpers/projectPaths.mjs";
 
-const INK = "#17282a";
+const INK = "#37352e";
 
 function displacementFromBoxCorner(boxSize, vertex) {
   const half = boxSize / 2;
@@ -77,7 +77,7 @@ test("returns null when there is nothing to outline", async () => {
   assert.equal(createInkShellGeometry([], 0.25), null);
 });
 
-test("prepareGalleryScene adds one ink shell covering stylized meshes only", async () => {
+test("prepared daylight surfaces keep their real contours and glass stays separate", async () => {
   const { prepareGalleryScene } = await importSourceModule("scenes/gallery/prepareGalleryScene.ts");
   const { SPACE_INK_OUTLINE_NAME } = await importSourceModule("scenes/gallery/galleryInkOutline.ts");
 
@@ -102,21 +102,16 @@ test("prepareGalleryScene adds one ink shell covering stylized meshes only", asy
 
   prepareGalleryScene(root);
 
-  const shell = root.getObjectByName(SPACE_INK_OUTLINE_NAME);
-  assert.ok(shell, "ink shell should be attached to the gallery root");
-  assert.equal(
-    shell.geometry.getAttribute("position").count,
-    8,
-    "only the ARCH wall box gets a shell; glass, floor, stair and flush skylight panels stay out",
-  );
-  assert.equal(shell.material.toneMapped, false);
-  assert.equal(shell.material.side, THREE.BackSide);
-  assert.equal(shell.material.polygonOffset, true, "depth bias tucks marginal hull poke-throughs");
-  assert.equal(`#${shell.material.color.getHexString()}`, INK);
-  assert.equal(shell.castShadow, false);
+  assert.equal(root.getObjectByName(SPACE_INK_OUTLINE_NAME),undefined);
+  assert.equal(root.children.length,5);
+  for (const mesh of [arch,floor,stair,skylightPanel]) {
+    assert.ok(mesh.material.isMeshStandardNodeMaterial,mesh.name+" needs the architectural daylight shader");
+    assert.ok(mesh.receiveShadow);
+  }
+  assert.equal(glass.receiveShadow,false);
 });
 
-test("repeated preparation keeps exactly one ink shell", async () => {
+test("repeated preparation does not accumulate extra silhouette geometry", async () => {
   const { prepareGalleryScene } = await importSourceModule("scenes/gallery/prepareGalleryScene.ts");
   const { SPACE_INK_OUTLINE_NAME } = await importSourceModule("scenes/gallery/galleryInkOutline.ts");
 
@@ -133,14 +128,15 @@ test("repeated preparation keeps exactly one ink shell", async () => {
   root.traverse((object) => {
     if (object.name === SPACE_INK_OUTLINE_NAME) count += 1;
   });
-  assert.equal(count, 1);
+  assert.equal(count, 0);
+  assert.equal(root.children.length,1);
 });
 
 test("ink outline config and token use the approved ink role", async () => {
   const config = await importSourceModule("scenes/gallery/galleryConfig.ts");
   const { SPACE_VISUAL_TOKENS } = await importSourceModule("space/spaceVisualTokens.ts");
 
-  assert.equal(config.ENABLE_GALLERY_INK_OUTLINES, true);
+  assert.equal(config.ENABLE_GALLERY_INK_OUTLINES, false);
   assert.equal(config.ENABLE_EXHIBIT_INK_OUTLINES, false);
   assert.equal(config.GALLERY_INK.width, 0.035);
   assert.equal(config.GALLERY_INK.color, INK);

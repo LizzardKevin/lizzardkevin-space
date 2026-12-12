@@ -41,6 +41,6 @@ test("ArchiveHub loads particles only after Profile is visited and retains the h
   assert.match(hub, /background=\{isProfile \? "none" : "dotgrid"\}/);
   assert.ok(hub.indexOf("<ProfileParticleHost") < hub.indexOf('<div className="ark-hub"'),
     "the persistent host must sit outside hidden tab panels");
-  assert.match(hub, /<AsciiContext.Provider/);
+  assert.doesNotMatch(hub, /AsciiContext|cipherFrame/, "archive titles must remain readable during transitions");
   assert.match(hub, /scrollBusJumpTo\(scrollPos.current\[view.visible\]\)/);
 });

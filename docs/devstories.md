@@ -1,6 +1,6 @@
 # DevStories（开发日志）内容入口
 
-`DevStories` 现在已经是桌面端 Frosted Split 里的正式页面，不再是占位。内容仍然在本地维护，网页端数据由展品工作簿生成，Markdown 长日志单独保存。
+`/devstories/` 收录中英文开发日志。首页可以拖动分隔线对照同一机位的素模与展厅实景。每篇手记的图片在 `apps/web/public/journal/devlog-NN.webp`，章节链接使用 `#devlog-NN`。
 
 ## 当前内容来源
 
@@ -18,4 +18,4 @@
 3. 运行 `npm run content:generate`，再运行 `npm run content:check` 和 `npm run verify:quick`。
 4. 如果改到路由、构建入口或资源路径，再运行 `npm run build:chunks`。
 
-构建后内容会随静态站部署到 GitHub Pages；不要提交本地 `dist/`、`release/` 或 `work/` 产物。
+本地构建只生成静态站文件。`dist/`、`release/` 和 `work/` 是本地产物，排除在版本管理之外。

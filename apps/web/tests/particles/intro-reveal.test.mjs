@@ -139,7 +139,7 @@ test("intro endpoints: progress 0 = fully hidden, progress 1 = fully revealed", 
   }
 });
 
-test("intro color curve: ice blue at birth, grayscale white when settled", () => {
+test("intro color curve: warm paper at birth, grayscale white when settled", () => {
   assert.equal(introAccentWeight(0), 1, "newborn point is the intro accent");
   assert.equal(introAccentWeight(1), 0, "settled point shows no intro accent");
   assert.equal(introAlpha(0), 0);
@@ -185,7 +185,7 @@ test("renderer frame loop: no per-frame heap allocation in update/updateCameraPo
 test("intro wiring: uniforms in material, reveal driven by morph-后 depth+height, CPU only writes introProgress", () => {
   const material = readSource(resolve(particlesDir, "particlePointsMaterial.ts"));
   assert.match(material, /introProgress:\s*uniform\(1\)/, "introProgress defaults to 1 (revealed)");
-  assert.match(material, /introColor:\s*uniform\(new Color\(0x9bbfea\)\)/, "ice blue intro color");
+  assert.match(material, /introColor:\s*uniform\(new Color\(0xdccfb5\)\)/, "warm paper intro color");
   // reveal 深度基于 morph 后位置(finalPos),高度取 finalPos.y 按 introYMin/Max 归一化,
   // 每点 rand 参与阈值,深度/高度双轴按 INTRO_HEIGHT_WEIGHT 混合。
   assert.match(material, /modelViewMatrix\.mul\(vec4\(finalPos,\s*1\.0\)\)/);

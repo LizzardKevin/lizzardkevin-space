@@ -40,7 +40,7 @@ import {
 } from "../lobby/startLobbyHandoff";
 import { SPACE_VISUAL_CSS_PROPERTIES } from "../space/spaceVisualTokens";
 import { createSpaceReturnPointerLockAttemptCoordinator } from "../space/spaceReturnPointerLockAttempt";
-import type { TopBarPlate } from "../components/TopBar";
+import type { TopBarPlate, TopBarTab } from "../components/TopBar";
 
 const SpaceHost = lazy(() => import("../space/SpaceHost"));
 const SpacePage = lazy(() => import("../pages/SpacePage"));
@@ -54,7 +54,7 @@ const ParticleCalibratorPage = import.meta.env.DEV
   ? lazy(() => import("../pages/dev/ParticleCalibratorPage"))
   : null;
 
-type ArchivePath = "/profile" | "/devstories";
+type ArchivePath = (typeof APP_ROUTE_PATHS)[TopBarTab];
 
 type TopBarDestination = ArchivePath | "/";
 
@@ -133,7 +133,7 @@ export default function DesktopApp() {
   }
 
   const pathnameChanged = location.pathname !== previousPathname;
-  const fromArchive = previousPathname === "/profile" || previousPathname === "/devstories";
+  const fromArchive = previousPathname === "/profile" || previousPathname === "/devstories" || previousPathname === "/works";
   if (pathnameChanged) setPreviousPathname(location.pathname);
 
   if (pathnameChanged && entered && fromArchive && route.kind === "space") {
@@ -286,6 +286,7 @@ export default function DesktopApp() {
             <Route path="/works" element={
               <Suspense fallback={<DesktopRouteLoading />}>
                 <WorksIndex onNavigateToSpace={navigateToSpace} />
+                <ArchiveCommit path="/works" onReady={revealTopBarDestination} />
               </Suspense>
             } />
             <Route

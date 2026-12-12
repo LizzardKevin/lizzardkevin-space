@@ -31,10 +31,10 @@ function harbourLight() {
   // light from the water, with a warm upper key from the left of the case.
   const key = max(0, dot(normalWorld, vec3(-0.54, 0.71, -0.45)));
   const bounce = max(0, normalWorld.y.negate());
-  hull.colorNode = vec3(0.54, 0.66, 0.81)
+  hull.colorNode = vec3(.71,.71,.70)
     .add(vec3(1.12, 0.92, 0.74).mul(key))
-    .add(vec3(0.11, 0.29, 0.32).mul(bounce));
-  lamp.colorNode = vec3(3.5, 1.59, 0.49);
+    .add(vec3(.13,.15,.17).mul(bounce));
+  lamp.colorNode = vec3(1.22, .90, .51);
   const clock = uniform(0);
   const x = uv().x,
     y = uv().y;
@@ -48,8 +48,8 @@ function harbourLight() {
   const shadow = smoothstep(0.02, 0.3, abs(y.sub(0.5)))
     .mul(smoothstep(0.0, 0.22, x))
     .mul(smoothstep(0.02, 0.13, x.oneMinus()));
-  const light = mix(vec3(0.042, 0.72, 0.88), vec3(2.45, 1.55, 0.38), reflection);
-  sea.colorNode = vec3(0.005, 0.044, 0.061).add(light.mul(glints.mul(float(0.19).add(shadow.mul(0.62)))));
+  const light = mix(vec3(.38,.44,.43), vec3(.86,.71,.4), reflection);
+  sea.colorNode = vec3(.028,.052,.052).add(light.mul(glints.mul(float(0.19).add(shadow.mul(0.62)))));
   sea.positionNode = positionLocal.add(
     vec3(0, 0, sin(positionLocal.y.mul(17).add(positionLocal.x.mul(6)).sub(clock.mul(1.32))).mul(0.008)),
   );
@@ -69,14 +69,13 @@ function makeFascia(title: string) {
   canvas.width = 768;
   canvas.height = 320;
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#0b1a21";
+  ctx.fillStyle = "#e8e4dc";
   ctx.fillRect(0, 0, 768, 320);
-  ctx.fillStyle = "#f6f6ef";
+  ctx.fillStyle = "#242320";
   ctx.font = 'bold 65px "Microsoft YaHei", Arial, sans-serif';
   ctx.fillText(title, 44, 154, 680);
-  ctx.fillStyle = "#ff996a";
+  ctx.fillStyle = "#805c45";
   ctx.fillRect(44, 206, 680, 3);
-  for (let i = 0; i < 32; i++) ctx.fillRect(44 + i * 21.87, 211, 2, i % 4 ? 9 : 22);
   return canvas;
 }
 
@@ -120,7 +119,7 @@ export function HarbourModel({ title }: { title: string }) {
       </mesh>
       <mesh position={[0, waterline - 0.475, 0.369]}>
         <boxGeometry args={[1.93, 0.91, 0.719]} />
-        <meshStandardMaterial color="#0b1a21" roughness={0.52} />
+        <meshStandardMaterial color="#bcb2a0" roughness={0.52} />
       </mesh>
       <mesh position={[0, waterline - 0.476, 0.735]}>
         <planeGeometry args={[1.91, 0.848]} />
@@ -130,7 +129,7 @@ export function HarbourModel({ title }: { title: string }) {
       </mesh>
       <mesh position={[0, waterline - 0.024, 0.733]}>
         <boxGeometry args={[1.93, 0.037, 0.014]} />
-        <meshBasicMaterial color="#68dcda" toneMapped={false} />
+        <meshBasicMaterial color="#726858" toneMapped={false} />
       </mesh>
     </group>
   );

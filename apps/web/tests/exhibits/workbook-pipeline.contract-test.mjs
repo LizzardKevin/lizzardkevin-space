@@ -91,9 +91,11 @@ test("corridor copy generation contains only move and look onboarding keys", () 
   const labels = fs.readFileSync(EXHIBIT_LABELS_PATH, "utf8");
   const generator = fs.readFileSync(GENERATOR_PATH, "utf8");
 
-  assert.match(i18n, /"move": "Use WASD to move"/);
-  assert.match(i18n, /"look": "Move the mouse to look"/);
-  assert.match(i18n, /"look": "移动鼠标控制视角"/);
+  assert.match(i18n, /"move": "Walk"/);
+  assert.match(i18n, /"works": "作品"/);
+  assert.doesNotMatch(i18n, /blankClickNudge|largeButtonNudge|tempBlocker/);
+  assert.match(i18n, /"look": "Move the mouse to look around"/);
+  assert.match(i18n, /"look": "移动鼠标环顾四周"/);
   for (const retired of ["jumpQuiet", "jumpUnlocked"]) {
     assert.doesNotMatch(i18n, new RegExp(retired), `generated i18n must retire ${retired}`);
   }

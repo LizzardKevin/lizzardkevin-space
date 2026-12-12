@@ -1,7 +1,6 @@
 import { getLizzardKevinProfile } from '../../content/lizzardKevinProfile.ts';
 import type { SupportedLanguage } from '../../i18n/resolveInitialLanguage.ts';
 import { mulberry32 } from '../seededRandom.ts';
-import { cipherFrame } from '../../scroll/asciiTransition.ts';
 
 export type ColumnAnchor={index:number;x:number;y:number;height:number;growing:boolean};
 export type ColumnLabel={column:number;title:string;start:number;duration:number};
@@ -38,9 +37,5 @@ export class ProfileColumnLabels {
 export function profileColumnLabelFrame(label:ColumnLabel,time:number):{text:string;opacity:number}{
   const age=time-label.start,remaining=label.duration-age;
   if(age<0||remaining<=0)return {text:'',opacity:0};
-  const tick=Math.floor(age*12),enter=Math.min(1,age/.6),exit=Math.min(1,remaining/.55);
-  // Brief noisy bursts between readable periods, with slower entrance and departure.
-  const flash=(tick+label.column*7)%19<3?.25:1;
-  const reveal=Math.min(enter,exit,flash);
-  return {text:cipherFrame(label.title,reveal,'enter',tick).text,opacity:Math.min(1,age/.25,remaining/.4)*.88};
+  return {text:label.title,opacity:Math.min(1,age/.45,remaining/.5)*.88};
 }

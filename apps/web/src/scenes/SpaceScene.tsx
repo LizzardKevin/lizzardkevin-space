@@ -1,5 +1,5 @@
 import { RigidBody } from "@react-three/rapier";
-import type { ExhibitTarget } from "../exhibits/exhibitTarget";
+import type { ExhibitTarget, WorkExhibitTarget } from "../exhibits/exhibitTarget";
 import type { ExhibitManifestItem } from "../exhibits/manifest";
 import { ExhibitHoverHighlight } from "../exhibits/ExhibitHoverHighlight";
 import { ExhibitRaycast } from "./exhibits/ExhibitRaycast";
@@ -38,7 +38,7 @@ type SpaceSceneProps = {
   controlsEnabled: boolean;
   projectorCommand: ProjectorSlideCommand | null;
   onProjectorReadout: (readout: ProjectorReadout | null) => void;
-  onFocusExhibit: (exhibitId: string) => void;
+  onFocusExhibit: (target: WorkExhibitTarget) => void;
   onEmptyClick: () => void;
   onboardingEnabled: boolean;
   initialPose?: SpacePlayerPose | null;

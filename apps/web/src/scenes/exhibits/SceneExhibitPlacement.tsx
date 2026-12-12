@@ -93,13 +93,14 @@ function SceneExhibitModel({
   const sceneConfig = exhibit.scene!;
 
   const slot = selectorExhibitSlot(exhibit.exhibitId);
-  const applySelectorFrame = selectorTransforms[slot];
+  const applySelectorFrame = slot < 0 ? undefined : selectorTransforms[slot];
   const url = sceneConfig.modelUrl;
   const gltf = useGLTF(url, GLTF_DRACO_DECODER_PATH);
   const bytes = useLoader(lightLoader, lightUrl);
   const lighting = useMemo(() => readExhibitLight(bytes as ArrayBuffer), [bytes]);
   const placed = useMemo(() => {
     const object = gltf.scene.clone(true);
+    if (applySelectorFrame) object.userData.onTurntable = true;
     const hoverIntensity = sceneExhibitHoverIntensity(exhibit.exhibitId);
     if (hoverIntensity !== undefined) object.userData.exhibitHoverIntensity ??= hoverIntensity;
     bindSceneExhibitId(object, exhibit.exhibitId);

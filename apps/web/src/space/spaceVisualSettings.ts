@@ -53,9 +53,9 @@ export const SPACE_QUALITY_CONFIG: SpaceQualityConfig = {
       resolutionScale: 0.5,
       samples: 8,
     },
-    bloom: { enabled: true, strength: 0.06, radius: 0.06, threshold: 0.94 },
+    bloom: { enabled: true, strength: 0.022, radius: 0.04, threshold: 1.04 },
   },
-  lighting: { lightEmissiveIntensity: 6.2, bulbIntensity: 12, bulbDistance: 9.75 },
+  lighting: { lightEmissiveIntensity: 1.12, bulbIntensity: 6, bulbDistance: 9 },
 };
 
 const SPACE_VISUAL_SETTINGS_STORAGE_KEY = "spaceVisualSettings";

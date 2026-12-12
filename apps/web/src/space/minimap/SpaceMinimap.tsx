@@ -42,7 +42,7 @@ import {
 } from "./galleryWayfinding";
 
 /**
- * 右上角全息小地图:独立 canvas + 独立 WebGPU/WebGL2 渲染器(叠层先例:
+ * 右上角的展厅地图:独立 canvas + 独立 WebGPU/WebGL2 渲染器(叠层先例:
  * work-focus overlay canvas),不进入主 Canvas 的 R3F/后处理管线。
  * 显示模型 = 离线生成的剥离 GLB(space_minimap_strip.glb,世界坐标,
  * `npm run minimap:generate` 与运行时 strip 同一套管线);纯白 basic + 分层透明度
@@ -149,7 +149,7 @@ function SpaceMinimapCanvas({
     const scene = new THREE.Scene();
     scene.name = "space_minimap_scene";
 
-    // 纯白 basic 全息:不受光照、不被色调映射压暗;逐块步行面独立材质供点亮。
+    // 纸面上的分层墨线:不受光照、不被色调映射压暗;逐块步行面独立材质供点亮。
     const layerMaterials: THREE.MeshBasicMaterial[] = [];
     const pieceEntries: {
       name: string;
@@ -160,7 +160,7 @@ function SpaceMinimapCanvas({
     for (const piece of model.floorPieces) {
       const material = new THREE.MeshBasicMaterial({
         name: `space_minimap_piece_${piece.name}`,
-        color: SPACE_VISUAL_TOKENS.colors.paper,
+        color: SPACE_VISUAL_TOKENS.colors.ink,
         toneMapped: false,
         transparent: true,
         opacity:
@@ -181,7 +181,7 @@ function SpaceMinimapCanvas({
       if (!geometry) continue;
       const material = new THREE.MeshBasicMaterial({
         name: `space_minimap_holo_${layer}`,
-        color: SPACE_VISUAL_TOKENS.colors.paper,
+        color: SPACE_VISUAL_TOKENS.colors.ink,
         toneMapped: false,
         transparent: true,
         opacity: SPACE_MINIMAP_LAYER_OPACITY[layer],
@@ -247,7 +247,7 @@ function SpaceMinimapCanvas({
     const pieceTweens = new Map<string, PieceTween>();
     let currentPieceName: string | null = null;
     const highlightColor = new THREE.Color(SPACE_MINIMAP_PIECE_HIGHLIGHT.color);
-    const paperColor = new THREE.Color(SPACE_VISUAL_TOKENS.colors.paper);
+    const inkColor = new THREE.Color(SPACE_VISUAL_TOKENS.colors.ink);
 
     const retargetPiece = (
       entry: (typeof pieceEntries)[number],
@@ -260,7 +260,7 @@ function SpaceMinimapCanvas({
           : entry.kind === "stair"
             ? SPACE_MINIMAP_STAIR_DEFAULT_OPACITY
             : SPACE_MINIMAP_LAYER_OPACITY.floor;
-      const toColor = target === "highlight" ? highlightColor : paperColor;
+      const toColor = target === "highlight" ? highlightColor : inkColor;
       if (reducedMotion) {
         entry.material.opacity = toOpacity;
         entry.material.color.copy(toColor);

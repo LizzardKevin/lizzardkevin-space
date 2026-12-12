@@ -7,8 +7,7 @@ import { ScrollPageShell, type SpaceReturnHandler } from "../../scroll/ScrollPag
 import { usePageLanguage } from "../../scroll/usePageLanguage";
 import { scrollBusJumpTo } from "../../scroll/scrollBus";
 import { prefersReducedMotion } from "../../scroll/useLenisScroll";
-import { AsciiContext } from "../../scroll/asciiContext";
-import { archiveTransition, ASCII_EXIT_SECONDS } from "../../scroll/asciiTransition";
+import { archiveTransition, ARCHIVE_EXIT_SECONDS } from "../../scroll/archiveTransition";
 import { ProfileContent } from "../profile/ProfileContent";
 import { DevStoriesContent } from "../devstories/DevStoriesContent";
 
@@ -24,26 +23,26 @@ export default function ArchiveHub({ tab, onNavigateToSpace }: {
 }) {
   const language = usePageLanguage();
   const copy = getScrollPagesCopy(language);
-  const [view, setView] = useState({ visible: tab, phase: "enter" as "enter" | "exit", epoch: 0, profileVisited: tab === "profile" });
+  const [view, setView] = useState({ visible: tab, phase: "enter" as "enter" | "exit", profileVisited: tab === "profile" });
   const visibleRef = useRef(tab);
   const scrollPos = useRef<Record<ArchiveHubTab, number>>({ profile: 0, devstories: 0 });
 
   useLayoutEffect(() => {
     const from = visibleRef.current;
     if (from === tab) {
-      setView(current => ({ ...current, phase: "enter", epoch: current.epoch + 1 }));
+      setView(current => ({ ...current, phase: "enter" }));
       return;
     }
     const scroller = document.querySelector<HTMLElement>(".ark-scroll");
     scrollPos.current[from] = scroller?.scrollTop ?? 0;
     const finish = () => {
       visibleRef.current = tab;
-      setView(current => ({ ...archiveTransition(from, tab, ASCII_EXIT_SECONDS), epoch: current.epoch + 1,
+      setView(current => ({ ...archiveTransition(from, tab, ARCHIVE_EXIT_SECONDS),
         profileVisited: current.profileVisited || tab === "profile" }));
     };
     if (prefersReducedMotion()) { finish(); return; }
     setView(current => ({ ...current, ...archiveTransition(from, tab, 0) }));
-    const timer = window.setTimeout(finish, ASCII_EXIT_SECONDS * 1000);
+    const timer = window.setTimeout(finish, ARCHIVE_EXIT_SECONDS * 1000);
     return () => window.clearTimeout(timer);
   }, [tab]);
 
@@ -79,12 +78,11 @@ export default function ArchiveHub({ tab, onNavigateToSpace }: {
     <div className="ark-hub" data-archive-phase={view.phase} data-archive-visible={view.visible}>
       {(["profile", "devstories"] as const).map(panel => {
         const active = view.visible === panel;
-        const epoch = `${view.epoch}|${language}`;
         return <div key={panel} className="ark-hub__panel" style={active ? undefined : HIDDEN}
           inert={!active || view.phase === "exit"} aria-hidden={!active}>
-          <AsciiContext.Provider value={{ phase: active ? view.phase : "hidden", epoch }}>
-            {panel === "profile" ? <ProfileContent /> : active && <DevStoriesContent titleEpoch={epoch} />}
-          </AsciiContext.Provider>
+
+            {panel === "profile" ? <ProfileContent /> : active && <DevStoriesContent />}
+
         </div>;
       })}
     </div>

@@ -48,59 +48,65 @@ test("screens sit inside their real openings, face the public floor and accept f
   }
 });
 
-const {ARCHIVE_MODELS, cloudPicker} = await importSourceModule("scenes/gallery/archiveInstallation.ts");
-const {packCloud} = await import("../../vite.point-clouds.ts");
+const {ARCHIVE_MODELS} = await importSourceModule("scenes/gallery/archiveInstallation.ts");
+const {mountedPrints} = await importSourceModule("scenes/gallery/galleryPrintLayout.ts");
 
-test("the three architectural panels share their actual cached XYZ data with walk-around models on the lower floors", () => {
+test("the three lower maquettes stand on solid floors, inside the matching cases", () => {
   const panels = GALLERY_SCREENS.map(([,id])=>id).filter(id=>id.startsWith("arch_"));
+  const models = readGlbJson(publicPath("models/lower-gallery.glb"));
   assert.deepEqual(ARCHIVE_MODELS.map(model=>model.id).sort(), panels.sort());
-  for (const {id,base:[x,y,z],radius,elevation,yaw} of ARCHIVE_MODELS) {
-    const floorBounds = gallery.nodes
-      .filter(node=>node.name?.startsWith("ARCH_FLOOR"))
+  for(const {id,base:[x,y,z],size:[w,h,d],yaw} of ARCHIVE_MODELS){
+    const slab = gallery.nodes.filter(node=>node.name?.startsWith("ARCH_FLOOR"))
       .map(node=>gallery.accessors[gallery.meshes[node.mesh].primitives[0].attributes.POSITION])
-      .find(({min,max})=>Math.abs(max[1]-y)<.005 && min[0]<x-radius && max[0]>x+radius && min[2]<z-radius && max[2]>z+radius);
-    assert.ok(floorBounds,id+" must stand clear of the floor edges");
-    const bytes=packCloud(readFileSync(publicPath("particles",id+".particles.bin")),"work");
-    const samples=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength / 2);
-    const pick=new THREE.Object3D();
-    pick.position.set(x,y+elevation,z);
-    pick.rotation.y=yaw;
-    pick.updateMatrixWorld();
-    pick.raycast=cloudPicker(samples,radius);
-    const centre=pick.position.clone();
-    const sample=new THREE.Vector3().fromArray(samples).multiplyScalar(radius/32767).applyMatrix4(pick.matrixWorld);
-    const position=sample.clone().add(new THREE.Vector3(0,3,0));
-    const cast=new THREE.Raycaster(position,new THREE.Vector3(0,-1,0));
-    const [hit]=cast.intersectObject(pick);
-    assert.ok(hit && hit.distance<3.3 && hit.object===pick,id);
-    assert.ok(hit.point.distanceTo(centre)<radius*1.8);
+      .find(({min,max})=>Math.abs(max[1]-y)<.005 && min[0]<x-w/2 && max[0]>x+w/2 && min[2]<z-d/2 && max[2]>z+d/2);
+    assert.ok(slab,id+" case must clear the edge of the slab");
+    const node=models.nodes.find(n=>n.name===id);
+    const primitive=models.meshes[node.mesh].primitives[0];
+    const positions=models.accessors[primitive.attributes.POSITION];
+    assert.ok(models.accessors[primitive.indices].count/3<115000);
+    assert.equal(positions.count,models.accessors[primitive.attributes.COLOR_0].count);
+    const size=positions.max.map((n,i)=>n-positions.min[i]);
+    const c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw));
+    assert.ok(c*size[0]+s*size[2]<=w&&s*size[0]+c*size[2]<=d);
+    assert.ok(h>.65 && Math.abs(positions.min[1])<.0001);
   }
 });
 
-test("aiming through the open centre of a projection does not select an invisible box", () => {
-  const pick=new THREE.Object3D();
-  pick.raycast=cloudPicker(new Int16Array([-24576,0,0,19000,24576,0,0,19000]),2);
-  const ray=new THREE.Raycaster(new THREE.Vector3(0,0,4),new THREE.Vector3(0,0,-1));
-  assert.equal(ray.intersectObject(pick).length,0);
-  ray.ray.origin.x=1.51;
-  assert.ok(ray.intersectObject(pick).length);
-  ray.far=2;
-  assert.equal(ray.intersectObject(pick).length,0);
+test("the mounting board has no triangles over the photo, even along a raking sightline", async () => {
+  const {printSurround} = await importSourceModule("scenes/gallery/printSurround.ts");
+  for (const {width, height} of mountedPrints) {
+    const border = .13;
+    const mat = new THREE.Mesh(new THREE.ShapeGeometry(printSurround(width, height, width-2*border, height-2*border)));
+    const eye = new THREE.Vector3(6, 1.4, 2.7);
+    const aim = x => new THREE.Raycaster(eye, new THREE.Vector3(x, 0, 0).sub(eye).normalize()).intersectObject(mat);
+    assert.equal(aim(0).length, 0, "Leave the centre open. A backing plane can obscure the print from a distance.");
+    assert.ok(aim(width/2-border/2).length, "Keep the visible mat around each print");
+    mat.geometry.dispose();
+    mat.material.dispose();
+  }
 });
 
-test("the light ribbons remain bounded, indexed one draw per installation and share the same shader inputs", async () => {
-  const {archiveLighting}=await importSourceModule("scenes/gallery/archiveLighting.ts");
-  const {landingLighting}=await importSourceModule("scenes/gallery/landingLighting.ts");
-  const {entryInstallation,atriumMobile,hallLighting}=await importSourceModule("scenes/gallery/kineticLight.ts");
-  for (const build of [archiveLighting,landingLighting,entryInstallation,atriumMobile,hallLighting]) {
-    const geometry=build();
-    const {position,radiance,drift}=geometry.attributes;
-    assert.equal(radiance.count,position.count);
-    assert.equal(drift.count,position.count);
-    assert.ok(geometry.index.count%3===0 && geometry.index.array.every(i=>i<position.count));
-    assert.ok(Number.isFinite(geometry.boundingSphere.radius));
-    assert.ok(position.array.every(Number.isFinite)&&radiance.array.every(Number.isFinite));
-    geometry.dispose();
+test("daylit rooms present framed artworks, with no luminous overlays or floating sculptures",async()=>{
+  const {readSourceFile}=await import("../helpers/projectPaths.mjs");
+  for(const work of mountedPrints){
+    assert.ok(exhibits.some(e=>e.exhibitId===work.id));
+    assert.ok(existsSync(work.file?publicPath("exhibits",work.id,"img",work.file):publicPath("covers",work.id+".webp")));
+  }
+  for (const file of ["GalleryModel","GalleryScreens","GalleryPrints","ArchiveModels","GalleryDirections"]) {
+    const source=readSourceFile("scenes/gallery/"+file+".tsx");
+    assert.doesNotMatch(source,/GalleryLightwork|atriumMobile|kineticLight|archiveLighting|landingLighting|AdditiveBlending|PointsNodeMaterial|scanline/i,
+      "Keep decorative light ribbons, projection bands and holograms off the exhibit floor");
+  }
+  const intro=readSourceFile("lobby/StartLobbyBarrage.tsx");
+  assert.doesNotMatch(intro,/lightOrbit|paintOrbit/);
+  const bytes=readFileSync(publicPath("models/light-charts.bin"));
+  const chart=JSON.parse(bytes.toString("utf8",4,4+bytes.readUInt32LE(0)));
+  for(const node of gallery.nodes.filter(n=>/^ARCH_(WALL|FLOOR|STAIR|CEILING)|^PLASTER_/.test(n.name))){
+    const prim=gallery.meshes[node.mesh].primitives[0];
+    const [count,indexCount,offset,extra]=chart[node.name];
+    assert.equal(count,gallery.accessors[prim.attributes.POSITION].count);
+    assert.equal(indexCount,gallery.accessors[prim.indices].count);
+    assert.ok(4+bytes.readUInt32LE(0)+offset+4*count+8*extra<=bytes.length);
   }
 });
 

@@ -4,9 +4,10 @@ export const generatedResources = {
   "en": {
     "translation": {
       "nav": {
-        "lizzardkevin": "LizzardKevin",
+        "works": "Works",
+        "lizzardkevin": "Profile",
         "space": "SPACE",
-        "devStories": "DevStories"
+        "devStories": "Dev Stories"
       },
       "settings": {
         "label": "SPACE settings",
@@ -19,21 +20,17 @@ export const generatedResources = {
       },
       "space": {
         "enter": "Click to enter SPACE",
-        "loading": "Initializing WebGPU…",
+        "loading": "Opening the gallery…",
         "exhibitLoading": "Exhibit information is still loading…",
-        "manifestMissing": "No exhibit found in the manifest: {{id}}",
-        "pointerLockFailed": "Pointer lock failed; text surfaces remain available. Open SPACE in Chrome for the full first-person experience.",
-        "entry": {
-          "blankClickNudge": "In a hurry? The words are the button.",
-          "largeButtonNudge": "The button is huge now. You can click it."
-        },
+        "manifestMissing": "This work could not be opened.",
+        "pointerLockFailed": "Click inside the gallery to look around.",
         "projector": {
           "previous": "Q previous",
           "next": "E next"
         },
         "onboarding": {
-          "move": "Use WASD to move",
-          "look": "Move the mouse to look"
+          "move": "Walk",
+          "look": "Move the mouse to look around"
         }
       },
       "focus": {
@@ -112,9 +109,10 @@ export const generatedResources = {
   "zh": {
     "translation": {
       "nav": {
-        "lizzardkevin": "LizzardKevin",
+        "works": "作品",
+        "lizzardkevin": "个人档案",
         "space": "SPACE",
-        "devStories": "DevStories"
+        "devStories": "开发日志"
       },
       "settings": {
         "label": "SPACE 设置",
@@ -127,21 +125,17 @@ export const generatedResources = {
       },
       "space": {
         "enter": "点击进入 SPACE",
-        "loading": "正在初始化 WebGPU…",
+        "loading": "正在载入展厅…",
         "exhibitLoading": "展品信息加载中…",
-        "manifestMissing": "manifest 中没有这个展品：{{id}}",
-        "pointerLockFailed": "鼠标锁定失败；你仍可浏览文字内容，建议在 Chrome 中打开 SPACE 完整体验。",
-        "entry": {
-          "blankClickNudge": "这么着急吗，倒是点击文字呀",
-          "largeButtonNudge": "按钮都这么大了还不点吗？"
-        },
+        "manifestMissing": "这件作品暂时无法打开。",
+        "pointerLockFailed": "点击展厅画面，就能转动视角。",
         "projector": {
           "previous": "Q 上一张",
           "next": "E 下一张"
         },
         "onboarding": {
-          "move": "使用 WASD 控制行走",
-          "look": "移动鼠标控制视角"
+          "move": "行走",
+          "look": "移动鼠标环顾四周"
         }
       },
       "focus": {

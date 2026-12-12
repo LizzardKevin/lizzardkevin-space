@@ -171,7 +171,7 @@ export const generatedDevStoriesByLanguage = {
       "title": "An everyday projector",
       "summary": "I left one wall for 94 everyday photographs. Each run shows the entire set in a different order.",
       "built": [
-        "I kept the thin flash of a tube display switching on and placed the date and caption along the lower edge."
+        "Each photograph keeps its own proportions. Up close, the caption and date appear below the image."
       ],
       "trouble": [
         "Shuffle makes it easy to lose the photograph you just saw."
@@ -207,16 +207,16 @@ export const generatedDevStoriesByLanguage = {
       "title": "From a model to a room",
       "summary": "The stair used to lead to a wall of frosted glass. I wanted the walk down to reveal something worth stopping for.",
       "built": [
-        "Six openings became six exhibits. Points trace the bridges downstairs. A live set plays around the corner and a cabin light catches the water."
+        "I opened up six sealed bays for six works. Downstairs, you can walk around three architectural models and turn to the walls for sections and structural drawings."
       ],
       "trouble": [
-        "Wide models clipped in narrow windows. Switching languages could put a long title right across the building."
+        "One day I looked back down the corridor and saw the white mat covering almost the entire print."
       ],
-      "next": "I framed each model around the shape of its silhouette and the space the text occupies. On a phone, the same boat turns under a fingertip.",
+      "next": "I cut an opening in the mat to match each print. The whole picture now stays in view, even at a steep angle down the corridor.",
       "tags": [
-        "Gallery",
-        "Sound",
-        "Point clouds"
+        "Installation",
+        "Models",
+        "Framing"
       ]
     }
   ],
@@ -390,7 +390,7 @@ export const generatedDevStoriesByLanguage = {
       "title": "把投影留给日常",
       "summary": "展厅里有一面墙，留给 94 张日常照片。它们按不同的顺序出现，每一轮都能看完所有照片。",
       "built": [
-        "我保留了老式显像管开合时的一线亮光，让日期和图注落在画面下沿。"
+        "横幅和竖幅都保留原来的比例。走到投影前，能看到照片的题注和日期。"
       ],
       "trouble": [
         "随机播放很容易错过刚才那张。"
@@ -426,16 +426,16 @@ export const generatedDevStoriesByLanguage = {
       "title": "从模型走进房间",
       "summary": "楼梯尽头原来是一面磨砂玻璃。我想让人走到这里，愿意停下来多看一眼。",
       "built": [
-        "六个洞口装进了六件作品。楼下的天桥由光点构成，转过拐角能听见乐队，船舱的灯映在水面上。"
+        "我把六件作品放进原本封住的墙面。下楼还能绕着三个建筑模型走一圈，回头看墙上的剖面和结构图。"
       ],
       "trouble": [
-        "最宽的模型在窄窗里会被切掉。换了语言，长标题还会伸到模型上。"
+        "有一次我从走廊尽头回头看，装裱用的白纸几乎盖住了整幅画。"
       ],
-      "next": "我让相机根据文字和模型的轮廓取景。到了手机上，同一艘船变成一组能用手指转动的点。",
+      "next": "我在衬纸中央挖出和画面一样大的开口。现在从远处斜着看，画也清清楚楚。",
       "tags": [
-        "展厅",
-        "声音",
-        "点云"
+        "展陈",
+        "建筑模型",
+        "装裱"
       ]
     }
   ]
