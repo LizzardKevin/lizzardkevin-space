@@ -3,6 +3,7 @@ import { getLizzardKevinProfile } from "../../content/lizzardKevinProfile";
 import { getScrollPagesCopy } from "../../content/scrollPagesCopy";
 import { usePageLanguage } from "../../scroll/usePageLanguage";
 import { profileContactLinks } from '../../content/profileContacts.ts';
+import { ProfileWorks } from "./ProfileWorks";
 import { ProfileSocialLinks } from './ProfileSocialLinks.tsx';
 import { ContactIcon, ProfileContactPanel } from './ProfileContactPanel.tsx';
 import "./profile-narrative.css";
@@ -13,7 +14,7 @@ const CHAPTERS = [
   { id: "profile-photography", stage: "photo", title: "Photo", side: "left" },
   { id: "profile-music", stage: "band", title: "Band", side: "right" },
   { id: "profile-culture", stage: "culture", title: "Cultural", side: "left" },
-  { id: "profile-experiments", stage: "experiments", title: "Experimental", side: "right" },
+  { id: "profile-experiments", stage: "experiments", title: "Experiments", side: "right" },
 ] as const;
 
 /** Desktop narrative; the complete biography remains in the localized content bundle. */
@@ -58,6 +59,7 @@ export function ProfileContent() {
           </h2>
           <p className="profile-narrative__subtitle">{section.subtitle}</p>
           <p className="profile-narrative__summary">{section.summary}</p>
+          <ProfileWorks stage={chapter.stage} language={language} />
           {chapter.stage==='band'?<ProfileSocialLinks account="band" language={language} />:null}
           {details.length > 0 ? <ul className="profile-narrative__details">
             {details.map(detail => <li key={detail}>{detail}</li>)}

@@ -13,6 +13,7 @@ import { profileBreathingOffset } from './profileSceneDecorations.ts';
 import type { ColumnAnchor } from './profileColumnLabels.ts';
 import { ProfileCulturalCloud } from './ProfileCulturalCloud.ts';
 import type { CulturalScene } from './profileCultural.ts';
+import { ProfileScreen } from "./ProfileScreen.ts";
 import { ProfileCardField } from './ProfileCardField.ts';
 import { ProfileDiffusion } from './ProfileDiffusion.ts';
 import { profileCardMix, PROFILE_DIFFUSION } from './profileAtmosphere.ts';
@@ -30,6 +31,7 @@ export class ProfileParticleRenderer {
   private exterior:ProfileExteriorData|undefined;
   private cultural:ProfileCulturalCloud|undefined;
   private card:ProfileCardField|undefined;
+  private stage?:ProfileScreen;
   private diffusion:ProfileDiffusion|undefined;
   private columnBounds=new Map<number,Box3>();
   private state=resolveProfileTimeline(0,[]);
@@ -152,13 +154,20 @@ export class ProfileParticleRenderer {
       return {index:g.index,x,y,height,growing:corners.every(v=>v.front)&&profileColumnGrowing(time,g)};
     });
   }
+  pauseVideo(){this.stage?.pause();}
   render(dt:number){
     if(this.disposed || !this.renderer)return;
     const step=Math.max(0,Math.min(dt,.05));
     if(advanceProfilePointer(this.pointer,step))this.updateViews();
     this.uniforms.cursor.value.set(this.pointer.x,this.pointer.y);
-    this.uniforms.time.value+=step;
-    this.cultural?.update(step,this.state.cameraProgress);
+    if(!this.reducedMotion)this.uniforms.time.value+=step;
+    this.cultural?.update(this.reducedMotion?0:step,this.state.cameraProgress);
+    const progress=this.state.cameraProgress;
+    if(!this.stage && (Math.abs(progress-3)<.37||progress>4.65) && this.uniforms.cloudVisibility.value>.01){
+      this.stage=new ProfileScreen();
+      this.scene.add(this.stage.screen);
+    }
+    this.stage?.update(this.uniforms,progress,step,this.reducedMotion);
     const u=this.uniforms;
     if(this.wakeEnabled){
       const projection=u.projectionA.value,fixed=u.fixedProjection.value;
@@ -184,6 +193,7 @@ export class ProfileParticleRenderer {
     if(this.points){this.scene.remove(this.points);this.points.geometry.dispose();this.points.material.dispose();this.points=null;}
     if(this.cultural){this.scene.remove(this.cultural.points);this.cultural.dispose();this.cultural=undefined;}
     if(this.card){this.scene.remove(this.card.points);this.card.dispose();this.card=undefined;}
+    if(this.stage){this.scene.remove(this.stage.screen);this.stage.dispose();this.stage=undefined;}
     this.diffusion?.dispose();this.diffusion=undefined;
     this.renderer?.dispose();this.renderer=null;this.data=undefined;this.shots=[];this.exterior=undefined;
   }

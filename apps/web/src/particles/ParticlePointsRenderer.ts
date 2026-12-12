@@ -393,7 +393,7 @@ export class ParticlePointsRenderer {
 
   /** 每帧推进:time 累加、光标平滑、视差镜头、入场揭示,然后渲染一帧。dt 单位秒。 */
   update(dt: number): void {
-    this.elapsedSec += dt;
+    if (!this.reducedMotion) this.elapsedSec += dt;
     this.uniforms.time.value = this.elapsedSec;
 
     const cursor = this.uniforms.cursorNdc.value;

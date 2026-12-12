@@ -82,11 +82,13 @@ export function createProfileParticleMaterial(arrays: ProfileParticleArrays, u: 
   const visibility=mix(float(1),aperture.mul(exteriorClear),exterior);
   const mat=new PointsNodeMaterial();
   mat.positionNode=jittered.add(particleWakeNode(wake)(jittered,ndc,mix(float(1),float(.55),ground)));
-  mat.sizeNode=mix(depth.mul(2*1.65).div(u.height),depth.mul(2*GROUND_STYLE.diameterPixels/GROUND_STYLE.referenceHeight),ground)
+  mat.sizeNode=mix(depth.mul(2*1.83).div(u.height),depth.mul(2*GROUND_STYLE.diameterPixels/GROUND_STYLE.referenceHeight),ground)
     .mul(glow.mul(PROFILE_POINTER.sizeGain).add(1)).mul(visibility).mul(groundFade.sqrt()).mul(u.cloudVisibility.sqrt());
   // Reveal the opaque cloud by area while preserving each point's light level.
   // Dimming opaque RGB can write black points over the page during handoff.
-  mat.colorNode=vec3(varying(brightness));
+  const litSurface=mix(vec3(.44,.85,.82),vec3(.98,1,1),lighting);
+  const surface=mix(litSurface,vec3(.65,1,.96),glow);
+  mat.colorNode=varying(mix(surface.mul(1.12),vec3(1),ground)).mul(varying(brightness));
   mat.opacityNode=smoothstep(float(.30),float(.5),uv().sub(vec2(.5)).length()).oneMinus().mul(mix(float(.45),float(1),u.availableA))
     .mul(mix(float(1),control.y,ground)).mul(varying(visibility));
   // Hidden auxiliary points and portal rejects must discard even on a single-sample surface.

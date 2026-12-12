@@ -1,5 +1,6 @@
 export type GalleryImage = {
   source: HTMLImageElement;
+  sequence?: HTMLImageElement[];
   src: string;
   alt: string;
 };
@@ -7,7 +8,10 @@ export type GalleryImage = {
 export function readGalleryImage(button: HTMLButtonElement): GalleryImage {
   const source = button.querySelector("img")!;
   button.focus({ preventScroll: true });
-  return { source, src: source.currentSrc || source.src, alt: source.alt };
+  const rail = button.closest(".ark-wgallery__track, .mobile-project-detail__imageRail");
+  const sequence = rail ? Array.from(rail.querySelectorAll<HTMLImageElement>("button img"))
+    .filter(img => !img.closest('[aria-hidden="true"]')) : undefined;
+  return { source, src: source.currentSrc || source.src, alt: source.alt, sequence };
 }
 
 // Map the full drawing onto its thumbnail, including the crop at the edge of the rail.

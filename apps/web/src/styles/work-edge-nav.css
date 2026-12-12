@@ -205,7 +205,7 @@
 .work-navigation-link__direction { font: 600 12px/1.35 var(--ark-mono); color: var(--ark-accent); }
 .work-navigation-link__name {
   font: 700 14px/1.35 var(--ark-mono);
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
   word-break: normal;
   hyphens: none;
 }
@@ -214,6 +214,7 @@
   position: absolute;
   top: 50%;
   width: 122px;
+  box-sizing: border-box;
   padding: 8px;
   pointer-events: auto;
   transform: translateY(-50%);

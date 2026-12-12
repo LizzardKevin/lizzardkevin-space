@@ -76,7 +76,7 @@ export function createParticleUniforms() {
     /** 微闪频率。 */
     twinkleFreq: uniform(1.8),
     /** 基础亮度系数。 */
-    brightnessBase: uniform(0.8),
+    brightnessBase: uniform(.98),
     /**
      * 深度明暗:按模型自身近/远深度区间归一化,越远越暗。
      * 由渲染闭环在取景后写入(视距 ∓ 包围球半径),此处只是占位初值。
@@ -84,7 +84,7 @@ export function createParticleUniforms() {
     depthFadeNear: uniform(1),
     depthFadeFar: uniform(100),
     /** 深度衰减强度 0..1:最远点亮度压到 (1 - depthFadeAmp)。 */
-    depthFadeAmp: uniform(0.65),
+    depthFadeAmp: uniform(.55),
     /**
      * 光标附近粒子的随机偏移幅度上限(世界单位)。
      * 由渲染闭环按"平均相邻粒子间距去零头的 2 倍"估算写入:∛(包围盒体积/点数) 截断到一位有效数 ×2。
@@ -217,7 +217,7 @@ export function createParticlePointsMaterial(
   const brightness = clamp(
     mix(
       uniforms.brightnessBase
-        .mul(float(0.35).add(lambert.mul(0.65)))
+        .mul(float(.41).add(lambert.mul(.59)))
         .mul(depthFade)
         .add(twinkle)
         .add(waveGlow),
@@ -296,12 +296,18 @@ export function createParticlePointsMaterial(
   // 光标附近额外微放大(默认最多 1.15×),只改尺寸、不动位置。
   // Floor dots keep the same projected diameter even as model scale/depth varies.
   const floorSize = introViewPosition.z.negate().max(.001).mul(2 * GROUND_STYLE.diameterPixels / GROUND_STYLE.referenceHeight);
-  material.sizeNode = mix(uniforms.pointSizeBase, floorSize, groundWeight)
+  material.sizeNode = mix(uniforms.pointSizeBase.mul(1.28), floorSize, groundWeight)
     .mul(uniforms.pixelRatio)
     .mul(float(1.0).add(uniforms.cursorSizeGain.mul(cursorResponse)));
-  // 生成瞬间着冰蓝(乘 0.5+brightness,微闪/人浪在入场色阶段照常调制),随后混回灰阶白。
+  // A moving section line follows the model in local coordinates. The ground
+  // stays still and neutral, even while the particles scatter during scroll.
+  const section = sin(uniforms.time.mul(.55)).mul(.46).add(.5);
+  const edge = smoothstep(float(.004), float(.023), introHeightNorm.sub(section).abs()).oneMinus();
+  const surface = mix(vec3(.37,.71,.87), vec3(.92,1,.97), lambert);
+  const tint = mix(surface,vec3(1,.62,.28),edge.mul(.91));
+  const light = varying(mix(tint.mul(edge.mul(.7).add(1)),vec3(1),groundWeight));
   material.colorNode = mix(
-    vec3(brightnessV),
+    light.mul(brightnessV),
     uniforms.introColor.mul(float(0.5).add(brightnessV)),
     smoothstep(float(0.25), float(1.0), introT).oneMinus(),
   );

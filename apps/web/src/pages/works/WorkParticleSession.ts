@@ -11,9 +11,12 @@ function presentationForWork(id: string): ParticlePresentation {
   if (id === "arch_mongolia_new_city") return MONGOLIA_PRESENTATION;
   if (id === "arch_antarctic_station") return ANTARCTIC_PRESENTATION;
   if (id === "arch_sovereignty_of_voices") return VOICES_PRESENTATION;
+  if (id === "arch_lunar_station") return { scale: 1.24, rotationY: .35, elevation: .49 };
+  if (id === "arch_3d_printing_architecture") return { scale: 1.06, rotationY: -.55, elevation: .44 };
+  if (id === "arch_the_home_alive") return { scale: 1.08, rotationY: .52, elevation: .43 };
   if (id === "arch_sky_village") return { scale: 1.05, rotationY: .44, elevation: .61 };
   if (id === "arch_storyline_studio") return { scale: 1, rotationY: 1.85, elevation: .21 };
-  if (id === "arch_three_circles_in") return { scale: 1.18, rotationY: -.36, elevation: .57 };
+  if (id === "arch_three_circles_in") return { scale: 2, rotationY: 0, elevation: Math.PI / 6 };
   if (id === "game_detective_study") return { scale: 1.17, rotationY: .24, elevation: .48 };
   return DEFAULT_PARTICLE_PRESENTATION;
 }

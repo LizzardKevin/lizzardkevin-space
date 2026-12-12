@@ -1,0 +1,30 @@
+.profile-workLinks {
+  margin-top: clamp(18px, 3svh, 36px);
+  display: grid;
+  border-bottom: 1px solid var(--ark-line-strong,var(--terminal-line));
+}
+.profile-workLink {
+  display: grid;
+  grid-template-columns: minmax(70px, 28%) minmax(0,1fr) auto;
+  gap: clamp(12px, 1.2vw, 22px);
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--ark-line-strong,var(--terminal-line));
+  font: 600 clamp(13px, 1.05vw, 18px)/1.4 var(--ark-sans,var(--terminal-body-font));
+  text-decoration: none;
+  color: inherit;
+}
+.profile-workLink img {
+  width: 100%;
+  aspect-ratio: 1.94;
+  object-fit: cover;
+}
+.profile-workLink span:last-child {
+  font-size: 1.35em;
+  color: var(--ark-accent,var(--terminal-accent));
+}
+.profile-workLink:is(:hover,:focus-visible) { color: var(--ark-accent,var(--terminal-accent)); }
+@media (prefers-reduced-motion:no-preference) {
+  .profile-workLink span:last-child { transition: transform .23s ease-out; }
+  .profile-workLink:is(:hover,:focus-visible) span:last-child { transform: translate(2px,-3px); }
+}

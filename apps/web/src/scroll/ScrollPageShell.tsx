@@ -132,7 +132,7 @@ export function ScrollPageShell({
 }) {
   const language = usePageLanguage();
   const copy = useMemo(() => getScrollPagesCopy(language), [language]);
-  const { hash } = useLocation();
+  const { hash, pathname } = useLocation();
   const navigate = useNavigate();
   const pageRef = useRef<HTMLDivElement | null>(null);
   const chapterIndexToggleRef = useRef<HTMLButtonElement | null>(null);
@@ -349,6 +349,9 @@ export function ScrollPageShell({
           )}
           {activeSection?.title ? <span className="ark-top__currentSection">{activeSection.title}</span> : null}
           <div className="ark-top__right">
+            {!/^\/works\/?$/.test(pathname) && <Link to="/works" className="ark-top__index">
+              {language === "zh" ? "全部作品" : "All works"}
+            </Link>}
             <LanguageSwitch />
             <button
               type="button"

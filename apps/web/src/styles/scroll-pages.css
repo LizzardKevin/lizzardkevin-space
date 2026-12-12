@@ -202,6 +202,16 @@
   margin-left: auto;
 }
 
+.ark-top__index {
+  display: flex;
+  align-items: center;
+  padding-inline: clamp(12px,1.4vw,30px);
+  border-left: 1px solid var(--ark-line);
+  white-space: nowrap;
+  color: var(--ark-text);
+  text-decoration: none;
+}
+.ark-top__index:is(:focus-visible,:hover) { color: var(--ark-accent); }
 .ark-top__lang {
   display: flex;
   align-items: stretch;
@@ -1095,6 +1105,45 @@
   background: var(--ark-bg-deep);
 }
 
+.work-reel {
+  position: absolute;
+  width: min(calc(54vw - var(--work-rail, 84px)), 1020px);
+  top: 52%;
+  right: var(--work-rail, max(7vw, 84px));
+  transform: translateY(-50%);
+  z-index: 2;
+}
+
+.work-reel::before {
+  content: "";
+  position: absolute;
+  inset: -35% -12%;
+  pointer-events: none;
+  background: radial-gradient(ellipse, #286f7370, transparent 68%);
+}
+
+[data-work-id="music_peekaboo_live"] .work-reel::before {
+  background: radial-gradient(ellipse, #96396966, transparent 68%);
+}
+
+.work-reel video {
+  width: 100%;
+  display: block;
+  position: relative;
+  aspect-ratio: 16/9;
+  object-fit: contain;
+  background: black;
+}
+[data-work-id="music_peekaboo_live"] .work-reel video { aspect-ratio: 1296/544; }
+#work-hero:has(.work-reel) .ark-work-reading { width: min(calc(42vw - var(--work-rail, 84px)),620px); }
+#work-hero:has(.work-reel) .ark-hero__title { font-size: clamp(38px,4.7vw,88px); }
+#work-hero[data-work-id="arch_storyline_studio"] { --work-display-size: clamp(42px,4.7vw,84px); }
+#work-hero[data-work-id="game_detective_study"] { --work-display-size: clamp(36px,4.45vw,78px); }
+@media(max-width: 1140px), (max-aspect-ratio: 6/5) {
+  .work-reel { position: relative; inset: auto; width: 100%; transform: none; order: 1; margin: 4svh 0; }
+  #work-hero:has(.work-reel) .ark-work-reading, #work-hero:has(.work-reel) .ark-work-summary { width: 100%; max-width: 100%; }
+}
+
 .ark-wvideo__player {
   display: block;
   width: 100%;
@@ -1195,12 +1244,12 @@ video.ark-wvideo__player {
   min-height: calc(100vh - var(--ark-topbar-h));
   justify-content: flex-start;
   padding-top: calc(var(--ark-topbar-h) + 7vh);
-  padding-left: max(112px, 4.5vw);
+  padding-left: var(--work-rail, max(64px, 4.5vw));
 }
 
 /* 标题与副标题限宽左栏并略收字号,避让画面中央的粒子模型 */
 .ark-work-reading {
-  width: min(100%, 43vw, 650px);
+  width: min(100%, 37vw, 635px);
 }
 
 .ark-work-page .ark-hero__title {
@@ -1245,6 +1294,35 @@ video.ark-wvideo__player {
   margin-top: 4vh;
 }
 
+.ark-work-reading {
+  isolation: isolate;
+  position: relative;
+}
+.ark-work-reading::before {
+  content: "";
+  position: absolute;
+  inset: -32px -52px -38px -22px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--ark-bg) 6%, var(--ark-bg) 78%, transparent);
+  opacity: .78;
+  mask-image: linear-gradient(transparent, black 12%, black 87%, transparent);
+}
+
+@media (min-width: 1001px) {
+  .ark-page:has(.work-navigation--edge) {
+    --work-rail: clamp(148px, 7.9vw, 184px);
+    --ark-gutter: max(var(--work-rail), 6vw);
+  }
+}
+@media (max-width: 780px) {
+  .ark-top__currentSection, .ark-top__pageCode { display: none; }
+  .ark-work-page .ark-hero { padding-inline: max(24px,5vw); }
+}
+@media (max-width: 580px) {
+  .ark-top .ark-top__brand { display: none; }
+  .ark-top .ark-top__right { flex-shrink: 0; }
+}
 .ark-work-details::before {
   top: 0;
   background: color-mix(in srgb, var(--ark-bg) 76%, transparent);
@@ -1515,7 +1593,7 @@ video.ark-wvideo__player {
   .ark-dentry__summary { font-size: clamp(17px, 0.8854vw, 21.25px); }
   .ark-dentry__panel p { font-size: clamp(14px, 0.7292vw, 17.5px); }
   .ark-linelist li, .ark-dentry__panel li, .ark-work-summary { font-size: clamp(16px, 0.8333vw, 20px); }
-  .ark-work-reading { width: min(100%, 43vw, clamp(650px, 33.8542vw, 812.5px)); }
+  .ark-work-reading { width: min(100%, 37vw, clamp(650px, 33.8542vw, 812.5px)); }
   .ark-work-page .ark-hero__title { font-size: var(--work-display-size, clamp(88px, 4.5833vw, 110px)); }
   #work-hero[data-work-id="arch_uabb_exhibit"] { --work-display-size: clamp(60px, 3.125vw, 75px); }
   #work-hero[data-work-id="arch_3d_printing_architecture"] { --work-display-size: clamp(74px, 3.8542vw, 92.5px); }
@@ -1526,4 +1604,10 @@ video.ark-wvideo__player {
   }
   .ark-footer__cta { font-size: clamp(14px, 0.7292vw, 17.5px); }
   [data-gallery-edges] { --gallery-edge-width: clamp(72px, 3.75vw, 90px); }
+}
+.ark-wvideo .work-recording {
+  display: inline-block;
+  color: var(--ark-accent);
+  font: 14px/2 var(--ark-mono);
+  margin-top: 12px;
 }

@@ -34,7 +34,7 @@ test("particle failure keeps one video player in the work media section", () => 
   const states=[];
   let stateCursor=0;
   const render=vm.runInNewContext(component("pages/works/WorkDetailPage.tsx","WorkDetailPage"), {
-    React, STORYBOOK_EXHIBIT_ID:"photo_nyc_storybook", useParams:()=>({exhibitId:exhibit.exhibitId}), usePageLanguage:()=>"en",
+    React, usePageTitle(){}, STORYBOOK_EXHIBIT_ID:"photo_nyc_storybook", useParams:()=>({exhibitId:exhibit.exhibitId}), usePageLanguage:()=>"en",
     getScrollPagesCopy:()=>({work:{},scrollHint:"Scroll"}),
     useWorkDetail:()=>({status:"ready",exhibit,content:{title:"Video work"},works:[exhibit],index:0}),
     useRef:()=>({current:null}), useState:initial=>{
@@ -139,7 +139,7 @@ test("lightbox isolates background, contains both Tab directions and restores tr
   const refs=[], effects=[];
   const document={body,querySelector:()=>null,get activeElement(){return active;},addEventListener:(t,f)=>docEvents.set(t,f),removeEventListener:t=>docEvents.delete(t)};
   const render = vm.runInNewContext(component("scroll/ImageLightbox.tsx","ImageLightbox"), {
-    React, createPortal:child=>child, HTMLElement:Element, Node:Element, document,
+    React, bindImageGestures:()=>()=>{}, createPortal:child=>child, HTMLElement:Element, Node:Element, document,
     useState:value=>[value,()=>{}], useRef:value=>{const ref={current:value};refs.push(ref);return ref;},
     useEffect:fn=>effects.push(fn),useLayoutEffect:fn=>effects.push(fn),useCallback:fn=>fn,prefersReducedMotion:()=>false,
     thumbnailFrame:()=>({transform:"scale(.4)",clipPath:"inset(0px)"}),getComputedStyle:()=>({transform:"scale(.7)",clipPath:"inset(0px)"}),

@@ -77,7 +77,7 @@ export function ProfileParticleHost({active}:{active:boolean}) {
     const synchronize=()=>{
       cancelAnimationFrame(raf);raf=0;last=0;
       if(activeRef.current && !document.hidden && ready){measure();raf=requestAnimationFrame(frame);}
-      else renderer.resetWake();
+      else {renderer.resetWake();renderer.pauseVideo();}
     };
     controllerRef.current={synchronize};
     const pointer=(event:PointerEvent)=>{

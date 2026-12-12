@@ -108,3 +108,32 @@
   background: transparent;
   cursor: zoom-in;
 }
+
+.ark-lightbox__img {
+  touch-action: none;
+  cursor: zoom-in;
+  max-height: 88dvh;
+}
+.ark-lightbox__img[data-zoom="in"] { cursor: grab; }
+.ark-lightbox__img[data-zoom="in"]:active { cursor: grabbing; }
+.ark-lightbox__step {
+  position: absolute;
+  z-index: 2;
+  top: calc(50% - 24px);
+  width: 48px;
+  height: 48px;
+  border: 0;
+  padding: 0;
+  color: white;
+  background: #0e1317c7;
+  font: 500 24px/1 monospace;
+  cursor: pointer;
+}
+.ark-lightbox__prev { left: max(12px, env(safe-area-inset-left)); }
+.ark-lightbox__next { right: max(12px, env(safe-area-inset-right)); }
+.ark-lightbox__step:focus-visible { outline: 2px solid white; }
+.ark-lightbox[data-open="false"] .ark-lightbox__step { opacity: 0; pointer-events: none; }
+@media (max-width: 800px) and (orientation: portrait) {
+  .ark-lightbox__step { top:auto; bottom: max(18px,env(safe-area-inset-bottom)); }
+  .ark-lightbox__img { max-height: calc(100dvh - 150px); }
+}

@@ -1,4 +1,6 @@
 import "../runtime/suppressThirdPartyDeprecationWarnings";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
   createRoot,
@@ -24,7 +26,7 @@ import {
   type BufferGeometry,
 } from "three";
 import { FontLoader } from "three/addons/loaders/FontLoader.js";
-import helvetikerFontUrl from "three/examples/fonts/helvetiker_bold.typeface.json?url";
+import helvetikerFontUrl from "three/examples/fonts/helvetiker_bold.typeface.json?url&inline";
 import { createLobbyLetterLayout } from "./startLobbyLetterLayout";
 import { LobbyTypeHover, poseLobbyHoverShard } from "./startLobbyTypeHover";
 import { resolveStartLobbyTilt } from "./startLobbyHandoff";
@@ -74,14 +76,21 @@ type LobbyWordReady = (word: string) => void;
 
 const START_LOBBY_WORD_COUNT = 2;
 const LOBBY_SPACE_KERNING = { PA: -0.08, AC: -0.07 };
-const LOBBY_SURFACE_COLORS = [new Color("#f3f0e7"), new Color("#182b2d"), new Color("#77b3a4")];
+const LOBBY_SURFACE_COLORS = [new Color("#fafff8"), new Color("#112831"), new Color("#6af2da")];
 
 // The extrusions have separate face vertices. Baking their three finishes keeps each moving piece to one draw.
 function colorLobbySurface(geometry: BufferGeometry) {
-  const colors = new Float32Array(geometry.getAttribute("position").count * 3);
+  const positions = geometry.getAttribute("position");
+  const colors = new Float32Array(positions.count * 3);
+  const ice = new Color("#98dacf");
+  const face = new Color();
   for (const { start, count, materialIndex } of geometry.groups) {
     const color = LOBBY_SURFACE_COLORS[materialIndex ?? 0];
-    for (let i = start; i < start + count; i++) color.toArray(colors, i * 3);
+    for (let i = start; i < start + count; i++) {
+      const shade = Math.max(0, Math.min(1, .34 - positions.getY(i) * .64));
+      const surface = materialIndex === 0 ? face.copy(color).lerp(ice, shade * .84) : color;
+      surface.toArray(colors, i * 3);
+    }
   }
   geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
 }
@@ -297,8 +306,9 @@ function LobbyScene({
   return (
     <>
       <fog attach="fog" args={["#69827e", 8, 18]} />
-      <ambientLight intensity={1.9} />
-      <directionalLight position={[-3, 5, 7]} intensity={2.4} />
+      <ambientLight intensity={2.15} />
+      <directionalLight position={[-3, 5, 7]} intensity={3.05} />
+      <directionalLight position={[6, -2, -4]} color="#63f4ec" intensity={2.2} />
       <Suspense fallback={null}>
         <LobbyTypography artRef={artRef} shatterClock={shatterClock} hover={hover} onWordReady={onWordReady} />
       </Suspense>
@@ -336,6 +346,7 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed, repl
   const rendererRef = useRef<WebGLRenderer | null>(null);
   const rootOwnerRef = useRef<StartLobbyRootOwner<LobbyRoot> | null>(null);
   const effectMountedRef = useRef(false);
+  const { t } = useTranslation();
   const routeCleanupStartedRef = useRef(false);
   const releaseStartedRef = useRef(false);
   const disposedRef = useRef(false);
@@ -562,6 +573,9 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed, repl
       >
         Enter
       </button>
+      {!disposing && <Link className="start-lobby__browse" to="/works">
+        {t("route.browseWorks")} <span aria-hidden="true">↗</span>
+      </Link>}
     </main>
   );
 }

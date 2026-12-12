@@ -12,6 +12,7 @@ import {
 import { flushSync } from "react-dom";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { usePageTitle } from "./usePageTitle";
 import { useAudioDirector } from "../audio/useAudioDirector";
 import {
   SPACE_POINTER_LOCK_FAILED_EVENT,
@@ -47,6 +48,7 @@ const DesktopTopBar = lazy(() =>
   import("../desktop/DesktopTopBar").then((module) => ({ default: module.DesktopTopBar })),
 );
 const ArchiveHub = lazy(() => import("../pages/archive/ArchiveHub"));
+const WorksIndex = lazy(() => import("../pages/works/WorksIndex"));
 const WorkDetailPage = lazy(() => import("../pages/works/WorkDetailPage"));
 const ParticleCalibratorPage = import.meta.env.DEV
   ? lazy(() => import("../pages/dev/ParticleCalibratorPage"))
@@ -85,7 +87,7 @@ export default function DesktopApp() {
   const location = useLocation();
   const navigate = useNavigate();
   const audio = useAudioDirector();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const boot = useSpaceBootController();
   const [handoff, dispatchHandoff] = useReducer(
     reduceStartLobbyHandoff,
@@ -98,6 +100,11 @@ export default function DesktopApp() {
   const [previousPathname, setPreviousPathname] = useState(location.pathname);
   const returnAttemptRef = useRef(createSpaceReturnPointerLockAttemptCoordinator());
   const route = resolveAppRoute(location.pathname);
+  const zh = i18n.resolvedLanguage === "zh";
+  usePageTitle(route.kind === "profile" ? (zh ? "个人档案" : "Profile")
+    : route.kind === "works" ? (zh ? "作品" : "Works")
+    : route.kind === "devstories" ? (zh ? "开发日志" : "Dev Stories")
+    : route.kind === "not-found" ? t("route.notFound") : undefined);
   const policyRoute: SpaceRouteKind =
     route.kind === "space-alias"
       ? "space"
@@ -276,6 +283,11 @@ export default function DesktopApp() {
         routeSurface={
           <Routes>
             <Route path="/" element={null} />
+            <Route path="/works" element={
+              <Suspense fallback={<DesktopRouteLoading />}>
+                <WorksIndex onNavigateToSpace={navigateToSpace} />
+              </Suspense>
+            } />
             <Route
               path="/works/:exhibitId"
               element={

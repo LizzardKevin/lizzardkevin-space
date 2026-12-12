@@ -8,13 +8,15 @@ import {
   type JSX,
 } from "react";
 import { prefersReducedMotion } from "./prefersReducedMotion";
+import { bindImageGestures } from "./imageGestures";
 import { thumbnailFrame, type GalleryImage } from "./galleryImageFlight";
 import "../styles/scroll-lightbox.css";
 
 export function ImageLightbox({
-  src,
-  alt,
-  source,
+  src: initialSrc,
+  alt: initialAlt,
+  source: initialSource,
+  sequence,
   language,
   showOriginal = false,
   onClose,
@@ -31,6 +33,22 @@ export function ImageLightbox({
   const flight = useRef<Animation | null>(null);
   const onCloseRef = useRef(onClose);
   const closingRef = useRef(false);
+  const [page, setPage] = useState(-1);
+  const active = page >= 0 ? sequence?.[page] : undefined;
+  const src = active?.currentSrc || active?.src || initialSrc;
+  const alt = active?.alt ?? initialAlt;
+  const source = active ?? initialSource;
+  const multiple = sequence && sequence.length > 1;
+  const step = useCallback((direction: number) => {
+    if (!sequence || sequence.length < 2 || closingRef.current) return;
+    const start = sequence.findIndex(img => img.src === initialSource.src);
+    setPage(current => ((current < 0 ? start : current) + sequence.length + direction) % sequence.length);
+  }, [initialSource, sequence]);
+
+  useEffect(() => {
+    const image = imageRef.current;
+    if (image) return bindImageGestures(image, step);
+  }, [src, step]);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -43,6 +61,10 @@ export function ImageLightbox({
       if (closingRef.current || !image.parentElement) return;
       source.setAttribute("data-lightbox-source", "");
       if (prefersReducedMotion()) return;
+      if (page >= 0) {
+        flight.current = image.animate([{ opacity: .45 }, { opacity: 1 }], { duration: 160 });
+        return;
+      }
       const from = thumbnailFrame(source, image.parentElement);
       if (from) flight.current = image.animate([
         from, { transform: "none", clipPath: "inset(0px round 0px)" },
@@ -55,13 +77,20 @@ export function ImageLightbox({
       flight.current?.cancel();
       source.removeAttribute("data-lightbox-source");
     };
-  }, [source]);
+  }, [source, page]);
 
   const requestClose = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
     setOpen(false);
     const image = imageRef.current;
+    if (page >= 0) {
+      const rail = source.closest<HTMLElement>(".ark-wgallery__track, .mobile-project-detail__imageRail");
+      if (rail) {
+        const tile = source.getBoundingClientRect(), bounds = rail.getBoundingClientRect();
+        rail.scrollLeft += tile.left + tile.width / 2 - bounds.left - bounds.width / 2;
+      }
+    }
     const to = image?.parentElement && thumbnailFrame(source, image.parentElement);
     if (!image || !to || prefersReducedMotion()) {
       onCloseRef.current();
@@ -76,7 +105,7 @@ export function ImageLightbox({
     });
     flight.current = returning;
     returning.onfinish = () => onCloseRef.current();
-  }, [source]);
+  }, [source, page]);
 
   // 焦点管理 + 原生 wheel 拦截。React 合成事件经根节点委托，其 stopPropagation
   // 晚于祖先 .ark-scroll 上 Lenis 的原生 wheel 监听，故在 overlay 上直接拦，
@@ -123,9 +152,21 @@ export function ImageLightbox({
   // Escape 关闭：capture 阶段 + stopPropagation，先于壳层的冒泡监听执行。
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        event.preventDefault();
+        event.stopPropagation();
+        step(event.key === "ArrowRight" ? 1 : -1);
+        return;
+      }
       if (event.key === "Tab") {
         event.preventDefault();
         event.stopPropagation();
+        if (multiple && rootRef.current) {
+          const targets = Array.from(rootRef.current.querySelectorAll<HTMLElement>("button, a"));
+          const index = targets.indexOf(document.activeElement as HTMLElement);
+          targets[(index + (event.shiftKey ? -1 : 1) + targets.length) % targets.length]?.focus({preventScroll:true});
+          return;
+        }
         const next = originalRef.current && document.activeElement === closeRef.current
           ? originalRef.current : closeRef.current;
         next?.focus({ preventScroll: true });
@@ -138,7 +179,7 @@ export function ImageLightbox({
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [requestClose]);
+  }, [requestClose, multiple, step]);
 
   // Mount beside the scroll container so the sticky page header cannot cover the controls.
   return createPortal(
@@ -164,8 +205,14 @@ export function ImageLightbox({
           {language === "zh" ? "查看原图 ↗" : "View full resolution ↗"}
         </a>
       )}
+      {multiple && <>
+        <button className="ark-lightbox__step ark-lightbox__prev" type="button"
+          aria-label={language === "zh" ? "上一张" : "Previous image"} onClick={() => step(-1)}>←</button>
+        <button className="ark-lightbox__step ark-lightbox__next" type="button"
+          aria-label={language === "zh" ? "下一张" : "Next image"} onClick={() => step(1)}>→</button>
+      </>}
       <figure className="ark-lightbox__stage">
-        <img ref={imageRef} className="ark-lightbox__img" src={src} alt={alt} draggable={false} />
+        <img key={src} ref={imageRef} className="ark-lightbox__img" src={src} alt={alt} draggable={false} />
       </figure>
     </div>,
     document.querySelector(".ark-page") ?? document.body,

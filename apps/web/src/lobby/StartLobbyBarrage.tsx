@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { lightOrbit, paintOrbit } from "./lobbyOrbit";
 import { useTranslation } from "react-i18next";
 import { generatedStartLobbyExhibitText } from "../generated/startLobbyExhibitText.generated.ts";
 import {
@@ -17,7 +18,7 @@ export const START_LOBBY_BARRAGE_MAX_DPR = 1.25;
 export const START_LOBBY_BARRAGE_FRAME_MS = 1000 / 60;
 
 const FIELD_COLOR = "#69827e";
-const FIELD_DOT_COLOR = "rgba(24, 43, 45, 0.18)";
+const FIELD_DOT_COLOR = "rgba(181, 252, 238, 0.24)";
 const GLYPH_COLOR = "#f3f0e7";
 const START_LOBBY_FONT_SCALE = 1.25;
 const POINTER_DOT_FIELD_RADIUS_PX = 300;
@@ -166,7 +167,7 @@ function createBarrageRuntime(
       y: height * (0.045 + seededUnit(index * 4.7) * 0.91),
       speed,
       fontSize,
-      opacity: title ? 0.52 : 0.3,
+      opacity: title ? 0.57 : 0.24,
       glyphs,
     } satisfies BarrageStream;
   }
@@ -186,8 +187,7 @@ function createBarrageRuntime(
       return;
     }
     fieldContext.setTransform(dpr, 0, 0, dpr, 0, 0);
-    fieldContext.fillStyle = FIELD_COLOR;
-    fieldContext.fillRect(0, 0, width, height);
+    paintOrbit(fieldContext, width, height);
     fieldContext.fillStyle = FIELD_DOT_COLOR;
     const step = Math.max(9, Math.round(width / 120));
     for (let y = step / 2; y < height; y += step) {
@@ -226,9 +226,7 @@ function createBarrageRuntime(
     context.beginPath();
     context.arc(pointer.x, pointer.y, fieldRadius, 0, Math.PI * 2);
     context.clip();
-    context.fillStyle = FIELD_COLOR;
-    context.fillRect(pointer.x - fieldRadius, pointer.y - fieldRadius, fieldRadius * 2, fieldRadius * 2);
-    context.fillStyle = FIELD_DOT_COLOR;
+    context.fillStyle = "rgba(179, 249, 246, 0.39)";
     const startX = Math.floor((pointer.x - fieldRadius) / step) * step + step / 2;
     const startY = Math.floor((pointer.y - fieldRadius) / step) * step + step / 2;
     for (let y = startY; y <= pointer.y + fieldRadius; y += step) {
@@ -335,7 +333,12 @@ function createBarrageRuntime(
           ? Math.hypot(pointer.x - drawX, pointer.y - drawY)
           : Infinity;
         const coreScale = Math.max(0.14, Math.min(1, coreDistance / 34));
-        drawGlyph(glyph, drawX, drawY, stream.opacity * coreScale);
+        // Leave the entry controls and the faces of the moving letters clear.
+        const center = Math.abs(drawX - width * .5);
+        const area = drawY > height * .8 ? 148 : drawY > height * .33 && drawY < height * .71
+          ? Math.min(width * .33, height * .54) : 0;
+        const clearance = area ? .09 + .91 * Math.min(1, Math.max(0, (center - area) / 72)) : 1;
+        drawGlyph(glyph, drawX, drawY, stream.opacity * coreScale * clearance);
       }
       if (aliveCount === 0 || rightmostX < -STREAM_VIEWPORT_PADDING_PX) {
         respawnStream(stream, streamIndex);
@@ -380,6 +383,7 @@ function createBarrageRuntime(
       context.fillStyle = FIELD_COLOR;
       context.fillRect(0, 0, width, height);
     }
+    lightOrbit(context, width, height, reducedMotionQuery.matches ? 0 : nowMs * .001);
     drawPointerField();
     updateAndDrawStreams(nowMs, deltaSeconds);
     updateAndDrawFragments(nowMs, deltaSeconds);

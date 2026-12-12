@@ -21,6 +21,9 @@ import { ImageLightbox } from "../../scroll/ImageLightbox";
 import { readGalleryImage, type GalleryImage } from "../../scroll/galleryImageFlight";
 import { DataStrip, SectionHeader } from "../../scroll/primitives";
 import { gsap } from "../../scroll/scrollGsap";
+import { WorkReel } from "./WorkReel";
+import { RecordingLink } from "./RecordingLink";
+import { usePageTitle } from "../../app/usePageTitle";
 import { useWorkDetail } from "./useWorkDetail";
 import { useGalleryAutoFlow } from "./useGalleryAutoFlow";
 import { WorkParticleHost } from "./WorkParticleHost";
@@ -92,6 +95,8 @@ export default function WorkDetailPage({
   const copy = getScrollPagesCopy(language);
   const state = useWorkDetail(requestedId, language);
   const exhibitId = state.status === "ready" ? state.exhibit.exhibitId : requestedId;
+  usePageTitle(state.status === "ready" ? resolveWorkTitle(state.exhibit.exhibitId, state.content, language)
+    : state.status === "not-found" ? (language === "zh" ? "找不到作品" : "Work not found") : undefined);
   const heroTitleRef = useRef<HTMLDivElement | null>(null);
   const [imageSelection, setSelectedImage] = useState<(GalleryImage & { exhibitId: string }) | null>(null);
   const selectedImage = imageSelection?.exhibitId === exhibitId ? imageSelection : null;
@@ -117,6 +122,8 @@ export default function WorkDetailPage({
       ? (language === "zh" ? "效果图" : "Renderings")
       : state.exhibit.exhibitId === STORYBOOK_EXHIBIT_ID
       ? (language === "zh" ? "故事书" : "Storybook")
+      : state.exhibit.type === "video"
+      ? (language === "zh" ? "剧照" : "Stills")
       : state.exhibit.media?.videoUrl
       ? (language === "zh" ? "视频" : "Video")
       : (language === "zh" ? "图纸" : "Drawings");
@@ -179,7 +186,8 @@ export default function WorkDetailPage({
 
   const { exhibit, content, works, index } = state;
   const images = exhibit.media?.imageUrls ?? [];
-  const videoUrl = exhibit.media?.videoUrl;
+  const reel = exhibit.type === "video" ? exhibit.media?.videoUrl : undefined;
+  const videoUrl = reel ? undefined : exhibit.media?.videoUrl;
   const videoPoster = workVideoPoster(exhibitId);
   const hasMedia = Boolean(videoUrl) || images.length > 0;
   // model3d 展品由全页粒子点云承担；失败时保留媒体区与无视频作品的静态图。
@@ -226,6 +234,7 @@ export default function WorkDetailPage({
       <section className="ark-hero" id="work-hero" data-work-id={exhibitId} lang={language}>
         <AsciiContext.Provider value={{ phase: "enter", epoch: `${exhibitId}|${language}`, enterSeconds: 1, enterOpacityFloor: 0.8, maxFrameStepMs: 50 }}>
         {isStorybook ? <StorybookCoverDots /> : null}
+        {reel && <WorkReel key={exhibitId} source={reel} poster={videoPoster} title={title} />}
         <div className="ark-work-reading">
           <p className="ark-hero__eyebrow">
             <AsciiText text={copy.work.eyebrow} />
@@ -280,13 +289,16 @@ export default function WorkDetailPage({
                 <div className="ark-wvideo" style={{ marginTop: "3vh" }}>
                   <video
                     className="ark-wvideo__player"
+                    key={videoUrl}
+                    aria-label={title}
                     src={videoUrl}
                     poster={videoPoster}
                     controls
                     playsInline
                     preload="metadata"
                   />
-                  {videoPoster ? (
+                  {exhibitId === "game_detective_study" ? <RecordingLink language={language} /> : null}
+                  {exhibitId === "arch_3d_printing_architecture" ? (
                     <p className="ark-work-media-note">
                       {language === "zh" ? "制作过程 · 从场地基座到打印构件的组装。" : "Process study · From the site base to the assembly of printed parts."}
                     </p>
@@ -300,7 +312,7 @@ export default function WorkDetailPage({
             <div className="ark-wgallery-zone">
               <section className="ark-wgallery" id="work-gallery">
                 <div className="ark-wgallery__head">
-                  <SectionHeader number={sectionNo(Boolean(videoUrl), 1)} title={isStorybook ? (language === "zh" ? "故事书" : "Storybook") : isMongolia ? (language === "zh" ? "效果图" : "Renderings") : copy.work.galleryLabel} />
+                  <SectionHeader number={sectionNo(Boolean(videoUrl), 1)} title={reel ? (language === "zh" ? "剧照" : "Stills") : exhibitId === "game_detective_study" ? (language === "zh" ? "书房 · 重新布光" : "Study · Relit in Blender") : isStorybook ? (language === "zh" ? "故事书" : "Storybook") : isMongolia ? (language === "zh" ? "效果图" : "Renderings") : copy.work.galleryLabel} />
                   <div className="ark-wgallery__tools">
                     <span className="ark-wgallery__hint">
                       {images.length} {isStorybook ? (language === "zh" ? "页组 · 拖动浏览 / 点击放大" : "pages and spreads · Drag / Select to enlarge") : (language === "zh" ? "张 · 拖动浏览 / 点击放大" : "images · Drag to explore / Select to enlarge")}

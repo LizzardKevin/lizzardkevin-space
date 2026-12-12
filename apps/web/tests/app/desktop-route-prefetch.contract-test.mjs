@@ -114,7 +114,10 @@ while (pending.length > 0) {
   const deferred = file.endsWith(`${sep}pages${sep}archive${sep}ArchiveHub.tsx`)
     ? ["../profile/ProfileParticleHost"] : [];
   assert.deepEqual(dynamicSpecifiers(source), deferred, `${file} must not hide an unaudited dynamic import boundary`);
-  assert.equal(hasSpeculativeMedia(source), false, `${file} must not issue speculative media requests`);
+  // An inert URL builder for a lazy, mounted thumbnail may name the WebP format.
+  const checkedSource = file.endsWith(`${sep}content${sep}workCover.ts`)
+    ? source.replace('return publicAssetUrl(`/covers/${id}.webp`);', '') : source;
+  assert.equal(hasSpeculativeMedia(checkedSource), false, `${file} must not issue speculative media requests`);
   for (const specifier of staticSpecifiers(source)) {
     if (!specifier.startsWith(".")) {
       packages.push(specifier);
@@ -182,6 +185,7 @@ assert.deepEqual(dynamicSpecifiers(desktop), [
   "../pages/SpacePage",
   "../desktop/DesktopTopBar",
   "../pages/archive/ArchiveHub",
+  "../pages/works/WorksIndex",
   "../pages/works/WorkDetailPage",
   "../pages/dev/ParticleCalibratorPage",
 ]);

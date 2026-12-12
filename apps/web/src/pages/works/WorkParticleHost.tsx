@@ -27,7 +27,7 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
     Object.assign(canvas.style, { width: "100%", height: "100%", display: "block" });
     host.appendChild(canvas);
     const renderer = new ParticlePointsRenderer(true);
-    renderer.viewOffsetFactor = .33;
+    renderer.viewOffsetFactor = .44;
     renderer.reducedMotion = prefersReducedMotion();
     let disposed = false, running = false, hasFrame = false;
     let raf = 0, lastAt = 0;
