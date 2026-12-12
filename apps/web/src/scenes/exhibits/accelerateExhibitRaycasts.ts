@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { acceleratedRaycast, MeshBVH } from "three-mesh-bvh";
+import { fixedModels, originalForPicking, registerDistantIndex } from "./exhibitDetail.ts";
+import type { DistantIndex } from "./distantIndex.ts";
 import { indexOptions, readExhibitIndex, type ExhibitIndex } from "./exhibitIndex.ts";
 
 const MIN_TRIANGLES = 2048;
@@ -43,15 +45,18 @@ function indexLargeMesh(geometry: THREE.BufferGeometry, record: TreeRecord) {
     return;
   }
   builder ??= new Worker(new URL("./exhibitIndex.worker.ts", import.meta.url), { type: "module" });
-  const job = { positions: positions.slice(), index: index.slice() };
+  const job = { positions: positions.slice(), index: index.slice(), fixed:fixedModels.has(geometry) };
   const { port1, port2 } = new MessageChannel();
   jobs.set(port1, geometry);
-  port1.onmessage = ({ data }: MessageEvent<ExhibitIndex>) => {
-    jobs.delete(port1);
-    port1.close();
+  port1.onmessage = ({ data }: MessageEvent<{tree?:ExhibitIndex;distant?:DistantIndex}>) => {
+    if (!data.tree || !job.fixed) {
+      jobs.delete(port1);
+      port1.close();
+    }
     if (trees.get(geometry) === record && geometry.getAttribute("position") === record.position && geometry.index === record.index &&
       record.position.version === record.positionVersion && record.index.version === record.indexVersion) {
-      record.tree = readExhibitIndex(data, geometry);
+      if (data.tree) record.tree = readExhibitIndex(data.tree, geometry);
+      if (data.distant) registerDistantIndex(geometry, data.distant);
     }
   };
   builder.postMessage(job, [job.positions.buffer, job.index.buffer, port2]);
@@ -143,7 +148,7 @@ function accelerateMeshes(meshes: THREE.Mesh[], minTriangles: number) {
     let failed = false;
     const accelerated = function (this: THREE.Mesh, raycaster: THREE.Raycaster, intersects: THREE.Intersection[]) {
       // Any mutation or specialised vertex logic falls back to native raycasting.
-      if (!record.tree || failed || this.geometry !== geometry || Array.isArray(this.material)
+      if (!record.tree || failed || originalForPicking(this.geometry) !== geometry || Array.isArray(this.material)
         || this.getVertexPosition !== THREE.Mesh.prototype.getVertexPosition
         || geometry.getAttribute("position") !== record.position || record.position.version !== record.positionVersion
         || geometry.getIndex() !== record.index || record.index.version !== record.indexVersion
@@ -154,9 +159,11 @@ function accelerateMeshes(meshes: THREE.Mesh[], minTriangles: number) {
         return;
       }
 
+      const drawn = this.geometry;
       const previousTree = geometry.boundsTree;
       const previousLength = intersects.length;
       try {
+        this.geometry = geometry;
         geometry.boundsTree = record.tree;
         acceleratedRaycast.call(this, raycaster, intersects);
       } catch {
@@ -164,6 +171,7 @@ function accelerateMeshes(meshes: THREE.Mesh[], minTriangles: number) {
         intersects.length = previousLength;
         originalRaycast.call(this, raycaster, intersects);
       } finally {
+        this.geometry = drawn;
         if (previousTree === undefined) delete geometry.boundsTree;
         else geometry.boundsTree = previousTree;
       }

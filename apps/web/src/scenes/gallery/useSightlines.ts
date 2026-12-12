@@ -2,17 +2,29 @@ import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import type { Object3D } from "three";
 import { mountSightlines } from "./gallerySightlines";
+import { mountExhibitDetail } from "../exhibits/exhibitDetail";
 
 export function useSightlines(root: Object3D | null) {
   const visibility = useRef<ReturnType<typeof mountSightlines> | null>(null);
+  const detail = useRef<ReturnType<typeof mountExhibitDetail> | null>(null);
   useLayoutEffect(() => {
     if (!root) return;
     const view = mountSightlines(root);
+    const levels = mountExhibitDetail(root);
+    detail.current = levels;
     visibility.current = view;
     return () => {
+      levels.restore();
+      detail.current = null;
       view.restore();
       visibility.current = null;
     };
   }, [root]);
-  useFrame(({ camera }) => visibility.current?.update(camera.position));
+  useFrame(({ camera, viewport, size }) => {
+    visibility.current?.update(camera.position);
+    detail.current?.update(
+      camera.position,
+      size.height * viewport.dpr * camera.projectionMatrix.elements[5] * 0.5,
+    );
+  });
 }

@@ -60,20 +60,14 @@ type OcclusionSample = {
 };
 
 function sampleOcclusion(occlusion: OcclusionSample, point: Node<"vec2">) {
-  // Smooth the low-resolution AO in the composite without another render target.
-  const offset = vec2(0.85).div(occlusion.resolution);
-  const horizontal = vec2(offset.x, 0);
-  const vertical = vec2(0, offset.y);
-  const center = occlusion.texture.sample(point).r;
-  const left = occlusion.texture.sample(point.sub(horizontal)).r;
-  const right = occlusion.texture.sample(point.add(horizontal)).r;
-  const top = occlusion.texture.sample(point.sub(vertical)).r;
-  const bottom = occlusion.texture.sample(point.add(vertical)).r;
+  // Four bilinear taps cover the surrounding 3x3 neighbourhood. At the
+  // texel centre each neighbour contributes one ninth of the result.
+  const offset = vec2(2 / 3).div(occlusion.resolution);
   const a = occlusion.texture.sample(point.add(vec2(offset.x, offset.y))).r;
   const b = occlusion.texture.sample(point.add(vec2(offset.x.negate(), offset.y))).r;
   const c = occlusion.texture.sample(point.add(vec2(offset.x, offset.y.negate()))).r;
   const d = occlusion.texture.sample(point.sub(offset)).r;
-  const softened = center.add(left).add(right).add(top).add(bottom).add(a).add(b).add(c).add(d).div(9);
+  const softened = a.add(b).add(c).add(d).mul(0.25);
   return mix(float(1), softened, float(occlusion.strength));
 }
 
@@ -112,7 +106,7 @@ function applyExhibitDepthOfField(
     const shade = (p: Node<"vec2">) => {
       const c = ctx.sceneColor.sample(p).rgb;
       if (!occlusion) return c;
-      // Gathered AO taps are averaged by the blur itself; avoid nine AO taps per sample.
+      // The blur already averages these visibility values across its disc.
       const visibility = mix(float(1), occlusion.texture.sample(p).r, float(occlusion.strength));
       return c.mul(visibility);
     };
@@ -165,7 +159,9 @@ function buildPostFxOutput(
   owned: Pick<GalleryPipelineResources, "bloomNode" | "fxaaInput" | "occlusionNode" | "occlusionNoise">,
 ) {
   let occlusion: OcclusionSample | null = null;
-  if (occlusionConfig.enabled) {
+  // Both profiles receive the baked visibility and diffuse returns. Keep the
+  // additional screen-space pass for the full profile's moving detail.
+  if (occlusionConfig.enabled && ctx.fullPostProcessing) {
     // Three's runtime supports null normals and reconstructs them from the
     // existing depth texture; its TypeScript declaration omits that option.
     const node = ao(ctx.sceneDepth, null as unknown as Node, ctx.camera) as OcclusionNode;
@@ -313,7 +309,7 @@ export function GalleryRenderPipeline({
   const useColorGrade = fullPostProcessing && ENABLE_GALLERY_COLOR_GRADE;
   const useVignette = fullPostProcessing && ENABLE_GALLERY_VIGNETTE;
   const useFxaa = ENABLE_GALLERY_FXAA;
-  const useOcclusion = occlusionConfig.enabled;
+  const useOcclusion = fullPostProcessing && occlusionConfig.enabled;
   const postFxEnabled = motionBlurEnabled || useBloom || useColorGrade || useVignette || useFxaa || useOcclusion || focusConfig.enabled;
   // Keep scene color, depth and transmission textures across the first shadow
   // map and motion-blur changes. Avoid four offscreen samples when FXAA runs.

@@ -56,6 +56,38 @@ test("the transferred exhibit tree preserves GPU buffers and exact triangle hits
   }
 });
 
+test("a distant exhibit shares the original vertices, hit testing and close-up geometry",async()=>{
+  const {distantIndex}=await importSourceModule("scenes/exhibits/distantIndex.ts");
+  const {registerDistantIndex, mountExhibitDetail}=await importSourceModule("scenes/exhibits/exhibitDetail.ts");
+  const geometry=new THREE.SphereGeometry(1.25,160,112);
+  const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial());
+  const original=geometry.index.array.slice();
+  mesh.updateMatrixWorld(true);
+  const detail=mountExhibitDetail(mesh);
+  const release=install(mesh);
+  const ray=new THREE.Raycaster(new THREE.Vector3(.1,.13,16),new THREE.Vector3(0,0,-1));
+  ray.firstHitOnly=true;
+  const baseline=nearest(ray,mesh);
+  const reduced=await distantIndex({positions:geometry.attributes.position.array,index:geometry.index.array});
+  assert.ok(reduced && reduced.error<=.006 && reduced.index.length<original.length);
+  registerDistantIndex(geometry,reduced);
+  detail.update(new THREE.Vector3(0,0,18),620);
+  const far=mesh.geometry;
+  assert.notEqual(far,geometry);
+  assert.equal(far.attributes.position,geometry.attributes.position);
+  assert.equal(far.attributes.normal,geometry.attributes.normal);
+  assertSameHit(nearest(ray,mesh),baseline);
+  assert.equal(mesh.geometry,far,"Restore the render geometry after picking");
+  detail.update(new THREE.Vector3(0,0,4),620);
+  assert.equal(mesh.geometry,geometry,"Restore the full model before it reaches the visitor");
+  detail.update(new THREE.Vector3(0,0,18),620);
+  assert.equal(mesh.geometry,far);
+  detail.restore();release();
+  assert.equal(mesh.geometry,geometry);
+  assert.deepEqual(geometry.index.array,original);
+  geometry.dispose();mesh.material.dispose();
+});
+
 test("dense static exhibit raycasts avoid scanning every triangle and restore cleanly", () => {
   const geometry = new THREE.SphereGeometry(2, 128, 64);
   const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));

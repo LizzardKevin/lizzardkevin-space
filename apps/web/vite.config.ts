@@ -70,6 +70,9 @@ if (realpathSync(process.cwd()) === webRoot && process.cwd() !== webRoot) proces
 
 export default defineConfig({
   root: webRoot,
+  // Discover the worker-only simplifier before the first visit. Discovering it
+  // while the gallery starts would reload the development page mid-entry.
+  optimizeDeps: { include: ['meshoptimizer/simplifier'] },
   plugins: [react(), pointCloudAssets(), pruneAuthoringAssets(), packGalleryGeometry(), routeDocuments()],
   resolve: {
     alias: {
