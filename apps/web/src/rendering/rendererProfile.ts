@@ -40,6 +40,18 @@ const simplified = Object.freeze({
 
 export const RENDERER_PROFILES = Object.freeze({ full, simplified });
 
+/** Keep text at native CSS resolution. Reduce only the scene, in eighths
+ * of a CSS pixel below 1x, and require enough headroom to afford the next step. */
+export function nextSceneDpr(current: number, max: number, fps: number, target: number) {
+  if (fps < target * .95) {
+    const minimum = max <= 1 ? .625 : .75;
+    const down = current > 1 ? Math.max(1, current - .25) : current - .125;
+    return Math.max(minimum, down);
+  }
+  const up = Math.min(max, current + (current < 1 ? .125 : .25));
+  return fps > target * 1.1 * (up / current) ** 2 ? up : current;
+}
+
 export function resolveRendererDpr(profile: RendererProfile | null): 1 | [1, number] {
   return profile?.id === "full" ? [1, profile.maxDpr] : 1;
 }

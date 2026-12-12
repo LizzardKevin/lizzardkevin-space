@@ -339,3 +339,38 @@ test("pre-Enter desktop surface cannot reach Rapier, the world runtime, or Focus
   assert(!paths.some((path) => /(?:SpaceHost|SpaceSession|SpaceScene)/.test(path)), paths.join("\n"));
   assert.doesNotMatch(text, /focus_[\w-]+\.glb/i);
 });
+
+test("Drei can recover every authored vertex, index and embedded image from the shipped gallery", async () => {
+  const { MeshoptDecoder } = await import("three-stdlib");
+  const decoder = typeof MeshoptDecoder === "function" ? MeshoptDecoder() : MeshoptDecoder;
+  await decoder.ready;
+  const { exhibits } = JSON.parse(readFileSync(resolve(repoRoot,"apps/web/public/exhibits/manifest.json"),"utf8"));
+  const models = ["/models/space_main.glb", "/models/space_minimap_strip.glb",
+    ...exhibits.filter(item => item.scene).map(item => item.scene.modelUrl)];
+  function glb(folder, model) {
+    const bytes = readFileSync(resolve(repoRoot, "apps/web", folder, model.slice(1)));
+    const end = 20 + bytes.readUInt32LE(12);
+    return { json: JSON.parse(bytes.toString("utf8",20,end)), bin: bytes.subarray(end + 8), size: bytes.length };
+  }
+  const bytesOf = (bytes, view) => bytes.subarray(view.byteOffset ?? 0, (view.byteOffset ?? 0) + view.byteLength);
+  let raw = 0, transmitted = 0;
+  for (const model of models) {
+    const original = glb("public", model), packed = glb("dist", model);
+    raw += original.size;
+    transmitted += packed.size;
+    assert.deepEqual(packed.json.nodes, original.json.nodes, model);
+    assert.deepEqual(packed.json.accessors, original.json.accessors, model);
+    assert.deepEqual(packed.json.meshes, original.json.meshes, model);
+    assert.deepEqual(packed.json.materials, original.json.materials, model);
+    assert.equal(packed.json.bufferViews.length, original.json.bufferViews.length, model);
+    original.json.bufferViews.forEach((view,i) => {
+      const uploaded = packed.json.bufferViews[i];
+      const ext = uploaded.extensions?.EXT_meshopt_compression;
+      const data = bytesOf(packed.bin,ext ?? uploaded);
+      const decoded = ext ? Buffer.alloc(view.byteLength) : data;
+      if(ext) decoder.decodeGltfBuffer(decoded,ext.count,ext.byteStride,data,ext.mode,ext.filter);
+      assert.ok(decoded.equals(bytesOf(original.bin,view)), model + " lost data in view " + i);
+    });
+  }
+  assert.ok(transmitted < raw, "Check that the gallery compression plugin ran");
+});

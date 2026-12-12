@@ -24,9 +24,11 @@ test("renderer honors the antialias switch instead of a hardcoded false", () => 
     "the final canvas may skip depth and MSAA only when both backends use the offscreen scene");
 });
 
-test("full profile pipeline appends FXAA and counts it as post work", () => {
+test("both profiles append FXAA and counts it as post work", () => {
   const pipeline = readSourceFile("rendering/GalleryRenderPipeline.tsx");
 
+  assert.match(pipeline, /const useFxaa = ENABLE_GALLERY_FXAA;/);
+  assert.doesNotMatch(pipeline, /fullPostProcessing && ENABLE_GALLERY_FXAA/);
   assert.match(pipeline, /three\/addons\/tsl\/display\/FXAANode\.js/, "stock FXAA node");
   assert.match(pipeline, /ENABLE_GALLERY_FXAA/, "FXAA has its own config switch");
   assert.match(
@@ -42,7 +44,7 @@ test("full profile pipeline appends FXAA and counts it as post work", () => {
   assert.match(
     pipeline,
     /pass\(scene, camera, \{\s*samples: useFxaa \|\| !ENABLE_GALLERY_RENDERER_ANTIALIAS \? 0 : 4,/,
-    "preserve four scene samples on simplified and fallback profiles, and one with FXAA",
+    "use one offscreen sample with FXAA and four only without it",
   );
   assert.match(
     pipeline,

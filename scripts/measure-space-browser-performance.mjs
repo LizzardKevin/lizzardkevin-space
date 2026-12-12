@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { cpus, freemem, platform, release, totalmem } from "node:os";
 
-const THREE_DIMENSIONAL_REQUEST = /(?:three(?:-core)?-vendor|rapier-vendor|SpacePage|SpaceHost|WorkParticleHost|\.glb(?:[?#]|$)|\/particles\/[^/]+\.particles\.bin(?:[?#]|$)|draco|\.wasm(?:[?#]|$))/i;
+const THREE_DIMENSIONAL_REQUEST = /(?:three(?:-core)?-vendor|rapier-vendor|SpacePage|SpaceHost|WorkParticleHost|\.glb(?:[?#]|$)|\/particles\/(?:profile\/[^/]+|[^/]+\.particles)\.bin(?:[?#]|$)|draco|\.wasm(?:[?#]|$))/i;
 const PRE_ENTER_FORBIDDEN_REQUEST = /(?:rapier|space_main|focus_[^/]*\.glb|\.glb(?:[?#]|$)|\/particles\/[^/]+\.particles\.bin(?:[?#]|$)|draco|\.wasm(?:[?#]|$)|\/audio\/[^/]+\.(?:wav|mp3|ogg)(?:[?#]|$))/i;
 const PERSISTENT_CORE_REQUEST = /(?:rapier-vendor|space_main\.glb|space_(?!main)[^/]*\.glb|draco|\.wasm(?:[?#]|$))/i;
 const SELECTED_WORK_REQUEST = /(?:\/exhibits\/arch_treehabitat\/(?:focus_|img\/|content\.json)|\/particles\/arch_treehabitat\.particles\.bin(?:[?#]|$))/i;
@@ -98,14 +98,29 @@ export function classifyRequestUrl(url) {
   };
 }
 
+// The profile and individual work routes render point scenes directly.
+// A phone or the journal must not pull in that desktop rendering stack.
+function isSelectedParticleAsset(route, url) {
+  const work = /^\/works\/([a-z0-9_-]+)$/i.exec(route ?? "");
+  if (!work && route !== "/profile") return false;
+  const path = new URL(url, "http://localhost").pathname;
+  if (/\/assets\/three-core-vendor-[\w-]+\.js$/.test(path)) return true;
+  if (work) return path.endsWith(`/particles/${work[1]}.particles.bin`) ||
+    /\/assets\/WorkParticleHost-[\w-]+\.js$/.test(path);
+  return /\/particles\/profile\/(?:scene|dumbo|cultural)\.bin$/.test(path);
+}
+
 export function evaluateHardGates({
   mobileSamples,
   coldContentSamples,
   lobbySamples,
   routeSamples,
 }) {
-  const threeDimensionalViolations = [...mobileSamples, ...coldContentSamples]
-    .flatMap((sample) => sample.threeDimensionalUrls ?? []);
+  const threeDimensionalViolations = [
+    ...mobileSamples.flatMap(sample => sample.threeDimensionalUrls ?? []),
+    ...coldContentSamples.flatMap(sample => (sample.threeDimensionalUrls ?? [])
+      .filter(url => !isSelectedParticleAsset(sample.route, url))),
+  ];
   const preEnterViolations = lobbySamples.flatMap(
     (sample) => sample.preEnterForbiddenUrls ?? [],
   );
@@ -114,7 +129,7 @@ export function evaluateHardGates({
     0,
   );
   return {
-    mobileAndColdContent3dZero: {
+    unrelated3dRequestsZero: {
       pass: threeDimensionalViolations.length === 0,
       violations: [...new Set(threeDimensionalViolations)],
     },
@@ -355,7 +370,7 @@ async function navigateSpa(page, path) {
 
 async function inspectWebGl(page) {
   return page.evaluate(() => {
-    const canvas = document.querySelector("canvas#space-canvas");
+    const canvas = document.querySelector("#space-canvas canvas");
     if (!(canvas instanceof HTMLCanvasElement)) return null;
     const gl = canvas.getContext("webgl2");
     if (!gl) return { context: "unavailable" };
@@ -469,7 +484,7 @@ async function measureDesktop(context, baseUrl, cacheDisabled) {
   const lobbyNetwork = await audit.snapshot();
   const enterAt = Date.now();
   await audit.page.getByRole("button", { name: "Enter" }).click();
-  await audit.page.waitForSelector("canvas#space-canvas", { timeout: 30_000 });
+  await audit.page.waitForSelector("#space-canvas canvas", { timeout: 30_000 });
   const mainCanvasMs = Date.now() - enterAt;
   await audit.page.waitForSelector(".topbar", { timeout: 90_000 });
   await waitForNetworkIdle(audit.page, 30_000);
@@ -479,19 +494,25 @@ async function measureDesktop(context, baseUrl, cacheDisabled) {
   const webAfterBoot = await readPageMetrics(audit);
   const webGl = await inspectWebGl(audit.page);
   const canvasIdentity = await audit.page.evaluate(() => {
-    const canvas = document.querySelector("canvas#space-canvas");
+    const canvas = document.querySelector("#space-canvas canvas");
     if (!canvas) return null;
     canvas.setAttribute("data-performance-identity", "persistent-main");
     return canvas.getAttribute("data-performance-identity");
   });
 
   const routeStartNetwork = await audit.snapshot();
-  await audit.page.getByRole("button", { name: "LizzardKevin", exact: true }).click();
+  await audit.page.keyboard.down("Alt");
+  await audit.page.waitForFunction(() => !document.pointerLockElement);
+  await audit.page.locator(".topbar").getByRole("button", { name: /^LizzardKevin$/i }).click();
+  await audit.page.keyboard.up("Alt");
   await audit.page.waitForURL("**/profile");
   await audit.page.waitForSelector(".ark-hub", { timeout: 15_000 });
   await audit.page.goBack();
   await audit.page.waitForSelector(".topbar");
-  await audit.page.getByRole("button", { name: "DevStories", exact: true }).click();
+  await audit.page.keyboard.down("Alt");
+  await audit.page.waitForFunction(() => !document.pointerLockElement);
+  await audit.page.locator(".topbar").getByRole("button", { name: /^DevStories$/i }).click();
+  await audit.page.keyboard.up("Alt");
   await audit.page.waitForURL("**/devstories");
   await audit.page.waitForSelector(".ark-hub", { timeout: 15_000 });
   await audit.page.goBack();
@@ -503,7 +524,7 @@ async function measureDesktop(context, baseUrl, cacheDisabled) {
     routeEndNetwork.persistentCoreUrls.length - routeStartNetwork.persistentCoreUrls.length,
   );
   const canvasPreserved = await audit.page.evaluate(() =>
-    document.querySelector("canvas#space-canvas")?.getAttribute("data-performance-identity") === "persistent-main",
+    document.querySelector("#space-canvas canvas")?.getAttribute("data-performance-identity") === "persistent-main",
   );
 
   const firstWorkStart = Date.now();
@@ -656,6 +677,7 @@ async function main() {
   const options = parseArgs(process.argv.slice(2));
   const { chromium, playwrightVersion } = loadPlaywright(options.playwrightModule);
   const browser = await chromium.launch({
+    executablePath: process.env.SPACE_CHROMIUM_EXECUTABLE,
     args: [
       "--enable-precise-memory-info",
       "--enable-webgl",
@@ -772,6 +794,7 @@ async function main() {
     writeFileSync(output, `${JSON.stringify(report, null, 2)}\n`, "utf8");
     process.stdout.write(`Wrote ${output}\n`);
     process.stdout.write(`${JSON.stringify({ hardGates, summaries: report.summaries }, null, 2)}\n`);
+    if (Object.values(hardGates).some(gate => !gate.pass)) process.exitCode = 1;
   } finally {
     await browser.close();
   }

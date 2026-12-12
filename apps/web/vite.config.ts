@@ -40,6 +40,28 @@ function pruneAuthoringAssets(): Plugin {
   }
 }
 
+function packGalleryGeometry(): Plugin {
+  let root = ""
+  return {
+    name: "space-pack-gallery",
+    apply: "build",
+    configResolved(config) { root = resolve(config.root,config.build.outDir) },
+    async closeBundle() {
+      const { packScene } = await import("./packScene.ts")
+      const manifest = JSON.parse(readFileSync(resolve(root,"exhibits/manifest.json"),"utf8"))
+      const paths = new Set<string>(["/models/space_main.glb","/models/space_minimap_strip.glb"])
+      for(const work of manifest.exhibits) if(work.scene)paths.add(work.scene.modelUrl)
+      for(const url of paths) {
+        const path=resolve(root,url.slice(1))
+        if (!path.startsWith(root+sep) || !path.endsWith(".glb")) throw new Error("Invalid scene path "+url)
+        const data = readFileSync(path)
+        const packed = await packScene(data)
+        if(packed !== data) writeFileSync(path,packed)
+      }
+    }
+  }
+}
+
 // Static hosts and the downloadable build can open shared links without a
 // server-side rewrite. Keep every route on the same hashed application entry.
 function routeDocuments(): Plugin {
@@ -75,7 +97,7 @@ if (realpathSync(process.cwd()) === webRoot && process.cwd() !== webRoot) proces
 
 export default defineConfig({
   root: webRoot,
-  plugins: [react(), pointCloudAssets(), pruneAuthoringAssets(), routeDocuments()],
+  plugins: [react(), pointCloudAssets(), pruneAuthoringAssets(), packGalleryGeometry(), routeDocuments()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

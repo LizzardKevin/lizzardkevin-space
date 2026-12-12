@@ -330,3 +330,13 @@ test("overlapping gallery configurations share one renderer per canvas, includin
   await getCanvasRenderer(cache, replacement, init);
   assert.equal(devices, 2, "a replacement canvas gets its own renderer");
 });
+
+test("steady slow frames reduce scene resolution and a faster frame must afford the next step", async () => {
+  const { nextSceneDpr } = await importSourceModule("rendering/rendererProfile.ts");
+  assert.equal(nextSceneDpr(2,2,21,30),1.75);
+  assert.equal(nextSceneDpr(1,1,16,30),.875);
+  assert.equal(nextSceneDpr(.625,1,10,30),.625);
+  assert.equal(nextSceneDpr(.75,1,37,30),.75);
+  assert.equal(nextSceneDpr(.875,1,58,30),1);
+  assert.equal(nextSceneDpr(1,1,120,30),1);
+});

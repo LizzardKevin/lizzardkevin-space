@@ -82,7 +82,7 @@ test("hard-gate evaluation reports exact violating URLs and route re-request del
       routeSamples: [{ persistentCoreReRequestCount: 1 }],
     }),
     {
-      mobileAndColdContent3dZero: {
+      unrelated3dRequestsZero: {
         pass: false,
         violations: ["/assets/three-vendor.js"],
       },
@@ -90,6 +90,25 @@ test("hard-gate evaluation reports exact violating URLs and route re-request del
       routeReturnCoreReRequestsZero: { pass: false, observed: 1 },
     },
   );
+});
+
+test("only desktop model pages may load their own point renderer and data", async () => {
+  const { evaluateHardGates, classifyRequestUrl } = await import(harnessUrl);
+  const renderer = "/assets/three-core-vendor-A5.js";
+  const model = "/particles/arch_sky_village.particles.bin";
+  const profile = "/particles/profile/scene.bin";
+  assert.equal(classifyRequestUrl(profile).threeDimensional, true);
+  const run = (route, urls, mobile = []) => evaluateHardGates({
+    mobileSamples: [{threeDimensionalUrls: mobile}],
+    coldContentSamples: [{route,threeDimensionalUrls: urls}],
+    lobbySamples: [], routeSamples: [],
+  }).unrelated3dRequestsZero;
+  assert.equal(run("/profile", [profile,renderer]).pass, true);
+  assert.equal(run("/works/arch_sky_village", [model,renderer]).pass, true);
+  assert.deepEqual(run("/profile", [model,"/models/space_main.glb",renderer]).violations, [model,"/models/space_main.glb"]);
+  assert.equal(run("/devstories", [renderer]).pass, false);
+  assert.equal(run("/works/arch_treehabitat", [model]).pass, false);
+  assert.equal(run("/profile", [], [renderer]).pass, false);
 });
 
 test("scenario metric summaries retain nested measurements and ignore unavailable values", async () => {
@@ -143,15 +162,18 @@ test("desktop journey targets the current archive and work pages with route retu
   const source = readFileSync(harness, "utf8");
   assert.doesNotMatch(source, /focus-overlay|focus-media-dot|focus-return-button|frosted-split|\.nth\(/);
   assert.equal(source.match(/await waitForWorkParticleState\(audit\.page\)/g)?.length, 2);
-  assert.match(source, /name: "LizzardKevin", exact: true/);
-  assert.match(source, /name: "DevStories", exact: true/);
+  assert.ok(source.includes('name: /^LizzardKevin$/i'));
+  assert.ok(source.includes('name: /^DevStories$/i'));
+  assert.equal(source.match(/await audit\.page\.keyboard\.down\("Alt"\)/g)?.length, 2);
+  assert.match(source, /waitForSelector\("#space-canvas canvas"/);
+  assert.doesNotMatch(source,/canvas#space-canvas/, "React Three Fiber puts the id on the wrapper");
   assert.match(source, /waitForSelector\("\.ark-hub"/);
   assert.equal(source.match(/waitForSelector\("#work-hero"/g)?.length, 2);
   assert.equal(source.match(/waitForSelector\("#work-gallery img"/g)?.length, 2);
   assert.equal(source.match(/name: \/Back to SPACE\|返回 SPACE\//g)?.length, 2);
 });
 
-test("split Three core vendor chunks remain forbidden on cold content and mobile", async () => {
+test("split Three core vendor chunks count as desktop 3D traffic", async () => {
   const { classifyRequestUrl } = await import(harnessUrl);
   assert.equal(classifyRequestUrl("https://example.com/lizzardkevin-space/assets/three-core-vendor-abc123.js").threeDimensional, true);
 });

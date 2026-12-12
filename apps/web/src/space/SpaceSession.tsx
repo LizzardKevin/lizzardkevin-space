@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, type RefObject } from "react";
 import type { ExhibitTarget } from "../exhibits/exhibitTarget";
 import type { ExhibitManifestItem } from "../exhibits/manifest";
 import { GalleryRenderPipeline } from "../rendering/GalleryRenderPipeline";
-import type { RendererProfile } from "../rendering/rendererProfile";
+import { nextSceneDpr, type RendererProfile } from "../rendering/rendererProfile";
 import { SpaceScene } from "../scenes/SpaceScene";
 import { GalleryAtmosphere } from "../scenes/gallery/GalleryAtmosphere";
 import {
@@ -66,15 +66,12 @@ export type SpaceSessionProps = {
 };
 
 const FRAME_BUDGET_WINDOW_SECONDS = 1.25;
-const FRAME_BUDGET_DPR_STEP = 0.25;
 
 function TargetFrameRateController({
-  enabled,
   targetFps,
   maxDpr,
   onDprChange,
 }: {
-  enabled: boolean;
   targetFps: number;
   maxDpr: number;
   onDprChange: (dpr: number) => void;
@@ -82,7 +79,7 @@ function TargetFrameRateController({
   const sample = useRef({ elapsed: 0, frames: 0 });
 
   useFrame((state, delta) => {
-    if (!enabled || document.hidden || delta <= 0 || delta > 0.5) {
+    if (document.hidden || delta <= 0 || delta > 1) {
       sample.current.elapsed = 0;
       sample.current.frames = 0;
       return;
@@ -90,18 +87,11 @@ function TargetFrameRateController({
 
     sample.current.elapsed += delta;
     sample.current.frames += 1;
-    if (sample.current.elapsed < FRAME_BUDGET_WINDOW_SECONDS) return;
+    if (sample.current.elapsed < FRAME_BUDGET_WINDOW_SECONDS || sample.current.frames < 6) return;
 
     const measuredFps = sample.current.frames / sample.current.elapsed;
     const currentDpr = state.viewport.dpr;
-    let nextDpr = currentDpr;
-
-    if (measuredFps < targetFps * 0.95 && currentDpr > 1) {
-      nextDpr = Math.max(1, currentDpr - FRAME_BUDGET_DPR_STEP);
-    } else if (measuredFps > targetFps * 1.2 && currentDpr < maxDpr) {
-      nextDpr = Math.min(maxDpr, currentDpr + FRAME_BUDGET_DPR_STEP);
-    }
-
+    const nextDpr = nextSceneDpr(currentDpr, maxDpr, measuredFps, targetFps);
     if (Math.abs(nextDpr - currentDpr) >= 0.01) onDprChange(nextDpr);
     sample.current.elapsed = 0;
     sample.current.frames = 0;
@@ -125,7 +115,6 @@ export function SpaceSession({
   return (
     <>
       <TargetFrameRateController
-        enabled={profile.id === "full"}
         targetFps={quality.performance.targetFps}
         onDprChange={onAdaptiveDprChange}
         maxDpr={Math.max(1, Math.min(profile.maxDpr, window.devicePixelRatio || 1))}

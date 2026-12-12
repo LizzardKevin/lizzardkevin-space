@@ -4,11 +4,12 @@ import palette from "../exhibits/homeAliveFinishes.json" with { type: "json" };
 
 export const ENABLE_GALLERY_GLB = true;
 
-/** Move the authored spawn marker to the midpoint of the opening corridor at runtime. */
-export const GALLERY_SPAWN_FORWARD_OFFSET_M = 11.3;
+/** Stand 15 cm beyond the corridor's transverse seam. A coplanar eye and
+ * wall vertices can cause streaks during the first camera bob on WebGL. */
+export const GALLERY_SPAWN_FORWARD_OFFSET_M = 11.45;
 
 /** Fallback spawn before GLB resolves (matches the offset authored marker). */
-export const GALLERY_SPAWN: [number, number, number] = [-0.51, 36.897, -37.018];
+export const GALLERY_SPAWN: [number, number, number] = [-0.51, 36.897, -36.868];
 
 /**
  * First desktop view direction from the resolved spawn marker.
@@ -131,7 +132,7 @@ export const GALLERY_INK = {
 /** 2K/30fps budget: WebGPU native antialias is the lightest AA path for the main walking canvas. */
 export const ENABLE_GALLERY_RENDERER_ANTIALIAS = true;
 
-/** Full-profile FXAA at the end of the TSL pipeline (flat toon color makes jaggies obvious). */
+/** Display-space FXAA at the end of the TSL pipeline (flat toon color makes jaggies obvious). */
 export const ENABLE_GALLERY_FXAA = true;
 
 /** Single-node color grade inside the existing WebGPU render pipeline. */

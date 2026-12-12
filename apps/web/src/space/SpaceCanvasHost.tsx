@@ -156,7 +156,7 @@ export function SpaceCanvasHost({
     setAdaptiveDpr({ generation: activeGeneration, value });
   }, [activeGeneration]);
   // Canvas reconfigures on React renders, so it must own the adaptive value.
-  const canvasDpr = resolvedProfile?.id === "full" && adaptiveDpr?.generation === activeGeneration
+  const canvasDpr = resolvedProfile && adaptiveDpr?.generation === activeGeneration
     ? adaptiveDpr.value
     : resolveRendererDpr(resolvedProfile);
   const activeRendererError = status.error;

@@ -233,7 +233,7 @@ function buildPostFxOutput(
     out = out.mul(vec4(vec3(darken), 1.0)) as unknown as TslColorNode;
   }
 
-  if (ctx.fullPostProcessing && ENABLE_GALLERY_FXAA) {
+  if (ENABLE_GALLERY_FXAA) {
     // FXAA expects display-referred sRGB input. RenderPipeline normally applies
     // this transform after outputNode, so do it explicitly before FXAA instead.
     out = renderOutput(out, ctx.toneMapping, ctx.outputColorSpace) as unknown as TslColorNode;
@@ -310,11 +310,11 @@ export function GalleryRenderPipeline({
   const useBloom = fullPostProcessing && bloomEnabled;
   const useColorGrade = fullPostProcessing && ENABLE_GALLERY_COLOR_GRADE;
   const useVignette = fullPostProcessing && ENABLE_GALLERY_VIGNETTE;
-  const useFxaa = fullPostProcessing && ENABLE_GALLERY_FXAA;
+  const useFxaa = ENABLE_GALLERY_FXAA;
   const useOcclusion = occlusionConfig.enabled;
   const postFxEnabled = motionBlurEnabled || useBloom || useColorGrade || useVignette || useFxaa || useOcclusion || focusConfig.enabled;
   // Keep scene color, depth and transmission textures across the first shadow
-  // map and motion-blur changes. Only the simplified scene needs native MSAA.
+  // map and motion-blur changes. Avoid four offscreen samples when FXAA runs.
   const scenePass = useMemo(() => pass(scene, camera, {
     samples: useFxaa || !ENABLE_GALLERY_RENDERER_ANTIALIAS ? 0 : 4,
   }), [scene, camera, useFxaa]);

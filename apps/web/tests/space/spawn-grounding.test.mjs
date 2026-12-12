@@ -52,7 +52,7 @@ test("gallery fallback spawn starts at grounded body height", async () => {
 
   assert.deepEqual(
     roundedTuple(galleryConfig.GALLERY_SPAWN),
-    [-0.51, Number(expectedBodyY.toFixed(3)), -37.018],
+    [-0.51, Number(expectedBodyY.toFixed(3)), -36.868],
   );
-  assert.equal(galleryConfig.GALLERY_SPAWN_FORWARD_OFFSET_M, 11.3);
+  assert.equal(galleryConfig.GALLERY_SPAWN_FORWARD_OFFSET_M, 11.45);
 });

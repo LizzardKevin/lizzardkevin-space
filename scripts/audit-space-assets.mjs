@@ -376,6 +376,13 @@ export function createBuildEvidence({ repoRoot = defaultRepoRoot, distRoot } = {
     const root = resolve(normalizedDistRoot, folder);
     if (existsSync(root)) buildPaths.push(...walk(root));
   }
+  for (const folder of ["models", "exhibits"]) {
+    const root = resolve(normalizedDistRoot, folder);
+    if (!existsSync(root)) continue;
+    for (const file of walk(root)) {
+      if (/(?:^|[\\/])space_[^\\/]+\.glb$/i.test(file)) buildPaths.push(file);
+    }
+  }
   const buildFiles = buildPaths
     .sort((left, right) => compareText(portablePath(normalizedRoot, left), portablePath(normalizedRoot, right)))
     .map((path) => inventoryBuildFile(normalizedRoot, path));
