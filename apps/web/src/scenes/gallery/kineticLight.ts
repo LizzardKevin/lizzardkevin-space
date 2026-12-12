@@ -203,6 +203,32 @@ export function hallLighting() {
       );
     }
   }
+  // Recessed book on the printing gallery wall. Leave the page faces dark.
+  const wall = -16.021;
+  for (const [x, y, w, h] of [
+    [-17.98, 30.9, 3.47, 1.91],
+    [-12.555, 31.64, 3.38, 1.96],
+  ]) {
+    const left = x - w / 2,
+      right = x + w / 2,
+      top = y + h / 2,
+      bottom = y - h / 2;
+    for (const d of [-1, 1]) {
+      const edge = x + (d * w) / 2;
+      g.spill([edge, bottom, wall], [edge, top, wall], [d * 1.13, 0, 0], blue, 0.089, 0.54);
+      g.stroke([edge, bottom, wall], [edge, bottom + 0.24, wall], [0.015, 0, 0], ice, 0.79);
+      g.stroke([edge, top, wall], [edge, top - 0.24, wall], [0.015, 0, 0], ice, 0.79);
+      const y0 = y + (d * h) / 2;
+      g.spill([left, y0, wall], [right, y0, wall], [0, d * 0.88, 0], aqua, 0.119, 0.52);
+    }
+    g.beam([left, top, wall], [right, top, wall], [0, 1, 0], aqua, 0.69, 0.32, 0.019);
+    g.beam([left, bottom, wall], [right, bottom, wall], [0, 1, 0], ice, 0.48, 0.41, 0.014);
+  }
+  g.beam([-13.35, 29.938, -15.027], [-11.76, 29.938, -15.027], [0, 1, 0], aqua, 0.61, 0.49, 0.018);
+  g.spill([-13.35, 28.992, -15.027], [-11.76, 28.992, -15.027], [0, 0, 1.44], blue, 0.17, 0.84);
+  for (const x of [-13.375, -11.735]) {
+    g.beam([x, 29.941, -16.018], [x, 29.941, -15.045], [0, 1, 0], aqua, 0.51, 0.35, 0.016);
+  }
   // The suspended light is reflected as a broad, broken pool at floor level.
   g.ellipse([x, 21.992, z], 5.35, 4.18, blue, 0.042, 3.25);
   for (const sx of [-1.51, 0.41]) {

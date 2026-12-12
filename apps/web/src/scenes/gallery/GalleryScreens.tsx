@@ -3,10 +3,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import * as THREE from "three";
 import { generatedExhibitLabels } from "../../generated/exhibitLabels.generated.ts";
+import { publicAssetUrl } from "../../platform/publicAssets";
 import { workCover } from "../../content/workCover";
 import { readSpaceReducedMotionPreference } from "../../space/spaceMotionPolicy";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
-import { galleryScreenLayout, type GalleryScreenLayout } from "./galleryScreenLayout";
+import { galleryScreenLayout, PRINTING_SCREEN, type GalleryScreenLayout } from "./galleryScreenLayout";
 import type { ExhibitManifestItem } from "../../exhibits/manifest";
 
 function createPrint(panel: GalleryScreenLayout, title: string) {
@@ -84,21 +85,22 @@ function Screen({
   const view = useMemo(() => new THREE.Vector3(), []);
   const towards = useMemo(() => new THREE.Vector3(), []);
   const loaded = useRef(false);
+  const process = panel === PRINTING_SCREEN;
   const wide = panel.width > panel.height;
   useRegisterExhibitInteractionTarget(target);
   useFrame(({ camera }) => {
     const distance = camera.position.distanceToSquared(panel.position);
-    if (!loaded.current && distance < (wide ? 29 * 29 : 21 * 21)) {
+    if (!loaded.current && distance < (process ? 13 * 13 : wide ? 29 * 29 : 21 * 21)) {
       loaded.current = true;
       setNear(true);
     }
     const film = video.current;
     if (!film) return;
     const watch =
-      distance < 16 * 16 &&
+      distance < (process ? 7 * 7 : 16 * 16) &&
       !document.hidden &&
       active &&
-      camera.position.y > panel.position.y - panel.height / 2 &&
+      camera.position.y > panel.position.y - panel.height / 2 - 0.6 &&
       camera.getWorldDirection(view).dot(panel.direction) < -0.14 &&
       towards.subVectors(panel.position, camera.position).dot(view) > 0.37 * Math.sqrt(distance);
     if (watch && film.paused && !film.error)
@@ -164,7 +166,11 @@ function Screen({
       position={panel.position}
       rotation={[0, panel.angle, 0]}
       name={panel.caption}
-      userData={{ exhibitId: panel.id, archiveScreen: true, exhibitMaxDistance: wide ? 15 : 9 }}
+      userData={{
+        exhibitId: panel.id,
+        archiveScreen: !process,
+        exhibitMaxDistance: process ? 7 : wide ? 15 : 9,
+      }}
     >
       <mesh>
         <planeGeometry args={[w - 0.05, h - 0.05]} />
@@ -176,7 +182,10 @@ function Screen({
       </mesh>
       <mesh position={[0, h / 2 - 0.024, 0.01]}>
         <planeGeometry args={[w - 0.06, 0.024]} />
-        <meshBasicMaterial color={wide ? [2, 0.32, 0.16] : [0.25, 1.65, 1.39]} toneMapped={false} />
+        <meshBasicMaterial
+          color={wide && !process ? [2, 0.32, 0.16] : [0.25, 1.65, 1.39]}
+          toneMapped={false}
+        />
       </mesh>
     </group>
   );
@@ -194,6 +203,11 @@ export function GalleryScreens({
   const panels = useMemo(() => galleryScreenLayout(root), [root]);
   return (
     <>
+      <Screen
+        panel={PRINTING_SCREEN}
+        active={active}
+        videoUrl={publicAssetUrl("/exhibits/arch_3d_printing_architecture/video/assembly-loop.mp4")}
+      />
       {panels.map((panel) => (
         <Screen
           key={panel.id}

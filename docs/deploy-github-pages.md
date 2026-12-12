@@ -41,15 +41,9 @@ The JSON files in `apps/web/public/exhibits` intentionally keep root-style paths
 
 ## Asset size notes
 
-The current asset inventory records approximately 225.1 MB in `apps/web/public`. The production build excludes the three `*.source.glb` regeneration exports, their `*.report.json` reports, and the unlinked Lunar Station analysis PDF. Those files remain in the working repository for editing, but the published public assets total approximately 174.5 MB. The Memory Capsule website images add approximately 7.1 MB; its high-resolution PDF is stored outside the repository. Mongolia New City's scene model, particle cache, images and content total approximately 14.0 MB.
+The [asset inventory](performance/space-asset-inventory.json) records the current public, packaged and initial-load sizes. Production builds pack the gallery and its model buffers losslessly. The [public asset policy](../apps/web/vite.public-assets.ts) keeps the source GLBs, model reports and unlinked lunar analysis PDF in the repository for editing.
 
-The exclusion policy is in `apps/web/vite.public-assets.ts`; the asset inventory checks the generated output against the same policy. The largest runtime media file remains:
-
-| Asset group | Approx. size | Recommendation |
-| --- | ---: | --- |
-| `exhibits/arch_3d_printing_architecture/video/final-clip-without-bgm.mp4` | 48.4 MB | Acceptable for a personal demo, but monitor bandwidth. |
-
-These exclusions reduce the deployed website artifact, not the size of Git history or a clone of this source repository. The tracked regeneration exports and the existing Lunar Station PDF still contribute to the source repository.
+The printing gallery uses a short assembly loop. Opening the project gives access to the full 131.44-second film. The original silent master stays in the artist’s source archive.
 
 GitHub Pages has a soft bandwidth limit and no custom edge caching controls. Cloudflare Pages is better for heavier media, cache rules, redirects, and future custom headers. GitHub Pages is simpler for a github.io portfolio mirror.
 

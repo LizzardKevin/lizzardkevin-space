@@ -103,3 +103,57 @@ test("the light ribbons remain bounded, indexed one draw per installation and sh
     geometry.dispose();
   }
 });
+
+test("the construction preview sits above its maquette and keeps the full film on the work page", async () => {
+  const {PRINTING_SCREEN:screen}=await importSourceModule("scenes/gallery/galleryScreenLayout.ts");
+  const work=exhibits.find(item=>item.exhibitId===screen.id);
+  assert.ok(work.scene);
+  assert.match(work.media.videoUrl,/final-clip-without-bgm\.mp4$/);
+  assert.ok(existsSync(publicPath("exhibits",screen.id,"video","assembly-loop.mp4")));
+  const plinth=gallery.nodes.find(node=>node.name==="ARCH_WALL_PLASTER_WHITE_002");
+  const box=gallery.accessors[gallery.meshes[plinth.mesh].primitives[0].attributes.POSITION];
+  assert.ok(Math.abs(screen.position.x-(box.max[0]+box.min[0])*.5)<.005);
+  assert.ok(screen.position.y-screen.height*.5>box.max[1]+.5);
+  assert.equal(GALLERY_SCREENS.some(([,id])=>id===screen.id),false);
+});
+
+test("the book keeps its spine fixed, shows both faces in order and bends without stretching the printed sheet", async () => {
+  const {createPhotoBook, LEAF_METRES}=await importSourceModule("storybook/bookLeaf.ts");
+  const book=createPhotoBook();
+  const [left,right,verso,recto]=book.group.children;
+  const page=index=>({index,texture:new THREE.Texture()});
+  const cover=page(0),start=page(1),next=page(2),end=page(14);
+  book.settle(cover);
+  assert.deepEqual(book.group.children.map(leaf=>leaf.visible),[false,true,false,false]);
+  assert.equal(book.group.position.x,-LEAF_METRES*.5);
+  book.settle(start);
+  assert.deepEqual(book.group.children.map(leaf=>leaf.visible),[true,true,false,false]);
+  for(const [a,b] of [[start,next],[next,start]]) {
+    book.turn(a,b,.5);
+    assert.equal(left.material.map,start.texture);
+    assert.equal(right.material.map,next.texture);
+    assert.equal(recto.material.map,start.texture);
+    assert.equal(verso.material.map,next.texture);
+    const {position,uv} = recto.geometry.attributes;
+    assert.deepEqual(verso.geometry.attributes.position.array,position.array);
+    assert.ok(Math.max(...position.array)>LEAF_METRES*.7);
+    assert.equal(uv.getX(0),.5);
+    let width=0;
+    const prev=new THREE.Vector3();
+    for(let i=0;i<position.count&&uv.getY(i)===0;i++){
+      const v=new THREE.Vector3().fromBufferAttribute(position,i);
+      if(i===0)assert.ok(Math.abs(v.x)+Math.abs(v.z)<1e-6);
+      else width+=prev.distanceTo(v);
+      prev.copy(v);
+    }
+    assert.ok(Math.abs(width-LEAF_METRES)<1e-5);
+    book.settle(b);
+    assert.equal(left.material.map,b.texture);
+    assert.equal(right.material.map,b.texture);
+    assert.equal(recto.material.map,null);
+  }
+  book.settle(end);
+  assert.deepEqual(book.group.children.map(leaf=>leaf.visible),[true,false,false,false]);
+  assert.equal(book.group.position.x,LEAF_METRES*.5);
+  book.dispose();
+});

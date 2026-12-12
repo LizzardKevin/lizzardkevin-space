@@ -37,4 +37,15 @@ export function galleryScreenLayout(root: Object3D) {
     ];
   });
 }
-export type GalleryScreenLayout = ReturnType<typeof galleryScreenLayout>[number];
+// The construction sequence sits just above its original printed maquette.
+export const PRINTING_SCREEN = {
+  id: "arch_3d_printing_architecture",
+  caption: "NSR Townhouse",
+  number: "",
+  position: new Vector3(-12.555, 31.64, -16.005),
+  direction: new Vector3(0, 0, 1),
+  angle: 0,
+  width: 3.35,
+  height: 1.93,
+} as const;
+export type GalleryScreenLayout = ReturnType<typeof galleryScreenLayout>[number] | typeof PRINTING_SCREEN;
