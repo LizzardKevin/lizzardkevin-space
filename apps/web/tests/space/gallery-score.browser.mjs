@@ -8,7 +8,10 @@ import { PAGE_BGM_RATIO } from "../../src/audio/audioPlaybackPolicy.ts";
 const url = new URL(process.argv[2]);
 assert.ok(["localhost", "127.0.0.1"].includes(url.hostname), "pass a local preview URL");
 const { chromium } = createRequire(import.meta.url)(resolve(process.env.SPACE_PLAYWRIGHT_MODULE));
-const browser = await chromium.launch({ args: ["--mute-audio"] });
+const browser = await chromium.launch({
+  executablePath: process.env.SPACE_CHROMIUM_EXECUTABLE,
+  args: ["--mute-audio", "--enable-gpu", "--ignore-gpu-blocklist"],
+});
 const score = AUDIO_PATHS.zoneBgmUrls.architecture.split("/").at(-1);
 const target = DEFAULT_VOLUMES.master * DEFAULT_VOLUMES.bgm;
 try {
@@ -19,6 +22,24 @@ try {
   });
   await page.addInitScript((filename) => {
     const nodes = new Map();
+    // Tap the actual stereo gallery output before Chromium silences the device.
+    // The score itself is an HTML media element and cannot satisfy this check.
+    let analyser;
+    const connect = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (output, ...args) {
+      if (output === this.context.destination) {
+        analyser ??= this.context.createAnalyser();
+        connect.call(this, analyser);
+      }
+      return connect.call(this, output, ...args);
+    };
+    const samples = new Float32Array(2048);
+    window.readGallery = () => {
+      if (!analyser) return null;
+      analyser.getFloatTimeDomainData(samples);
+      const rms = Math.sqrt(samples.reduce((total, sample) => total + sample * sample, 0) / samples.length);
+      return { state: analyser.context.state, rms };
+    };
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function (...args) {
       if (this.src.endsWith("/" + filename) && !nodes.has(this)) {
@@ -35,6 +56,7 @@ try {
   const enter = page.getByRole("button", { name: "Enter", exact: true });
   await enter.waitFor();
   assert.deepEqual(requests, [], "the lobby must not request the score");
+  assert.equal(await page.evaluate(() => window.readGallery()), null, "unlock the audio graph on Enter");
   const scoreRequested = page.waitForRequest(request => request.url().endsWith("/" + score));
   await enter.click();
 
@@ -60,6 +82,11 @@ try {
   await waitForLevel(pageGain);
   await navigate("./");
   await waitForLevel();
+  const waitForRoom = (expected) => page.waitForFunction(
+    running => running ? window.readGallery()?.rms > 0.00001 && window.readGallery()?.state === "running"
+      : window.readGallery()?.state === "suspended", expected,
+  );
+  await waitForRoom(true);
   const initial = await page.evaluate(() => window.readScore());
   assert.equal(initial.length, 1);
   await page.keyboard.down("Alt");
@@ -99,6 +126,7 @@ try {
     if (path.startsWith("works/")) await page.locator("#work-hero").waitFor();
     else await page.locator(`.ark-hub[data-archive-visible="${path}"]`).waitFor();
     await waitForLevel(pageGain);
+    await waitForRoom(false);
     const [music] = await page.evaluate(() => window.readScore());
     assert.equal(music.pauses, initial[0].pauses, path + " must not interrupt the song");
     assert.ok(music.time > initial[0].time);
@@ -106,11 +134,13 @@ try {
   }
   await setHidden(true);
   await waitForPause();
+  await waitForRoom(false);
   await navigate("devstories");
   await setHidden(false);
   await waitForLevel(pageGain);
   await navigate("./");
   await waitForLevel();
+  await waitForRoom(true);
   const resumed = await page.evaluate(() => window.readScore());
   assert.equal(resumed.length, 1, "return to the existing loop");
   assert.ok(resumed[0].time >= initial[0].time, "resume from the paused position");
@@ -122,6 +152,7 @@ try {
   await waitForLevel(pageGain);
   await enter.click();
   await waitForLevel();
+  await waitForRoom(true);
   const reentered = await page.evaluate(() => window.readScore());
   assert.equal(reentered.length, 1);
   assert.equal(reentered[0].pauses, resumed[0].pauses, "returning to the entrance must preserve the same playing score");

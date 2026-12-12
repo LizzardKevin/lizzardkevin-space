@@ -2,7 +2,7 @@
 
 ## 《高窗漫步》 / Clerestory Walk
 
-进入展厅后，AudioDirector 等待 10 秒，再用 4 秒把单条背景音乐淡入。architecture 通道播放 `clerestory-walk.mp3`。作品媒体播放时原有逻辑将 BGM 降至通道音量的 45%。离开展厅路由或隐藏页面会暂停，返回时从原有位置续播。
+入口的两侧先奏出一段短旋律。进入展厅 10 秒后，《高窗漫步》在 4 秒内淡入。查看个人档案、开发日志和作品时，配乐降至展厅音量的 36%，展厅内的空间声暂停。播放作品媒体时，配乐再降至当前音量的 45%。隐藏网页会暂停配乐，返回时从原处续播。
 
 ### 来源与使用范围
 
@@ -46,6 +46,8 @@ ffmpeg -i "Clerestory Walk (1).mp3" -filter_complex_script scripts/audio/clerest
 
 **历史基准。** 旧曲在提交 `8061b8209bcfa2df823bbe0b821fa0adae99409c` 的 `apps/web/public/audio/space_background_looped.mp3`，SHA-256 为 `d9991fdfc4fd062b00c6ac615140272ea8cb94e3253bfdeb7dd1a46d2083dcc8`。该版本可用于本地还原和对听。旧混音命令 `npm run audio:remix-space-bgm -- <source.mp3> [output.mp3]` 默认写入系统临时目录。
 
-## 交互声音
+## 空间声音
 
-`footstep_01.wav` 至 `footstep_05.wav` 按步频随机播放，避免连续重复。`jump_start.wav`、`jump_land.wav` 用于起跳和落地。投影 Q/E 换片使用已有的程序合成双音。展品媒体按 exhibitId 放在 [media 目录](../media/README.md)。
+`footstep_01.wav` 至 `footstep_05.wav` 按步频随机播放，避免连续重复。`jump_start.wav`、`jump_land.wav` 用于起跳和落地。脚步在左右耳之间轻微交替，脚底摩擦声与展厅的反射声一起合成。靠近放映机能听见卷片声，换片和翻阅摄影书各有不同的提示音。展台的马达声随下降、旋转、升起和停稳而变化。
+
+入口旋律、展品回应、乐队展面的贝斯短句和环境音均为本项目编写并在浏览器合成。贝斯跟随《高窗漫步》的播放位置和和弦，未使用乐队视频的翻演音轨。关闭顶部音符会同时关闭配乐和这些旋律，保留环境声与交互音效。

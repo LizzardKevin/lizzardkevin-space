@@ -1,6 +1,6 @@
 import { publicAssetUrl } from "../platform/publicAssets.ts";
 
-/** 空间环境音与 SFX 资源路径（可替换为同名 .mp3）。 */
+/** 展厅配乐与动作音效。空间声源和房间混响在场景中合成。 */
 export const AUDIO_PATHS = {
   zoneAmbientUrls: {} as Partial<Record<string, string>>,
   zoneBgmUrls: {
@@ -20,7 +20,7 @@ export const AUDIO_PATHS = {
 export const DEFAULT_VOLUMES = {
   master: 0.9,
   bgm: 0.14,
-  /** 很轻的环境底噪 */
+  /** 风口与放映机 */
   ambient: 0.11,
   /** 脚步声 */
   sfx: 0.32,

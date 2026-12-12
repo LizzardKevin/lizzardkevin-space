@@ -1,20 +1,16 @@
 import { Howl, Howler } from "howler";
 import {
   AUDIO_PATHS,
+  DEFAULT_VOLUMES,
   FOOTSTEP_SFX_GAIN,
   JUMP_SFX_GAIN,
   SPACE_BGM_FADE_IN_DELAY_MS,
   SPACE_BGM_FADE_IN_MS,
 } from "./audioConfig";
-import { primeSpaceAudioOnGesture } from "./audioUnlock";
-import { chooseFootstepUrl, playFootstepClip, preloadFootstepClips } from "./footstepPlayer";
-import {
-  playProceduralFootstep,
-  playProceduralExhibitCue,
-  startProceduralAmbient,
-  type ProceduralAmbientHandle,
-  type ExhibitCue,
-} from "./proceduralAudio";
+import { prepareGallerySounds, primeSpaceAudioOnGesture, type GallerySounds } from "./audioUnlock";
+import { chooseFootstepUrl } from "./footstepPlayer";
+import type { ExhibitCue } from "./proceduralAudio";
+import type { GalleryAudio } from "./galleryAcoustics";
 import {
   canStartAsyncAudio,
   createAudioPlaybackPolicy,
@@ -52,14 +48,12 @@ export class AudioDirector {
   private jumpLandUrl: string | undefined;
   private bgm: Playing | null = null;
   private ambient: Playing | null = null;
-  private proceduralAmbient: ProceduralAmbientHandle | null = null;
-  private exhibitCue: { kind: ExhibitCue["kind"]; handle: ProceduralAmbientHandle } | null = null;
+  private gallery: GalleryAudio | null = null;
+  private sounds?: Promise<GallerySounds | null>;
+  private clips = new Map<string, AudioBuffer>();
   private bgmStartTimer: ReturnType<typeof setTimeout> | null = null;
   private lastFootstepUrl: string | undefined;
-  private useProceduralFootsteps = false;
-  private footstepClipsReady = false;
   private playbackPolicy = createAudioPlaybackPolicy();
-  private resumeProceduralAmbientAfterRoute = false;
 
   constructor(config: AudioDirectorConfig) {
     this.zoneBgmUrls = config.zoneBgmUrls;
@@ -68,15 +62,9 @@ export class AudioDirector {
     this.jumpStartUrl = config.jumpStartUrl ?? AUDIO_PATHS.jumpStartUrl;
     this.jumpLandUrl = config.jumpLandUrl ?? AUDIO_PATHS.jumpLandUrl;
     this.volumes = {
-      master: 0.9,
-      bgm: 0.6,
-      ambient: 0.6,
-      sfx: 0.35,
-      exhibit: 0.8,
+      ...DEFAULT_VOLUMES,
       ...config.defaultVolumes,
     };
-    Howler.volume(this.volumes.master);
-    if (this.footstepUrls.length === 0) this.useProceduralFootsteps = true;
   }
 
   isUnlocked() {
@@ -86,16 +74,52 @@ export class AudioDirector {
   unlock() {
     if (this.unlocked) return;
     this.unlocked = true;
+    // The gallery owns this context even when Howler sees only the streamed score.
+    // Its automatic unlock may replace a non-44.1 kHz context after the first gesture.
+    Howler.autoUnlock = false;
+    Howler.autoSuspend = false;
+    Howler.volume(this.volumes.master);
+    if (!Howler.ctx) return;
     const shortSfxUrls = [
       ...this.footstepUrls,
       ...(this.jumpStartUrl ? [this.jumpStartUrl] : []),
       ...(this.jumpLandUrl ? [this.jumpLandUrl] : []),
     ];
-    primeSpaceAudioOnGesture(shortSfxUrls);
-    if (!this.footstepClipsReady && this.footstepUrls.length > 0) {
-      preloadFootstepClips(shortSfxUrls);
-      this.footstepClipsReady = true;
-    }
+    this.clips = primeSpaceAudioOnGesture(Howler.ctx, shortSfxUrls);
+    this.sounds = prepareGallerySounds(Howler.ctx);
+  }
+
+  private galleryContext() {
+    return this.unlocked ? Howler.ctx : null;
+  }
+
+  scorePosition() {
+    const music = this.bgm?.howl;
+    return music?.playing() ? music.seek() : null;
+  }
+
+  mountGallery(create: (ctx: AudioContext, sounds: GallerySounds) => GalleryAudio) {
+    let mounted = true;
+    let gallery: GalleryAudio | undefined;
+    void this.sounds?.then(sounds => {
+      if (!mounted || !sounds) return;
+      gallery = create(Howler.ctx, sounds);
+      this.gallery = gallery;
+      this.syncGalleryMix();
+    });
+    return () => {
+      mounted = false;
+      gallery?.dispose();
+      if (this.gallery === gallery) this.gallery = null;
+    };
+  }
+
+  private syncGalleryMix() {
+    this.gallery?.setMix(this.playbackPolicy.scene === "gallery" ? {
+      sfx: this.channelVolume("sfx"),
+      ambient: this.ambient ? 0 : effectiveProceduralAmbientGain(this.playbackPolicy, this.volumes.master, this.volumes.ambient),
+      music: effectiveLoopVolume(this.playbackPolicy, "bgm", this.channelVolume("bgm")),
+    } : null);
   }
 
   getVolume(key: VolumeKey) {
@@ -108,13 +132,8 @@ export class AudioDirector {
 
   setVolume(key: VolumeKey, value: number) {
     this.volumes[key] = clamp01(value);
-    if (key === "master") Howler.volume(this.volumes.master);
-    if (key === "master" || key === "sfx") {
-      this.exhibitCue?.handle.setVolume(this.exhibitCueGain());
-    }
-    if ((key === "master" || key === "ambient") && this.proceduralAmbient) {
-      this.proceduralAmbient.setVolume(this.proceduralAmbientVolume());
-    }
+    if (key === "master" && this.unlocked) Howler.volume(this.volumes.master);
+    this.syncGalleryMix();
     if (key === "bgm" && this.bgm?.howl.playing() && !this.bgm.starting) {
       this.bgm.howl.volume(effectiveLoopVolume(this.playbackPolicy, "bgm", this.volumes.bgm));
     }
@@ -135,6 +154,10 @@ export class AudioDirector {
     const previous = this.playbackPolicy.scene;
     if (scene === previous) return;
     this.playbackPolicy = { ...this.playbackPolicy, scene };
+    this.syncGalleryMix();
+    const ctx = this.galleryContext();
+    if (ctx && scene === "gallery") void ctx.resume();
+    else if (ctx) void ctx.suspend();
 
     if (scene === "hidden") {
       if (this.bgm && !this.bgm.starting) this.bgm.howl.pause();
@@ -145,24 +168,16 @@ export class AudioDirector {
 
     if (scene !== "gallery") {
       if (previous !== "gallery") return;
-      this.stopExhibitCue();
       if (this.ambient && !this.ambient.starting) this.ambient.howl.pause();
-      this.resumeProceduralAmbientAfterRoute = this.proceduralAmbient !== null;
-      this.stopProceduralAmbient();
       return;
     }
 
-    if (!this.unlocked) return;
-    if (this.ambient) {
-      this.startLoop("ambient", this.ambient, 220);
-    } else if (this.resumeProceduralAmbientAfterRoute) {
-      this.startProceduralAmbientFallback();
-    }
-    this.resumeProceduralAmbientAfterRoute = false;
+    if (this.unlocked && this.ambient) this.startLoop("ambient", this.ambient, 220);
   }
 
   duckBgm(duck: boolean) {
     this.playbackPolicy = setLoopDucked(this.playbackPolicy, "bgm", duck);
+    this.syncGalleryMix();
     this.fadeBgmToMix();
   }
 
@@ -181,75 +196,36 @@ export class AudioDirector {
     if (this.ambient?.howl.playing() && !this.ambient.starting) {
       this.ambient.howl.fade(this.ambient.howl.volume(), target, 220);
     }
-    this.proceduralAmbient?.setVolume(this.proceduralAmbientVolume());
+    this.syncGalleryMix();
   }
 
   playFootstep() {
     if (!this.unlocked || !canStartAsyncAudio(this.playbackPolicy)) return;
-    const vol = this.channelVolume("sfx") * FOOTSTEP_SFX_GAIN;
-    if (this.useProceduralFootsteps || this.footstepUrls.length === 0) {
-      playProceduralFootstep(vol);
-      return;
-    }
     const url = chooseFootstepUrl(this.footstepUrls, this.lastFootstepUrl);
-    if (!url) {
-      playProceduralFootstep(vol);
-      return;
-    }
     this.lastFootstepUrl = url;
-    playFootstepClip(url, vol);
+    this.gallery?.step(url ? this.clips.get(url) : undefined, FOOTSTEP_SFX_GAIN, true);
   }
 
   playJumpStart() {
-    if (!this.unlocked || !canStartAsyncAudio(this.playbackPolicy) || !this.jumpStartUrl) return;
-    playFootstepClip(this.jumpStartUrl, this.channelVolume("sfx") * JUMP_SFX_GAIN);
+    if (this.jumpStartUrl) this.gallery?.step(this.clips.get(this.jumpStartUrl), JUMP_SFX_GAIN, false);
   }
 
   playJumpLand() {
-    if (!this.unlocked || !canStartAsyncAudio(this.playbackPolicy) || !this.jumpLandUrl) return;
-    playFootstepClip(this.jumpLandUrl, this.channelVolume("sfx") * JUMP_SFX_GAIN);
+    if (this.jumpLandUrl) this.gallery?.step(this.clips.get(this.jumpLandUrl), JUMP_SFX_GAIN, false);
   }
 
   playExhibitCue(cue: ExhibitCue) {
-    if (!this.unlocked || !canStartAsyncAudio(this.playbackPolicy) || document.hidden) return;
-    this.stopExhibitCue();
-    const handle = playProceduralExhibitCue(cue, this.exhibitCueGain(), () => {
-      this.exhibitCue = null;
-    });
-    if (handle) this.exhibitCue = { kind: cue.kind, handle };
+    this.gallery?.cue(cue);
   }
 
   stopExhibitCue(kind?: ExhibitCue["kind"]) {
-    if (kind && this.exhibitCue?.kind !== kind) return;
-    this.exhibitCue?.handle.stop();
-  }
-
-  private exhibitCueGain() {
-    return this.channelVolume("sfx") * 0.055;
-  }
-
-  private stopProceduralAmbient() {
-    this.proceduralAmbient?.stop();
-    this.proceduralAmbient = null;
+    this.gallery?.stopCue(kind);
   }
 
   private clearBgmStartTimer() {
     if (!this.bgmStartTimer) return;
     clearTimeout(this.bgmStartTimer);
     this.bgmStartTimer = null;
-  }
-
-  private startProceduralAmbientFallback() {
-    if (!canStartAsyncAudio(this.playbackPolicy) || this.proceduralAmbient || this.ambient) return;
-    this.proceduralAmbient = startProceduralAmbient(this.proceduralAmbientVolume());
-  }
-
-  private proceduralAmbientVolume() {
-    return effectiveProceduralAmbientGain(
-      this.playbackPolicy,
-      this.volumes.master,
-      this.volumes.ambient,
-    );
   }
 
   private startLoop(kind: "bgm" | "ambient", loop: Playing, fadeMs: number) {
@@ -288,7 +264,6 @@ export class AudioDirector {
     if (current?.zone === zone) return;
 
     if (kind === "bgm") this.clearBgmStartTimer();
-    if (kind === "ambient") this.stopProceduralAmbient();
 
     if (!url) {
       if (current) {
@@ -296,7 +271,10 @@ export class AudioDirector {
         setTimeout(() => current.howl.unload(), 500);
       }
       if (kind === "bgm") this.bgm = null;
-      else this.ambient = null;
+      else {
+        this.ambient = null;
+        this.syncGalleryMix();
+      }
       return;
     }
 
@@ -314,11 +292,8 @@ export class AudioDirector {
         const action = resolveAmbientLoadErrorAction(this.playbackPolicy, isCurrentLoop);
         if (action === "ignore") return;
         this.ambient = null;
-        if (action === "start-fallback") {
-          this.startProceduralAmbientFallback();
-        } else {
-          this.resumeProceduralAmbientAfterRoute = true;
-        }
+        // The room tone follows the same visibility policy as its spatial emitters.
+        this.syncGalleryMix();
       } else {
         if (!isCurrentLoop) return;
         this.clearBgmStartTimer();
@@ -342,7 +317,7 @@ export class AudioDirector {
     } else {
       this.ambient = playing;
       this.startLoop("ambient", playing, 650);
-      this.stopProceduralAmbient();
+      this.syncGalleryMix();
     }
   }
 }

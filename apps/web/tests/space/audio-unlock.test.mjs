@@ -1,61 +1,36 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { importSourceModule } from "../helpers/projectPaths.mjs";
+import { primeSpaceAudioOnGesture } from "../../src/audio/audioUnlock.ts";
 
-test("audio unlock primes procedural fallback and native footstep clips", async () => {
-  const playedUrls = [];
-  let resumed = 0;
+test("one gesture resumes the gallery context and decodes each short clip once, without playing it", async t => {
+  const events = [];
+  const decoded = { duration: 0.16 };
+  const context = {
+    state: "suspended",
+    async resume() { events.push("resume"); },
+    async decodeAudioData(bytes) {
+      events.push("decode");
+      assert.ok(bytes instanceof ArrayBuffer);
+      return decoded;
+    },
+  };
+  t.mock.method(globalThis, "fetch", async url => {
+    events.push(url);
+    return new Response(new Uint8Array([0]));
+  });
+  const clips = primeSpaceAudioOnGesture(context, ["/step", "/step", "/jump"]);
+  assert.deepEqual(events, ["resume", "/step", "/jump"]);
+  assert.equal(clips.size, 0);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(events, ["resume", "/step", "/jump", "decode", "decode"]);
+  assert.equal(clips.get("/step"), decoded);
+  assert.equal(clips.get("/jump"), decoded);
+});
 
-  class FakeAudio {
-    constructor(url) {
-      this.url = url;
-      this.preload = "";
-      this.muted = false;
-      this.volume = 1;
-      this.currentTime = 0;
-      this.paused = true;
-      this.ended = false;
-    }
-
-    load() {}
-
-    async play() {
-      playedUrls.push(this.url);
-      this.paused = false;
-    }
-
-    pause() {
-      this.paused = true;
-    }
-  }
-
-  class FakeAudioContext {
-    constructor() {
-      this.state = "suspended";
-      this.sampleRate = 48_000;
-    }
-
-    async resume() {
-      resumed += 1;
-      this.state = "running";
-    }
-  }
-
-  globalThis.Audio = FakeAudio;
-  globalThis.AudioContext = FakeAudioContext;
-
-  const { primeSpaceAudioOnGesture } = await importSourceModule("audio/audioUnlock.ts");
-  const { clearFootstepPools } = await importSourceModule("audio/footstepPlayer.ts");
-
-  clearFootstepPools();
-
-  primeSpaceAudioOnGesture(["/audio/footstep_01.wav", "/audio/footstep_02.wav"]);
-  await Promise.resolve();
-
-  assert.equal(resumed, 1);
-  assert.deepEqual(playedUrls, ["/audio/footstep_01.wav", "/audio/footstep_02.wav"]);
-
-  clearFootstepPools();
-  delete globalThis.Audio;
-  delete globalThis.AudioContext;
+test("a missing clip leaves the floor synth available, without retrying the gesture", async t => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => { throw new Error("offline"); });
+  const clips = primeSpaceAudioOnGesture({ state: "running" }, ["/step"]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(clips.size, 0);
 });

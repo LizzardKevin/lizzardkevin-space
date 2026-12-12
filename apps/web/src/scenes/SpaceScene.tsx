@@ -5,6 +5,7 @@ import { ExhibitHoverHighlight } from "../exhibits/ExhibitHoverHighlight";
 import { ExhibitRaycast } from "./exhibits/ExhibitRaycast";
 import { ExhibitInteractionRegistryProvider } from "./exhibits/ExhibitInteractionRegistryProvider";
 import { GuardedPointerLockControls } from "./controls/GuardedPointerLockControls";
+import { GallerySoundscape } from "../audio/GallerySoundscape";
 import { PlayerController } from "./Player/PlayerController";
 import { ENABLE_GALLERY_GLB, ENABLE_GALLERY_WALL_ART, GALLERY_WALL_ART } from "./gallery/galleryConfig";
 import { GalleryModel } from "./gallery/GalleryModel";
@@ -144,6 +145,7 @@ function SpaceSceneContent({
         onPoseSample={onPoseSample}
       />
 
+      <GallerySoundscape exhibits={exhibits} />
       <ExhibitHoverHighlight target={controlsEnabled ? exhibitTarget : null} />
       <SpaceOnboarding
         key={onboardingRun.revision}
