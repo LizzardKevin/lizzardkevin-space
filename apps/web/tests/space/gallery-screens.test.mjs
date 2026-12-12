@@ -204,6 +204,39 @@ test("each archive photograph has an undistorted, non-overlapping tile and a mat
   pictures.dispose();
 });
 
+test("each artwork and model has a real light and the guards keep both flights open", async () => {
+  const { archiveRails, lightPanels, lightTracks, printLights } = await importSourceModule(
+    "scenes/gallery/archiveFixtureLayout.ts",
+  );
+  const { archivePrints } = await importSourceModule("scenes/gallery/galleryPrintLayout.ts");
+  assert.equal(archiveRails.length, 2);
+  for (const rail of archiveRails) {
+    assert.ok(rail.x > -26.49 && rail.x < -13.03, "Do not place the guard in the middle of a stair");
+    assert.equal(rail.y, ARCHIVE_FLOOR_Y);
+    assert.ok(rail.z + rail.length / 2 < 12.23);
+  }
+  for (const { x, z } of Object.values(gamePlinths)) {
+    assert.ok(
+      lightPanels.some((panel) => Math.abs(panel.x - x) < 0.01 && Math.abs(panel.z - z) < panel.depth / 2),
+    );
+  }
+  for (const p of archivePrints) {
+    const [x, y, z] = p.position;
+    const lamps = printLights.filter(
+      ({ aim: [a, b, c] }) =>
+        Math.abs(x - a) < p.width / 2 && Math.abs(y - b) < p.height / 2 + 0.05 && Math.abs(z - c) < 0.01,
+    );
+    assert.equal(lamps.length, p.cells, p.file + " needs a matching track light");
+  }
+  for (const {
+    origin: [x, y, z],
+  } of printLights) {
+    assert.ok(
+      lightTracks.some((t) => Math.abs(x - t.x) < t.length / 2 && Math.abs(z - t.z) < 0.001 && t.y > y),
+    );
+  }
+});
+
 test("each case top samples its own contact shadow without repeating it on the sides", async () => {
   const { caseSurface } = await importSourceModule("scenes/gallery/caseSurface.ts");
   const count = ARCHIVE_MODELS.length;

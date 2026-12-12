@@ -26,6 +26,17 @@ test("stylizes architecture and floor mesh families", async () => {
   assert.equal(style.shouldStylizeGalleryMaterial("ARCH_STAIR_001"), true);
 });
 
+test("the soffits and raised gallery floor do not inherit wall material", async () => {
+  const { getGalleryStylizedMaterial } = await importSourceModule("scenes/gallery/galleryStyleMaterials.ts");
+  const { GALLERY_TOON } = await importSourceModule("scenes/gallery/galleryConfig.ts");
+  const ceiling = getGalleryStylizedMaterial("ARCH_CEILING_PLASTER_WHITE_020");
+  const wall = getGalleryStylizedMaterial("ARCH_WALL_PLASTER_WHITE_023");
+  const archive = getGalleryStylizedMaterial("ARCH_WALL_PLASTER_WHITE_011");
+  assert.ok(ceiling.name.endsWith(GALLERY_TOON.stylizedMaterials.ceiling.slice(1)));
+  assert.notEqual(wall, ceiling);
+  assert.notEqual(wall, archive, "Use the matte flooring on the upper face of the archive landing");
+});
+
 test("preserves glass metal lights collisions markers and exhibits", async () => {
   const style = await importSourceModule("scenes/gallery/galleryStyleMaterials.ts");
 
@@ -84,7 +95,7 @@ test("stairs align to floor tone and white plaster aligns to wall tone", async (
   assert.equal(GALLERY_TOON.stylizedMaterials.stair, GALLERY_TOON.stylizedMaterials.floor);
 
   const plaster = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
-  plaster.name = "ARCH_CEILING_PLASTER_WHITE_022";
+  plaster.name = "ARCH_WALL_PLASTER_WHITE_022";
   const stair = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
   stair.name = "ARCH_STAIR_001";
 

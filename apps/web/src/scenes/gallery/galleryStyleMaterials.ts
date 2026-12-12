@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { ARCHIVE_SHELL } from "./archiveRoom.ts";
 import { isPlinth, markPlinth } from "./plinth.ts";
 import { galleryFinish, PLINTH_GRAY } from "./galleryFinishes.ts";
 import {
@@ -77,11 +78,11 @@ function colorForGalleryMesh(name: string) {
   if (name.startsWith("ARCH_STAIR_") || name.startsWith("STRUCT_STAIR_")) {
     return GALLERY_TOON.stylizedMaterials.stair;
   }
-  if (name.startsWith("STRUCT_WALL_") || name.startsWith("PLASTER_") || name.includes("_PLASTER_")) {
-    return GALLERY_TOON.stylizedMaterials.wall;
-  }
   if (name.startsWith("STRUCT_CEILING_") || name.startsWith("ARCH_CEILING_")) {
     return GALLERY_TOON.stylizedMaterials.ceiling;
+  }
+  if (name.startsWith("STRUCT_WALL_") || name.startsWith("PLASTER_") || name.includes("_PLASTER_")) {
+    return GALLERY_TOON.stylizedMaterials.wall;
   }
   return GALLERY_TOON.stylizedMaterials.architecture;
 }
@@ -90,15 +91,18 @@ const stylizedMaterialCache = new Map<string, ReturnType<typeof galleryFinish>>(
 
 export function getGalleryStylizedMaterial(meshName: string, daylight?: THREE.Texture) {
   const color = isPlinth(meshName) ? PLINTH_GRAY : colorForGalleryMesh(meshName);
-  const kind = meshName.includes("_STAIR_")
-    ? "stair"
-    : meshName.includes("_FLOOR_")
-      ? "floor"
-      : meshName.includes("_CEILING_")
-        ? "ceiling"
-        : isPlinth(meshName)
-          ? "plinth"
-          : "wall";
+  const kind =
+    meshName === ARCHIVE_SHELL
+      ? "archive"
+      : meshName.includes("_STAIR_")
+        ? "stair"
+        : meshName.includes("_FLOOR_")
+          ? "floor"
+          : meshName.includes("_CEILING_")
+            ? "ceiling"
+            : isPlinth(meshName)
+              ? "plinth"
+              : "wall";
   const key = kind + color + (daylight?.uuid ?? "");
   const cached = stylizedMaterialCache.get(key);
   if (cached) return cached;

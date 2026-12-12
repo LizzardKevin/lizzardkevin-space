@@ -2,7 +2,7 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { GamePlinth } from "./GamePlinth";
-import { gamePlinths, inArchiveView } from "./archiveRoom";
+import { gamePlinths, inArchiveView, vesselPose } from "./archiveRoom";
 import { accelerateExhibitRaycasts } from "../exhibits/accelerateExhibitRaycasts";
 import { DoubleSide, type Group, type Mesh } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
@@ -23,8 +23,8 @@ import {
 import { vesselUrl } from "./studyAssets";
 
 const { width, height, depth, scale } = gamePlinths.game_shenzhen_waters;
-const deckX = 0.139 * scale;
-const waterline = height + 0.014;
+const deckX = vesselPose.offset * scale;
+const waterline = height + vesselPose.rise;
 
 function harbourLight() {
   const hull = new MeshBasicNodeMaterial({ side: DoubleSide, vertexColors: true, toneMapped: false });
@@ -81,7 +81,7 @@ export function HarbourModel() {
     boat.current.position.y = waterline + Math.sin(1.27 * t) * 0.014 + Math.sin(0.76 * t) * 0.008;
     boat.current.rotation.set(
       0.026 * Math.sin(1.17 * t),
-      -0.068 + 0.024 * Math.sin(0.59 * t),
+      vesselPose.yaw + 0.024 * Math.sin(0.59 * t),
       0.016 * Math.sin(t * 1.27 + 0.93),
     );
   });
@@ -95,8 +95,8 @@ export function HarbourModel() {
   );
   return (
     <group name="Waterside Letters">
-      <group ref={boat} position={[0, waterline, 0]} rotation={[0, -0.068, 0]} dispose={null}>
-        <group position={[deckX, 0, 0]} scale={0.205 * scale}>
+      <group ref={boat} position={[0, waterline, 0]} rotation={[0, vesselPose.yaw, 0]} dispose={null}>
+        <group position={[deckX, 0, 0]} scale={vesselPose.scale * scale}>
           <mesh geometry={hull} material={light.hull} />
           <mesh geometry={lamps} material={light.lamp} raycast={() => null} />
         </group>

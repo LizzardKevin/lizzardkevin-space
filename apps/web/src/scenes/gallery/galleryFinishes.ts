@@ -21,6 +21,7 @@ import {
   vec3,
 } from "three/tsl";
 
+import { SPACE_VISUAL_TOKENS } from "../../space/spaceVisualTokens.ts";
 import { mulberry32 } from "../../particles/seededRandom.ts";
 
 // Only the vertical plaster uses fine grain. Floors are a single matte colour.
@@ -39,7 +40,7 @@ function materialSample() {
 const grain = materialSample();
 export const PLINTH_GRAY = "#94989d";
 
-export type Surface = "floor" | "wall" | "ceiling" | "stair" | "plinth";
+export type Surface = "floor" | "wall" | "archive" | "ceiling" | "stair" | "plinth";
 
 export function galleryFinish(base: string, kind: Surface, map?: Texture, contact?: Texture) {
   const finish = new MeshStandardNodeMaterial({
@@ -60,21 +61,26 @@ export function galleryFinish(base: string, kind: Surface, map?: Texture, contac
       .mul(foot.mul(0.58).add(0.42))
       .mul(reveal.mul(-0.68).add(1));
     if (contact) surface = surface.mul(texture(contact, uv()).r);
-  } else if (kind === "wall") {
+  } else if (kind === "wall" || kind === "archive") {
     const plane = vec2(abs(normalWorld.x).greaterThan(0.5).select(p.z, p.x), p.y);
     const stucco = texture(grain, plane.mul(0.73)).r.sub(0.5);
     surface = albedo.mul(stucco.mul(0.066).mul(abs(normalWorld.y).oneMinus()).add(1));
+    if (kind === "archive") {
+      // The horizontal landing is exported in the same mesh as its walls.
+      const floor = vec3(...new Color(SPACE_VISUAL_TOKENS.colors.floor).toArray());
+      surface = mix(surface, floor, smoothstep(0.92, 0.99, up));
+    }
   }
   if (kind === "stair") surface = albedo.mul(up.mul(0.18).add(0.82));
   if (map) {
     const uv = attribute<"vec2">("daylightUV", "vec2");
     const irradiance = texture(map, vec2(uv.x, uv.y.oneMinus()));
-    // R and G store short and long range visibility. B is the solid angle
-    // subtended by the glazed roofs, encoded as sqrt.
-    const near = irradiance.r.mul(0.88).add(0.12);
-    const bounce = irradiance.g.mul(0.79).add(0.3);
+    // R is local visibility, G combines room-scale occlusion with two diffuse
+    // returns. B holds the square root of area and spot illumination.
+    const near = irradiance.r.mul(0.84).add(0.16);
+    const bounce = irradiance.g.mul(0.84).add(0.28);
     const sky = irradiance.b.mul(0.98);
-    const daylight = vec3(1.015, 1.008, 0.987);
+    const daylight = vec3(1.052, 1.018, 0.962);
     const indirect = vec3(0.968, 0.986, 1.032);
     surface = surface.mul(near).mul(indirect.mul(bounce).add(daylight.mul(sky)));
   }

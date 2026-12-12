@@ -1,8 +1,9 @@
 """Offline daylight for the gallery. Run with Python 3.12 and Node 24.
 
 The input is the source GLB, before Vite's lossless mesh packing.
-R/G store near and broad visibility, B stores the contribution of skylights
-and roof openings. Keep the transfer function in sync with galleryFinishes.ts.
+R stores near occlusion, G combines room visibility and two diffuse bounces,
+B stores direct skylight and the archive wall wash. Keep the transfer function
+in sync with galleryFinishes.ts.
 See requirements-gallery.txt for the production bake environment.
 """
 
@@ -147,7 +148,7 @@ def layout():
             "-e",
             """const dir='./apps/web/src/scenes/gallery/';
  const { SELECTOR_EXHIBIT_IDS: rotating } = require(dir+'exhibitSelectorMotion.ts');
- console.log(JSON.stringify({...require(dir+'galleryPrintLayout.ts'), ...require(dir+'archiveInstallation.ts'), ...require(dir+'archiveRoom.ts'), ...require(dir+'galleryScreenLayout.ts'), rotating}))""",
+ console.log(JSON.stringify({...require(dir+'galleryPrintLayout.ts'), ...require(dir+'archiveInstallation.ts'), ...require(dir+'archiveRoom.ts'), ...require(dir+'galleryScreenLayout.ts'), ...require(dir+'archiveFixtureLayout.ts'), rotating}))""",
         ],
         cwd=ROOT,
     )
@@ -223,6 +224,58 @@ def extras(state):
             plinth[k] for k in ("x", "y", "z", "width", "height", "depth")
         )
         box((x, y + h / 2, z), (w, h, d))
+    for rail in state["archiveRails"]:
+        x, y, z, l, h = (rail[k] for k in ("x", "y", "z", "length", "height"))
+        box((x, y + h, z), (0.05, 0.047, l))
+        box((x, y + 0.035, z), (0.048, 0.07, l))
+    for t in state["lightTracks"]:
+        box((t["x"], t["y"], t["z"]), (t["length"], 0.064, 0.085))
+    for panel in state["lightPanels"]:
+        box(
+            (panel["x"], panel["y"], panel["z"]), (panel["width"], 0.03, panel["depth"])
+        )
+        fixtures[-1] = ("LIGHT_GENERIC_ARCHIVE", *fixtures[-1][1:])
+
+    # Include the displayed geometry in the room-wide sky test as well as in
+    # the high-resolution contact maps. Use the resting pose of the boat.
+    def sculpture(mesh, centre, scale=1.0, yaw=0.0, offset=0.0):
+        vertices = mesh.vertices * scale
+        vertices[:, 0] += offset
+        vertices = Rotation.from_euler("y", yaw).apply(vertices) + np.asarray(centre)
+        fixtures.append(
+            (
+                "maquette",
+                vertices.astype("f"),
+                np.asarray(mesh.faces, dtype=np.uint32),
+                np.zeros_like(vertices, dtype="f"),
+            )
+        )
+
+    maquettes = trimesh.load_scene(MODELS / "atrium-studies.glb", process=False)
+    for item in state["ARCHIVE_MODELS"]:
+        x, y, z = item["base"]
+        sculpture(
+            maquettes.geometry[item["id"]], (x, y + item["size"][1], z), yaw=item["yaw"]
+        )
+    for name, case in state["gamePlinths"].items():
+        x, y, z, h, scale = (case[k] for k in ("x", "y", "z", "height", "scale"))
+        study = name == "game_detective_study"
+        source = "study.glb" if study else "vessel.glb"
+        meshes = trimesh.load_scene(
+            MODELS.parent / "exhibits" / name / source, process=False
+        )
+        for mesh in meshes.geometry.values():
+            if study:
+                sculpture(mesh, (x, y + h, z), scale)
+            else:
+                pose = state["vesselPose"]
+                sculpture(
+                    mesh,
+                    (x, y + h + pose["rise"], z),
+                    pose["scale"] * scale,
+                    pose["yaw"],
+                    pose["offset"] * scale,
+                )
     # Simplified shadow casters for the two rails on the long stair in Arrival.tsx.
     for x in [-1.46, 0.36]:
         box(
@@ -241,7 +294,10 @@ def trace_scene(world, fixtures):
         or o[0].startswith(("METAL_", "TEMP_BLOCK", "EXHIBITS_", "LIGHT_GENERIC"))
     ]
     surfaces.extend(fixtures)
-    surfaces.sort(key=lambda o: o[0].startswith("LIGHT_GENERIC"))
+    # Preserve original chart indices before sorting non-chart objects and emitters.
+    surfaces.sort(
+        key=lambda o: 0 if solid(o[0]) else 2 if o[0].startswith("LIGHT_GENERIC") else 1
+    )
     sn, sv, sf, _, se = group(surfaces)
     first = next(se[i] for i, n in enumerate(sn) if n.startswith("LIGHT_GENERIC"))
     scene = rtcore_scene.EmbreeScene()
@@ -324,6 +380,7 @@ def launch(offsets, faces, bary, tri, coords, normals, directions):
 
 @nb.njit(nogil=True)
 def measure(out, offsets, distance, hits, lightstart, rays):
+    """Cosine-weighted occlusion over the rail, furniture and room scales."""
     n = distance.shape[0] // len(offsets)
     for i, k in enumerate(offsets):
         close = 0.0
@@ -332,15 +389,177 @@ def measure(out, offsets, distance, hits, lightstart, rays):
         for j in range(n):
             q = i * n + j
             d = distance[q]
-            close += d / (d + 0.36)
-            far += d / (d + 5.4)
+            close += 0.42 * d / (d + 0.125) + 0.58 * d / (d + 0.92)
+            far += 0.55 * d / (d + 2.78) + 0.45 * d / (d + 10.8)
             if hits[q] >= lightstart:
                 lit += 1
             elif hits[q] < 0:
                 lit += max(rays[q, 1], 0) * 0.65
         out[k, 0] = close / n
         out[k, 1] = far / n
-        out[k, 2] = math.sqrt(lit / n)
+        out[k, 2] = lit / n
+
+
+def gallery_spots(
+    scene, state, out, offsets, faces, bary, tri, coords, normals, chart_names, ends
+):
+    """Diffuse wall wash from the actual track heads, cut by frames and rails."""
+    ix = chart_names.index(state["ARCHIVE_SHELL"])
+    in_shell = (faces[offsets] >= ends[ix]) & (faces[offsets] < ends[ix + 1])
+    indices = offsets[in_shell]
+    position, normal = launch(
+        indices,
+        faces,
+        bary,
+        tri,
+        coords,
+        normals,
+        np.asarray([[0, 0, 1]], dtype=np.float32),
+    )
+    for lamp in state["printLights"]:
+        origin = np.asarray(lamp["origin"], dtype="f")
+        axis = np.asarray(lamp["aim"], dtype="f") - origin
+        axis /= np.linalg.norm(axis)
+        ray = origin - position
+        d2 = (ray * ray).sum(axis=1)
+        direction = ray / np.sqrt(d2[:, None])
+        inward = np.maximum(0, (normal * direction).sum(axis=1))
+        angle = np.maximum(0, (-direction * axis).sum(axis=1))
+        energy = lamp["power"] * angle**16 * inward / (0.55 + d2)
+        select = np.flatnonzero(energy > 0.00015)
+        hit = scene.run(position[select], ray[select], output=1)["tfar"]
+        out[indices[select], 2] += energy[select] * (hit >= 0.998)
+
+
+@nb.njit(nogil=True)
+def gather(out, offsets, hits, bary_u, bary_v, uv, reflectance, incoming):
+    """Gather incident energy at the true intersection on each neighbouring chart."""
+    h, w = incoming.shape
+    n = len(hits) // len(offsets)
+    for i, k in enumerate(offsets):
+        total = 0.0
+        for j in range(n):
+            a = i * n + j
+            face = hits[a]
+            if face < 0 or face >= len(uv):
+                continue
+            u = bary_u[a]
+            v = bary_v[a]
+            point = uv[face]
+            x = int(point[0, 0] * (1 - u - v) + point[1, 0] * u + point[2, 0] * v)
+            y = int(point[0, 1] * (1 - u - v) + point[1, 1] * u + point[2, 1] * v)
+            total += (
+                incoming[min(max(y, 0), h - 1), min(max(x, 0), w - 1)]
+                * reflectance[face]
+            )
+        out[k] = total / n
+
+
+def directions(count, phase):
+    # A different azimuth sequence on each bounce avoids repeatedly hitting
+    # the same edges, particularly between parallel treads.
+    q = np.arange(count)
+    r = np.sqrt((q + 0.5) / count)
+    theta = q * 2.39996322973 + phase
+    return np.column_stack(
+        (r * np.cos(theta), r * np.sin(theta), np.sqrt(1 - r * r))
+    ).astype("f")
+
+
+def illuminate(
+    scene,
+    first,
+    state,
+    active,
+    samples,
+    uv,
+    width,
+    height,
+    faces,
+    bary,
+    coords,
+    tri,
+    normals,
+    names,
+    ends,
+):
+    offsets = np.flatnonzero(faces >= 0).astype(np.int32)
+    output = np.zeros((len(faces), 3), np.float32)
+    note("texels", len(offsets))
+    mask = faces.reshape(height, width) < 0
+    nearest = tuple(
+        ndimage.distance_transform_edt(
+            mask, return_distances=False, return_indices=True
+        )
+    )
+
+    def extend(data, sigma):
+        return ndimage.gaussian_filter(data.reshape(height, width)[nearest], sigma)
+
+    # Active faces are first, in the exact order of the source and its charts.
+    uv_pixels = (uv.astype(np.float32) / 65535 * [width, height]).astype(np.float32)
+    reflectance = np.empty(len(tri), dtype="f")
+    for i, (name, *_) in enumerate(active):
+        reflectance[ends[i] : ends[i + 1]] = (
+            0.53
+            if name.startswith("ARCH_FLOOR_")
+            else 0.43
+            if name.startswith("ARCH_STAIR_")
+            else 0.78
+        )
+
+    # The archive landing and its walls are one authored mesh. The upper
+    # faces use the same darker reflector as the rest of the matte flooring.
+    shell = names.index(state["ARCHIVE_SHELL"])
+    start, end = ends[shell : shell + 2]
+    upper = normals[tri[start:end], 1].mean(axis=1) > 0.92
+    reflectance[start:end][upper] = 0.53
+
+    def trace(count, bounce, emission=None):
+        dirs = directions(count, bounce * 1.9817)
+        reflected = np.zeros(len(faces), dtype="f") if bounce else None
+
+        def block(offs):
+            ori, ray = launch(offs, faces, bary, tri, coords, normals, dirs)
+            ret = scene.run(ori, ray, output=1)
+            if bounce:
+                gather(
+                    reflected,
+                    offs,
+                    ret["primID"],
+                    ret["u"],
+                    ret["v"],
+                    uv_pixels,
+                    reflectance,
+                    emission,
+                )
+            else:
+                measure(output, offs, ret["tfar"], ret["primID"], first, ray)
+
+        # Warm the numerical kernel before dispatching independent regions.
+        block(offsets[:5])
+        size = max(640, int(400000 // count))
+        note("pass", bounce, count, "rays/sample")
+        with ThreadPoolExecutor(max_workers=7) as pool:
+            batches = (offsets[i : i + size] for i in range(0, len(offsets), size))
+            for i, _ in enumerate(pool.map(block, batches)):
+                if i and i % 900 == 0:
+                    note("pass", bounce, round(i * size / len(offsets) * 100, 1), "%")
+        return reflected
+
+    trace(samples, 0)
+    gallery_spots(
+        scene, state, output, offsets, faces, bary, tri, coords, normals, names, ends
+    )
+    direct = extend(output[:, 2], 1.00)
+    bounce1 = extend(trace(max(32, samples // 4), 1, direct), 1.55)
+    bounce2 = extend(trace(max(24, samples // 8), 2, bounce1), 2.15)
+    # Encode the two diffuse returns and room-scale visibility together so
+    # even the low graphics profile needs just one sample of the RGB atlas.
+    contact = extend(output[:, 0], 0.63)
+    broad = extend(output[:, 1], 1.15)
+    diffuse = 0.69 * broad + 0.67 * np.sqrt(bounce1 + bounce2) + 0.031
+    return np.stack([contact, diffuse, np.sqrt(direct)], axis=-1)
 
 
 def inward_ceilings(active):
@@ -435,7 +654,7 @@ def tabletop(spec, model, pixels=512):
 
 
 def write_tabletops(out_dir, cases):
-    """Keep one shared linear texture for all three cases, in archiveInstallation.ts order."""
+    """Keep one shared linear texture for the atrium cases, in archiveInstallation.ts order."""
     source = MODELS / "atrium-studies.glb"
     models = trimesh.load_scene(source, process=False)
     atlas = np.hstack([tabletop(spec, models.geometry[spec["id"]]) for spec in cases])
@@ -484,56 +703,31 @@ def bake(out_dir, samples):
     faces, bary = raster(
         uv.astype(np.float64) / 65535 * [width, height] - 0.5, width, height
     )
-    offsets = np.flatnonzero(faces >= 0).astype(np.int32)
-    output = np.zeros((len(faces), 3), np.float32)
-    note("texels", len(offsets))
     scene, first = trace_scene(world, fixtures)
-    q = np.arange(samples)
-    r = np.sqrt((q + 0.5) / samples)
-    dirs = np.array(
-        [
-            r * np.cos(q * 2.39996322973),
-            r * np.sin(q * 2.39996322973),
-            np.sqrt(1 - r * r),
-        ],
-        np.float32,
-    ).T.copy()
-
-    def block(offs):
-        ori, ray = launch(offs, faces, bary, tri, coords, normals, dirs)
-        ret = scene.run(ori, ray, output=1)
-        measure(output, offs, ret["tfar"], ret["primID"], first, ray)
-        return len(offs)
-
-    # Compile the kernels and commit Embree's scene before distributing independent texels.
-    block(offsets[:5])
-    size = max(1024, int(333333 // samples))
-    with ThreadPoolExecutor(max_workers=7) as pool:
-        batches = (offsets[i : i + size] for i in range(0, len(offsets), size))
-        for i, n in enumerate(pool.map(block, batches)):
-            if i % 100 == 0:
-                note(
-                    "rays",
-                    i * size * samples // 1000000,
-                    "M",
-                    round(i * size / len(offsets) * 100, 1),
-                    "%",
-                )
-    # Extend chart borders before filtering, so the mip levels cannot sample black seams.
-    mask = faces.reshape(height, width) < 0
-    nearest = ndimage.distance_transform_edt(
-        mask, return_distances=False, return_indices=True
+    img = illuminate(
+        scene,
+        first,
+        state,
+        active,
+        samples,
+        uv,
+        width,
+        height,
+        faces,
+        bary,
+        coords,
+        tri,
+        normals,
+        names,
+        ends,
     )
-    img = output.reshape(height, width, 3)[tuple(nearest)]
-    for ch, blur in enumerate([0.66, 1.1, 1.37]):
-        img[:, :, ch] = ndimage.gaussian_filter(img[:, :, ch], blur)
     out_dir.mkdir(parents=True, exist_ok=True)
     write_charts(out_dir / "light-charts.bin", active, uv, names, ends, flipped)
     write_tabletops(out_dir, cases)
     pack_prints(out_dir, state)
     path = out_dir / "room-light.webp"
     Image.fromarray(np.round(np.clip(img * 255, 0, 255)).astype("u1")).save(
-        path, quality=92, method=5
+        path, quality=94, method=5
     )
     note("Done", path, path.stat().st_size)
 
@@ -544,8 +738,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--rays",
         type=int,
-        default=512,
-        help="Directions per texel (512 for production)",
+        default=1024,
+        help="Primary directions per texel. Diffuse passes use one quarter and one eighth.",
     )
     args = parser.parse_args()
     if args.rays <= 0:

@@ -4,6 +4,8 @@ import { Suspense, useRef, useState } from "react";
 import type { Group } from "three";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
 import { approachingArchive, inArchiveView, gamePlinths, games, type GameWork } from "./archiveRoom";
+import { ArchiveFittings } from "./ArchiveFittings";
+import { archiveRails } from "./archiveFixtureLayout";
 import { ArchivePrints } from "./GalleryPrints";
 import { HarbourModel } from "./HarbourModel";
 import { StudyModel } from "./GamePlinth";
@@ -55,9 +57,18 @@ export function ArchiveRoom() {
             />
           );
         })}
+        {archiveRails.map(({ x, y, z, height, length }) => (
+          <CuboidCollider
+            key={x}
+            name="Archive guard"
+            args={[0.024, height / 2, length / 2]}
+            position={[x, y + height / 2, z]}
+          />
+        ))}
       </RigidBody>
       {visible && (
         <>
+          <ArchiveFittings />
           {games.map((id) => (
             <Suspense key={id} fallback={null}>
               <GameCase id={id} />
