@@ -8,7 +8,6 @@ import {
 } from "@react-three/rapier";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { useAudioDirector } from "../../audio/useAudioDirector";
 import {
   buildSpaceFrameRateDebugSample,
   buildSpaceLookRotationDebugSample,
@@ -18,7 +17,7 @@ import {
   type SpaceLookRotationDebugSample,
 } from "../debug/spaceMovementDebug";
 import { useKeyboard } from "../controls/useKeyboard";
-import { useFootsteps, SPRINT_SPEED as FOOTSTEP_SPRINT_SPEED } from "./useFootsteps";
+import { useFootsteps, SPRINT_SPEED } from "./useFootsteps";
 import {
   EYE_OFFSET,
   PLAYER_CAPSULE_HALF_HEIGHT,
@@ -26,10 +25,10 @@ import {
 } from "../gallery/resolveGallerySpawn";
 import { GALLERY_INITIAL_LOOK_DIRECTION, GALLERY_INITIAL_LOOK_DISTANCE } from "../gallery/galleryConfig";
 import {
-  WALK_HEAD_BOB_SPEED,
+  advanceStepCycle,
+  initialStepCycle,
   initialPlayerSpawnMotionState,
   nextLandingStepState,
-  walkHeadBobOffset,
 } from "./playerMotion";
 import type { SpacePlayerPose } from "../../space/spaceDailyResume";
 import {
@@ -40,7 +39,6 @@ import {
 type RigidBodyRef = React.ElementRef<typeof RigidBody>;
 
 const WALK_SPEED = 2.45;
-const SPRINT_SPEED = FOOTSTEP_SPRINT_SPEED;
 const JUMP_HEIGHT_M = 0.4;
 const JUMP_DURATION_SCALE = 0.8;
 const JUMP_GRAVITY_SCALE = 1 / (JUMP_DURATION_SCALE * JUMP_DURATION_SCALE);
@@ -78,8 +76,7 @@ export function PlayerController({
   const { camera } = useThree();
   const keys = useKeyboard();
   const { world, rigidBodyStates } = useRapier();
-  const audio = useAudioDirector();
-  const { onPhysicsStep: onFootstepPhysics } = useFootsteps();
+  const { stepCycleRef, sampleStep } = useFootsteps();
   const motionPolicy = useMemo(
     () => resolveSpaceMotionPolicy(readSpaceReducedMotionPreference()),
     [],
@@ -88,7 +85,6 @@ export function PlayerController({
   const rb = useRef<RigidBodyRef>(null);
   const colliderRef = useRef<RapierCollider>(null);
   const controllerRef = useRef<ReturnType<typeof world.createCharacterController> | null>(null);
-  const bobPhase = useRef(0);
   const bobRef = useRef(0);
   const idlePhase = useRef(0);
   const idleRef = useRef(0);
@@ -107,7 +103,6 @@ export function PlayerController({
       up: new THREE.Vector3(0, 1, 0),
       targetVel: new THREE.Vector3(),
       step: new THREE.Vector3(),
-      foot: new THREE.Vector3(),
       displayPosition: new THREE.Vector3(),
       lookEuler: new THREE.Euler(0, 0, 0, "YXZ"),
     }),
@@ -123,8 +118,12 @@ export function PlayerController({
 
   useLayoutEffect(() => {
     enabledRef.current = enabled;
-    if (!enabled) lookRotationDebugRef.current = null;
-  }, [enabled]);
+    if (!enabled) {
+      lookRotationDebugRef.current = null;
+      stepCycleRef.current = initialStepCycle();
+      bobRef.current = 0;
+    }
+  }, [enabled, stepCycleRef]);
 
   useEffect(() => {
     onPoseSampleRef.current = onPoseSample;
@@ -158,6 +157,8 @@ export function PlayerController({
     verticalVelocity.current = spawnMotion.verticalVelocity;
     horizontalVelocity.current.set(0, 0, 0);
     grounded.current = spawnMotion.grounded;
+    stepCycleRef.current = initialStepCycle();
+    bobRef.current = 0;
     landingStepArmedRef.current = spawnMotion.landingStepArmed;
     jumpedThisAirRef.current = false;
     pendingJumpRef.current = false;
@@ -171,7 +172,7 @@ export function PlayerController({
     lookRotationDebugRef.current = null;
     frameRateDebugRef.current = null;
     movementDebugTickRef.current = 0;
-  }, [initialPose, spawn, camera, tmp]);
+  }, [initialPose, spawn, camera, tmp, stepCycleRef]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -207,20 +208,10 @@ export function PlayerController({
     let eyeHeight = EYE_OFFSET;
     if (enabledRef.current) {
       const frameSeconds = Math.min(delta, 0.1);
-      const speed = horizontalVelocity.current.length();
-      const bobBlend = Math.min(speed / WALK_SPEED, 1);
-      if (grounded.current && bobBlend > 0.02) {
-        bobPhase.current += WALK_HEAD_BOB_SPEED * frameSeconds;
-        bobRef.current = walkHeadBobOffset(bobPhase.current, bobBlend);
-      } else {
-        bobRef.current = THREE.MathUtils.damp(bobRef.current, 0, 8, frameSeconds);
-        if (Math.abs(bobRef.current) < 1e-4) {
-          bobRef.current = 0;
-          bobPhase.current = 0;
-        }
-      }
+      // Smooth fixed physics samples between frames without advancing a second clock.
+      bobRef.current = THREE.MathUtils.damp(bobRef.current, sampleStep(), 30, frameSeconds);
       let idleTarget = 0;
-      if (motionPolicy.allowIdleCameraDrift && speed <= 0.0025 && grounded.current) {
+      if (motionPolicy.allowIdleCameraDrift && grounded.current && horizontalVelocity.current.lengthSq() <= 0.0025 ** 2) {
         idlePhase.current += frameSeconds;
         const phase = idlePhase.current;
         idleTarget = 0.007 * (Math.sin(phase * 0.9) * 0.6 +
@@ -264,7 +255,8 @@ export function PlayerController({
     const isMoving = tmp.move.lengthSq() > 0;
     if (isMoving) tmp.move.normalize();
 
-    const maxSpeed = keys.ShiftLeft || keys.ShiftRight ? SPRINT_SPEED : WALK_SPEED;
+    const sprinting = keys.ShiftLeft || keys.ShiftRight;
+    const maxSpeed = sprinting ? SPRINT_SPEED : WALK_SPEED;
     if (isMoving) tmp.targetVel.copy(tmp.move).multiplyScalar(maxSpeed);
     else tmp.targetVel.set(0, 0, 0);
 
@@ -274,10 +266,6 @@ export function PlayerController({
 
     tmp.step.copy(horizontalVelocity.current).multiplyScalar(dt);
     const desiredHorizontal = tmp.step;
-
-    const actualSpeed = horizontalVelocity.current.length();
-    const desiredSpeed = Math.hypot(desiredHorizontal.x, desiredHorizontal.z) / Math.max(dt, 1e-6);
-    const targetSpeed = tmp.targetVel.length();
 
     const wasGrounded = grounded.current;
     const g = -9.81;
@@ -289,7 +277,7 @@ export function PlayerController({
         verticalVelocity.current = Math.sqrt(2 * jumpGravity * JUMP_HEIGHT_M);
         grounded.current = false;
         jumpedThisAirRef.current = true;
-        audio.playJumpStart();
+        stepCycleRef.current.pending = "takeoff";
       }
     }
     const gravityScale = jumpedThisAirRef.current ? JUMP_GRAVITY_SCALE : 1;
@@ -303,16 +291,19 @@ export function PlayerController({
 
     controller.computeColliderMovement(collider, desired);
     const m = controller.computedMovement();
-    const collisionCount = controller.numComputedCollisions();
+    const horizontalDistance = Math.sqrt(m.x * m.x + m.z * m.z);
     grounded.current = controller.computedGrounded();
     if (import.meta.env.DEV) {
+      const collisionCount = controller.numComputedCollisions();
+      const desiredSpeed = horizontalVelocity.current.length();
+      const targetSpeed = tmp.targetVel.length();
       const contactNames: string[] = [];
       for (let i = 0; i < collisionCount; i += 1) {
         const collision = controller.computedCollision(i);
         const contactName = resolveSpaceCollisionDebugName(collision?.collider);
         if (contactName && !contactNames.includes(contactName)) contactNames.push(contactName);
       }
-      const appliedHorizontalSpeed = Math.hypot(m.x, m.z) / Math.max(dt, 1e-6);
+      const appliedHorizontalSpeed = horizontalDistance / dt;
       tmp.lookEuler.setFromQuaternion(camera.quaternion, "YXZ");
       const lookRotation = buildSpaceLookRotationDebugSample({
         tick: movementDebugTickRef.current + 1,
@@ -340,28 +331,24 @@ export function PlayerController({
         dt,
       });
     }
-    const landingStep = nextLandingStepState({
-      wasGrounded,
-      grounded: grounded.current,
-      landingStepArmed: landingStepArmedRef.current,
-    });
-    landingStepArmedRef.current = landingStep.landingStepArmed;
-    if (landingStep.shouldPlayLandingStep) {
-      jumpedThisAirRef.current = false;
-      audio.playJumpLand();
+    if (wasGrounded !== grounded.current) {
+      const landingStep = nextLandingStepState({
+        wasGrounded,
+        grounded: grounded.current,
+        landingStepArmed: landingStepArmedRef.current,
+      });
+      landingStepArmedRef.current = landingStep.landingStepArmed;
+      if (landingStep.shouldPlayLandingStep) {
+        jumpedThisAirRef.current = false;
+        stepCycleRef.current.pending = "land";
+      }
     }
 
     if (grounded.current && desired.y < 0) verticalVelocity.current = 0;
 
     body.setNextKinematicTranslation({ x: t.x + m.x, y: t.y + m.y, z: t.z + m.z });
 
-    const sprinting = keys.ShiftLeft || keys.ShiftRight;
-    tmp.foot.set(t.x + m.x, t.y + m.y, t.z + m.z);
-    onFootstepPhysics(tmp.foot, {
-      grounded: grounded.current,
-      horizontalSpeed: actualSpeed,
-      sprinting,
-    });
+    advanceStepCycle(stepCycleRef.current, grounded.current, horizontalDistance, WALK_SPEED * dt, sprinting);
   });
 
   return (
