@@ -28,3 +28,17 @@ test("detailed exhibits can use a bounded, gentler hover glow", async () => {
   child.userData.exhibitHoverIntensity = -1;
   assert.equal(resolveExhibitHoverIntensity(child), 0);
 });
+
+test("a tall model is reachable at its entrance even when its centre is out of reach", async () => {
+  const THREE = await import("three");
+  const { isExhibitWithinRange } = await importSourceModule("exhibits/exhibitTarget.ts");
+  const building = new THREE.Mesh(new THREE.BoxGeometry(2, 9, 2));
+  building.position.y = 4.5;
+  building.updateMatrixWorld();
+  const eye = new THREE.Vector3(0, 1.6, 4.25);
+  const ray = new THREE.Raycaster(eye, new THREE.Vector3(0, 0, -1));
+  const [hit] = ray.intersectObject(building);
+  assert.ok(eye.distanceTo(building.position) > 5);
+  assert.equal(isExhibitWithinRange(hit.distance, hit.object), true);
+  assert.equal(isExhibitWithinRange(5.01, hit.object), false);
+});

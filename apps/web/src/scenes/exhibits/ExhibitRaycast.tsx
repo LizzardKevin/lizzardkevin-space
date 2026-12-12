@@ -106,11 +106,11 @@ export function ExhibitRaycast({
     let target: ExhibitTarget | null = null;
     while (hitObject) {
       if (hitObject.userData?.interactionKind === "selector") {
-        if (isExhibitWithinRange(camera, hitObject)) target = { interactionKind: "selector", object: hitObject };
+        if (isExhibitWithinRange(hits[0].distance, hitObject)) target = { interactionKind: "selector", object: hitObject };
         break;
       }
       if (hitObject.userData?.interactionKind === "projector") {
-        if (isExhibitWithinRange(camera, hitObject)) {
+        if (isExhibitWithinRange(hits[0].distance, hitObject)) {
           target = { interactionKind: "projector", object: hitObject };
         }
         break;
@@ -118,7 +118,7 @@ export function ExhibitRaycast({
       if (hitObject.userData?.exhibitId != null) {
         const exhibitId = String(hitObject.userData.exhibitId);
         const root = findSceneExhibitRoot(hitObject, exhibitId);
-        if (isExhibitWithinRange(camera, root)) target = buildExhibitTarget(root, exhibitId);
+        if (isExhibitWithinRange(hits[0].distance, root)) target = buildExhibitTarget(root, exhibitId);
         break;
       }
       hitObject = hitObject.parent;

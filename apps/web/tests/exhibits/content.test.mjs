@@ -205,17 +205,8 @@ test("isExhibitWithinRange honors projector-specific interaction distance", asyn
   const { isExhibitWithinRange } = await importSourceModule("exhibits/exhibitTarget.ts");
   const THREE = await import("three");
 
-  const camera = new THREE.PerspectiveCamera();
-  camera.position.set(0, 0, 0);
   const screen = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
-  screen.position.set(0, 0, 24);
   screen.userData.exhibitMaxDistance = 25;
-  screen.updateMatrixWorld(true);
-
-  assert.equal(isExhibitWithinRange(camera, screen), true);
-
-  screen.position.set(0, 0, 26);
-  screen.updateMatrixWorld(true);
-
-  assert.equal(isExhibitWithinRange(camera, screen), false);
+  assert.equal(isExhibitWithinRange(24, screen), true);
+  assert.equal(isExhibitWithinRange(26, screen), false);
 });

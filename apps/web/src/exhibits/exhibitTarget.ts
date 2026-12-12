@@ -13,21 +13,10 @@ export type ExhibitTarget = WorkExhibitTarget | {
   object: THREE.Object3D;
 };
 
-const _center = new THREE.Vector3();
-const _box = new THREE.Box3();
-
-function computeObjectCenter(object: THREE.Object3D, target: THREE.Vector3 = _center): THREE.Vector3 {
-  _box.setFromObject(object);
-  return _box.getCenter(target);
-}
-
-/** Camera distance to exhibit bbox center (world meters). */
-export function exhibitDistanceFromCamera(camera: THREE.Camera, object: THREE.Object3D): number {
-  return camera.position.distanceTo(computeObjectCenter(object));
-}
-
-export function isExhibitWithinRange(camera: THREE.Camera, object: THREE.Object3D): boolean {
-  return exhibitDistanceFromCamera(camera, object) <= resolveExhibitTargetMaxDistance(object);
+/** Use the surface under the crosshair. A tall building's centre can be
+ * several floors away even when its entrance is immediately in front of us. */
+export function isExhibitWithinRange(hitDistance: number, object: THREE.Object3D): boolean {
+  return hitDistance <= resolveExhibitTargetMaxDistance(object);
 }
 
 /** A detailed model can request a gentler glow to keep small surfaces readable. */
