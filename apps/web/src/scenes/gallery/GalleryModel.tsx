@@ -2,7 +2,7 @@ import { useGLTF } from "@react-three/drei";
 import { applyDaylightCharts } from "./galleryDaylight";
 import { publicAssetUrl } from "../../platform/publicAssets";
 import { useLoader, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { ColColliders } from "../collision/colColliders";
 import { ExhibitPlacement } from "../exhibits/SceneExhibitPlacement";
@@ -14,6 +14,8 @@ import type { ProjectorReadout, ProjectorSlideCommand } from "../projector/proje
 import { Arrival } from "./Arrival";
 import { GalleryPrints } from "./GalleryPrints";
 import { GalleryDirections } from "./GalleryDirections";
+import { mountSightlines } from "./gallerySightlines";
+import { mountStaticBatches } from "./galleryBatches";
 import { galleryViewLayer, mountGalleryViewLayers } from "./galleryViewLayers";
 import { ArchiveModels } from "./ArchiveModels";
 import { ArchiveRoom } from "./GameCollection";
@@ -132,8 +134,23 @@ export function GalleryModel({
 
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
-  useLayoutEffect(() => mountGalleryViewLayers(scene, gltf.scene, camera), [scene, gltf.scene, camera]);
-  useFrame(({ camera }) => camera.layers.set(galleryViewLayer(camera.position)));
+  const visibility = useRef<ReturnType<typeof mountSightlines> | null>(null);
+  useLayoutEffect(() => {
+    const restoreLayers = mountGalleryViewLayers(scene, gltf.scene, camera);
+    const restoreGeometry = mountStaticBatches(gltf.scene);
+    const view = mountSightlines(gltf.scene, true);
+    visibility.current = view;
+    return () => {
+      view.restore();
+      visibility.current = null;
+      restoreGeometry();
+      restoreLayers();
+    };
+  }, [scene, gltf.scene, camera]);
+  useFrame(({ camera }) => {
+    camera.layers.set(galleryViewLayer(camera.position));
+    visibility.current?.update(camera.position);
+  });
   useLayoutEffect(() => {
     if (!profile.shadows) return;
     const keyLight = scene.getObjectByName(GALLERY_KEY_LIGHT_NAME) as THREE.DirectionalLight | undefined;

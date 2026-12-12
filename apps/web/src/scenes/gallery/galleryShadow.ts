@@ -1,12 +1,10 @@
 import * as THREE from "three";
 import { ClippingGroup } from "three/webgpu";
+import { SHADOW_ONLY_LAYER } from "./galleryViewLayers.ts";
 import { GALLERY_SHADOW } from "./galleryConfig.ts";
 
 /** Name of the SpaceSession key light so the gallery can fit its shadow camera without prop drilling. */
 export const GALLERY_KEY_LIGHT_NAME = "space_gallery_key_light";
-
-/** The walking camera uses layer 0. Only the sun's depth camera sees this copy. */
-const ROOF_SHADOW_LAYER = 1;
 
 export function resolveAtriumDiffuserFootprint(root: THREE.Object3D, name = "LIGHT_GENERIC_LIGHT_146") {
   const diffuser = root.getObjectByName(name);
@@ -40,10 +38,10 @@ export function mountAtriumShadowAperture(root: THREE.Object3D, shadowCamera: TH
   const caster = new THREE.Mesh(roof.geometry, roof.material);
   caster.name = "atrium_roof_shadow";
   caster.castShadow = true;
-  caster.layers.set(ROOF_SHADOW_LAYER);
+  caster.layers.set(SHADOW_ONLY_LAYER);
   caster.raycast = () => {};
-  const layerWasEnabled = shadowCamera.layers.isEnabled(ROOF_SHADOW_LAYER);
-  shadowCamera.layers.enable(ROOF_SHADOW_LAYER);
+  const layerWasEnabled = shadowCamera.layers.isEnabled(SHADOW_ONLY_LAYER);
+  shadowCamera.layers.enable(SHADOW_ONLY_LAYER);
   roof.castShadow = false;
   roof.add(aperture);
   aperture.add(caster);
@@ -51,7 +49,7 @@ export function mountAtriumShadowAperture(root: THREE.Object3D, shadowCamera: TH
   return () => {
     roof.remove(aperture);
     roof.castShadow = true;
-    if (!layerWasEnabled) shadowCamera.layers.disable(ROOF_SHADOW_LAYER);
+    if (!layerWasEnabled) shadowCamera.layers.disable(SHADOW_ONLY_LAYER);
   };
 }
 

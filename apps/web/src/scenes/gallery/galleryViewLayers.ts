@@ -1,8 +1,9 @@
 import { Box3, type Camera, type Layers, type Light, type Mesh, type Object3D, type Vector3 } from "three";
 
-// The standard camera and all pickers use layer 0. Layer 1 is the aperture
-// above the static shadow camera. Two more *view* layers let the long entry
+// The standard camera and pickers use layer 0. Layer 1 keeps occluded geometry
+// in the static shadow pass. Two more view layers let the long entry
 // stair and lower room omit entire floors behind opaque Rhino slabs.
+export const SHADOW_ONLY_LAYER = 1;
 const passage = 2;
 export const LOWER_VIEW = 3;
 export const ENTRY_MASK = 1 | (1 << passage);

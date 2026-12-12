@@ -7,6 +7,7 @@ import { publicAssetUrl } from "../../platform/publicAssets";
 import { accelerateExhibitRaycasts } from "../exhibits/accelerateExhibitRaycasts";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
 import { ARCHIVE_MODELS, canSeeAtrium, type ArchiveModel } from "./archiveInstallation";
+import { useSightlines } from "./useSightlines";
 import { caseSurface } from "./caseSurface";
 import { galleryFinish, PLINTH_GRAY } from "./galleryFinishes";
 import { refreshStaticShadowMap } from "./galleryShadow";
@@ -25,6 +26,7 @@ function Study({ spec }: { spec: ArchiveModel }) {
   useEffect(() => () => finish.dispose(), [finish]);
   const height = spec.size[1];
   useRegisterExhibitInteractionTarget(target);
+  useSightlines(target);
   useEffect(() => (target ? accelerateExhibitRaycasts(target) : undefined), [target]);
   const shadowReady = useRef(false);
   useFrame(({ scene }) => {

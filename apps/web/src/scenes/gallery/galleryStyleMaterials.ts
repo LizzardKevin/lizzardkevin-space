@@ -161,8 +161,18 @@ function isGalleryRuntimeLightMaterial(material: THREE.Material): material is Ga
   return (material as Partial<GalleryRuntimeLightMaterial>)[GALLERY_RUNTIME_LIGHT_MATERIAL] === true;
 }
 
+const lampFinishes = new WeakMap<THREE.Material, GalleryRuntimeLightMaterial>();
+
 function toGalleryLightMaterial(source: THREE.Material) {
   if (isGalleryRuntimeLightMaterial(source)) return configureGalleryLightMaterial(source);
+  const cached = lampFinishes.get(source);
+  if (cached) return cached;
+  const finish = makeLightMaterial(source);
+  lampFinishes.set(source, finish);
+  return finish;
+}
+
+function makeLightMaterial(source: THREE.Material) {
   if (hasEmissive(source)) return configureGalleryLightMaterial(source.clone() as THREE.MeshStandardMaterial);
 
   const material = new THREE.MeshStandardMaterial({
@@ -227,12 +237,14 @@ export function applyGallerySceneMaterialStyle(mesh: THREE.Mesh, daylight?: THRE
 }
 
 export function applyGalleryLightEmissiveIntensity(root: THREE.Object3D, intensity: number) {
+  const updated = new Set<THREE.Material>();
   root.traverse((object) => {
     if (!(object as THREE.Mesh).isMesh || !isGalleryLightMesh(object.name)) return;
     const mesh = object as THREE.Mesh;
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     materials.forEach((material) => {
-      if (!hasEmissive(material)) return;
+      if (updated.has(material) || !hasEmissive(material)) return;
+      updated.add(material);
       material.emissive.set(GALLERY_LIGHT_EMISSIVE.color);
       material.emissiveIntensity = intensity;
       material.toneMapped = false;

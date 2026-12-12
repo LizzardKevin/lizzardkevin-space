@@ -1,3 +1,4 @@
+import { useSightlines } from "../gallery/useSightlines";
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -133,6 +134,7 @@ function SceneExhibitModel({
   }, [applySelectorFrame, exhibit.exhibitId, gltf.scene, root, sceneConfig]);
   const selector = useSyncExternalStore(exhibitSelector.subscribe, exhibitSelector.getSnapshot, exhibitSelector.getSnapshot);
   useRegisterExhibitInteractionTarget(placed.object, isSelectorExhibitActive(exhibit.exhibitId, selector));
+  useSightlines(slot < 0 ? placed.object : null);
   const applied = useRef<{ object?: THREE.Object3D; pose?: SelectorFrame }>({});
   useFrame(({ camera }) => {
     if (!applySelectorFrame) return;

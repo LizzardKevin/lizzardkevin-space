@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { publicPath } from "../helpers/projectPaths.mjs";
+import { opaqueFaces, behindWall, mountSightlines } from "../../src/scenes/gallery/gallerySightlines.ts";
+import { mountStaticBatches } from "../../src/scenes/gallery/galleryBatches.ts";
+import { mountGalleryViewLayers } from "../../src/scenes/gallery/galleryViewLayers.ts";
+import { applyDaylightCharts } from "../../src/scenes/gallery/galleryDaylight.ts";
+import { prepareGalleryScene } from "../../src/scenes/gallery/prepareGalleryScene.ts";
+
+function bytes(name) {
+  const data = readFileSync(publicPath("models", name));
+  return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+}
+const { scene } = await new GLTFLoader().parseAsync(bytes("space_main.glb"), "");
+applyDaylightCharts(scene, bytes("light-charts.bin"));
+scene.updateMatrixWorld(true);
+
+// Check every interval between projected triangle vertices, including narrow
+// cuts and the last millimetre inside both ends. A sheet crossing a doorway
+// would otherwise suppress the first visible part of an exhibit.
+function projectedTriangles(root, [axis, level, side, u0, v0, u1, v1]) {
+  const patches = [];
+  const u = axis === 0 ? 1 : 0,
+    v = axis === 2 ? 1 : 2;
+  root.traverseVisible((o) => {
+    if (!o.isMesh || !/^(ARCH_(WALL|FLOOR|CEILING)|PLASTER)_/.test(o.name)) return;
+    const geometry = o.geometry;
+    const pos = geometry.attributes.position;
+    const count = geometry.index?.count ?? pos.count;
+    function point(j) {
+      return new THREE.Vector3()
+        .fromBufferAttribute(pos, geometry.index ? geometry.index.getX(j) : j)
+        .applyMatrix4(o.matrixWorld)
+        .toArray();
+    }
+    for (let i = 0; i < count; i += 3) {
+      const a = point(i);
+      if (Math.abs(a[axis] - level) > 0.0007) continue;
+      const b = point(i + 1),
+        c = point(i + 2);
+      if (Math.abs(b[axis] - level) > 0.0007 || Math.abs(c[axis] - level) > 0.0007) continue;
+      const normal = ((b[u] - a[u]) * (c[v] - a[v]) - (b[v] - a[v]) * (c[u] - a[u])) * (axis === 1 ? -1 : 1);
+      if (
+        normal * side <= 0 ||
+        Math.max(a[u], b[u], c[u]) < u0 ||
+        Math.min(a[u], b[u], c[u]) > u1 ||
+        Math.max(a[v], b[v], c[v]) < v0 ||
+        Math.min(a[v], b[v], c[v]) > v1
+      )
+        continue;
+      patches.push([a, b, c].map((p) => [p[u], p[v]]));
+    }
+  });
+  return patches;
+}
+
+function checkSlice(triangles, x, low, high, wall) {
+  const spans = [];
+  for (const t of triangles) {
+    const y = [];
+    for (let i = 0; i < 3; i++) {
+      const [a, b] = t[i],
+        [c, d] = t[(i + 1) % 3];
+      if (a <= x === c <= x) continue;
+      y.push(b + ((x - a) * (d - b)) / (c - a));
+    }
+    if (y.length === 2) spans.push([Math.min(...y), Math.max(...y)]);
+  }
+  let edge = low;
+  for (const [a, b] of spans.sort((a, b) => a[0] - b[0])) {
+    if (a > edge + 0.0003) break;
+    edge = Math.max(edge, b);
+    if (edge >= high - 0.0003) return;
+  }
+  assert.fail("Trim the opaque face " + wall.join(",") + " around the opening at " + x + ", " + edge);
+}
+
+test("all visibility planes are covered by front-facing opaque architecture in the actual GLB", () => {
+  for (const wall of opaqueFaces) {
+    const [, , , u0, v0, u1, v1] = wall;
+    const t = projectedTriangles(scene, wall);
+    const xs = [
+      ...new Set([
+        u0,
+        ...t
+          .flat()
+          .map((p) => p[0])
+          .filter((x) => x > u0 && x < u1),
+        u1,
+      ]),
+    ].sort((a, b) => a - b);
+    for (let i = 1; i < xs.length; i++) {
+      const width = xs[i] - xs[i - 1];
+      if (width < 0.0001) continue;
+      for (const s of [0.0001, 0.5, 0.9999]) checkSlice(t, xs[i - 1] + s * width, v0, v1, wall);
+    }
+  }
+});
+
+test("keep a sightline through the main doors and restore every visible layer on a return visit", () => {
+  assert.equal(behindWall([-0.51, 30.57, -5.55], [-10.5, 30.12, -6.1], [-9.8, 30.88, -5.21]), false);
+  assert.equal(behindWall([-19.76, 34.34, 10.2], [-20.9, 26.4, 9.1], [-19.7, 27.3, 10.6]), true);
+  for (const x of [-27.4, -12.12]) {
+    assert.equal(behindWall([x,34.3,12.3],[x-.4,30.3,6.6],[x+.4,31.1,7.2]), false,
+      "Preserve the sightline down both flights from the upper landing");
+  }
+  assert.equal(behindWall([-21.8,34.34,12.9],[-32,40,-15],[-8,40.6,2]),true);
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.9, 1.5));
+  mesh.position.set(-20.3, 26.85, 9.85);
+  mesh.layers.enable(3);
+  const saved = mesh.layers.mask;
+  const binding = mountSightlines(mesh);
+  const eye = new THREE.Vector3(-19.76, 34.34, 10.2);
+  binding.update(eye);
+  assert.ok(
+    !mesh.layers.isEnabled(0) && mesh.layers.isEnabled(1),
+    "Preserve shadow casters behind opaque floors",
+  );
+  binding.update(new THREE.Vector3(-19.76, 26.4, 12.6));
+  assert.equal(mesh.layers.mask, saved);
+  binding.update(eye);
+  binding.restore();
+  assert.equal(mesh.layers.mask, saved);
+});
+
+test("batch the authored static fittings without changing geometry, apertures or collision meshes", () => {
+  prepareGalleryScene(scene);
+  const wrapper = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera();
+  wrapper.add(scene);
+  const restore = mountGalleryViewLayers(wrapper, scene, camera);
+  function tally() {
+    let count = 0;
+    const trianglesByLayer = {};
+    scene.traverseVisible((o) => {
+      if (!o.isMesh) return;
+      count++;
+      const key = [o.layers.mask, o.castShadow, o.receiveShadow, o.material.uuid].join("/");
+      trianglesByLayer[key] =
+        (trianglesByLayer[key] ?? 0) + (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3;
+    });
+    return { count, trianglesByLayer };
+  }
+  const before = tally();
+  const colliders = scene.children.filter((o) => o.name.startsWith("COL_"));
+  assert.ok(colliders.length > 100);
+  for (let i = 0; i < 2; i++) {
+    const undo = mountStaticBatches(scene);
+    const after = tally();
+    assert.ok(after.count < before.count - 250, "Keep repeated fittings in batches");
+    assert.deepEqual(after.trianglesByLayer, before.trianglesByLayer);
+    assert.ok(colliders.every((o) => !o.visible));
+    for (const n of [146, 198, 199]) assert.ok(scene.getObjectByName("LIGHT_GENERIC_LIGHT_" + n).visible);
+    undo();
+    assert.deepEqual(tally(), before);
+  }
+  restore();
+});
