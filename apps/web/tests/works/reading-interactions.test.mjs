@@ -181,3 +181,18 @@ test("lightbox isolates background, contains both Tab directions and restores tr
   assert.equal(active,trigger); assert.equal(trigger.focusOptions.preventScroll,true);
   assert.equal(docEvents.size,0); assert.equal(windowEvents.size,0); assert.equal(root.events.size,0);
 });
+
+test("unmount releases both GSAP scroll axes without retaining a detached route", () => {
+  const viewport = {isConnected:true}, old = {isConnected:false}, live = {isConnected:true};
+  const entry = element => [element,{target:element,axis:"y"},{target:element,axis:"x"}];
+  const registry = [...entry(viewport),...entry(old),...entry(live)];
+  const release = vm.runInNewContext(component("scroll/scrollGsap.ts","releasePageScroller"), {
+    ScrollTrigger: {core: {_scrollers: registry}},
+  });
+  release(live);
+  assert.equal(registry.length,9);
+  release(old);
+  release(old);
+  assert.deepEqual(registry,[...entry(viewport),...entry(live)]);
+  assert.match(readSourceFile("scroll/useScrollTriggerRefresh.ts"),/releasePageScroller\(scroller\)/);
+});

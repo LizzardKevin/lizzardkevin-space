@@ -45,7 +45,7 @@ export const generatedProfileByLanguage = {
         "number": "01",
         "title": "Education",
         "subtitle": "Pratt Institute · Columbia University GSAPP",
-        "summary": "Architectural education spanning building design, interior space and research into public life.",
+        "summary": "At Pratt I studied how rooms fit together. At Columbia the questions moved outdoors, from a lawn at the United Nations to a research station in Antarctica.",
         "details": [
           "2022–2023 · Columbia University GSAPP, Manhattan, New York · M.S. Advanced Architectural Design.",
           "2017–2022 · Pratt Institute School of Architecture, Brooklyn, New York · Bachelor of Architecture (2022), minor in Interior Design."
@@ -72,7 +72,7 @@ export const generatedProfileByLanguage = {
         "number": "02",
         "title": "Professional practice",
         "subtitle": "Aedas · Shenzhen · September 2023–present",
-        "summary": "Architectural Designer and AIGC Lead, connecting concept development, visualization and repeatable AI production workflows.",
+        "summary": "At Aedas I work on architectural concepts and lead the team that turns models into stills and animation with AI.",
         "details": [
           "Led the in-house AIGC team and built AI rendering and animation workflows with Stable Diffusion WebUI and ComfyUI, later extending to Lovart.",
           "Developed reusable prompt templates and workflows; produced renders, AI animation and video for more than 20 projects.",
@@ -95,7 +95,7 @@ export const generatedProfileByLanguage = {
         "number": "03",
         "title": "Photography",
         "subtitle": "Memory Capsule · New York",
-        "summary": "In New York I kept photographing ordinary routes. For Memory Capsule I paired those frames with short texts. The distance between two photographs can be as small as a street crossing.",
+        "summary": "I paired photographs I took in New York with short texts for Memory Capsule. Turning a page moves the reader from one small encounter to the next.",
         "details": [],
         "fill": [],
         "spaceUse": "In New York I kept photographing ordinary routes. For Memory Capsule I paired those frames with short texts. The distance between two photographs can be as small as a street crossing.",
@@ -111,7 +111,7 @@ export const generatedProfileByLanguage = {
         "number": "04",
         "title": "Music / Band",
         "subtitle": "PeeKaBoo · Bass",
-        "summary": "I play bass in PeeKaBoo. When I cut our live footage, I follow the hand on the strings, then pull back to the whole band as the chorus hits.",
+        "summary": "I play bass in PeeKaBoo. In these live cuts, the view shifts from the hands on the strings to the whole band and the crowd.",
         "details": [],
         "fill": [],
         "spaceUse": "I play bass in PeeKaBoo. When I cut our live footage, I follow the hand on the strings, then pull back to the whole band as the chorus hits.",
@@ -199,7 +199,7 @@ export const generatedProfileByLanguage = {
         "number": "01",
         "title": "教育经历",
         "subtitle": "Pratt Institute · Columbia University GSAPP",
-        "summary": "从建筑与室内空间设计，到公共生活与空间叙事研究。",
+        "summary": "在普瑞特，我从房间和室内动线入手。到了哥伦比亚大学，设计题目走出建筑，来到联合国北草坪和南极的科考站。",
         "details": [
           "2022–2023 · Columbia University GSAPP，纽约曼哈顿 · M.S. Advanced Architectural Design（高级建筑设计理学硕士）。",
           "2017–2022 · Pratt Institute School of Architecture，纽约布鲁克林 · 2022 年获建筑学学士，辅修室内设计。"
@@ -226,7 +226,7 @@ export const generatedProfileByLanguage = {
         "number": "02",
         "title": "职业实践",
         "subtitle": "Aedas · 深圳 · 2023 年 9 月至今",
-        "summary": "作为建筑设计师与 AIGC 负责人，将概念设计、视觉表达与可复用的 AI 制作流程连接起来。",
+        "summary": "我在 Aedas 参与建筑概念设计，也带领团队用 AI 把建筑模型做成效果图和动画。",
         "details": [
           "带领内部 AIGC 团队，以 Stable Diffusion WebUI、ComfyUI 建立 AI 渲染与动画流程，之后扩展至 Lovart。",
           "开发可复用的提示词模板和工作流程，为 20 多个项目制作渲染、AI 动画与视频。",
@@ -249,7 +249,7 @@ export const generatedProfileByLanguage = {
         "number": "03",
         "title": "摄影",
         "subtitle": "记忆胶囊 · 纽约",
-        "summary": "在纽约，我反复拍下每天经过的街道。整理《Memory Capsule》时，我把照片和短文排成对页。有时翻过一页，只走过了一个街口。",
+        "summary": "我把在纽约拍的照片和短文排成《Memory Capsule》。有些记忆来自一段街景，有些只是一团旧电线。",
         "details": [],
         "fill": [],
         "spaceUse": "在纽约，我反复拍下每天经过的街道。整理《Memory Capsule》时，我把照片和短文排成对页。有时翻过一页，只走过了一个街口。",
@@ -265,7 +265,7 @@ export const generatedProfileByLanguage = {
         "number": "04",
         "title": "音乐 / 乐队",
         "subtitle": "PeeKaBoo · 贝斯",
-        "summary": "我在 PeeKaBoo 乐队弹贝斯。剪现场录像时，我喜欢从拨弦的手切到舞台全景，让副歌落下的那一拍带出整支乐队。",
+        "summary": "我在 PeeKaBoo 乐队弹贝斯。剪现场时，我把拨弦的手、舞台全景和台下的人群放在同一段节奏里。",
         "details": [],
         "fill": [],
         "spaceUse": "我在 PeeKaBoo 乐队弹贝斯。剪现场录像时，我喜欢从拨弦的手切到舞台全景，让副歌落下的那一拍带出整支乐队。",

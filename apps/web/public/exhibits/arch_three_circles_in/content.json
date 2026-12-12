@@ -8,8 +8,8 @@
     "zh": "三元里的分层交通与可变公共空间"
   },
   "overview": {
-    "en": "Three Circles In explores an incremental renewal of Sanyuanli, an urban village in Guangzhou. Three connected rings introduce an elevated bicycle network above the existing pedestrian streets. Spiral connections bring the rings back to ground level, while spaces along the routes combine established uses with temporary programs. The proposal seeks to reconnect the village with the wider city while retaining its dense urban fabric and everyday social life.",
-    "zh": "《Three Circles In》以广州三元里城中村为对象，探索渐进式的城市更新。三个相连的环形节点在既有步行街巷上方引入自行车交通网络，并以螺旋连接回到地面。沿线空间将固定功能与临时使用结合，在保留密集肌理和日常社会生活的同时，尝试重新建立村落与城市之间的联系。"
+    "en": "Three connected rings lift cycle traffic above Sanyuanli’s lanes. Spiral ramps lead riders back to the street, leaving room below for everyday trade and temporary stalls.",
+    "zh": "三条相连的环路把自行车引到广州三元里的街巷上方。骑车人沿螺旋坡道回到地面，桥下还留着沿街店铺和临时摊位的空间。"
   },
   "storyHtml": {
     "en": "<p>Sanyuanli is approached as a self-sustaining community within Guangzhou: its dense streets support everyday exchange, yet its circulation and public spaces remain partly disconnected from the wider city. The project proposes targeted additions that build on this existing fabric.</p><p>A bicycle network is introduced above the pedestrian streets, creating two parallel systems with different speeds and uses. Three connected rings organize the elevated routes around open nodes. Spiral connections bring movement back to ground level and create room for activity along the way.</p><p>The ring form links circulation with programmable space. Fixed uses give the network a stable structure, while temporary programs can respond to changing populations and local needs. Spaces for village and migrant community organizations support this capacity to adapt.</p><p>Rather than replacing the village as a whole, the proposal explores how infrastructure, shared spaces and incremental changes can reconnect it with the city while retaining its everyday social life.</p>",
@@ -99,7 +99,7 @@
       },
       {
         "label": "角色",
-        "value": "王天奕、Tiancheng Ye 合作"
+        "value": "王天奕与 Tiancheng Ye 合作"
       },
       {
         "label": "状态",

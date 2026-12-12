@@ -21,6 +21,7 @@ import {
   resolveMobileTabSwipeRelease,
 } from "../mobile/mobileTabSwipe.ts";
 import { usePageTitle } from "../app/usePageTitle";
+import { profileContactLinks } from "../content/profileContacts";
 import { workCover } from "../content/workCover";
 import { PocketCloud } from "../mobile/PocketCloud";
 import { RecordingLink } from "./works/RecordingLink";
@@ -645,7 +646,16 @@ export function MobileExperience({
                 type="button"
                 className={`mobile-terminal-row${activeTab === tab.id ? " mobile-terminal-row--active" : ""}`}
                 aria-current={activeTab === tab.id ? "page" : undefined}
-                onClick={() => selectTab(tab.id)}
+                onPointerUp={event => {
+                  if (event.pointerType !== "touch" || !event.isPrimary) return;
+                  // A browser can suppress the next click after a swipe.
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  if (event.clientX >= rect.left && event.clientX <= rect.right &&
+                      event.clientY >= rect.top && event.clientY <= rect.bottom) selectTab(tab.id);
+                }}
+                onClick={event => {
+                  if (!("pointerType" in event.nativeEvent) || event.nativeEvent.pointerType !== "touch") selectTab(tab.id);
+                }}
               >
                 <span>{String(index + 1).padStart(2, "0")}</span>
                 <strong>{tab.label}</strong>
@@ -735,7 +745,7 @@ export function MobileExperience({
                       onFoldExpandedChange={handleFoldExpandedChange}
                     />
                   ) : null}
-                  {activeTab === "contact" ? <ContactDocument copy={copy.contact} /> : null}
+                  {activeTab === "contact" ? <ContactDocument copy={copy.contact} language={language} /> : null}
                 </div>
               </section>
             )}
@@ -1153,7 +1163,13 @@ function SoulDocument({
   );
 }
 
-function ContactDocument({ copy }: { copy: typeof mobileTerminalCopy.en.contact }) {
+function ContactDocument({ copy, language }: {
+  copy: typeof mobileTerminalCopy.en.contact;
+  language: MobileTerminalLanguage;
+}) {
+  const links = profileContactLinks(copy.lines.map(line => ({
+    label: line.label, value: line.values[0].text, href: line.values[0].href,
+  })), language);
   return (
     <div className="mobile-terminal-section mobile-contact-document">
       <div className="mobile-terminal-command">{copy.command}</div>
@@ -1163,27 +1179,18 @@ function ContactDocument({ copy }: { copy: typeof mobileTerminalCopy.en.contact 
         <span>{copy.roleLine}</span>
       </div>
       <div className="mobile-contact-lines">
-        {copy.lines.map((line) => (
-          <div key={`${line.label}:${line.values.map(value => value.text).join("|")}`}>
-            <span>{line.label}</span>
-            {line.values.map((value) => (
-              value.href ? (
-                <a
-                  key={value.text}
-                  href={value.href}
-                  target={value.href.startsWith("http") ? "_blank" : undefined}
-                  rel={value.href.startsWith("http") ? "noreferrer" : undefined}
-                >
-                  <strong>{value.text}</strong>
-                </a>
-              ) : (
-                <strong key={value.text}>{value.text}</strong>
-              )
-            ))}
+        {links.map(link => (
+          <div key={link.href ?? link.label}>
+            <span>{link.label}</span>
+            {link.href ? (
+              <a href={link.href} target={link.href.startsWith("http") ? "_blank" : undefined}
+                rel={link.href.startsWith("http") ? "noreferrer" : undefined}>
+                <strong>{link.value}</strong> <span aria-hidden="true">↗</span>
+              </a>
+            ) : <strong>{link.value}</strong>}
           </div>
         ))}
       </div>
-      <p className="mobile-terminal-lede">{copy.note}</p>
     </div>
   );
 }

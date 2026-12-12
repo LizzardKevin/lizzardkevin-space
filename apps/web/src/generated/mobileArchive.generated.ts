@@ -42,9 +42,9 @@ export const generatedMobileTerminalCopy = {
       "idle": "Mobile terminal idle"
     },
     "projectDetails": {
-      "currentSignal": "Role / Context",
-      "spaceLayer": "Project context",
-      "archiveNote": "Project status",
+      "currentSignal": "Contribution",
+      "spaceLayer": "Setting",
+      "archiveNote": "Work",
       "tags": "tags",
       "media": "media",
       "imageAlt": "image"
@@ -64,7 +64,7 @@ export const generatedMobileTerminalCopy = {
         {
           "title": "Education",
           "meta": "Pratt Institute · Columbia University GSAPP",
-          "summary": "Architectural education spanning building design, interior space and research into public life.",
+          "summary": "At Pratt I studied how rooms fit together. At Columbia the questions moved outdoors, from a lawn at the United Nations to a research station in Antarctica.",
           "details": [
             "2022–2023 · Columbia University GSAPP, Manhattan, New York · M.S. Advanced Architectural Design.",
             "2017–2022 · Pratt Institute School of Architecture, Brooklyn, New York · Bachelor of Architecture (2022), minor in Interior Design.",
@@ -80,7 +80,7 @@ export const generatedMobileTerminalCopy = {
         {
           "title": "Professional practice",
           "meta": "Aedas · Shenzhen · September 2023–present",
-          "summary": "Architectural Designer and AIGC Lead, connecting concept development, visualization and repeatable AI production workflows.",
+          "summary": "At Aedas I work on architectural concepts and lead the team that turns models into stills and animation with AI.",
           "details": [
             "Led the in-house AIGC team and built AI rendering and animation workflows with Stable Diffusion WebUI and ComfyUI, later extending to Lovart.",
             "Developed reusable prompt templates and workflows; produced renders, AI animation and video for more than 20 projects.",
@@ -92,13 +92,13 @@ export const generatedMobileTerminalCopy = {
         {
           "title": "Photography",
           "meta": "Memory Capsule · New York",
-          "summary": "In New York I kept photographing ordinary routes. For Memory Capsule I paired those frames with short texts. The distance between two photographs can be as small as a street crossing.",
+          "summary": "I paired photographs I took in New York with short texts for Memory Capsule. Turning a page moves the reader from one small encounter to the next.",
           "details": []
         },
         {
           "title": "Music / Band",
           "meta": "PeeKaBoo · Bass",
-          "summary": "I play bass in PeeKaBoo. When I cut our live footage, I follow the hand on the strings, then pull back to the whole band as the chorus hits.",
+          "summary": "I play bass in PeeKaBoo. In these live cuts, the view shifts from the hands on the strings to the whole band and the crowd.",
           "details": []
         },
         {
@@ -117,7 +117,6 @@ export const generatedMobileTerminalCopy = {
     },
     "contact": {
       "command": "$ cat Contact.md",
-      "note": "mobile terminal only gives brief index. Desktop opens full SPACE experience.",
       "name": "Tianyi WANG / LizzardKevin",
       "roleLine": "Architectural designer / AIGC visual creator",
       "lines": [
@@ -190,9 +189,9 @@ export const generatedMobileTerminalCopy = {
       "idle": "移动端 terminal 待机"
     },
     "projectDetails": {
-      "currentSignal": "角色 / 背景",
-      "spaceLayer": "项目语境",
-      "archiveNote": "项目属性",
+      "currentSignal": "参与内容",
+      "spaceLayer": "背景",
+      "archiveNote": "作品",
       "tags": "标签",
       "media": "媒体",
       "imageAlt": "图片"
@@ -212,7 +211,7 @@ export const generatedMobileTerminalCopy = {
         {
           "title": "教育经历",
           "meta": "Pratt Institute · Columbia University GSAPP",
-          "summary": "从建筑与室内空间设计，到公共生活与空间叙事研究。",
+          "summary": "在普瑞特，我从房间和室内动线入手。到了哥伦比亚大学，设计题目走出建筑，来到联合国北草坪和南极的科考站。",
           "details": [
             "2022–2023 · Columbia University GSAPP，纽约曼哈顿 · M.S. Advanced Architectural Design（高级建筑设计理学硕士）。",
             "2017–2022 · Pratt Institute School of Architecture，纽约布鲁克林 · 2022 年获建筑学学士，辅修室内设计。",
@@ -228,7 +227,7 @@ export const generatedMobileTerminalCopy = {
         {
           "title": "职业实践",
           "meta": "Aedas · 深圳 · 2023 年 9 月至今",
-          "summary": "作为建筑设计师与 AIGC 负责人，将概念设计、视觉表达与可复用的 AI 制作流程连接起来。",
+          "summary": "我在 Aedas 参与建筑概念设计，也带领团队用 AI 把建筑模型做成效果图和动画。",
           "details": [
             "带领内部 AIGC 团队，以 Stable Diffusion WebUI、ComfyUI 建立 AI 渲染与动画流程，之后扩展至 Lovart。",
             "开发可复用的提示词模板和工作流程，为 20 多个项目制作渲染、AI 动画与视频。",
@@ -240,13 +239,13 @@ export const generatedMobileTerminalCopy = {
         {
           "title": "摄影",
           "meta": "记忆胶囊 · 纽约",
-          "summary": "在纽约，我反复拍下每天经过的街道。整理《Memory Capsule》时，我把照片和短文排成对页。有时翻过一页，只走过了一个街口。",
+          "summary": "我把在纽约拍的照片和短文排成《Memory Capsule》。有些记忆来自一段街景，有些只是一团旧电线。",
           "details": []
         },
         {
           "title": "音乐 / 乐队",
           "meta": "PeeKaBoo · 贝斯",
-          "summary": "我在 PeeKaBoo 乐队弹贝斯。剪现场录像时，我喜欢从拨弦的手切到舞台全景，让副歌落下的那一拍带出整支乐队。",
+          "summary": "我在 PeeKaBoo 乐队弹贝斯。剪现场时，我把拨弦的手、舞台全景和台下的人群放在同一段节奏里。",
           "details": []
         },
         {
@@ -265,7 +264,6 @@ export const generatedMobileTerminalCopy = {
     },
     "contact": {
       "command": "$ cat Contact.md",
-      "note": "移动端 terminal 只提供简要索引。桌面端会打开完整的 SPACE 体验。",
       "name": "王天奕 / LizzardKevin",
       "roleLine": "建筑设计师 / AIGC 视觉创作者",
       "lines": [
@@ -348,8 +346,8 @@ export const generatedMobileProjectItems = [
       "zh": "平面、剖面与透视"
     },
     "subtitle": {
-      "en": "Academic architecture study for a speculative vertical habitat",
-      "zh": "学生阶段的推想型垂直栖居建筑研究"
+      "en": "Academic architecture study on Shenzhen’s mangrove coast",
+      "zh": "深圳红树林海岸的分叉塔楼"
     },
     "story": {
       "en": "The split base separates traffic from pedestrian routes. Bridges higher up bring the branches back together.",
@@ -473,8 +471,8 @@ export const generatedMobileProjectItems = [
       "zh": "建造动画"
     },
     "subtitle": {
-      "en": "Architecture prototype study pairing a printed spatial model with process animation",
-      "zh": "结合 3D 打印空间模型与过程动画的建筑原型研究"
+      "en": "A crane, a printer and a house",
+      "zh": "吊车与打印机如何搭起一栋住宅"
     },
     "story": {
       "en": "A physical model helped me test the assembly sequence before animating it.",
@@ -491,13 +489,13 @@ export const generatedMobileProjectItems = [
     "id": "arch_lunar_station",
     "title": "Lunar Station",
     "titleZh": "月面空间站",
-    "indexLabel": "Personal Archive / Preliminary Level Design",
+    "indexLabel": "Level Design",
     "category": "Architecture",
     "stageId": "stage-explore",
     "stageLabel": "Personal Archive",
     "summary": {
-      "en": "A personal preliminary game level design developed in spare time after entering professional practice. Four sectors for residence, ecology, science and manufacture grow from a shared lunar arrival and observation core.",
-      "zh": "工作后利用个人时间进行的游戏关卡初设：居住、生态、科研和制造四个区域从共同的月面到达与观察中枢生长。"
+      "en": "From the arrivals hall a central lift connects the ring to the observation tower. Four branches lead to living quarters, a greenhouse, labs and workshops.",
+      "zh": "抵达层的电梯连接环形主体和顶部指挥塔，四条支路分别通往住舱、温室、实验室和制造车间。"
     },
     "signal": {
       "en": "Plans, sections, circulation and phased construction",
@@ -557,8 +555,8 @@ export const generatedMobileProjectItems = [
       "zh": "为联合国北草坪提出的公共景观与剧场方案，以中心交通空间连接地下剧场、可进入的地景与屋顶。"
     },
     "signal": {
-      "en": "Columbia GSAPP · Summer studio",
-      "zh": "Columbia GSAPP · 夏季 studio"
+      "en": "Tianyi Wang and Wentao Liu",
+      "zh": "王天奕与 Wentao Liu 合作"
     },
     "spaceLayer": {
       "en": "Site: Manhattan, New York",
@@ -574,12 +572,12 @@ export const generatedMobileProjectItems = [
       "zh": "剧场研究、透视与剖面图"
     },
     "subtitle": {
-      "en": "2022 · Columbia GSAPP · Summer studio",
-      "zh": "2022 · Columbia GSAPP · 夏季 studio"
+      "en": "Four theaters under the North Lawn",
+      "zh": "联合国北草坪下的四座剧场"
     },
     "story": {
-      "en": "Columbia GSAPP · Summer studio. Site: Manhattan, New York. Credits: Tianyi WANG; Wentao LIU.",
-      "zh": "Columbia GSAPP · 夏季 studio。项目地点：纽约曼哈顿。作者：Tianyi WANG; Wentao LIU。"
+      "en": "The central stair links the lawn, a circular platform and the theaters below. A visitor can speak, listen or walk straight through the site.",
+      "zh": "中央楼梯串联起草坪、圆形讲台和地下剧场。来访者可以上台发言，坐下来听，也可以直接穿过草坪。"
     },
     "tags": [
       "public landscape",
@@ -629,8 +627,8 @@ export const generatedMobileProjectItems = [
       "zh": "推想分阶段减少人类对南极的占用，整合科考站，并在 2100 年之后逐渐转向自动化远程观测。"
     },
     "signal": {
-      "en": "Columbia GSAPP · Fall studio · Individual work",
-      "zh": "Columbia GSAPP · 秋季 studio · 个人作品"
+      "en": "Individual project · Columbia GSAPP",
+      "zh": "哥伦比亚大学 · 个人作品"
     },
     "spaceLayer": {
       "en": "Site: McMurdo Station, Antarctica",
@@ -646,12 +644,12 @@ export const generatedMobileProjectItems = [
       "zh": "科考站模型、平面与分期研究"
     },
     "subtitle": {
-      "en": "2022 · Columbia GSAPP · Fall studio · Individual work",
-      "zh": "2022 · Columbia GSAPP · 秋季 studio · 个人作品"
+      "en": "Five phases at McMurdo Station",
+      "zh": "麦克默多站的五个阶段"
     },
     "story": {
-      "en": "Columbia GSAPP · Fall studio · Individual work. Site: McMurdo Station, Antarctica. Credits: Tianyi WANG.",
-      "zh": "Columbia GSAPP · 秋季 studio · 个人作品。项目地点：南极麦克默多站。作者：Tianyi WANG。"
+      "en": "The plans follow a reduction from 150 beds to 50, then to zero. A remote data centre continues the observations.",
+      "zh": "随着驻地收缩，床位从 150 张减到 50 张，最后归零。远程数据中心继续承担观测任务。"
     },
     "tags": [
       "Antarctica",
@@ -688,7 +686,7 @@ export const generatedMobileProjectItems = [
   {
     "id": "photo_nyc_storybook",
     "title": "Memory Capsule",
-    "indexLabel": "Photography / Storybook",
+    "indexLabel": "New York · Photo Book",
     "category": "Culture",
     "stageId": "stage-culture",
     "stageLabel": "Personal Archive",
@@ -744,7 +742,7 @@ export const generatedMobileProjectItems = [
     "id": "arch_mongolia_new_city",
     "title": "Mongolia New City",
     "titleZh": "蒙古新城",
-    "indexLabel": "Architecture / Urban Design",
+    "indexLabel": "Urban Design",
     "category": "Architecture",
     "stageId": "stage-explore",
     "stageLabel": "Portfolio Archive",
@@ -801,16 +799,16 @@ export const generatedMobileProjectItems = [
       "zh": "以可调整的结构框架及可替换的楼面、立面面板组织模块化住宅，使住宅随家庭需求变化。获 HOME 2020 荣誉提名。"
     },
     "signal": {
-      "en": "Pratt ARCH 401 · Individual work",
-      "zh": "Pratt ARCH 401 · 个人作品"
+      "en": "Individual project · Pratt ARCH 401",
+      "zh": "普瑞特 ARCH 401 · 个人作品"
     },
     "spaceLayer": {
       "en": "Site: Levittown",
       "zh": "项目地点：Levittown"
     },
     "archiveNote": {
-      "en": "Academic design proposal.",
-      "zh": "学术设计方案。"
+      "en": "HOME 2020 · Honorable Mention",
+      "zh": "HOME 2020 荣誉提名"
     },
     "mediaKind": "image",
     "mediaStatus": {
@@ -818,12 +816,12 @@ export const generatedMobileProjectItems = [
       "zh": "装配图与模型视图"
     },
     "subtitle": {
-      "en": "2020 · Pratt ARCH 401 · Individual work",
-      "zh": "2020 · Pratt ARCH 401 · 个人作品"
+      "en": "A house that changes with its household",
+      "zh": "随家庭生活变化的住宅"
     },
     "story": {
-      "en": "Pratt ARCH 401 · Individual work. Site: Levittown. Credits: Tianyi WANG.",
-      "zh": "Pratt ARCH 401 · 个人作品。项目地点：Levittown。作者：Tianyi WANG。"
+      "en": "In Levittown, a track at the edge of the roof moves facade panels. A second grid lifts the floor plates into position.",
+      "zh": "在 Levittown 的这座住宅里，屋顶外围的导轨移动立面板，内侧的格网把楼板吊运到位。"
     },
     "tags": [
       "modular housing",
@@ -970,8 +968,8 @@ export const generatedMobileProjectItems = [
       "zh": "图纸与模型"
     },
     "subtitle": {
-      "en": "2019 · Pratt ARCH 301 · Group work",
-      "zh": "2019 · Pratt ARCH 301 · 合作作品"
+      "en": "Co-housing in Brooklyn",
+      "zh": "布鲁克林的多代共居住宅"
     },
     "story": {
       "en": "A stone path runs beneath the housing clusters. Above it, bridges and stair landings link roof gardens to the shared rooms.",
@@ -1044,8 +1042,8 @@ export const generatedMobileProjectItems = [
       "zh": "图纸与模型"
     },
     "subtitle": {
-      "en": "2019 · Pratt ARCH 202 · Individual work",
-      "zh": "2019 · Pratt ARCH 202 · 个人作品"
+      "en": "Film studio in Manhattan",
+      "zh": "曼哈顿电影工作室"
     },
     "story": {
       "en": "The hand-drawn section follows the route from a narrow staircase to the stepped cinema. The physical model tests what a person can see through the glass along the way.",

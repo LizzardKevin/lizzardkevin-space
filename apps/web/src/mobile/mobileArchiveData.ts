@@ -113,7 +113,7 @@ export type MobileTerminalCopy = Record<
       bio: string;
       sections: { title: string; meta: string; summary: string; details: string[] }[];
     };
-    contact: { command: string; name: string; roleLine: string; lines: MobileContactLine[]; note: string };
+    contact: { command: string; name: string; roleLine: string; lines: MobileContactLine[] };
   }
 >;
 

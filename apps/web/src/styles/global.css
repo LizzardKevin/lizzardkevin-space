@@ -1408,10 +1408,24 @@ button {
   gap: 5px;
 }
 
+.mobile-contact-lines > div {
+  grid-template-columns: minmax(72px, 25%) minmax(0,1fr);
+  align-items: center;
+  min-height: 46px;
+  border-top: 1px solid var(--terminal-line);
+}
+
 .mobile-contact-lines a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 46px;
   color: inherit;
   text-decoration: none;
 }
+.mobile-contact-lines a strong { overflow-wrap: anywhere; }
+.mobile-contact-lines a span { color: var(--terminal-accent); font-size: 16px; }
+.mobile-contact-lines a[href^="mailto:"] strong { color: var(--terminal-accent); }
 
 .mobile-contact-lines a:active strong,
 .mobile-contact-lines a:focus-visible strong {

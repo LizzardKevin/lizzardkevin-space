@@ -15,12 +15,12 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "arch_uabb_exhibit",
       "kind": "title",
-      "text": "UABB: Huaqiangbei Stall Typology"
+      "text": "UABB · Huaqiangbei Stalls"
     },
     {
       "exhibitId": "arch_uabb_exhibit",
       "kind": "subtitle",
-      "text": "An exhibition proposal for the 10th Bi-City Biennale of Urbanism/Architecture, reading Huaqiangbei through the micro-architecture of electronics-market stalls"
+      "text": "Huaqiangbei at the scale of a counter"
     },
     {
       "exhibitId": "arch_3d_printing_architecture",
@@ -30,7 +30,7 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "arch_3d_printing_architecture",
       "kind": "subtitle",
-      "text": "Architecture prototype study pairing a printed spatial model with process animation"
+      "text": "A crane, a printer and a house"
     },
     {
       "exhibitId": "arch_lunar_station",
@@ -167,12 +167,12 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "arch_uabb_exhibit",
       "kind": "title",
-      "text": "UABB：华强北摊位类型研究"
+      "text": "UABB · 华强北档口研究"
     },
     {
       "exhibitId": "arch_uabb_exhibit",
       "kind": "subtitle",
-      "text": "为第十届深港城市建筑双城双年展提出的展览方案，通过电子市场摊位的微型建筑阅读华强北"
+      "text": "从一个柜台读华强北"
     },
     {
       "exhibitId": "arch_3d_printing_architecture",
@@ -182,7 +182,7 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "arch_3d_printing_architecture",
       "kind": "subtitle",
-      "text": "结合 3D 打印空间模型与过程动画的建筑原型研究"
+      "text": "吊车与打印机如何搭起一栋住宅"
     },
     {
       "exhibitId": "arch_lunar_station",
