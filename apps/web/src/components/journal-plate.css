@@ -1,7 +1,6 @@
 .journal-plate {
   position: relative;
   min-width: 0;
-  aspect-ratio: 6 / 5;
   isolation: isolate;
   overflow: hidden;
   user-select: none;

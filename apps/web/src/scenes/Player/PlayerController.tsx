@@ -208,6 +208,15 @@ export function PlayerController({
     let eyeHeight = EYE_OFFSET;
     if (enabledRef.current) {
       const frameSeconds = Math.min(delta, 0.1);
+      const yawStep = Number(!!keys.ArrowLeft) - Number(!!keys.ArrowRight);
+      const pitchStep = Number(!!keys.ArrowUp) - Number(!!keys.ArrowDown);
+      if (document.pointerLockElement && (yawStep || pitchStep)) {
+        const seconds = Math.min(frameSeconds, .05);
+        const look = tmp.lookEuler.setFromQuaternion(camera.quaternion, "YXZ");
+        look.y += yawStep * seconds * 1.64;
+        look.x = THREE.MathUtils.clamp(look.x + pitchStep * seconds * 1.1, -Math.PI / 2, Math.PI / 2);
+        camera.quaternion.setFromEuler(look);
+      }
       // Smooth fixed physics samples between frames without advancing a second clock.
       bobRef.current = THREE.MathUtils.damp(bobRef.current, sampleStep(), 30, frameSeconds);
       let idleTarget = 0;

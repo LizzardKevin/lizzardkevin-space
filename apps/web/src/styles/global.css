@@ -2419,26 +2419,38 @@ button {
   bottom: max(26px,4vh);
   z-index: 22;
   display: grid;
-  gap: 4px;
+  grid-template-columns: minmax(0, auto) auto;
+  gap: 3px 19px;
   width: max-content;
-  max-width: min(520px, 75vw);
-  padding: 14px 21px;
-  border-left: 3px solid #687681;
-  background: rgb(247 248 249 / .96);
-  box-shadow: 0 4px 18px rgb(46 38 26 / .1);
+  max-width: min(530px, 75vw);
+  padding: 11px 16px;
+  border-radius: 3px;
+  background: var(--space-hud-panel);
+  box-shadow: 0 3px 14px rgb(15 23 31 / .12);
   pointer-events: none;
   text-align: left;
   transform: translateX(-50%);
   animation: spaceExhibitHintEnter 180ms ease both;
 }
+.space-exhibit-hint::after {
+  content: "↵";
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: center;
+  color: #e7edf1;
+  border: 1px solid rgb(226 234 240 / .41);
+  border-radius: 3px;
+  padding: 1px 5px;
+  font: 500 16px/1.15 "Segoe UI Symbol", sans-serif;
+}
 .space-exhibit-hint__title {
-  color: #272b30;
-  font-size: 17px;
+  color: var(--space-paper);
+  font-size: 16px;
   font-weight: 650;
   letter-spacing: .005em;
 }
 .space-exhibit-hint__subtitle {
-  color: #4c555d;
+  grid-column: 1;
+  color: #d4dce2;
   font-size: 13px;
   line-height: 1.5;
 }

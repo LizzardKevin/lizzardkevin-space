@@ -24,7 +24,7 @@ test("journal plates cover each published entry in both languages, newest first"
   const entries = ids("zh");
   assert.deepEqual(entries, ids("en"));
   assert.deepEqual(entries, [...entries].sort((a,b) => b.localeCompare(a, "en", {numeric: true})));
-  for (const id of ["tower", "tower-lines", ...entries]) {
+  for (const id of ["tower", "tower-lines", "devlog-13-lines", ...entries]) {
     const path = projectPath("apps/web/public/journal/" + id + ".webp");
     assert.ok(fs.existsSync(path), "Add a matching gallery frame for " + id + " in public/journal");
     const frame = fs.readFileSync(path);
@@ -94,8 +94,8 @@ test("corridor copy generation contains only move and look onboarding keys", () 
   assert.match(i18n, /"move": "Walk"/);
   assert.match(i18n, /"works": "作品"/);
   assert.doesNotMatch(i18n, /blankClickNudge|largeButtonNudge|tempBlocker/);
-  assert.match(i18n, /"look": "Move the mouse to look around"/);
-  assert.match(i18n, /"look": "移动鼠标环顾四周"/);
+  assert.match(i18n, /"look": "Look around with the mouse or arrow keys"/);
+  assert.match(i18n, /"look": "用鼠标或方向键环顾四周"/);
   for (const retired of ["jumpQuiet", "jumpUnlocked"]) {
     assert.doesNotMatch(i18n, new RegExp(retired), `generated i18n must retire ${retired}`);
   }

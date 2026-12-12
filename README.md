@@ -12,7 +12,7 @@ npm run build        # 产物 apps/web/dist
 npm run package:test # 本地试玩 zip → release/
 ```
 
-推荐使用开启硬件加速的 Chrome 或 Edge。桌面支持 WebGPU 和简化的 WebGL 2 渲染。点击进入展厅后，用 W、A、S、D 行走，移动鼠标转向，点击模型或画框打开作品。按 Esc 可使用顶部导航，点击展厅继续行走。看向转台、摄影书或投影时，用 Q、E 切换。
+推荐使用开启硬件加速的 Chrome 或 Edge。桌面支持 WebGPU 和简化的 WebGL 2 渲染。点击进入展厅后，用 W、A、S、D 行走，用鼠标或方向键转向。对准模型或画框后，单击或按回车打开作品。按 Esc 可使用顶部导航，点击展厅继续行走。看向转台、摄影书或投影时，用 Q、E 切换。
 
 ## 部署
 

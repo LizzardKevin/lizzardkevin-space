@@ -1,46 +1,19 @@
-# 桌面 / 移动端入口分流
+# 电脑和手机如何进入 SPACE
 
-## 检测规则
+同一个作品链接可以直接在电脑和手机打开。首页在电脑显示立体标题，在手机显示点云和作品入口。作品目录、个人档案和开发日志分别使用 `/works/`、`/profile/` 和 `/devstories/`。
 
-在 `apps/web/src/platform/clientPlatform.ts` 中：
+首次打开页面时，`main.tsx` 调用 `platform/clientPlatform.ts`。以触摸为主且没有精细指针的设备使用手机界面，其他设备使用桌面界面。旋转屏幕时保留当前界面和阅读位置。
 
-- `(pointer: coarse)` 且 **非** `(pointer: fine)` → `mobile`（手机等以触控为主）
-- 其余 → `desktop`（含 iPad 横屏 + 鼠标/触控板）
+## 电脑
 
-`useClientPlatform` 在首次 mount 时检测一次并写入 `useRef`，避免横竖屏或外接输入导致分支来回切换。
+在首页选择进入后，展厅会在标题淡出时开始读取场景。标题画布释放后才挂载展厅。场馆准备好后，白幕退场。直接打开作品链接只加载作品页需要的内容。
 
-## 配置预留
+在展厅中用 W、A、S、D 行走，用鼠标或方向键转向。对准展品后单击或按回车打开作品。看向转台、摄影书或投影时，用 Q 和 E 切换。按 Esc 从作品返回原位，在展厅内按 Esc 可使用顶部导航。
 
-`apps/web/src/platform/platformConfig.ts`：
+## 手机
 
-| 字段 | 用途 |
-|------|------|
-| `enableTabletSpace` | 将来平板横屏 + fine pointer 是否单独走 SPACE |
-| `tabletMinWidth` | 平板最小宽度阈值 |
-| `enableVirtualJoystick` | 桌面 SPACE 内虚拟摇杆（挂 `PlayerController` 侧，与移动施工中页无关） |
+手机打开同一份作品目录，支持明暗配色、旋转点云、放大图片和播放影像。Storyline Studio 以手绘剖面开篇。点开具体的作品或日志链接会直接定位到内容。返回时保留原来的浏览位置。
 
-## 文件对照
+## 核对入口
 
-| 职责 | 文件 |
-|------|------|
-| 平台检测 | `platform/clientPlatform.ts` |
-| 会话固定 hook | `platform/useClientPlatform.ts` |
-| 白屏入口 | `components/entry/EntrySplash.tsx` |
-| 淡出状态 | `hooks/useEntryTransition.ts` |
-| 路由编排 | `pages/SpacePage.tsx` |
-| 桌面 WebGPU SPACE | `pages/SpaceDesktopExperience.tsx` |
-| 移动施工中 | `pages/MobileExperience.tsx` |
-| 壳层 TopBar/Overlay | `App.tsx`（仅 desktop） |
-
-## 新增第三种体验（如 `tablet`）
-
-1. 扩展 `ClientPlatform` 类型与 `detectClientPlatform` 逻辑。
-2. 在 `platformConfig` 打开对应开关。
-3. 新增 `TabletExperience.tsx`，在 `SpacePage` 中按平台挂载。
-4. 若需独立 URL，可加路由 `/tablet`，根路径仍用同一检测逻辑。
-
-## 验证
-
-- 桌面浏览器：完整 SPACE + TopBar + Overlay。
-- Chrome DevTools 设备模拟（粗指针、无 fine）：白屏 → 深灰施工中，无 Canvas。
-- 真机部署后复测 Cloudflare Pages。
+`shell-routing.contract-test.mjs` 检查两端的加载边界，`start-lobby.contract-test.mjs` 检查进入展厅的顺序。实际走查应包括从首页进入、直接打开作品链接、返回原位，以及在两种手机配色下横竖屏切换。

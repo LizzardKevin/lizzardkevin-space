@@ -20,6 +20,7 @@ import {
   uv,
   vec3,
 } from "three/tsl";
+import { harbourPose, swells, waveletAmplitude, crestFactor, waveBias } from "./harbourWaves";
 import { vesselUrl } from "./studyAssets";
 
 const { width, height, depth, scale } = gamePlinths.game_shenzhen_waters;
@@ -41,21 +42,42 @@ function harbourLight() {
   const clock = uniform(0);
   const x = uv().x,
     y = uv().y;
-  const ripples = sin(x.mul(18).add(y.mul(61)).sub(clock.mul(2.3)))
-    .add(sin(y.mul(135).add(clock.mul(1.9)).sub(x.mul(14))).mul(0.56))
-    .add(sin(x.mul(8).sub(y.mul(168)).add(clock)).mul(0.31));
-  const glints = smoothstep(0.82, 1.72, ripples);
+  // Break the long reflected strokes around the keel, leaving broader
+  // patches of deep water between the glints along the edges.
+  const cross = sin(x.mul(12.9).sub(y.mul(7)).add(clock.mul(0.63))).add(
+    sin(x.mul(37).add(y.mul(11)).sub(clock)).mul(0.34),
+  );
+  const ripples = sin(x.mul(18).add(y.mul(61)).sub(clock.mul(2.3)).add(cross.mul(1.05)))
+    .add(sin(y.mul(135).add(clock.mul(1.9)).sub(x.mul(14)).add(cross)).mul(0.56))
+    .add(sin(x.mul(8).sub(y.mul(168)).add(clock).sub(cross.mul(1.22))).mul(0.31));
+  const glints = smoothstep(0.8, 1.72, ripples);
   const reflection = smoothstep(0.012, 0.17, abs(x.sub(0.345).add(ripples.mul(0.033))))
     .oneMinus()
     .mul(y.oneMinus());
-  const shadow = smoothstep(0.02, 0.3, abs(y.sub(0.5)))
-    .mul(smoothstep(0.0, 0.22, x))
-    .mul(smoothstep(0.02, 0.13, x.oneMinus()));
-  const light = mix(vec3(0.38, 0.44, 0.43), vec3(0.86, 0.71, 0.4), reflection);
-  sea.colorNode = vec3(0.028, 0.052, 0.052).add(light.mul(glints.mul(float(0.19).add(shadow.mul(0.62)))));
-  sea.positionNode = positionLocal.add(
-    vec3(0, 0, sin(positionLocal.y.mul(17).add(positionLocal.x.mul(6)).sub(clock.mul(1.32))).mul(0.008)),
+  const dx = x.sub(0.5).mul(2.52);
+  const dz = y.sub(0.5).add(x.sub(0.5).mul(0.1)).mul(4.3);
+  const dx2 = dx.mul(dx);
+  const lit = smoothstep(0.44, 1.86, dx2.mul(dx2).add(dz.mul(dz)).add(cross.mul(0.06)));
+  const light = mix(vec3(0.32, 0.43, 0.44), vec3(0.88, 0.75, 0.5), reflection);
+  const base = mix(vec3(0.012, 0.025, 0.033), vec3(0.036, 0.073, 0.082), lit);
+  sea.colorNode = base.add(light.mul(glints.mul(float(0.08).add(lit.mul(0.65)))));
+
+  // The plane rotates -90 degrees about X, so local Y points toward -Z.
+  let displacement = sin(positionLocal.y.mul(17).add(positionLocal.x.mul(6)).sub(clock.mul(1.32))).mul(
+    waveletAmplitude,
   );
+  for (const wave of swells) {
+    displacement = displacement.add(
+      sin(positionLocal.x.mul(wave.x).sub(positionLocal.y.mul(wave.z)).add(clock.mul(wave.rate))).mul(
+        wave.amplitude,
+      ),
+    );
+  }
+  const rim = smoothstep(0.345, 0.5, abs(x.sub(0.5)))
+    .oneMinus()
+    .mul(smoothstep(0.35, 0.5, abs(y.sub(0.5))).oneMinus());
+  const surface = displacement.add(displacement.mul(displacement).mul(crestFactor)).sub(waveBias);
+  sea.positionNode = positionLocal.add(vec3(0, 0, surface.mul(rim)));
   return {
     hull,
     lamp,
@@ -78,12 +100,9 @@ export function HarbourModel() {
   useFrame(({ camera }, dt) => {
     if (!boat.current || motion.matches || document.hidden || !inArchiveView(camera.position)) return;
     const t = light.advance(dt);
-    boat.current.position.y = waterline + Math.sin(1.27 * t) * 0.014 + Math.sin(0.76 * t) * 0.008;
-    boat.current.rotation.set(
-      0.026 * Math.sin(1.17 * t),
-      vesselPose.yaw + 0.024 * Math.sin(0.59 * t),
-      0.016 * Math.sin(t * 1.27 + 0.93),
-    );
+    const pose = harbourPose(t);
+    boat.current.position.y = waterline + pose.y;
+    boat.current.rotation.set(pose.pitch, vesselPose.yaw + 0.018 * Math.sin(0.59 * t), pose.roll);
   });
   useEffect(
     () => () => {

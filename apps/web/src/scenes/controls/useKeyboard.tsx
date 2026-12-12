@@ -7,6 +7,10 @@ export function useKeyboard() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code.startsWith("Arrow")) {
+        if (!document.pointerLockElement || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+        e.preventDefault();
+      }
       state[e.code] = true;
     };
     const onKeyUp = (e: KeyboardEvent) => {
@@ -20,10 +24,12 @@ export function useKeyboard() {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onBlur);
+    document.addEventListener("pointerlockchange", onBlur);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
+      document.removeEventListener("pointerlockchange", onBlur);
     };
   }, [state]);
 

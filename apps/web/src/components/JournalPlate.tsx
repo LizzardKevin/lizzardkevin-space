@@ -18,16 +18,22 @@ export function JournalFrame({ id }: { id: string }) {
 }
 
 /** Two renders taken through the same camera, with a keyboard and touch operable wipe. */
-export function JournalPlate({ language }: { language: SupportedLanguage }) {
+export function JournalPlate({ language, archive = false }: { language: SupportedLanguage; archive?: boolean }) {
   const [position, setPosition] = useState(48);
   const zh = language === "zh";
+  const stem = archive ? "devlog-13" : "tower";
+  const width = archive ? 960 : 1248;
+  const height = archive ? 540 : 1040;
+  const label = archive
+    ? (zh ? "对比档案馆线稿和实景" : "Compare the archive drawing and the finished room")
+    : (zh ? "对比中庭建筑线稿和展厅实景" : "Compare the atrium line drawing with the illuminated gallery");
   return (
-    <div className="journal-plate" style={{ "--cut": `${position}%` } as CSSProperties}>
-      <img src={journalPlateUrl("tower")} width="1248" height="1040" alt="" draggable={false} />
-      <img src={journalPlateUrl("tower-lines")} width="1248" height="1040" alt="" draggable={false} />
+    <div className="journal-plate" style={{ "--cut": `${position}%`, aspectRatio: `${width}/${height}` } as CSSProperties}>
+      <img src={journalPlateUrl(stem)} width={width} height={height} alt="" draggable={false} />
+      <img src={journalPlateUrl(stem + "-lines")} width={width} height={height} alt="" draggable={false} />
       <input
         type="range"
-        aria-label={zh ? "对比中庭建筑线稿和展厅实景" : "Compare the atrium line drawing with the illuminated gallery"}
+        aria-label={label}
         aria-valuetext={zh ? `线稿 ${position}%，实景 ${100-position}%` : `Drawing ${position}%, gallery ${100-position}%`}
         value={position}
         onChange={(event) => setPosition(event.currentTarget.valueAsNumber)}

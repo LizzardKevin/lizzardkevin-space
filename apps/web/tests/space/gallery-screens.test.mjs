@@ -607,6 +607,24 @@ test("enclosed views skip the far hall without changing picking, shadows or obje
   assert.equal(shadow.layers.mask, 3);
 });
 
+test("water troughs stay over the entire plinth and both ends of the boat follow the waves", async () => {
+  const { crestFactor, waveBias, harbourPose, waterHeight } = await importSourceModule(
+    "scenes/gallery/harbourWaves.ts",
+  );
+  const { vesselPose } = await importSourceModule("scenes/gallery/archiveRoom.ts");
+  // Analytical minimum of the displaced surface, independent of UV, frame rate or time.
+  const clearance = vesselPose.rise - waveBias - 1 / (4 * crestFactor);
+  assert.ok(clearance > 0.002, "Keep at least 2 mm between the deepest trough and the grey display top");
+  for (let i = 0; i < 400; i++) {
+    const t = i / 9,
+      p = harbourPose(t);
+    assert.ok(Math.abs(p.roll) < 0.055 && Math.abs(p.pitch) < 0.08);
+    assert.ok(Math.abs(p.y) < 0.024);
+    assert.equal(Math.sign(p.roll), Math.sign(waterHeight(0.69, 0, t) - waterHeight(-0.69, 0, t)));
+    assert.equal(Math.sign(p.pitch), Math.sign(waterHeight(0, -0.27, t) - waterHeight(0, 0.27, t)));
+  }
+});
+
 test("the actual boat, cabin lamps and game point cloud have the same physical proportions", async () => {
   const boat = readGlbJson(publicPath("exhibits/game_shenzhen_waters/vessel.glb"));
   const work = exhibits.find((item) => item.exhibitId === "game_shenzhen_waters");
@@ -624,5 +642,8 @@ test("the actual boat, cabin lamps and game point cloud have the same physical p
   assert.equal(bytes.toString("ascii", 0, 4), "PVB1");
   const extents = [...bounds.min.toArray(), ...bounds.max.toArray()];
   for (const [i, n] of extents.entries()) assert.ok(Math.abs(bytes.readFloatLE(12 + 4 * i) - n) < 0.02);
-  assert.ok(bounds.getSize(new THREE.Vector3()).x * 0.205 < 1.93);
+  const { vesselPose } = await importSourceModule("scenes/gallery/archiveRoom.ts");
+  const caseSize = gamePlinths.game_shenzhen_waters;
+  const extent = bounds.getSize(new THREE.Vector3()).multiplyScalar(vesselPose.scale * caseSize.scale);
+  assert.ok(extent.x < caseSize.width - 0.036 && extent.z < caseSize.depth - 0.036);
 });

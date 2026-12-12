@@ -16,7 +16,7 @@ export default function BuildJournal({ language, storyId }: { language: MobileTe
     <article className="mobile-terminal-document mobile-terminal-section mobile-journal" lang={language}>
       <h1>{language === "zh" ? "开发日志" : "Dev Stories"}</h1>
       <PocketCloud id="arch_sky_village" />
-      {stories.map((story, i) => (
+      {stories.map((story) => (
         <details key={story.id} open={story.id === selected?.id} id={story.id}>
           <summary>
             <span>
@@ -25,7 +25,7 @@ export default function BuildJournal({ language, storyId }: { language: MobileTe
             <strong>{story.title}</strong>
           </summary>
           <p>{story.summary}</p>
-          {i === 0 ? <JournalPlate language={language}/> : <JournalFrame id={story.id}/>}
+          {story.id === "devlog-13" ? <JournalPlate language={language} archive /> : <JournalFrame id={story.id} />}
           {[...story.built, ...story.trouble].map((line) => <p key={line}>{line}</p>)}
           <p>{story.next}</p>
         </details>

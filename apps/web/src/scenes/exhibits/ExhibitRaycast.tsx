@@ -173,6 +173,16 @@ export function ExhibitRaycast({
       else onEmptyClickRef.current();
     };
 
+    const onEnter = (event: KeyboardEvent) => {
+      if (event.key !== "Enter" || !enabled || !document.pointerLockElement ||
+        event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
+        event.isComposing || lastTarget.current?.interactionKind !== "exhibit") return;
+      if (event.target instanceof Element &&
+        event.target.closest("button, a[href], input, select, textarea, [contenteditable=true]")) return;
+      event.preventDefault();
+      tryFocus();
+    };
+
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
       if (!isSpaceCanvasInput(e)) return;
@@ -181,8 +191,10 @@ export function ExhibitRaycast({
 
     // capture + pointerdown：先解析展品交互；pointer lock 只由 GuardedPointerLockControls 的 click owner 请求。
     window.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("keydown", onEnter);
     return () => {
       window.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("keydown", onEnter);
     };
   }, [enabled, gl.domElement]);
 

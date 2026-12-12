@@ -30,7 +30,7 @@ export const generatedResources = {
         },
         "onboarding": {
           "move": "Walk",
-          "look": "Move the mouse to look around"
+          "look": "Look around with the mouse or arrow keys"
         }
       },
       "focus": {
@@ -135,7 +135,7 @@ export const generatedResources = {
         },
         "onboarding": {
           "move": "行走",
-          "look": "移动鼠标环顾四周"
+          "look": "用鼠标或方向键环顾四周"
         }
       },
       "focus": {

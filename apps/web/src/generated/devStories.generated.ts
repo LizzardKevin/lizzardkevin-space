@@ -218,6 +218,25 @@ export const generatedDevStoriesByLanguage = {
         "Models",
         "Framing"
       ]
+    },
+    {
+      "id": "devlog-13",
+      "number": "13",
+      "period": "2026.12.13",
+      "title": "The archive above the cinema",
+      "summary": "Both stairs in the screening hall lead to a small windowless room. I set it aside for two games.",
+      "built": [
+        "One table holds the study from a snowbound manor. The other holds a fishing boat from the Shenzhen waterfront. Here you can walk behind the desk or lean in to see the cabin lights, even if the game camera never takes you there."
+      ],
+      "trouble": [
+        "At first, the boat rocked on its own rhythm. Viewed from the side, the bow sometimes dipped just as a wave rose to meet it."
+      ],
+      "next": "I now sample the water at the bow, stern and both sides of the hull. The side the wave reaches first rises first.",
+      "tags": [
+        "Archive",
+        "Games",
+        "Water"
+      ]
     }
   ],
   "zh": [
@@ -436,6 +455,25 @@ export const generatedDevStoriesByLanguage = {
         "展陈",
         "建筑模型",
         "装裱"
+      ]
+    },
+    {
+      "id": "devlog-13",
+      "number": "13",
+      "period": "2026.12.13",
+      "title": "放映厅楼上的档案馆",
+      "summary": "从放映厅两侧的楼梯上去，有一间没有窗的小房间。我把它留给了两款游戏。",
+      "built": [
+        "一张展台上是雪夜庄园的书房，另一张上是深圳水边的渔船。在游戏里，镜头总有拍不到的角落。现在可以绕到书桌背后，也可以凑近看船舱里的灯。"
+      ],
+      "trouble": [
+        "最初，渔船的起伏和水波各有一套节奏。贴着船舷看，船有时会迎着浪头往下沉。"
+      ],
+      "next": "我改成在船头、船尾和两舷取水面的高度。浪先到哪一边，哪一边就先抬起来。",
+      "tags": [
+        "档案馆",
+        "游戏",
+        "水面"
       ]
     }
   ]
