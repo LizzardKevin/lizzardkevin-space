@@ -2,7 +2,7 @@ import { markPlinth } from "./plinth.ts";
 import { BoxGeometry } from "three";
 import { ARCHIVE_MODELS, type ArchiveModel } from "./archiveInstallation.ts";
 
-// All three table tops share the same light map. The vertical edges and
+// The main hall table tops share the same light map. The vertical edges and
 // underside use one clean corner of their own tile.
 export function caseSurface(spec: ArchiveModel) {
   const [width, height, depth] = spec.size;

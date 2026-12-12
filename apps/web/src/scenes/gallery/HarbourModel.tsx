@@ -2,6 +2,8 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { GamePlinth } from "./GamePlinth";
+import { gamePlinths, inArchiveView } from "./archiveRoom";
+import { accelerateExhibitRaycasts } from "../exhibits/accelerateExhibitRaycasts";
 import { DoubleSide, type Group, type Mesh } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import {
@@ -18,11 +20,11 @@ import {
   uv,
   vec3,
 } from "three/tsl";
-import { publicAssetUrl } from "../../platform/publicAssets";
+import { vesselUrl } from "./studyAssets";
 
-const vessel = publicAssetUrl("/exhibits/game_shenzhen_waters/vessel.glb");
-const deckX = 0.139;
-const waterline = -0.548;
+const { width, height, depth, scale } = gamePlinths.game_shenzhen_waters;
+const deckX = 0.139 * scale;
+const waterline = height + 0.014;
 
 function harbourLight() {
   const hull = new MeshBasicNodeMaterial({ side: DoubleSide, vertexColors: true, toneMapped: false });
@@ -66,15 +68,15 @@ function harbourLight() {
 }
 
 export function HarbourModel() {
-  const { scene } = useGLTF(vessel);
+  const { scene } = useGLTF(vesselUrl);
   const hull = (scene.children[0] as Mesh).geometry;
   const lamps = (scene.children[1] as Mesh).geometry;
   const boat = useRef<Group>(null);
+  useEffect(() => (boat.current ? accelerateExhibitRaycasts(boat.current) : undefined), []);
   const light = useMemo(() => harbourLight(), []);
   const motion = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)"), []);
   useFrame(({ camera }, dt) => {
-    if (!boat.current || motion.matches || document.hidden || camera.position.z > 7 || camera.position.y < 27)
-      return;
+    if (!boat.current || motion.matches || document.hidden || !inArchiveView(camera.position)) return;
     const t = light.advance(dt);
     boat.current.position.y = waterline + Math.sin(1.27 * t) * 0.014 + Math.sin(0.76 * t) * 0.008;
     boat.current.rotation.set(
@@ -93,14 +95,14 @@ export function HarbourModel() {
   );
   return (
     <group name="Waterside Letters">
-      <group ref={boat} position={[0, waterline, 0.366]} rotation={[0, -0.068, 0]} dispose={null}>
-        <group position={[deckX, 0, 0]} scale={0.205}>
-          <mesh geometry={hull} material={light.hull} raycast={() => null} />
+      <group ref={boat} position={[0, waterline, 0]} rotation={[0, -0.068, 0]} dispose={null}>
+        <group position={[deckX, 0, 0]} scale={0.205 * scale}>
+          <mesh geometry={hull} material={light.hull} />
           <mesh geometry={lamps} material={light.lamp} raycast={() => null} />
         </group>
       </group>
-      <mesh position={[0, waterline, 0.374]} rotation={[-Math.PI / 2, 0, 0]} material={light.sea}>
-        <planeGeometry args={[1.93, 0.718, 36, 14]} />
+      <mesh position={[0, waterline, 0]} rotation={[-Math.PI / 2, 0, 0]} material={light.sea}>
+        <planeGeometry args={[width - 0.036, depth - 0.036, 48, 28]} />
       </mesh>
       <GamePlinth id="game_shenzhen_waters" />
     </group>

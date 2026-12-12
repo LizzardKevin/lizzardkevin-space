@@ -1,3 +1,4 @@
+import { ARCHIVE_FLOOR_Y, gamePlinths, type GameWork } from "./archiveRoom.ts";
 import type { generatedExhibitLabels } from "../../generated/exhibitLabels.generated.ts";
 
 export const PRINT_FINISH = {
@@ -57,3 +58,42 @@ export const keyDrawing = {
   file: "/models/sanyuanli-keydrawing.webp",
 } as const;
 export const mountedPrints = [...atriumPrints, keyDrawing];
+
+function archivePrint(
+  id: GameWork,
+  file: string,
+  x: number,
+  z: number,
+  rotation: number,
+  span: number,
+  tile: number,
+) {
+  const large = tile === 0 || tile === 2;
+  return {
+    id,
+    file: "img/" + file + ".webp",
+    position: [x, ARCHIVE_FLOOR_Y + (large ? 1.91 : 1.58), z],
+    rotation,
+    width: span + 2 * PRINT_FINISH.rim,
+    height: (span * 9) / 16 + 2 * PRINT_FINISH.rim,
+    tile,
+    cells: large ? 2 : 1,
+  } as const satisfies PrintPlacement & { tile: number; cells: number };
+}
+
+const room = "game_detective_study";
+const water = "game_shenzhen_waters";
+
+// Two full views facing the cases. Details continue around the return wall
+// and the short side walls beyond the top treads, clear of the stairs.
+export const archiveColumns = 4;
+export const archivePrints = [
+  archivePrint(room, "01-office", gamePlinths[room].x, 4.841, 0, 4.8, 0),
+  archivePrint(water, "01-river", gamePlinths[water].x, 4.841, 0, 4.8, 2),
+  archivePrint(room, "02-desk", -24.63, 14.901, Math.PI, 2.46, 8),
+  archivePrint(room, "04-study", -21.38, 14.901, Math.PI, 2.46, 9),
+  archivePrint(water, "02-reservoir", -18.14, 14.901, Math.PI, 2.46, 10),
+  archivePrint(water, "05-deck", -14.89, 14.901, Math.PI, 2.46, 11),
+  archivePrint(room, "03-shelf", -28.301, 13.57, Math.PI / 2, 1.91, 12),
+  archivePrint(water, "04-promenade", -11.226, 13.57, -Math.PI / 2, 1.91, 13),
+];

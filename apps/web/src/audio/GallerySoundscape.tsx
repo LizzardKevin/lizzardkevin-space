@@ -3,7 +3,8 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Box3, Vector3, type Scene } from "three";
 import type { ExhibitManifestItem } from "../exhibits/manifest";
 import { ARCHIVE_MODELS } from "../scenes/gallery/archiveInstallation";
-import { GALLERY_SCREENS } from "../scenes/gallery/galleryScreenLayout";
+import { LIVE_SCREEN } from "../scenes/gallery/galleryScreenLayout";
+import { games, gamePlinths } from "../scenes/gallery/archiveRoom";
 import { GALLERY_SPAWN } from "../scenes/gallery/galleryConfig";
 import { exhibitSelector, selectorExhibitSlot, SELECTOR_OPENING_CENTER } from "../scenes/gallery/exhibitSelectorMotion";
 import { SPACE_DOWNHILL_CORRIDOR } from "../space/quests/spaceQuestSensors";
@@ -40,9 +41,11 @@ function collectSites(scene: Scene, exhibits: ExhibitManifestItem[] | null) {
   };
   add("EXHIBITS_Projector_001", "projector", 26, 375);
   add("NYC Storybook", "storybook", 8, 587);
-  for (const [i, [mesh, id]] of GALLERY_SCREENS.entries()) {
-    const stage = id === "music_peekaboo_live";
-    add(mesh, stage ? "stage" : "exhibit", stage ? 10 : 5, notes[(i + 1) % notes.length]);
+  sites.push({kind: "stage", position: LIVE_SCREEN.position.clone(), reach: 10, pitch: notes[2]});
+  for (const [i, id] of games.entries()) {
+    const { x, y, z, height } = gamePlinths[id];
+    sites.push({ kind: "exhibit", position: new Vector3(x, y + height + .35, z),
+      reach: 4.65, pitch: notes[i * 2 + 1] });
   }
   for (const [i, model] of ARCHIVE_MODELS.entries()) {
     const [x, y, z] = model.base;

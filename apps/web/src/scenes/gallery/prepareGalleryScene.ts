@@ -31,23 +31,9 @@ export type BulbLightSpec = {
   position: [number, number, number];
 };
 
-const SCREEN_BACKING_PATTERN = /^TEMP_BLOCKER(?:_|$)/i;
-
-export function isScreenBacking(name: string): boolean {
-  return SCREEN_BACKING_PATTERN.test(name.replace(/\.\d{3}$/, ""));
-}
-
 function disposeMaterial(material: THREE.Material | THREE.Material[]) {
   if (Array.isArray(material)) material.forEach((m) => m.dispose());
   else material.dispose();
-}
-
-function createScreenBacking() {
-  return new THREE.MeshBasicMaterial({
-    name: "gallery_screen_backing",
-    color: 0x757b80,
-    side: THREE.DoubleSide,
-  });
 }
 
 /** Gallery surface: toon cel bands (Firewatch-style) or flat basic fallback. */
@@ -65,10 +51,20 @@ export function prepareGalleryScene(root: THREE.Object3D, daylight?: THREE.Textu
 
   const bulbs: BulbLightSpec[] = [];
   const seen = new Map<string, THREE.Mesh>();
-  const screenBacking = createScreenBacking();
+  // Existing blocker meshes still close the stair openings and keep their colliders.
+  const frostedDoor = new THREE.MeshStandardMaterial({
+    color: 0xc1c7ca,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.84,
+    depthWrite: false,
+    roughness: 0.86,
+    metalness: 0.07,
+  });
+  frostedDoor.forceSinglePass = true;
   const worldPosition = new THREE.Vector3();
   const inkSources: GalleryInkShellSource[] = [];
-  let assignedScreenBacking = false;
+  let assignedDoor = false;
 
   root.traverse((obj) => {
     if (!isMesh(obj)) return;
@@ -92,7 +88,6 @@ export function prepareGalleryScene(root: THREE.Object3D, daylight?: THREE.Textu
     }
     seen.set(key, obj);
 
-    const isScreen = isScreenBacking(obj.name);
     if (/^TEMP_BLOCKER_00[123]$/.test(obj.name)) {
       // These original closing panels belong to the unprogrammed livehouse.
       obj.material = new THREE.MeshStandardMaterial({
@@ -104,15 +99,20 @@ export function prepareGalleryScene(root: THREE.Object3D, daylight?: THREE.Textu
       return;
     }
 
-    if (ENABLE_GALLERY_OVERRIDE_MATERIALS && !isScreen) {
+    if (obj.name.startsWith("TEMP_BLOCKER_")) {
+      obj.material = frostedDoor;
+      assignedDoor = true;
+      obj.renderOrder = 2;
+      return;
+    }
+    if (ENABLE_GALLERY_OVERRIDE_MATERIALS) {
       applyGallerySurfaceMaterial(obj, GALLERY_SURFACE_COLOR);
-    } else if (ENABLE_GALLERY_SELECTIVE_STYLIZATION && !isScreen) {
+    } else if (ENABLE_GALLERY_SELECTIVE_STYLIZATION) {
       applyGallerySceneMaterialStyle(obj, daylight);
     }
 
     if (
       ENABLE_GALLERY_INK_OUTLINES &&
-      !isScreen &&
       getGalleryMaterialStyleAction(obj.name) === "stylize" &&
       !GALLERY_INK_OUTLINE_EXCLUDED_PREFIXES.some((prefix) => obj.name.startsWith(prefix)) &&
       !GALLERY_INK.exemptPatterns.some((pattern) => pattern.test(obj.name))
@@ -120,25 +120,12 @@ export function prepareGalleryScene(root: THREE.Object3D, daylight?: THREE.Textu
       inkSources.push({ geometry: obj.geometry, matrixWorld: obj.matrixWorld });
     }
 
-    if (isScreen) {
-      if (obj.material && obj.material !== screenBacking) disposeMaterial(obj.material);
-      obj.material = screenBacking;
-      assignedScreenBacking = true;
-      obj.renderOrder = Math.max(obj.renderOrder, 20);
-    }
-
     // 玻璃与发光灯具不投影（透明排序与"光源自身"观感都会出问题），其余实体统一投影/接收。
     obj.castShadow =
-      ENABLE_GALLERY_RUNTIME_SHADOWS &&
-      !isScreen &&
-      !obj.name.startsWith("GLASS_") &&
-      !isGalleryLightMesh(obj.name);
+      ENABLE_GALLERY_RUNTIME_SHADOWS && !obj.name.startsWith("GLASS_") && !isGalleryLightMesh(obj.name);
     // 透明玻璃/发光体也不接收阴影：透明面上印影子会像影子飘在玻璃前面。
     obj.receiveShadow =
-      ENABLE_GALLERY_RUNTIME_SHADOWS &&
-      !isScreen &&
-      !obj.name.startsWith("GLASS_") &&
-      !isGalleryLightMesh(obj.name);
+      ENABLE_GALLERY_RUNTIME_SHADOWS && !obj.name.startsWith("GLASS_") && !isGalleryLightMesh(obj.name);
 
     if (obj.name.startsWith("bulb_")) {
       obj.getWorldPosition(worldPosition);
@@ -153,7 +140,7 @@ export function prepareGalleryScene(root: THREE.Object3D, daylight?: THREE.Textu
     addGalleryInkOutline(root, inkSources);
   }
 
-  if (!assignedScreenBacking) screenBacking.dispose();
+  if (!assignedDoor) frostedDoor.dispose();
 
   return { bulbs };
 }

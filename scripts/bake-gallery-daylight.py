@@ -147,7 +147,7 @@ def layout():
             "-e",
             """const dir='./apps/web/src/scenes/gallery/';
  const { SELECTOR_EXHIBIT_IDS: rotating } = require(dir+'exhibitSelectorMotion.ts');
- console.log(JSON.stringify({...require(dir+'galleryPrintLayout.ts'), ...require(dir+'archiveInstallation.ts'), rotating}))""",
+ console.log(JSON.stringify({...require(dir+'galleryPrintLayout.ts'), ...require(dir+'archiveInstallation.ts'), ...require(dir+'archiveRoom.ts'), ...require(dir+'galleryScreenLayout.ts'), rotating}))""",
         ],
         cwd=ROOT,
     )
@@ -155,7 +155,17 @@ def layout():
 
 
 def extras(state):
-    panels = state["mountedPrints"]
+    panels = state["mountedPrints"] + state["archivePrints"]
+    for key in ["PRINTING_SCREEN", "LIVE_SCREEN"]:
+        film = state[key]
+        panels.append(
+            {
+                "position": [film["position"][a] for a in "xyz"],
+                "rotation": film["angle"],
+                "width": film["width"] + 0.084,
+                "height": film["height"] + 0.084,
+            }
+        )
     fixtures = []
 
     def box(centre, extent, rotation=None):
@@ -208,6 +218,11 @@ def extras(state):
         x, y, z = model["base"]
         w, h, d = model["size"]
         box((x, y + h / 2, z), (w - 0.03, h, d - 0.03))
+    for plinth in state["gamePlinths"].values():
+        x, y, z, w, h, d = (
+            plinth[k] for k in ("x", "y", "z", "width", "height", "depth")
+        )
+        box((x, y + h / 2, z), (w, h, d))
     # Simplified shadow casters for the two rails on the long stair in Arrival.tsx.
     for x in [-1.46, 0.36]:
         box(
@@ -431,26 +446,29 @@ def write_tabletops(out_dir, cases):
 
 def pack_prints(out_dir, state):
     """Pack the reduced gallery copies in shelf order, without cropping the artwork."""
-    plates = state["atriumPrints"]
-    columns = state["atriumColumns"]
-    width, height = 960, 600
-    atlas = Image.new(
-        "RGB",
-        (width * columns, height * math.ceil(len(plates) / columns)),
-        state["PRINT_FINISH"]["mat"],
-    )
-    for i, item in enumerate(plates):
-        src = MODELS.parent / "exhibits" / item["id"] / item["file"]
-        with Image.open(src) as im:
-            im.thumbnail((width - 80, height - 80), Image.Resampling.LANCZOS)
-            offset = (
-                i % columns * width + (width - im.width) // 2,
-                i // columns * height + (height - im.height) // 2,
-            )
-            atlas.paste(im.convert("RGB"), offset)
-    path = out_dir / "atrium-prints.webp"
-    atlas.save(path, quality=88, method=6)
-    note("Gallery plates", path, path.stat().st_size)
+    for room, width, height in [("atrium", 960, 600), ("archive", 768, 432)]:
+        plates = state[room + "Prints"]
+        columns = state[room + "Columns"]
+        rows = columns if room == "archive" else math.ceil(len(plates) / columns)
+        atlas = Image.new(
+            "RGB", (width * columns, height * rows), state["PRINT_FINISH"]["mat"]
+        )
+        for i, item in enumerate(plates):
+            src = MODELS.parent / "exhibits" / item["id"] / item["file"]
+            tile = item.get("tile", i)
+            cells = item.get("cells", 1)
+            w, h = width * cells, height * cells
+            margin = 80 if room == "atrium" else 48
+            with Image.open(src) as im:
+                im.thumbnail((w - margin, h - margin), Image.Resampling.LANCZOS)
+                offset = (
+                    tile % columns * width + (w - im.width) // 2,
+                    tile // columns * height + (h - im.height) // 2,
+                )
+                atlas.paste(im.convert("RGB"), offset)
+        path = out_dir / (room + "-prints.webp")
+        atlas.save(path, quality=88, method=6)
+        note("Gallery plates", path, path.stat().st_size)
 
 
 def bake(out_dir, samples):

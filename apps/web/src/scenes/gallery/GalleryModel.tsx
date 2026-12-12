@@ -16,6 +16,7 @@ import { GalleryPrints } from "./GalleryPrints";
 import { GalleryDirections } from "./GalleryDirections";
 import { galleryViewLayer, mountGalleryViewLayers } from "./galleryViewLayers";
 import { ArchiveModels } from "./ArchiveModels";
+import { ArchiveRoom } from "./GameCollection";
 import { GalleryScreens } from "./GalleryScreens";
 import { ExhibitSelector } from "./ExhibitSelector";
 import { useGallerySpawn } from "./useGallerySpawn";
@@ -157,10 +158,11 @@ export function GalleryModel({
         onReadout={onProjectorReadout}
       />
       <ArchiveModels />
-      <GalleryDirections />
+      <GalleryDirections root={gltf.scene} />
       <GalleryPrints />
       <Arrival />
-      <GalleryScreens root={gltf.scene} exhibits={exhibits} active={projectorInteractive} />
+      <ArchiveRoom />
+      <GalleryScreens exhibits={exhibits} active={projectorInteractive} />
       <ExhibitSelector root={gltf.scene} />
       <ExhibitPlacement
         root={gltf.scene}

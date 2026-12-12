@@ -14,3 +14,7 @@ export const ARCHIVE_MODELS = [
 }[];
 
 export type ArchiveModel = (typeof ARCHIVE_MODELS)[number];
+
+export function canSeeAtrium(x: number, y: number, z: number) {
+  return x < -3.75 && y > 20.5 && z < 8 && !(y > 32.48 && z > 4.8 && x > -28.41 && x < -11.11);
+}

@@ -6,7 +6,7 @@ import { DoubleSide, TextureLoader, type Group, type Mesh } from "three";
 import { publicAssetUrl } from "../../platform/publicAssets";
 import { accelerateExhibitRaycasts } from "../exhibits/accelerateExhibitRaycasts";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
-import { ARCHIVE_MODELS, type ArchiveModel } from "./archiveInstallation";
+import { ARCHIVE_MODELS, canSeeAtrium, type ArchiveModel } from "./archiveInstallation";
 import { caseSurface } from "./caseSurface";
 import { galleryFinish, PLINTH_GRAY } from "./galleryFinishes";
 import { refreshStaticShadowMap } from "./galleryShadow";
@@ -68,7 +68,7 @@ export function ArchiveModels() {
       useGLTF.preload(modelsUrl);
       useLoader.preload(TextureLoader, shadowsUrl);
     }
-    const near = x < -3.75 && y > 20.5 && z < 8;
+    const near = canSeeAtrium(x, y, z);
     if (near !== visible) setVisible(near);
   });
   return (

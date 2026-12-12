@@ -5,6 +5,9 @@ import {
 } from "../../scenes/gallery/exhibitSelectorMotion.ts";
 import { SPACE_MINIMAP_FEET_OFFSET } from "./minimapFloorDetect.ts";
 
+export const hallNumbers = { main: "01", screening: "02", archive: "03" } as const;
+export type NumberedHall = keyof typeof hallNumbers;
+
 const names = {
   gallery: { zh: "SPACE", en: "SPACE" },
   entry: { zh: "入口长廊", en: "Entrance Passage" },
@@ -36,7 +39,12 @@ const names = {
 
 export type GalleryLocation = keyof typeof names;
 export function galleryLocationName(location: GalleryLocation, language: SupportedLanguage) {
-  return names[location][language];
+  const name = names[location][language];
+  return Object.hasOwn(hallNumbers, location) ? hallNumbers[location as NumberedHall] + "  " + name : name;
+}
+
+export function hallTitle(hall: NumberedHall, language: SupportedLanguage) {
+  return names[hall][language].split(" · ")[0];
 }
 
 // Both minimap sources preserve the authored ARCH mesh name after the MAP prefix.

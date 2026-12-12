@@ -3,16 +3,24 @@ import { readSourceFile } from "../helpers/projectPaths.mjs";
 
 const screens = readSourceFile("scenes/gallery/GalleryScreens.tsx");
 const preparation = readSourceFile("scenes/gallery/prepareGalleryScene.ts");
-assert.match(screens, /useRegisterExhibitInteractionTarget\(target\)/);
+assert.match(screens, /useRegisterExhibitInteractionTarget\(target, near\)/);
 assert.match(screens, /readSpaceReducedMotionPreference/);
 assert.match(screens, /document\.hidden/);
-assert.match(screens, /useLoader\(THREE\.TextureLoader, workCover\(panel\.id\)\)/);
-assert.ok(
-  screens.indexOf("ctx.drawImage(") < screens.indexOf('<canvasTexture attach="map"'),
-  "Decode and draw the photograph before uploading a cover to avoid empty frames on first view.",
+assert.match(screens, /useLoader\(THREE\.TextureLoader, workVideoPoster\(panel.id\)!\)/);
+assert.match(screens, /map=\{cover\}/, "Bind the decoded still directly until the first real film frame");
+assert.doesNotMatch(
+  screens,
+  /TEMP_BLOCKER|game_shenzhen_waters|game_detective_study|createElement\("canvas"\)/,
 );
+assert.match(readSourceFile("scenes/gallery/GalleryDirections.tsx"), /后面空间还在施工中/);
 assert.doesNotMatch(screens, /image\.onload\s*=/);
 assert.match(screens, /clip\.pause\(\)/);
+assert.doesNotMatch(
+  screens,
+  /<extrudeGeometry\s+args=\{\[[^\]]+\{/,
+  "Reusing the screen frame avoids detaching active vertex buffers when playback changes",
+);
+assert.match(screens, /geometry=\{frame\}/);
 assert.match(screens, /<videoTexture attach="map"/);
 assert.doesNotMatch(
   screens,
@@ -22,7 +30,7 @@ assert.doesNotMatch(
 assert.doesNotMatch(
   preparation,
   /transmission:/,
-  "Opaque archive screens must not request a scene transmission pass",
+  "The frosted door material should not request a second scene rendering",
 );
 assert.doesNotMatch(
   readSourceFile("generated/i18nResources.generated.ts"),

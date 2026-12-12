@@ -7,21 +7,23 @@ import { generatedMobileProjectItems } from "../../src/generated/mobileArchive.g
 import { readGlbJson } from "../helpers/glb.mjs";
 import { importSourceModule, publicPath } from "../helpers/projectPaths.mjs";
 
-const { GALLERY_SCREENS, galleryScreenLayout } = await importSourceModule(
+const { games, gamePlinths, ARCHIVE_FLOOR_Y, inArchiveView } = await importSourceModule(
+  "scenes/gallery/archiveRoom.ts",
+);
+const { hallNumbers, galleryLocationName } = await importSourceModule("space/minimap/galleryWayfinding.ts");
+const { doorOpenings, hallGuides } = await importSourceModule("scenes/gallery/galleryGuides.ts");
+const { LIVE_SCREEN, PRINTING_SCREEN, workInProgressDoors } = await importSourceModule(
   "scenes/gallery/galleryScreenLayout.ts",
 );
 const gallery = readGlbJson(publicPath("models/space_main.glb"));
 const openings = gallery.nodes.filter((node) => node.name?.startsWith("TEMP_BLOCKER_"));
 const { exhibits } = JSON.parse(readFileSync(publicPath("exhibits/manifest.json"), "utf8"));
 
-test("only the three upstairs openings show work, leaving the livehouse unoccupied", () => {
-  assert.deepEqual(GALLERY_SCREENS.map(([name]) => name).sort(), [
-    "TEMP_BLOCKER_004",
-    "TEMP_BLOCKER_005",
-    "TEMP_BLOCKER_006",
-  ]);
-  assert.equal(new Set(GALLERY_SCREENS.map(([, id]) => id)).size, 3);
-  for (const [, id] of GALLERY_SCREENS) {
+test("the three upper openings remain doors and hold no artwork or film", () => {
+  assert.deepEqual(workInProgressDoors, ["TEMP_BLOCKER_004", "TEMP_BLOCKER_005", "TEMP_BLOCKER_006"]);
+  assert.equal(LIVE_SCREEN.id, "music_peekaboo_live");
+  assert.deepEqual(games, ["game_detective_study", "game_shenzhen_waters"]);
+  for (const id of [LIVE_SCREEN.id, ...games]) {
     const work = exhibits.find((item) => item.exhibitId === id);
     assert.ok(work, id);
     assert.ok(existsSync(publicPath("covers", id + ".webp")), id);
@@ -31,7 +33,7 @@ test("only the three upstairs openings show work, leaving the livehouse unoccupi
   }
 });
 
-test("screens sit inside their real openings, face the public floor and accept front-side hits", () => {
+test("films face their audience, separate from the original door planes", () => {
   const root = new THREE.Group();
   for (const node of openings) {
     const a = gallery.accessors[gallery.meshes[node.mesh].primitives[0].attributes.POSITION];
@@ -41,18 +43,22 @@ test("screens sit inside their real openings, face the public floor and accept f
     obj.name = node.name;
     root.add(obj);
   }
-  const screens = galleryScreenLayout(root);
-  assert.equal(screens.length, 3);
-  for (const s of screens) {
+  const doors = doorOpenings(root);
+  assert.equal(doors.length, 3);
+  assert.ok(doors.every(({ x, y, w, h }) => x > 3 && y > 20 && w >= 1.99 && h >= 2.99));
+  assert.ok(LIVE_SCREEN.position.x < -34.4 && LIVE_SCREEN.position.z > 11);
+  assert.ok(Math.abs(LIVE_SCREEN.width / LIVE_SCREEN.height - 1296 / 544) < 1e-6);
+  for (const s of [LIVE_SCREEN, PRINTING_SCREEN]) {
     const surface = new THREE.Mesh(new THREE.PlaneGeometry(s.width, s.height));
     surface.position.copy(s.position);
     surface.rotation.y = s.angle;
     surface.updateMatrixWorld();
     assert.ok(s.position.dot(s.direction) < 0);
+    assert.ok(doors.every((door) => Math.abs(door.x - s.position.x) > 9));
     const visitor = s.position.clone().addScaledVector(s.direction, 2);
     const ray = new THREE.Raycaster(visitor, s.direction.clone().negate());
     assert.ok(ray.intersectObject(surface)[0]?.distance < 2.01, s.id);
-    assert.equal(s.width > s.height, s.id === "music_peekaboo_live");
+    assert.ok(s.width > s.height);
   }
 });
 
@@ -63,7 +69,13 @@ test("the relocated maquettes stand on the main floor, inside the matching grey 
   const panels = ["arch_sky_village", "arch_waterfront_complex"];
   const models = readGlbJson(publicPath("models/atrium-studies.glb"));
   assert.deepEqual(ARCHIVE_MODELS.map((model) => model.id).sort(), panels.sort());
-  assert.deepEqual(models.nodes.filter(n => n.mesh !== undefined).map(n => n.name).sort(), panels);
+  assert.deepEqual(
+    models.nodes
+      .filter((n) => n.mesh !== undefined)
+      .map((n) => n.name)
+      .sort(),
+    panels,
+  );
   for (const {
     id,
     base: [x, y, z],
@@ -102,19 +114,22 @@ test("the relocated maquettes stand on the main floor, inside the matching grey 
 });
 
 test("Storyline stays a personal work in pictures and the waterfront edition has four distinct views", () => {
-  const studio = exhibits.find(e => e.exhibitId === "arch_storyline_studio");
+  const studio = exhibits.find((e) => e.exhibitId === "arch_storyline_studio");
   assert.equal(studio.type, "image");
   assert.equal(studio.media.imageUrls.length, 8);
-  assert.ok(mountedPrints.some(p => p.id === studio.exhibitId && p.file.includes("section-sketch")));
+  assert.ok(mountedPrints.some((p) => p.id === studio.exhibitId && p.file.includes("section-sketch")));
   assert.equal(isRuntimePublicAsset("particles/" + studio.exhibitId + ".particles.bin"), false);
-  const water = exhibits.find(e => e.exhibitId === "arch_waterfront_complex");
-  assert.deepEqual(water.media.imageUrls.map(url => url.split("/").at(-1)), ["01.webp","05.webp","06.webp","08.webp"]);
+  const water = exhibits.find((e) => e.exhibitId === "arch_waterfront_complex");
+  assert.deepEqual(
+    water.media.imageUrls.map((url) => url.split("/").at(-1)),
+    ["01.webp", "05.webp", "06.webp", "08.webp"],
+  );
   for (const project of [studio, water]) {
     const id = project.exhibitId;
-    const phone = generatedMobileProjectItems.find(x => x.id === id);
+    const phone = generatedMobileProjectItems.find((x) => x.id === id);
     assert.deepEqual(phone.imageUrls, project.media.imageUrls);
     assert.ok(phone.imageUrls.every(isRuntimePublicAsset));
-    for (const language of ["en","zh"]) {
+    for (const language of ["en", "zh"]) {
       assert.equal(phone.imageCaptions[language].length, phone.imageUrls.length);
     }
   }
@@ -122,9 +137,9 @@ test("Storyline stays a personal work in pictures and the waterfront edition has
 
 test("both editions explain the jam, AI modelling, writing and Coze workflow", () => {
   const id = "game_detective_study";
-  const content = JSON.parse(readFileSync(publicPath("exhibits",id,"content.json"), "utf8"));
-  const phone = generatedMobileProjectItems.find(x => x.id === id);
-  for (const language of ["zh","en"]) {
+  const content = JSON.parse(readFileSync(publicPath("exhibits", id, "content.json"), "utf8"));
+  const phone = generatedMobileProjectItems.find((x) => x.id === id);
+  for (const language of ["zh", "en"]) {
     const desktop = content.subtitle[language] + content.overview[language];
     const mobile = phone.spaceLayer[language] + phone.summary[language] + phone.story[language];
     for (const text of [desktop, mobile]) {
@@ -152,6 +167,41 @@ test("atrium displays use approved images, cover four walls and fit the column b
     existsSync(publicPath("models/atrium-prints.webp")),
     "Pack the atrium images with bake-gallery-daylight.py",
   );
+});
+
+test("each archive photograph has an undistorted, non-overlapping tile and a matching project", async () => {
+  const { archivePrints, archiveColumns, PRINT_FINISH } = await importSourceModule(
+    "scenes/gallery/galleryPrintLayout.ts",
+  );
+  const { printSheets } = await importSourceModule("scenes/gallery/printSheets.ts");
+  const { canSeeAtrium } = await importSourceModule("scenes/gallery/archiveInstallation.ts");
+  const slots = new Set();
+  assert.equal(new Set(archivePrints.map((p) => p.rotation)).size, 4);
+  assert.equal(new Set(archivePrints.map((p) => p.file)).size, archivePrints.length);
+  for (const p of archivePrints) {
+    assert.ok(games.includes(p.id));
+    const [x, y, z] = p.position;
+    assert.ok(x >= -28.31 && x <= -11.21 && z >= 4.83 && z <= 14.92);
+    assert.ok(y - p.height / 2 > ARCHIVE_FLOOR_Y && y + p.height / 2 < 37.43);
+    assert.ok(!canSeeAtrium(x, y, z), "Do not mount the main hall behind the archive plates");
+    const project = exhibits.find((work) => work.exhibitId === p.id);
+    assert.ok(project.media.imageUrls.includes("/exhibits/" + p.id + "/" + p.file));
+    const ratio = (p.width - 2 * PRINT_FINISH.rim) / (p.height - 2 * PRINT_FINISH.rim);
+    assert.ok(Math.abs(ratio - 16 / 9) < 0.0001);
+    for (let x = 0; x < p.cells; x++)
+      for (let y = 0; y < p.cells; y++) {
+        const slot = p.tile + x + y * archiveColumns;
+        assert.ok(!slots.has(slot) && slot < archiveColumns ** 2);
+        slots.add(slot);
+      }
+  }
+  assert.ok(existsSync(publicPath("models/archive-prints.webp")));
+  const { frames, pictures } = printSheets(archivePrints, archiveColumns);
+  assert.equal(pictures.attributes.position.count, archivePrints.length * 4);
+  assert.ok(frames.attributes.normal.count === frames.attributes.position.count);
+  assert.ok(pictures.attributes.uv.array.every((x) => x >= 0 && x <= 1));
+  frames.dispose();
+  pictures.dispose();
 });
 
 test("each case top samples its own contact shadow without repeating it on the sides", async () => {
@@ -242,8 +292,16 @@ test("the mounting paper is grey, the edges are mid-grey and every model base sh
   );
 });
 
-test("both game cases fit their recess, and the detective room sits on its own contact map", async () => {
-  const { gamePlinths, gameCaseCentre } = await importSourceModule("scenes/gallery/galleryScreenLayout.ts");
+test("only hall destinations appear on the stairs, with a single numbering system", () => {
+  assert.deepEqual(hallNumbers, { main: "01", screening: "02", archive: "03" });
+  assert.deepEqual([...new Set(hallGuides.map((guide) => guide[0]))], Object.keys(hallNumbers));
+  for (const [room, code] of Object.entries(hallNumbers)) {
+    for (const language of ["en", "zh"]) assert.ok(galleryLocationName(room, language).startsWith(code));
+  }
+  assert.equal(hallGuides.filter((g) => g[0] === "archive" && g.at(-1).startsWith("up-")).length, 2);
+});
+
+test("the archive holds both game cases clear of the two flights with a path around every side", () => {
   const id = "game_detective_study";
   const model = readGlbJson(publicPath("exhibits", id, "study.glb"));
   const root = model.nodes.find((n) => n.name === "DetectiveStudy");
@@ -253,12 +311,18 @@ test("both game cases fit their recess, and the detective room sits on its own c
   assert.equal(model.accessors[primitive.attributes.COLOR_0].count, pos.count);
   const { width, depth } = gamePlinths[id];
   assert.ok(Math.abs(pos.min[1]) < 0.001 && pos.max[1] < 0.72);
-  assert.ok(pos.max[0] - pos.min[0] < width && pos.max[2] - pos.min[2] < depth);
-  for (const [key, size] of Object.entries(gamePlinths)) {
-    const offset = gameCaseCentre(key);
-    assert.ok(size.width < 2 && offset.z - size.depth / 2 > 0 && offset.z + size.depth / 2 < 1.35);
-    assert.ok(Math.abs(offset.y - size.height / 2 + 1.5) < 0.025);
+  const scale = gamePlinths[id].scale;
+  assert.ok((pos.max[0] - pos.min[0]) * scale < width && (pos.max[2] - pos.min[2]) * scale < depth);
+  for (const { x, y, z, width, depth } of Object.values(gamePlinths)) {
+    assert.equal(y, ARCHIVE_FLOOR_Y);
+    assert.ok(
+      x - width / 2 > -26.49 + 1.2 && x + width / 2 < -13.03 - 1.2,
+      "Keep a walk between the stairwell and each case",
+    );
+    assert.ok(z - depth / 2 > 4.84 + 1.5 && z + depth / 2 < 12.23 - 1.5);
+    assert.ok(inArchiveView({ x, y: y + 1.6, z }));
   }
+  assert.ok(!inArchiveView({ x: -19.8, y: 27.1, z: 10 }), "Pause the wave surface from the room below");
   assert.ok(existsSync(publicPath("exhibits", id, "study-shadow.webp")));
 });
 
@@ -339,10 +403,7 @@ test("the construction preview sits above its maquette and keeps the full film o
   const box = gallery.accessors[gallery.meshes[plinth.mesh].primitives[0].attributes.POSITION];
   assert.ok(Math.abs(screen.position.x - (box.max[0] + box.min[0]) * 0.5) < 0.005);
   assert.ok(screen.position.y - screen.height * 0.5 > box.max[1] + 0.5);
-  assert.equal(
-    GALLERY_SCREENS.some(([, id]) => id === screen.id),
-    false,
-  );
+  assert.notEqual(LIVE_SCREEN.id, screen.id);
 });
 
 test("the book keeps its spine fixed, shows both faces in order and bends without stretching the printed sheet", async () => {
