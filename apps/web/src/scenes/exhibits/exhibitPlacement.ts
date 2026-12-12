@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { GALLERY_SPAWN } from "../gallery/galleryConfig.ts";
 import type { ExhibitSceneLoad } from "../../exhibits/manifest.ts";
 
 export const EXHIBIT_SNAP_RAY_HEIGHT_M = 4;
@@ -28,6 +29,18 @@ function isMesh(object: THREE.Object3D): object is THREE.Mesh {
 export function isExhibitFloorSnapTarget(object: THREE.Object3D) {
   const name = object.name.toUpperCase();
   return FLOOR_NAME_PREFIXES.some((prefix) => name.startsWith(prefix));
+}
+
+// The tower is the first model visible through the entrance. Prepare its
+// glass with the building. Stage the rest during the first six metres of
+// the enclosed corridor, ahead of the descent rather than at the doorway.
+export function approachDistance(
+  {x,y,z}: Pick<THREE.Vector3, "x" | "y" | "z">,
+  exhibitId: string,
+) {
+  if (exhibitId === "arch_treehabitat") return Infinity;
+  if (x < -3.6 || x > 2.5 || y < 35.5 || z > GALLERY_SPAWN[2] + 6) return Infinity;
+  return Math.max(0, z - GALLERY_SPAWN[2]) * 10;
 }
 
 export function isSceneExhibitInRange(distance: number, load: ExhibitSceneLoad): boolean {

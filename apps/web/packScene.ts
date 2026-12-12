@@ -12,7 +12,13 @@ type View = {
   byteStride?: number;
   extensions?: Record<string, unknown>;
 };
-type Accessor = { bufferView: number; count: number; type: string; componentType: number; byteOffset?: number };
+type Accessor = {
+  bufferView: number;
+  count: number;
+  type: string;
+  componentType: number;
+  byteOffset?: number;
+};
 
 // The source stays readable by Rhino and Blender. Only the deployed GLBs go
 // through the codec already loaded by Drei. Do not quantize, reorder vertices
@@ -27,9 +33,16 @@ export async function packScene(source: Buffer): Promise<Buffer> {
     accessors.set(a.bufferView, accessors.has(a.bufferView) ? null : a);
   }
   const parts: Buffer[] = [];
+  // Repeated light fittings and mullions often share the exact same data.
+  // Alias their read-only byte ranges but keep every original accessor.
+  const byLength = new Map<number, { at: number; data: Uint8Array }[]>();
   let offset = 0;
   function append(bytes: Uint8Array) {
+    const equalSize = byLength.get(bytes.byteLength) ?? [];
+    for (const item of equalSize) if (Buffer.compare(item.data, bytes) === 0) return item.at;
     const start = offset;
+    equalSize.push({ at: start, data: bytes });
+    byLength.set(bytes.byteLength, equalSize);
     const payload = Buffer.alloc(align(bytes.byteLength));
     payload.set(bytes);
     parts.push(payload);
@@ -42,14 +55,23 @@ export async function packScene(source: Buffer): Promise<Buffer> {
     const data = original.subarray(at, at + view.byteLength);
     const a = accessors.get(i);
     if (a && !a.byteOffset && a.count > 0 && data.length >= 512) {
-      const stride = view.byteStride ?? data.length / a.count;
+      // Some Rhino-derived 16-bit lists end with two bytes of alignment.
+      // Encode that final word as well. The accessor still draws exactly
+      // its original count and decoding restores all bytes, padding included.
+      const padded =
+        a.type === "SCALAR" &&
+        a.componentType === 5123 &&
+        data.length === a.count * 2 + 2 &&
+        !view.byteStride;
+      const count = a.count + (padded ? 1 : 0);
+      const stride = view.byteStride ?? data.length / count;
       const mode = a.type === "SCALAR" ? "INDICES" : "ATTRIBUTES";
       const valid = mode === "INDICES" ? stride === 2 || stride === 4 : stride % 4 === 0 && stride <= 256;
-      if (valid && stride * a.count === data.length) {
-        const packed = MeshoptEncoder.encodeGltfBuffer(data, a.count, stride, mode, 0);
+      if (valid && stride * count === data.length) {
+        const packed = MeshoptEncoder.encodeGltfBuffer(data, count, stride, mode, 0);
         if (packed.byteLength + 144 < data.byteLength) {
           const decoded = Buffer.alloc(data.length);
-          MeshoptDecoder.decodeGltfBuffer(decoded, a.count, stride, packed, mode);
+          MeshoptDecoder.decodeGltfBuffer(decoded, count, stride, packed, mode);
           if (!decoded.equals(data)) throw new Error(`Lossy scene buffer at view ${i}`);
           view.buffer = 1;
           view.extensions = {
@@ -59,7 +81,7 @@ export async function packScene(source: Buffer): Promise<Buffer> {
               byteOffset: append(packed),
               byteLength: packed.byteLength,
               byteStride: stride,
-              count: a.count,
+              count,
               mode,
             },
           };

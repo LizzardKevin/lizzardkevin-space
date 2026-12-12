@@ -21,6 +21,7 @@ import { useRegisterExhibitInteractionTarget } from "./exhibitInteractionRegistr
 import { exhibitSelector, isSelectorExhibitActive, selectorExhibitSlot, SELECTOR_OPENING_CENTER, type SelectorFrame } from "../gallery/exhibitSelectorMotion";
 import { selectorTransforms } from "../gallery/exhibitSelectorTransform";
 import {
+  approachDistance,
   bindSceneExhibitId,
   EXHIBIT_SNAP_MAX_FLOOR_DROP_M,
   isSceneExhibitInRange,
@@ -205,16 +206,18 @@ function SceneExhibitController({
   const sceneConfig = exhibit.scene;
   const { camera } = useThree();
   const distancePosition = sceneConfig ? resolveExhibitDistancePosition(sceneConfig) : new THREE.Vector3();
-  const initialInRange = sceneConfig
-    ? isSceneExhibitInRange(camera.position.distanceTo(distancePosition), sceneConfig.load)
-    : false;
-  const [inRange, setInRange] = useState(initialInRange);
-  const inRangeRef = useRef(initialInRange);
+  const [inRange, setInRange] = useState(() => {
+    if (!sceneConfig) return false;
+    const distance = camera.position.distanceTo(distancePosition);
+    return distance <= approachDistance(camera.position, exhibit.exhibitId) && isSceneExhibitInRange(distance, sceneConfig.load);
+  });
+  const inRangeRef = useRef(inRange);
 
   useFrame(() => {
     if (!sceneConfig) return;
     const distance = camera.position.distanceTo(distancePosition);
-    const next = isSceneExhibitInRange(distance, sceneConfig.load);
+    const next = (inRangeRef.current || distance <= approachDistance(camera.position, exhibit.exhibitId)) &&
+      isSceneExhibitInRange(distance, sceneConfig.load);
     if (next === inRangeRef.current) return;
     inRangeRef.current = next;
     setInRange(next);

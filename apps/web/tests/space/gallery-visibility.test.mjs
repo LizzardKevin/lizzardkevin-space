@@ -129,6 +129,30 @@ test("keep a sightline through the main doors and restore every visible layer on
   assert.equal(mesh.layers.mask, saved);
 });
 
+test("entering the empty corridor defers heavy models but never delays a resumed gallery view", async () => {
+  const { approachDistance } = await import("../../src/scenes/exhibits/exhibitPlacement.ts");
+  const { GALLERY_SPAWN } = await import("../../src/scenes/gallery/galleryConfig.ts");
+  const eye = new THREE.Vector3(...GALLERY_SPAWN);
+  const { exhibits } = JSON.parse(readFileSync(publicPath("exhibits/manifest.json"), "utf8"));
+  const starts = exhibits
+    .filter((e) => e.scene)
+    .map((e) => {
+      const centre = new THREE.Vector3(...e.scene.distanceCenter);
+      assert.equal(
+        eye.distanceTo(centre) <= approachDistance(eye, e.exhibitId),
+        e.exhibitId === "arch_treehabitat",
+      );
+      assert.equal(approachDistance(centre, e.exhibitId), Infinity);
+      for (let i = 0; i <= 7; i++) {
+        const at = eye.clone();
+        at.z += i;
+        if (at.distanceTo(centre) <= approachDistance(at, e.exhibitId)) return i;
+      }
+      assert.fail("Prepare " + e.exhibitId + " before the entrance stairs");
+    });
+  assert.ok(new Set(starts).size > 1, "Avoid a single burst of requests");
+});
+
 test("both added architectural cases face an open bay on the real perimeter walk", async () => {
   const { ARCHIVE_MODELS } = await import("../../src/scenes/gallery/archiveInstallation.ts");
   const columns = scene.getObjectByName("ARCH_WALL_PLASTER_WHITE_010");

@@ -359,6 +359,13 @@ test("Drei can recover every authored vertex, index and embedded image from the 
     const original = glb("public", model), packed = glb("dist", model);
     raw += original.size;
     transmitted += packed.size;
+    if (model === "/models/atrium-studies.glb") {
+      for (const mesh of packed.json.meshes) for (const primitive of mesh.primitives) {
+        const index = packed.json.accessors[primitive.indices];
+        const view = packed.json.bufferViews[index.bufferView];
+        assert.ok(view.extensions?.EXT_meshopt_compression, "Compress padded index lists without changing triangle order");
+      }
+    }
     assert.deepEqual(packed.json.nodes, original.json.nodes, model);
     assert.deepEqual(packed.json.accessors, original.json.accessors, model);
     assert.deepEqual(packed.json.meshes, original.json.meshes, model);
