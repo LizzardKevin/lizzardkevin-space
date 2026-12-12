@@ -119,7 +119,7 @@ try {
   assert.equal(await note.getAttribute("aria-pressed"), "true",
     "let Space activate the focused music button while the pointer is unlocked");
   if (await panel.isVisible()) await settings.click();
-  await page.getByRole("button", { name: /^lizzardkevin$/i }).click();
+  await page.getByRole("button", { name: /^(Profile|个人档案)$/i }).click();
   await page.waitForURL("**/profile");
   await page.keyboard.up("Alt");
   const pages = [];

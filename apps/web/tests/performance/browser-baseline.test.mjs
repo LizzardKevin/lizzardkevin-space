@@ -162,8 +162,8 @@ test("desktop journey targets the current archive and work pages with route retu
   const source = readFileSync(harness, "utf8");
   assert.doesNotMatch(source, /focus-overlay|focus-media-dot|focus-return-button|frosted-split|\.nth\(/);
   assert.equal(source.match(/await waitForWorkParticleState\(audit\.page\)/g)?.length, 2);
-  assert.ok(source.includes('name: /^LizzardKevin$/i'));
-  assert.ok(source.includes('name: /^DevStories$/i'));
+  assert.ok(source.includes('name: /^(Profile|个人档案)$/i'));
+  assert.ok(source.includes('name: /^(Dev Stories|开发日志)$/i'));
   assert.equal(source.match(/await audit\.page\.keyboard\.down\("Alt"\)/g)?.length, 2);
   assert.match(source, /waitForSelector\("#space-canvas canvas"/);
   assert.doesNotMatch(source,/canvas#space-canvas/, "React Three Fiber puts the id on the wrapper");

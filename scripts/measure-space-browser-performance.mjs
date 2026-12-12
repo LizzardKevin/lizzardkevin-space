@@ -504,7 +504,7 @@ async function measureDesktop(context, baseUrl, cacheDisabled) {
   const routeStartNetwork = await audit.snapshot();
   await audit.page.keyboard.down("Alt");
   await audit.page.waitForFunction(() => !document.pointerLockElement);
-  await audit.page.locator(".topbar").getByRole("button", { name: /^LizzardKevin$/i }).click();
+  await audit.page.locator(".topbar").getByRole("button", { name: /^(Profile|个人档案)$/i }).click();
   await audit.page.keyboard.up("Alt");
   await audit.page.waitForURL("**/profile");
   await audit.page.waitForSelector(".ark-hub", { timeout: 15_000 });
@@ -512,7 +512,7 @@ async function measureDesktop(context, baseUrl, cacheDisabled) {
   await audit.page.waitForSelector(".topbar");
   await audit.page.keyboard.down("Alt");
   await audit.page.waitForFunction(() => !document.pointerLockElement);
-  await audit.page.locator(".topbar").getByRole("button", { name: /^DevStories$/i }).click();
+  await audit.page.locator(".topbar").getByRole("button", { name: /^(Dev Stories|开发日志)$/i }).click();
   await audit.page.keyboard.up("Alt");
   await audit.page.waitForURL("**/devstories");
   await audit.page.waitForSelector(".ark-hub", { timeout: 15_000 });
