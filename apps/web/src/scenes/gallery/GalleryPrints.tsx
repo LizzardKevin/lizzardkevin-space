@@ -11,6 +11,7 @@ import {
   atriumColumns,
   atriumPrints,
   keyDrawing,
+  printViewingDistance,
   type PrintPlacement,
 } from "./galleryPrintLayout";
 import { canSeeAtrium } from "./archiveInstallation";
@@ -39,7 +40,7 @@ function PrintTarget({ work }: { work: PrintPlacement }) {
       userData={{
         exhibitId: work.id,
         archiveScreen: true,
-        exhibitMaxDistance: 7,
+        exhibitMaxDistance: printViewingDistance(work.width),
         disableExhibitHoverHighlight: true,
       }}
     >

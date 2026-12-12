@@ -129,6 +129,29 @@ test("keep a sightline through the main doors and restore every visible layer on
   assert.equal(mesh.layers.mask, saved);
 });
 
+test("both added architectural cases face an open bay on the real perimeter walk", async () => {
+  const { ARCHIVE_MODELS } = await import("../../src/scenes/gallery/archiveInstallation.ts");
+  const columns = scene.getObjectByName("ARCH_WALL_PLASTER_WHITE_010");
+  assert.ok(columns, "Check against the atrium colonnade");
+  for (const {
+    id,
+    base: [x, y, z],
+  } of ARCHIVE_MODELS) {
+    const path = z < -5 ? -14.55 : 3.14;
+    for (const offset of [-0.8, 0, 0.8]) {
+      const from = new THREE.Vector3(x + offset, y + 1.58, path);
+      const towards = new THREE.Vector3(x, y + 1.01, z).sub(from);
+      const distance = towards.length();
+      const ray = new THREE.Raycaster(from, towards.normalize(), 0, distance);
+      assert.equal(
+        ray.intersectObject(columns, false).length,
+        0,
+        id + " should be visible between columns from the outer walk",
+      );
+    }
+  }
+});
+
 test("preparing the first frame preserves camera layers and never reveals the shadow-only roof", async () => {
   const { prepareGalleryMaterials } = await import("../../src/rendering/prepareGalleryMaterials.ts");
   const group = new THREE.Scene();

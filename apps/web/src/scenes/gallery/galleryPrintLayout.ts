@@ -17,6 +17,12 @@ export type PrintPlacement = {
   file: string;
 };
 
+// A wide room view should remain selectable from the opposite aisle,
+// even through the gap above its model. Small studies retain a close reach.
+export function printViewingDistance(width: number) {
+  return Math.max(7, 2.25 * width);
+}
+
 // The bays between the full-height columns are 2.52 m clear. All four
 // walls use the same 2.24 m by 1.40 m mounting board and a 28 mm moulding.
 function atrium(

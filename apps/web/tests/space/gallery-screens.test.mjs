@@ -204,6 +204,19 @@ test("each archive photograph has an undistorted, non-overlapping tile and a mat
   pictures.dispose();
 });
 
+test("the large game prints reach across the archive without extending every small frame", async () => {
+  const { archivePrints, atriumPrints, printViewingDistance } = await importSourceModule(
+    "scenes/gallery/galleryPrintLayout.ts",
+  );
+  for (const p of [...archivePrints, ...atriumPrints]) {
+    const reach = printViewingDistance(p.width);
+    if (p.cells === 2) {
+      const [x, , z] = p.position;
+      for (const px of [x - 2, x + 2]) assert.ok(Math.hypot(px - x, 14.65 - z) < reach);
+    } else assert.equal(reach, 7);
+  }
+});
+
 test("each artwork and model has a real light and the guards keep both flights open", async () => {
   const { archiveRails, lightPanels, lightTracks, printLights } = await importSourceModule(
     "scenes/gallery/archiveFixtureLayout.ts",
