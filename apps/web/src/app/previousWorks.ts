@@ -1,6 +1,5 @@
 // Published archive links from before these studies became gallery exhibits.
 export const previousWorkIds = new Map([
-  ["three-circles-in", "arch_three_circles_in"],
   ["sky-village", "arch_sky_village"],
   ["storyline-studio", "arch_storyline_studio"],
   ["the-home-alive", "arch_the_home_alive"],

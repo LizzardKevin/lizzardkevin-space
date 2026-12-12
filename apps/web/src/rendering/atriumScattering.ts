@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { ENTRY_MASK } from "../scenes/gallery/galleryViewLayers.ts";
 import { SpriteNodeMaterial, type Node, type TextureNode, type WebGPURenderer } from "three/webgpu";
 import {
   abs, clamp, color, dot, exp, float, Fn, fract, getViewPosition, If, instancedBufferAttribute,
@@ -9,9 +10,9 @@ import { resolveAtriumDiffuserFootprint } from "../scenes/gallery/galleryShadow.
 
 const SCALE = 1 / 3;
 const APERTURES = [
-  { diffuser: "LIGHT_GENERIC_LIGHT_146", floor: "ARCH_FLOOR_PLASTER_WHITE_001", steps: 16, density: 0.0058, feather: 0.55, motes: 1800, moteOpacity: 0.32 },
-  { diffuser: "LIGHT_GENERIC_LIGHT_198", floor: "ARCH_FLOOR_PLASTER_WHITE_012", steps: 20, density: 0.0048, feather: 0.95, motes: 310, moteOpacity: 0.19 },
-  { diffuser: "LIGHT_GENERIC_LIGHT_199", floor: "ARCH_FLOOR_PLASTER_WHITE_016", steps: 20, density: 0.0072, feather: 0.95, motes: 205, moteOpacity: 0.18 },
+  { diffuser: "LIGHT_GENERIC_LIGHT_146", floor: "ARCH_FLOOR_PLASTER_WHITE_001", steps: 16, density: 0.0084, feather: 0.55, motes: 2180, moteOpacity: 0.46 },
+  { diffuser: "LIGHT_GENERIC_LIGHT_198", floor: "ARCH_FLOOR_PLASTER_WHITE_012", steps: 20, density: 0.0064, feather: 0.95, motes: 420, moteOpacity: 0.33 },
+  { diffuser: "LIGHT_GENERIC_LIGHT_199", floor: "ARCH_FLOOR_PLASTER_WHITE_016", steps: 20, density: 0.0092, feather: 0.95, motes: 340, moteOpacity: 0.35 },
 ] as const;
 const RANGE = 44;
 const VISIBLE_FROM = 22;
@@ -206,7 +207,7 @@ export function createAtriumScattering(
   const moteBand = varying(band);
   moteMaterial.positionNode = mote;
   moteMaterial.scaleNode = vec2(mix(0.009, 0.032, seed.z));
-  moteMaterial.colorNode = color("#f1eee4");
+  moteMaterial.colorNode = color("#fffdf5");
   const distanceToMote = motePosition.distance(origin).toConst();
   moteMaterial.opacityNode = smoothstep(0.04, 0.48, uv().sub(0.5).length()).oneMinus()
     .mul(smoothstep(1.5, 4, distanceToMote))
@@ -216,6 +217,7 @@ export function createAtriumScattering(
     .mul(lightAt(motePosition, 0.00005)).mul(moteBand.z);
   const motes = new THREE.Mesh(dust, moteMaterial);
   motes.name = "Gallery skylight dust";
+  motes.layers.mask = ENTRY_MASK;
   motes.frustumCulled = false;
   motes.visible = false;
   motes.raycast = () => {};

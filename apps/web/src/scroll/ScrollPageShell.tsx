@@ -39,7 +39,7 @@ export type ScrollPageSwitchTarget = {
 /** 与 --ark-accent / 切换条 halo 同源的色值。 */
 const PAGE_ACCENT_COLORS: Record<ScrollPageAccent, string> = {
   teal: "#c9bca4",
-  orange: "#ef8b61",
+  slate: "#a6bdd1",
   yellow: "#e8d44d",
 };
 

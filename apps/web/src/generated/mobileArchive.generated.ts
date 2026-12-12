@@ -72,7 +72,6 @@ export const generatedMobileTerminalCopy = {
             "2022 · Sovereignty of Voices · Columbia studio with Wentao LIU; work shown in the Parallel UN exhibition, September 1–30, 2022.",
             "2022 · Liberation of Antarctica · Individual speculative redevelopment study at McMurdo Station.",
             "2021 · Tree Habitat · Individual mixed-use tower study in Shenzhen; shortlisted in Skyhive 2021.",
-            "2021 · Three Circles In · Guangzhou urban acupuncture degree project with Tiancheng YE.",
             "2020 · The Home Alive · Individual modular housing study in Levittown; honorable mention in HOME 2020.",
             "2019 · Sky Village · Multigenerational housing in Brooklyn with Tiancheng YE.",
             "2019 · Storyline Studio · Individual film-studio design in Manhattan."
@@ -225,7 +224,6 @@ export const generatedMobileTerminalCopy = {
             "2022 · Sovereignty of Voices · 与 Wentao LIU 合作的 Columbia studio 作品；于 2022 年 9 月 1–30 日在 Parallel UN 展览中展出。",
             "2022 · Liberation of Antarctica · 位于麦克默多站的个人推想型更新研究。",
             "2021 · Tree Habitat · 深圳复合功能塔楼个人研究；入围 Skyhive 2021。",
-            "2021 · Three Circles In · 与 Tiancheng YE 合作的广州城市针灸毕业设计。",
             "2020 · The Home Alive · Levittown 模块化住宅个人研究；获 HOME 2020 荣誉提名。",
             "2019 · Sky Village · 与 Tiancheng YE 合作的布鲁克林多代共居设计。",
             "2019 · Storyline Studio · 曼哈顿电影工作室个人设计。"
@@ -1139,93 +1137,90 @@ export const generatedMobileProjectItems = [
     }
   },
   {
-    "id": "arch_three_circles_in",
-    "title": "Three Circles In",
-    "titleZh": "三环入村",
+    "id": "arch_waterfront_complex",
+    "title": "Waterfront Complex",
+    "titleZh": "水上中心",
     "indexLabel": {
-      "en": "2021 · Guangzhou, China",
-      "zh": "2021 · 广州"
+      "en": "Waterfront",
+      "zh": "滨水建筑"
     },
-    "category": "Study",
-    "stageId": "stage-student",
-    "stageLabel": "Education",
+    "category": "Architecture",
+    "stageId": "stage-explore",
+    "stageLabel": "Portfolio Archive",
     "summary": {
-      "en": "Three linked rings connect elevated cycling routes, ground-level streets and adaptable public programs.",
-      "zh": "三个相连的环形节点，连接上层骑行、地面街巷与可调整的公共功能。"
+      "en": "A curved roof wraps around the Ferris wheel. Pools and walkways run along its edge, overlooking the marina.",
+      "zh": "弧形屋面绕过摩天轮。水池和步道贴着屋顶边缘展开，面向停泊游船的港湾。"
     },
     "signal": {
-      "en": "Urban renewal through circulation and temporary use",
-      "zh": "以交通与临时使用探索城市更新"
+      "en": "Model and renderings",
+      "zh": "模型与效果图"
     },
     "spaceLayer": {
-      "en": "Street, elevated ring and spiral connection",
-      "zh": "街巷、架空环路与螺旋连接"
+      "en": "Pools and terraces along the water",
+      "zh": "屋顶水池与滨水露台"
     },
     "archiveNote": {
-      "en": "Design project with drawings and 2022 written statements.",
-      "zh": "设计项目，附图纸及 2022 年文字说明。"
+      "en": "Waterfront architecture",
+      "zh": "滨水建筑"
     },
     "mediaKind": "image",
     "mediaStatus": {
-      "en": "10 drawings and images",
-      "zh": "10 张图纸与图像"
+      "en": "Model and renderings",
+      "zh": "模型与效果图"
     },
     "subtitle": {
-      "en": "2021 · Pratt · Degree project · Group work",
-      "zh": "2021 · Pratt · 毕业设计 · 合作作品"
+      "en": "Pools and terraces along the water",
+      "zh": "屋顶水池与滨水露台"
     },
     "story": {
-      "en": "Three Circles In explores an incremental renewal of Sanyuanli, an urban village in Guangzhou. Three connected rings introduce an elevated bicycle network above the existing pedestrian streets. Spiral connections bring the rings back to ground level, while spaces along the routes combine established uses with temporary programs. The proposal seeks to reconnect the village with the wider city while retaining its dense urban fabric and everyday social life.",
-      "zh": "《Three Circles In》以广州三元里城中村为对象，探索渐进式的城市更新。三个相连的环形节点在既有步行街巷上方引入自行车交通网络，并以螺旋连接回到地面。沿线空间将固定功能与临时使用结合，在保留密集肌理和日常社会生活的同时，尝试重新建立村落与城市之间的联系。"
+      "en": "A glazed skylight brings daylight into the planted shopping atrium. On the terrace, a suspended aquarium frames the view across the water.",
+      "zh": "弧形玻璃天窗把自然光引入种满绿植的商业中庭。走上露台，抬头能看到悬在上方的水族箱，远处是对岸的城市。"
     },
     "tags": {
       "en": [
-        "Urban renewal",
-        "Layered mobility",
-        "Temporary use"
+        "Waterfront",
+        "Architecture",
+        "Atrium"
       ],
       "zh": [
-        "城市更新",
-        "分层交通",
-        "临时使用"
+        "滨水",
+        "建筑",
+        "中庭"
       ]
     },
     "imageUrls": [
-      "/exhibits/arch_three_circles_in/img/01-project-overview.webp",
-      "/exhibits/arch_three_circles_in/img/02-urban-village-context.webp",
-      "/exhibits/arch_three_circles_in/img/03-cycling-network-access.webp",
-      "/exhibits/arch_three_circles_in/img/04-ring-node-formation.webp",
-      "/exhibits/arch_three_circles_in/img/05-spatial-sections.webp",
-      "/exhibits/arch_three_circles_in/img/06-node-program-details.webp",
-      "/exhibits/arch_three_circles_in/img/07-adaptable-programs.webp",
-      "/exhibits/arch_three_circles_in/img/08-structural-system.webp",
-      "/exhibits/arch_three_circles_in/img/09-elevated-street-perspective.webp",
-      "/exhibits/arch_three_circles_in/img/10-circulation-overview.webp"
+      "/exhibits/arch_waterfront_complex/img/01.webp",
+      "/exhibits/arch_waterfront_complex/img/02.webp",
+      "/exhibits/arch_waterfront_complex/img/03.webp",
+      "/exhibits/arch_waterfront_complex/img/04.webp",
+      "/exhibits/arch_waterfront_complex/img/05.webp",
+      "/exhibits/arch_waterfront_complex/img/06.webp",
+      "/exhibits/arch_waterfront_complex/img/07.webp",
+      "/exhibits/arch_waterfront_complex/img/08.webp",
+      "/exhibits/arch_waterfront_complex/img/09.webp"
     ],
     "imageCaptions": {
       "en": [
-        "Sanyuanli overview",
-        "Village fabric",
-        "Cycle routes and access",
-        "Forming the rings",
-        "Sections",
-        "Activity nodes",
-        "Adaptable spaces",
-        "Structure",
-        "Elevated street",
-        "Circulation"
+        "The roof and Ferris wheel",
+        "Aerial view of the marina",
+        "Approach from the water",
+        "Under the wheel",
+        "Outdoor pools on the roof",
+        "The glazed atrium",
+        "Aquarium hall",
+        "View from the terrace",
+        "The waterfront at dusk"
       ],
       "zh": [
-        "三元里全景",
-        "村落肌理",
-        "骑行网络与入口",
-        "环形节点生成",
-        "街区剖面",
-        "功能节点",
-        "可变空间",
-        "结构体系",
-        "架空街道",
-        "立体交通"
+        "屋面与摩天轮",
+        "俯看港湾",
+        "水面视角",
+        "摩天轮下方",
+        "屋顶露天水池",
+        "玻璃天窗下的商业中庭",
+        "水族箱大厅",
+        "露台望向对岸",
+        "黄昏的滨水步道"
       ]
     }
   },

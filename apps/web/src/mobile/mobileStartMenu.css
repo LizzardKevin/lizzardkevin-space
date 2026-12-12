@@ -39,7 +39,7 @@
 .mobile-start-menu[data-theme="dark"] {
   --mobile-start-paper: #101215;
   --mobile-start-ink: #f9f9f6;
-  --mobile-start-accent: #ff8c4f;
+  --mobile-start-accent: #94baff;
   --mobile-start-on-accent: #101215;
 }
 .mobile-start-menu > .pocket-cloud {

@@ -517,8 +517,8 @@ button {
   --terminal-muted: #a5a59c;
   --terminal-soft: #828278;
   --terminal-line: rgba(244, 244, 239, 0.18);
-  --terminal-accent: #ff8c4f;
-  --terminal-accent-fill: #ff8c4f;
+  --terminal-accent: #94baff;
+  --terminal-accent-fill: #94baff;
   --terminal-accent-ink: #101010;
   --terminal-inverse-bg: #f4f4ef;
   --terminal-inverse-text: #101010;
@@ -1586,7 +1586,7 @@ button {
 }
 
 .crosshair--active {
-  background: #433322;
+  background: #35383b;
   box-shadow: 0 0 0 2px var(--space-paper);
   filter: none;
   transform: scale(1.65);
@@ -1740,7 +1740,7 @@ button {
   gap: 12px;
   padding: 9px 16px;
   color: #2d2a25;
-  background: rgb(249 248 243 / 0.94);
+  background: rgb(248 249 250 / 0.94);
   border: 1px solid rgb(59 53 46 / .19);
   border-radius: 3px;
   font-weight: 500;
@@ -1801,11 +1801,11 @@ button {
 }
 
 .desktop-app {
-  --topbar-ink: rgb(37 35 31 / .94);
+  --topbar-ink: rgb(34 37 40 / .94);
 }
 
 .topbar {
-  --topbar-highlight: #ead8b8;
+  --topbar-highlight: #dbe8f2;
   --topbar-motion: 160ms cubic-bezier(0.2, 0.75, 0.25, 1);
 
   position: fixed;
@@ -2268,7 +2268,7 @@ button {
 }
 
 .space-quests__count {
-  color: #645b4d;
+  color: #545f67;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2384,8 +2384,8 @@ button {
   width: max-content;
   max-width: min(520px, 75vw);
   padding: 14px 21px;
-  border-left: 3px solid #77533b;
-  background: rgb(248 246 240 / .96);
+  border-left: 3px solid #687681;
+  background: rgb(247 248 249 / .96);
   box-shadow: 0 4px 18px rgb(46 38 26 / .1);
   pointer-events: none;
   text-align: left;
@@ -2393,13 +2393,13 @@ button {
   animation: spaceExhibitHintEnter 180ms ease both;
 }
 .space-exhibit-hint__title {
-  color: #24211d;
+  color: #272b30;
   font-size: 17px;
   font-weight: 650;
   letter-spacing: .005em;
 }
 .space-exhibit-hint__subtitle {
-  color: #594f44;
+  color: #4c555d;
   font-size: 13px;
   line-height: 1.5;
 }
@@ -2446,7 +2446,7 @@ button {
   padding: 24px 24px 24px clamp(28px, 9vw, 144px);
 }
 .space-public-route__empty > span {
-  color: #7ce0d2;
+  color: #d1deea;
   font: 700 22px/1.5 "Ubuntu Mono Web", monospace;
   letter-spacing: .12em;
 }
@@ -2467,7 +2467,7 @@ button {
   color: inherit;
   text-underline-offset: 6px;
 }
-.space-public-route__actions a:is(:hover, :focus-visible) { color: #7ce0d2; }
+.space-public-route__actions a:is(:hover, :focus-visible) { color: #d1deea; }
 
 /* Match the 1080p HUD's reading scale on larger desktop canvases. */
 @media (min-width: 1921px) {

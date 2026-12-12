@@ -7,8 +7,8 @@ import { publicAssetUrl } from "../../platform/publicAssets";
 import { workCover } from "../../content/workCover";
 import { readSpaceReducedMotionPreference } from "../../space/spaceMotionPolicy";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
+import { PRINT_FINISH } from "./galleryPrintLayout";
 import { printSurround } from "./printSurround";
-import { LOWER_MASK } from "./galleryViewLayers";
 import { HarbourModel } from "./HarbourModel";
 import { galleryScreenLayout, PRINTING_SCREEN, type GalleryScreenLayout } from "./galleryScreenLayout";
 import type { ExhibitManifestItem } from "../../exhibits/manifest";
@@ -19,8 +19,8 @@ function createPrint(panel: GalleryScreenLayout, title: string, image: HTMLImage
   const w = (canvas.width = wide ? 1440 : 640),
     h = (canvas.height = Math.round((w * panel.height) / panel.width));
   const ctx = canvas.getContext("2d")!;
-  const accent = "#585247";
-  ctx.fillStyle = "#f6f3eb";
+  const accent = "#44494b";
+  ctx.fillStyle = PRINT_FINISH.mat;
   ctx.fillRect(0, 0, w, h);
   if (!wide) {
     ctx.font = "500 25px Arial, sans-serif";
@@ -157,7 +157,7 @@ function Screen({ panel, videoUrl, active }: ScreenProps) {
   });
   const { width: w, height: h } = panel;
   const frame = useMemo(() => printSurround(w - 0.05, h - 0.05, w - 0.095, h - 0.095), [w, h]);
-  const mask = panel.position.y < 18 ? LOWER_MASK : 1;
+  const mask = 1;
   return (
     <group
       ref={setTarget}
@@ -173,7 +173,7 @@ function Screen({ panel, videoUrl, active }: ScreenProps) {
     >
       <mesh layers-mask={mask}>
         <shapeGeometry args={[frame]} />
-        <meshBasicMaterial color="#39352f" toneMapped={false} />
+        <meshBasicMaterial color={PRINT_FINISH.edge} toneMapped={false} />
       </mesh>
       {near && (
         <Suspense fallback={null}>
@@ -182,7 +182,7 @@ function Screen({ panel, videoUrl, active }: ScreenProps) {
       )}
       {near && panel.id === "game_shenzhen_waters" ? (
         <Suspense fallback={null}>
-          <HarbourModel title={title} />
+          <HarbourModel />
         </Suspense>
       ) : null}
     </group>

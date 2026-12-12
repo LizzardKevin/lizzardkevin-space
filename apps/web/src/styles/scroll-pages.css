@@ -46,7 +46,7 @@
 }
 
 .ark-page[data-accent="teal"] { --ark-accent: #c9bca4; }
-.ark-page[data-accent="orange"] { --ark-accent: #ef8b61; }
+.ark-page[data-accent="slate"] { --ark-accent: #a6bdd1; }
 .ark-page[data-accent="yellow"] { --ark-accent: #e8d44d; }
 
 .ark-page *,
@@ -1251,6 +1251,10 @@ video.ark-wvideo__player {
 
 #work-hero[data-work-id="arch_uabb_exhibit"] {
   --work-display-size: clamp(34px, 3.7vw, 60px);
+}
+
+#work-hero[data-work-id="arch_uabb_exhibit"][lang="zh"] .ark-hero__title {
+  word-break: keep-all;
 }
 
 #work-hero[data-work-id="arch_3d_printing_architecture"] {

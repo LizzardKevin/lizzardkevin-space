@@ -1,12 +1,13 @@
 """Prepare three downscaled maquettes from the artist's original studies.
 
 Pass the SPACE exhibits directory (read only) as the positional argument.
-Sky Village and Three Circles In use embedded Rhino render meshes.
+Sky Village and the Waterfront Complex use embedded Rhino render meshes.
 Storyline Studio is a sectional reconstruction from the published point
 survey, not an export of the original CAD model. See requirements-gallery.txt.
 """
 
 import argparse
+import struct
 from collections import Counter
 from pathlib import Path
 
@@ -21,7 +22,7 @@ from scipy.spatial import ConvexHull
 PUBLIC = Path(__file__).resolve().parents[1] / "apps/web/public"
 RHINO_FILES = {
     "sky": "Arch_Sky Village/sky village_space ver.3dm",
-    "circles": "Arch_3 Circles In/organized-for-space/04-particle-source/three-circles-particle-source-z-up.3dm",
+    "waterfront": "Arch_Waterfront Complex/20261126_水上中心 简化模型.3dm",
 }
 
 
@@ -35,6 +36,29 @@ def triangulate(m):
     return v, faces
 
 
+def instances(doc):
+    """Expand nested Rhino definitions, keeping each block's full local transform."""
+    blocks = {d.Id: d.GetObjectIds() for d in doc.InstanceDefinitions}
+    members = {oid for ids in blocks.values() for oid in ids}
+    objects = {o.Attributes.ObjectId: o for o in doc.Objects}
+    change = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]], float)
+
+    def visit(item, matrix):
+        geo = item.Geometry
+        if geo.ObjectType.name != "InstanceReference":
+            yield item, matrix
+            return
+        t = geo.Xform
+        step = np.array([[getattr(t, f"M{i}{j}") for j in range(4)] for i in range(4)])
+        transform = matrix @ change @ step @ change.T
+        for key in blocks[geo.ParentIdefId]:
+            yield from visit(objects[key], transform)
+
+    for key, item in objects.items():
+        if key not in members and item.Attributes.Visible:
+            yield from visit(item, np.eye(4))
+
+
 def render_meshes(file):
     d = r.File3dm.Read(str(file))
     if d is None:
@@ -44,30 +68,40 @@ def render_meshes(file):
     labels = []
     current = 0
     missing = Counter()
-    for item in d.Objects:
+    cache = {}
+    for item, matrix in instances(d):
         geom = item.Geometry
         kind = geom.ObjectType.name
-        if not item.Attributes.Visible:
-            continue
-        mList = (
-            [geom]
-            if kind == "Mesh"
-            else [face.GetMesh(r.MeshType.Render) for face in geom.Faces]
-            if kind == "Brep"
-            else [geom.GetMesh(r.MeshType.Render)]
-            if kind == "Extrusion"
-            else []
-        )
-        for m in mList:
-            raw = triangulate(m)
-            if not raw:
-                missing[kind] += 1
-                continue
-            v, f = raw
+        key = item.Attributes.ObjectId
+        if key not in cache:
+            meshes = (
+                [geom]
+                if kind == "Mesh"
+                else [face.GetMesh(r.MeshType.Render) for face in geom.Faces]
+                if kind == "Brep"
+                else [geom.GetMesh(r.MeshType.Render)]
+                if kind == "Extrusion"
+                else []
+            )
+            cache[key] = []
+            for mesh in meshes:
+                raw = triangulate(mesh)
+                if raw is None:
+                    missing[kind] += 1
+                else:
+                    cache[key].append(raw)
+        for vertices, f in cache[key]:
+            v = (vertices @ matrix[:3, :3].T + matrix[:3, 3]).astype(np.float32)
+            layer = item.Attributes.LayerIndex
+            if layer == 2 and file.name == Path(RHINO_FILES["waterfront"]).name:
+                # Wheel fasteners are too small to resolve on a display model.
+                if np.linalg.norm(np.ptp(v, axis=0)) < 3350:
+                    continue
+                layer = 34 if np.ptp(v, axis=0).max() > 39000 else 2
             V.append(v)
             F.append(f + current)
             current += len(v)
-            labels.append(np.full(len(f), item.Attributes.LayerIndex, np.uint16))
+            labels.append(np.full(len(f), layer, np.uint16))
     verts = np.vstack(V)
     faces = np.vstack(F)
     group = np.concatenate(labels)
@@ -131,54 +165,83 @@ def studio():
             f.extend([[k, k + length, h + length], [k, h + length, h]])
             if 1 <= k < length - 1:
                 f.extend([[0, k, k + 1], [length, length + k + 1, length + k]])
-        board = [187, 154, 115] if abs(n[1]) > 0.9 and n[1] > 0 else [234, 228, 214]
+        board = [170, 181, 189] if abs(n[1]) > 0.9 and n[1] > 0 else [231, 232, 232]
         if abs(n[2]) > 0.9 and n[2] < 0:
-            board = [204, 188, 161]
+            board = [178, 185, 193]
         if abs(n[0]) > 0.9 and abs(n[2]) > 0.08:
-            board = [145, 109, 76]
+            board = [106, 118, 129]
         yield np.vstack([xyz0 + n * depth * 0.5, xyz0 - n * depth * 0.5]), f, board
 
 
 def rhino(base, which):
     vv, ff, ii = render_meshes(base / RHINO_FILES[which])
-    # Simplify within each material. Omit the very fine double facade grilles
-    # in the study-scale version of the pedestrian decks.
     if which == "sky":
-        settings = {0: (22000, [106, 123, 127]), 1: (73000, [231, 225, 210])}
+        settings = {0: (22000, [107, 128, 139]), 1: (73000, [229, 231, 231])}
     else:
+        # Retain model-space geometry only. The file also contains off-site blocks
+        # near the origin and a submerged section below the exhibition cut plane.
+        floor, high = vv[ff].min(axis=1), vv[ff].max(axis=1)
+        keep = (
+            (floor[:, 2] > 1940000)
+            & (high[:, 2] < 2172000)
+            & (floor[:, 1] >= -5600)
+            & (high[:, 0] < 32000)
+        )
+        ff, ii = ff[keep], ii[keep]
+        vv = vv * 0.001
+        shell = [226, 230, 232]
+        metal = [166, 176, 185]
+        glass = [136, 168, 183]
+        water = [117, 177, 191]
         settings = {
-            0: (7800, [181, 120, 75]),
-            1: (7000, [122, 100, 81]),
-            2: (14000, [209, 202, 185]),
-            3: (2400, [211, 207, 195]),
-            4: (3400, [138, 158, 149]),
-            5: (6900, [218, 177, 133]),
-            6: (5000, [173, 166, 152]),
-            7: (13800, [246, 241, 223]),
-            8: (4400, [127, 100, 76]),
-            9: (5300, [165, 127, 91]),
-            13: (3600, [170, 112, 73]),
-            14: (2600, [121, 129, 120]),
+            1: (300, metal),
+            2: (8500, metal),
+            34: (10700, [164,176,185]),
+            20: (1200, shell),
+            4: (1000, metal),
+            5: (6200, shell),
+            6: (180, metal),
+            7: (160, glass),
+            8: (5100, shell),
+            9: (2700, glass),
+            10: (820, glass),
+            11: (1200, [202, 207, 207]),
+            14: (1250, metal),
+            16: (8000, metal),
+            18: (1800, shell),
+            19: (3700, glass),
+            21: (4600, shell),
+            22: (4200, shell),
+            23: (1300, [201, 207, 208]),
+            25: (3700, water),
+            26: (3100, shell),
+            27: (13000, glass),
+            28: (4800, metal),
+            29: (16000, shell),
+            30: (500, water),
+            33: (3200, shell),
         }
     for group, (target, c) in settings.items():
         f = ff[ii == group]
+        if not len(f):
+            continue
         # Merge coincident render vertices before quadric reduction.
         unique, ids = np.unique(f.ravel(), return_inverse=True)
         mm = trimesh.Trimesh(
             vertices=vv[unique], faces=ids.reshape(-1, 3), process=False
         )
+        # The escalator treads and glazing mullions are sub-millimetre
+        # elements at display scale. Cluster them before reducing faces.
+        if which == "waterfront" and group in (2, 16, 18, 20, 21, 22, 28, 34):
+            resolution = {2:5,16:2,34:20}.get(group,4)
+            mm.vertices = np.round(mm.vertices * resolution) / resolution
         mm.merge_vertices(merge_tex=True, merge_norm=True, digits_vertex=5)
         mm.update_faces(mm.nondegenerate_faces())
         mm.remove_unreferenced_vertices()
-        if which == "circles" and group in (1, 13, 14, 8):
-            mm.vertices = np.round(mm.vertices * 95) / 95
-            mm.merge_vertices(merge_norm=True, merge_tex=True, digits_vertex=4)
-            mm.update_faces(mm.nondegenerate_faces())
-            mm.remove_unreferenced_vertices()
         v = np.array(mm.vertices, np.float64, order="C")
         f = np.array(mm.faces, np.int32, order="C")
         if len(f) > target:
-            v, f = fast_simplification.simplify(v, f, target_count=target, agg=8)
+            v, f = fast_simplification.simplify(v, f, target_count=target, agg=10 if group==34 else 8)
 
         yield v, f, c
 
@@ -222,12 +285,31 @@ def bake(v, f):
     return value
 
 
+def write_cloud(mesh, path):
+    # Reduce the dominance of very large ground triangles over the roof details.
+    weight = mesh.area_faces.copy()
+    weight[mesh.triangles_center[:, 1] < 0.058] *= 0.075
+    # Sample slender trusses and cabins densely enough to read at phone scale.
+    weight[mesh.triangles_center[:,1]>.42]*=3.5
+    points, faces = trimesh.sample.sample_surface(
+        mesh, 80000, face_weight=weight, seed=1226
+    )
+    bounds = mesh.bounds
+    rng = np.random.default_rng(415)
+    dots = np.column_stack(
+        (points, mesh.face_normals[faces], rng.random(len(points)))
+    ).astype("<f4")
+    header = struct.pack("<4sII6f", b"PVB1", 1, len(dots), *bounds.flatten())
+    path.parent.mkdir(exist_ok=True, parents=True)
+    path.write_bytes(header + dots.tobytes())
+
+
 def build(base, out_dir):
     scene = trimesh.Scene()
     for name, parts, length in [
-        ("arch_storyline_studio", studio(), 1.47),
-        ("arch_sky_village", rhino(base, "sky"), 3.15),
-        ("arch_three_circles_in", rhino(base, "circles"), 4.55),
+        ("arch_storyline_studio", studio(), 1.08),
+        ("arch_sky_village", rhino(base, "sky"), 2.60),
+        ("arch_waterfront_complex", rhino(base, "waterfront"), 3.28),
     ]:
         v, f, c = join(parts)
         low, high = v.min(0), v.max(0)
@@ -241,9 +323,11 @@ def build(base, out_dir):
         )
         mesh = trimesh.Trimesh(vertices=v, faces=f, vertex_colors=color, process=False)
         scene.add_geometry(mesh, node_name=name, geom_name=name)
+        if name == "arch_waterfront_complex":
+            write_cloud(mesh, out_dir.parent / "particles" / (name + ".particles.bin"))
         print(name, "faces", len(f), "size", v.max(0) - v.min(0), flush=True)
     out_dir.mkdir(parents=True, exist_ok=True)
-    out = out_dir / "lower-gallery.glb"
+    out = out_dir / "atrium-studies.glb"
     out.write_bytes(trimesh.exchange.gltf.export_glb(scene, include_normals=False))
     print(out, out.stat().st_size, "bytes")
 
@@ -253,7 +337,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "exhibits",
         type=Path,
-        help="Directory containing Arch_Sky Village and Arch_3 Circles In",
+        help="Directory containing Arch_Sky Village and Arch_Waterfront Complex",
     )
     parser.add_argument("--output", type=Path, default=PUBLIC / "models")
     args = parser.parse_args()

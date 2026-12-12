@@ -9,11 +9,9 @@ import { galleryLocationName } from "../../space/minimap/galleryWayfinding";
 // Mounted just above the plaster. Positive horizontal offsets run to the
 // viewer's right when facing that wall.
 const placements = [
-  ["03", "main", -4.024, 30.72, -2.13, Math.PI / 2, 3.78, "right"],
-  ["02", "screening", -0.68, 26.92, 21.469, Math.PI, 5.2, "right"],
-  ["01", "detective", -1.03, 22.58, -1.008, 0, 3.34, "right"],
-  ["B1", "lowerHall", -4.024, 22.67, 0.47, Math.PI / 2, 2.41, "down-left"],
-  ["B1", "lowerHall", -0.55, 18.88, 9.19, Math.PI, 1.68, "right"],
+  ["03", "main", -4.024, 30.72, -2.13, Math.PI / 2, 3.78],
+  ["02", "screening", -0.68, 26.92, 21.469, Math.PI, 5.2],
+  ["01", "detective", -1.03, 22.58, -1.008, 0, 3.34],
 ] as const;
 
 function typeset(language: SupportedLanguage) {
@@ -26,15 +24,15 @@ function typeset(language: SupportedLanguage) {
   const vertices: number[] = [],
     uv: number[] = [],
     indices: number[] = [];
-  placements.forEach(([level, stop, x, y, z, angle, width, turn], i) => {
-    const color = "#805333";
+  placements.forEach(([level, stop, x, y, z, angle, width], i) => {
+    const color = "#4b4f52";
     const label =
       stop === "detective"
         ? generatedExhibitLabels.game_detective_study[language]
         : galleryLocationName(stop, language).split(" · ")[0];
     ctx.save();
     ctx.translate(0, i * h);
-    ctx.fillStyle = "#393632";
+    ctx.fillStyle = "#363a3d";
     ctx.globalAlpha = 0.89;
     ctx.font = "900 212px Arial, sans-serif";
     ctx.fillText(level, 8, 189, 262);
@@ -42,14 +40,13 @@ function typeset(language: SupportedLanguage) {
     ctx.fillRect(294, 36, 3, 152);
     ctx.font = language === "zh" ? '700 56px "Microsoft YaHei", sans-serif' : "700 46px Arial, sans-serif";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#393632";
+    ctx.fillStyle = "#363a3d";
     if (ctx.measureText(label).width > 408 && label.includes(" ")) {
       const split = label.indexOf(" ");
       ctx.fillText(label.slice(0, split), 338, 88, 293);
       ctx.fillText(label.slice(split + 1), 338, 143, 293);
     } else ctx.fillText(label, 338, 117, 293);
     ctx.translate(711, 112);
-    if (turn === "down-left") ctx.rotate(Math.PI * 0.75);
     ctx.lineWidth = 10;
     ctx.strokeStyle = color;
     ctx.beginPath();

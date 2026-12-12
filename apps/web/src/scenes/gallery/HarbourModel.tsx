@@ -1,7 +1,9 @@
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { DoubleSide, SRGBColorSpace, type Group, type Mesh } from "three";
+import { galleryFinish, PLINTH_GRAY } from "./galleryFinishes";
+import { markPlinth } from "./plinth";
+import { DoubleSide, BoxGeometry, type Group, type Mesh } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import {
   abs,
@@ -31,10 +33,10 @@ function harbourLight() {
   // light from the water, with a warm upper key from the left of the case.
   const key = max(0, dot(normalWorld, vec3(-0.54, 0.71, -0.45)));
   const bounce = max(0, normalWorld.y.negate());
-  hull.colorNode = vec3(.71,.71,.70)
+  hull.colorNode = vec3(0.71, 0.71, 0.7)
     .add(vec3(1.12, 0.92, 0.74).mul(key))
-    .add(vec3(.13,.15,.17).mul(bounce));
-  lamp.colorNode = vec3(1.22, .90, .51);
+    .add(vec3(0.13, 0.15, 0.17).mul(bounce));
+  lamp.colorNode = vec3(1.22, 0.9, 0.51);
   const clock = uniform(0);
   const x = uv().x,
     y = uv().y;
@@ -48,8 +50,8 @@ function harbourLight() {
   const shadow = smoothstep(0.02, 0.3, abs(y.sub(0.5)))
     .mul(smoothstep(0.0, 0.22, x))
     .mul(smoothstep(0.02, 0.13, x.oneMinus()));
-  const light = mix(vec3(.38,.44,.43), vec3(.86,.71,.4), reflection);
-  sea.colorNode = vec3(.028,.052,.052).add(light.mul(glints.mul(float(0.19).add(shadow.mul(0.62)))));
+  const light = mix(vec3(0.38, 0.44, 0.43), vec3(0.86, 0.71, 0.4), reflection);
+  sea.colorNode = vec3(0.028, 0.052, 0.052).add(light.mul(glints.mul(float(0.19).add(shadow.mul(0.62)))));
   sea.positionNode = positionLocal.add(
     vec3(0, 0, sin(positionLocal.y.mul(17).add(positionLocal.x.mul(6)).sub(clock.mul(1.32))).mul(0.008)),
   );
@@ -64,28 +66,21 @@ function harbourLight() {
   };
 }
 
-function makeFascia(title: string) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 768;
-  canvas.height = 320;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#e8e4dc";
-  ctx.fillRect(0, 0, 768, 320);
-  ctx.fillStyle = "#242320";
-  ctx.font = 'bold 65px "Microsoft YaHei", Arial, sans-serif';
-  ctx.fillText(title, 44, 154, 680);
-  ctx.fillStyle = "#805c45";
-  ctx.fillRect(44, 206, 680, 3);
-  return canvas;
-}
-
-export function HarbourModel({ title }: { title: string }) {
+export function HarbourModel() {
   const { scene } = useGLTF(vessel);
   const hull = (scene.children[0] as Mesh).geometry;
   const lamps = (scene.children[1] as Mesh).geometry;
   const boat = useRef<Group>(null);
   const light = useMemo(() => harbourLight(), []);
-  const label = useMemo(() => makeFascia(title), [title]);
+  const base = useMemo(() => markPlinth(new BoxGeometry(1.93, 0.93, 0.719)), []);
+  const finish = useMemo(() => galleryFinish(PLINTH_GRAY, "plinth"), []);
+  useEffect(
+    () => () => {
+      base.dispose();
+      finish.dispose();
+    },
+    [base, finish],
+  );
   const motion = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)"), []);
   useFrame(({ camera }, dt) => {
     if (!boat.current || motion.matches || document.hidden || camera.position.z > 7 || camera.position.y < 27)
@@ -117,20 +112,7 @@ export function HarbourModel({ title }: { title: string }) {
       <mesh position={[0, waterline, 0.374]} rotation={[-Math.PI / 2, 0, 0]} material={light.sea}>
         <planeGeometry args={[1.93, 0.718, 36, 14]} />
       </mesh>
-      <mesh position={[0, waterline - 0.475, 0.369]}>
-        <boxGeometry args={[1.93, 0.91, 0.719]} />
-        <meshStandardMaterial color="#bcb2a0" roughness={0.52} />
-      </mesh>
-      <mesh position={[0, waterline - 0.476, 0.735]}>
-        <planeGeometry args={[1.91, 0.848]} />
-        <meshBasicMaterial toneMapped={false}>
-          <canvasTexture attach="map" args={[label]} colorSpace={SRGBColorSpace} anisotropy={4} />
-        </meshBasicMaterial>
-      </mesh>
-      <mesh position={[0, waterline - 0.024, 0.733]}>
-        <boxGeometry args={[1.93, 0.037, 0.014]} />
-        <meshBasicMaterial color="#726858" toneMapped={false} />
-      </mesh>
+      <mesh position={[0, waterline - 0.47, 0.369]} geometry={base} material={finish} receiveShadow />
     </group>
   );
 }

@@ -193,12 +193,6 @@ export const PROJECTOR_PHOTOS: { file: string; zh: string; en: string; date: str
     "date": "2023-03-10"
   },
   {
-    "file": "slide_033.webp",
-    "zh": "本科毕业展，Three Circles In 展板",
-    "en": "My undergraduate graduation show: the Three Circles In boards",
-    "date": "2022-05-07"
-  },
-  {
     "file": "slide_034.webp",
     "zh": "SF - 电车坡道",
     "en": "San Francisco: a cable car hill",

@@ -84,8 +84,8 @@ export const ENABLE_GALLERY_RUNTIME_SHADOWS = true;
 export const GALLERY_SHADOW = {
   mapSize: 4096,
   /** PCF radius in shadow texels. The narrow filter keeps handrail silhouettes legible. */
-  radius: 2.2,
-  intensity: 0.72,
+  radius: 3.2,
+  intensity: 0.84,
   /**
    * Offsets wall surfaces out of their own shadow depth — kills shadow acne.
    * Keep small: the offset follows each surface normal, so perpendicular walls

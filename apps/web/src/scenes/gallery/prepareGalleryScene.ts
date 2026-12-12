@@ -7,6 +7,7 @@ import {
   ENABLE_GALLERY_SELECTIVE_STYLIZATION,
   ENABLE_GALLERY_TOON,
   GALLERY_INK,
+  GALLERY_TOON,
   GALLERY_SURFACE_COLOR,
 } from "./galleryConfig.ts";
 import { createGalleryToonMaterial } from "./galleryToonMaterial.ts";
@@ -43,7 +44,9 @@ function disposeMaterial(material: THREE.Material | THREE.Material[]) {
 
 function createScreenBacking() {
   return new THREE.MeshBasicMaterial({
-    name: "gallery_screen_backing", color: 0x36332f, side: THREE.DoubleSide,
+    name: "gallery_screen_backing",
+    color: 0x757b80,
+    side: THREE.DoubleSide,
   });
 }
 
@@ -90,11 +93,21 @@ export function prepareGalleryScene(root: THREE.Object3D, daylight?: THREE.Textu
     seen.set(key, obj);
 
     const isScreen = isScreenBacking(obj.name);
+    if (/^TEMP_BLOCKER_00[123]$/.test(obj.name)) {
+      // These original closing panels belong to the unprogrammed livehouse.
+      obj.material = new THREE.MeshStandardMaterial({
+        color: GALLERY_TOON.stylizedMaterials.wall,
+        roughness: 0.88,
+        side: THREE.DoubleSide,
+      });
+      obj.receiveShadow = true;
+      return;
+    }
 
     if (ENABLE_GALLERY_OVERRIDE_MATERIALS && !isScreen) {
       applyGallerySurfaceMaterial(obj, GALLERY_SURFACE_COLOR);
     } else if (ENABLE_GALLERY_SELECTIVE_STYLIZATION && !isScreen) {
-      applyGallerySceneMaterialStyle(obj,daylight);
+      applyGallerySceneMaterialStyle(obj, daylight);
     }
 
     if (

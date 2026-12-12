@@ -1,0 +1,58 @@
+{
+  "title": {
+    "en": "Waterfront Complex",
+    "zh": "水上中心"
+  },
+  "subtitle": {
+    "en": "Pools and terraces along the water",
+    "zh": "屋顶水池与滨水露台"
+  },
+  "overview": {
+    "en": "A curved roof wraps around the Ferris wheel. Pools and walkways run along its edge, overlooking the marina.",
+    "zh": "弧形屋面绕过摩天轮。水池和步道贴着屋顶边缘展开，面向停泊游船的港湾。"
+  },
+  "storyHtml": {
+    "en": "<p>A glazed skylight brings daylight into the planted shopping atrium. On the terrace, a suspended aquarium frames the view across the water.</p>",
+    "zh": "<p>弧形玻璃天窗把自然光引入种满绿植的商业中庭。走上露台，抬头能看到悬在上方的水族箱，远处是对岸的城市。</p>"
+  },
+  "imageCaptions": {
+    "en": [
+      "The roof and Ferris wheel",
+      "Aerial view of the marina",
+      "Approach from the water",
+      "Under the wheel",
+      "Outdoor pools on the roof",
+      "The glazed atrium",
+      "Aquarium hall",
+      "View from the terrace",
+      "The waterfront at dusk"
+    ],
+    "zh": [
+      "屋面与摩天轮",
+      "俯看港湾",
+      "水面视角",
+      "摩天轮下方",
+      "屋顶露天水池",
+      "玻璃天窗下的商业中庭",
+      "水族箱大厅",
+      "露台望向对岸",
+      "黄昏的滨水步道"
+    ]
+  },
+  "tags": {
+    "en": [
+      "Waterfront",
+      "Architecture",
+      "Atrium"
+    ],
+    "zh": [
+      "滨水",
+      "建筑",
+      "中庭"
+    ]
+  },
+  "metadata": {
+    "en": [],
+    "zh": []
+  }
+}

@@ -61,19 +61,19 @@ test("gallery plaster uses neutral skylight and a warm key", async () => {
     "scenes/gallery/galleryConfig.ts",
   );
 
-  assert.equal(GALLERY_TOON.background, "#e6e3dc");
-  assert.equal(GALLERY_TOON.fogColor, "#e6e3dc");
+  assert.equal(GALLERY_TOON.background, "#e3e6e8");
+  assert.equal(GALLERY_TOON.fogColor, "#e3e6e8");
   assert.equal(GALLERY_TOON.hemisphere.sky, "#f3f6fc");
-  assert.equal(GALLERY_TOON.hemisphere.ground, "#c6b9ab");
-  assert.equal(GALLERY_TOON.keyLight.color, "#fff7e9");
-  assert.equal(GALLERY_TOON.fillLight.color, "#f2f6ff");
-  assert.equal(GALLERY_BULB.color, "#f3f0e7");
-  assert.equal(GALLERY_LIGHT_EMISSIVE.color, "#f3f0e7");
+  assert.equal(GALLERY_TOON.hemisphere.ground, "#c4c5c6");
+  assert.equal(GALLERY_TOON.keyLight.color, "#fff9ec");
+  assert.equal(GALLERY_TOON.fillLight.color, "#e3ecfc");
+  assert.equal(GALLERY_BULB.color, "#f3f4f3");
+  assert.equal(GALLERY_LIGHT_EMISSIVE.color, "#f3f4f3");
   assert.deepEqual(GALLERY_TOON.gradientStops, {
     shadow: "#494743",
     mid: "#87857f",
     light: "#c9c6be",
-    highlight: "#f3f0e7",
+    highlight: "#f3f4f3",
   });
 });
 
@@ -88,8 +88,8 @@ test("stairs align to floor tone and white plaster aligns to wall tone", async (
   const stair = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
   stair.name = "ARCH_STAIR_001";
 
-  assert.equal(style.getGalleryStylizedMaterial(plaster.name).color.getHexString(), "e7e5df");
-  assert.equal(style.getGalleryStylizedMaterial(stair.name).color.getHexString(), "a6a097");
+  assert.equal(style.getGalleryStylizedMaterial(plaster.name).color.getHexString(), "e7e8e8");
+  assert.equal(style.getGalleryStylizedMaterial(stair.name).color.getHexString(), "a2a6a9");
 });
 
 test("metal aluminum is darker than walls and ceiling with a matte metallic finish", async () => {
@@ -107,7 +107,7 @@ test("metal aluminum is darker than walls and ceiling with a matte metallic fini
 
   const material = metal.material;
   assert.equal(`#${material.color.getHexString()}`, GALLERY_ALUMINUM_MATERIAL.color);
-  assert.equal(GALLERY_ALUMINUM_MATERIAL.color, "#75736e");
+  assert.equal(GALLERY_ALUMINUM_MATERIAL.color, "#777c81");
   const metalRgb = hexToRgb(GALLERY_ALUMINUM_MATERIAL.color);
   const wallRgb = hexToRgb(GALLERY_TOON.stylizedMaterials.wall);
   const ceilingRgb = hexToRgb(GALLERY_TOON.stylizedMaterials.ceiling);
@@ -217,8 +217,8 @@ test("light meshes get strong paper emissive materials for bloom", async () => {
   assert.equal(material.isMeshStandardMaterial, true);
   assert.equal(material.toneMapped, false);
   assert.ok(material.emissiveIntensity >= GALLERY_LIGHT_EMISSIVE.intensity);
-  assert.equal(`#${material.color.getHexString()}`, "#f3f0e7");
-  assert.equal(`#${material.emissive.getHexString()}`, "#f3f0e7");
+  assert.equal(`#${material.color.getHexString()}`, "#f3f4f3");
+  assert.equal(`#${material.emissive.getHexString()}`, "#f3f4f3");
 });
 
 test("reuses and reconfigures a runtime-owned light material on repeated preparation", async () => {

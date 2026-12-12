@@ -6,7 +6,7 @@ import type { SupportedLanguage } from "../i18n/resolveInitialLanguage";
  * 若未来迁入 xlsx 内容管线，整体替换本模块即可。
  */
 
-export type ScrollPageAccent = "teal" | "orange" | "yellow";
+export type ScrollPageAccent = "teal" | "slate" | "yellow";
 
 export type ScrollPagesCopy = {
   brandMain: string;
@@ -76,7 +76,7 @@ const zh: ScrollPagesCopy = {
     spanLabel: "时间跨度",
   },
   work: {
-    pageCode: "EXHIBIT / 03",
+    pageCode: "作品",
     eyebrow: "作品详情 EXHIBIT",
     overviewLabel: "概览 OVERVIEW",
     storyLabel: "故事 STORY",
@@ -123,7 +123,7 @@ const en: ScrollPagesCopy = {
     spanLabel: "SPAN",
   },
   work: {
-    pageCode: "EXHIBIT / 03",
+    pageCode: "EXHIBIT",
     eyebrow: "EXHIBIT",
     overviewLabel: "OVERVIEW",
     storyLabel: "STORY",

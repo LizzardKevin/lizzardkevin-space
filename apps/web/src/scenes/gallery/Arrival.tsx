@@ -2,6 +2,8 @@ import { useEffect, useMemo } from "react";
 import {
   BoxGeometry,
   CylinderGeometry,
+  Color,
+  BufferAttribute,
   Quaternion,
   SRGBColorSpace,
   Vector3,
@@ -9,7 +11,6 @@ import {
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { ENTRY_MASK } from "./galleryViewLayers";
-import { ashFinish } from "./galleryFinishes";
 
 function handrail() {
   const rails: BufferGeometry[] = [],
@@ -36,9 +37,40 @@ function handrail() {
       brackets.push(new BoxGeometry(0.017, 0.097, 0.023).translate(x, c.y - 0.058, c.z));
     }
   }
-  const result = { wood: mergeGeometries(rails), metal: mergeGeometries(brackets) };
+  const result = { tubes: mergeGeometries(rails), metal: mergeGeometries(brackets) };
   for (const part of [...rails, ...brackets]) part.dispose();
   return result;
+}
+
+// Recessed skirting, the door return and step nosings share one draw.
+// All faces follow the original Rhino landing and the 42 equal treads.
+function reveals() {
+  const pieces: BufferGeometry[] = [];
+  function strip(x: number, y: number, z: number, w: number, h: number, d: number, paint: string) {
+    const piece = new BoxGeometry(w, h, d).translate(x, y, z);
+    const color = new Color(paint);
+    const paintData = new Float32Array(piece.attributes.position.count * 3);
+    for (let i = 0; i < paintData.length; i += 3) color.toArray(paintData, i);
+    piece.setAttribute("color", new BufferAttribute(paintData, 3));
+    pieces.push(piece);
+  }
+  const floor = 35.976776;
+  for (const side of [-1, 1]) {
+    const x = -0.55 + side * 2.987;
+    strip(x, floor + 0.038, -37.02, 0.027, 0.076, 30.455, "#a6aaad");
+    strip(x, floor + 0.084, -37.02, 0.021, 0.016, 30.455, "#6b7379");
+    strip(x, floor + 4.963, -37.02, 0.033, 0.054, 30.455, "#989da3");
+    strip(-0.55 + side * 1.982, floor + 0.04, -21.8, 1.965, 0.08, 0.029, "#a6aaad");
+    strip(-0.55 + side * 1.015, floor + 1.5, -21.806, 0.032, 3.0, 0.044, "#9aa0a4");
+  }
+  strip(-0.55, floor + 0.04, -52.235, 5.956, 0.08, 0.032, "#a6aaad");
+  strip(-0.55, floor + 3.015, -21.806, 2.06, 0.032, 0.044, "#9aa0a4");
+  for (let step = 0; step < 42; step++) {
+    strip(-0.55, floor - step / 6 + 0.001, -21.534 + step * 0.25 - 0.037, 1.945, 0.004, 0.027, "#848b91");
+  }
+  const geometry = mergeGeometries(pieces);
+  pieces.forEach((part) => part.dispose());
+  return geometry;
 }
 
 function signature() {
@@ -49,28 +81,33 @@ function signature() {
   ink.textAlign = "center";
   ink.textBaseline = "middle";
   ink.font = '500 180px "Bodoni MT", Didot, Georgia, serif';
-  ink.fillStyle = "#332e28";
+  ink.fillStyle = "#50555b";
   ink.fillText("Tianyi Wang", 768, 115);
   return plate;
 }
 
 export function Arrival() {
   const print = useMemo(() => signature(), []);
-  const { wood, metal } = useMemo(() => handrail(), []);
-  const oak = useMemo(() => ashFinish("#99673e"), []);
+  const trim = useMemo(() => reveals(), []);
+  const { tubes, metal } = useMemo(() => handrail(), []);
   useEffect(
     () => () => {
-      wood.dispose();
+      trim.dispose();
+      tubes.dispose();
       metal.dispose();
-      oak.dispose();
     },
-    [wood, metal, oak],
+    [tubes, metal, trim],
   );
   return (
     <group name="Entrance stair" raycast={() => null}>
-      <mesh geometry={wood} material={oak} layers-mask={ENTRY_MASK} raycast={() => null} />
+      <mesh geometry={trim} layers-mask={ENTRY_MASK} raycast={() => null} receiveShadow>
+        <meshStandardMaterial vertexColors roughness={0.74} />
+      </mesh>
+      <mesh geometry={tubes} layers-mask={ENTRY_MASK} raycast={() => null} castShadow receiveShadow>
+        <meshStandardMaterial color="#85898d" metalness={0.24} roughness={0.54} />
+      </mesh>
       <mesh geometry={metal} layers-mask={ENTRY_MASK} raycast={() => null}>
-        <meshStandardMaterial color="#433f38" metalness={0.25} roughness={0.66} />
+        <meshStandardMaterial color="#64696e" metalness={0.25} roughness={0.66} />
       </mesh>
       <mesh
         layers-mask={ENTRY_MASK}

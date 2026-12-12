@@ -1,11 +1,8 @@
 import { Box3, Vector3, type Object3D } from "three";
 import type { generatedExhibitLabels } from "../../generated/exhibitLabels.generated.ts";
 
-// The six inset openings retain their authored Rhino export names.
+// Only the landings above the livehouse carry exhibits.
 export const GALLERY_SCREENS = [
-  ["TEMP_BLOCKER_001", "arch_three_circles_in", "GUANGZHOU"],
-  ["TEMP_BLOCKER_002", "arch_storyline_studio", "MANHATTAN"],
-  ["TEMP_BLOCKER_003", "arch_sky_village", "BROOKLYN"],
   ["TEMP_BLOCKER_004", "game_detective_study", "CiGA 2026"],
   ["TEMP_BLOCKER_005", "music_peekaboo_live", "LIVE"],
   ["TEMP_BLOCKER_006", "game_shenzhen_waters", "SHENZHEN"],

@@ -531,45 +531,42 @@
       }
     },
     {
-      "exhibitId": "arch_three_circles_in",
+      "exhibitId": "arch_waterfront_complex",
       "type": "model3d",
       "media": {
         "imageUrls": [
-          "/exhibits/arch_three_circles_in/img/01-project-overview.webp",
-          "/exhibits/arch_three_circles_in/img/02-urban-village-context.webp",
-          "/exhibits/arch_three_circles_in/img/03-cycling-network-access.webp",
-          "/exhibits/arch_three_circles_in/img/04-ring-node-formation.webp",
-          "/exhibits/arch_three_circles_in/img/05-spatial-sections.webp",
-          "/exhibits/arch_three_circles_in/img/06-node-program-details.webp",
-          "/exhibits/arch_three_circles_in/img/07-adaptable-programs.webp",
-          "/exhibits/arch_three_circles_in/img/08-structural-system.webp",
-          "/exhibits/arch_three_circles_in/img/09-elevated-street-perspective.webp",
-          "/exhibits/arch_three_circles_in/img/10-circulation-overview.webp"
+          "/exhibits/arch_waterfront_complex/img/01.webp",
+          "/exhibits/arch_waterfront_complex/img/02.webp",
+          "/exhibits/arch_waterfront_complex/img/03.webp",
+          "/exhibits/arch_waterfront_complex/img/04.webp",
+          "/exhibits/arch_waterfront_complex/img/05.webp",
+          "/exhibits/arch_waterfront_complex/img/06.webp",
+          "/exhibits/arch_waterfront_complex/img/07.webp",
+          "/exhibits/arch_waterfront_complex/img/08.webp",
+          "/exhibits/arch_waterfront_complex/img/09.webp"
         ],
         "imageCaptions": {
           "en": [
-            "Sanyuanli overview",
-            "Village fabric",
-            "Cycle routes and access",
-            "Forming the rings",
-            "Sections",
-            "Activity nodes",
-            "Adaptable spaces",
-            "Structure",
-            "Elevated street",
-            "Circulation"
+            "The roof and Ferris wheel",
+            "Aerial view of the marina",
+            "Approach from the water",
+            "Under the wheel",
+            "Outdoor pools on the roof",
+            "The glazed atrium",
+            "Aquarium hall",
+            "View from the terrace",
+            "The waterfront at dusk"
           ],
           "zh": [
-            "三元里全景",
-            "村落肌理",
-            "骑行网络与入口",
-            "环形节点生成",
-            "街区剖面",
-            "功能节点",
-            "可变空间",
-            "结构体系",
-            "架空街道",
-            "立体交通"
+            "屋面与摩天轮",
+            "俯看港湾",
+            "水面视角",
+            "摩天轮下方",
+            "屋顶露天水池",
+            "玻璃天窗下的商业中庭",
+            "水族箱大厅",
+            "露台望向对岸",
+            "黄昏的滨水步道"
           ]
         }
       }

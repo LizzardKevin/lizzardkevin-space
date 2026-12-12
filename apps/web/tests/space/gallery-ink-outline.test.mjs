@@ -3,7 +3,7 @@ import test from "node:test";
 import * as THREE from "three";
 import { importSourceModule } from "../helpers/projectPaths.mjs";
 
-const INK = "#37352e";
+const INK = "#41464a";
 
 function displacementFromBoxCorner(boxSize, vertex) {
   const half = boxSize / 2;

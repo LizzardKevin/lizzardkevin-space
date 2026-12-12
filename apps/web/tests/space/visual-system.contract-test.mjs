@@ -15,34 +15,34 @@ const { SPACE_VISUAL_CSS_PROPERTIES, SPACE_VISUAL_TOKENS } = await importSourceM
 );
 
 assert.deepEqual(SPACE_VISUAL_TOKENS.colors, {
-  brandAccent: "#d7c4a5",
-  ink: "#282621",
-  paper: "#f3f0e7",
-  atmosphere: "#e6e3dc",
-  architecture: "#dedad0",
-  wall: "#e7e5df",
-  floor: "#a6a097",
-  ceiling: "#eeece6",
-  metal: "#75736e",
-  signal: "#af6542",
-  inkOutline: "#37352e",
+  brandAccent: "#d8dee2",
+  ink: "#26292b",
+  paper: "#f3f4f3",
+  atmosphere: "#e3e6e8",
+  architecture: "#dadde0",
+  wall: "#e7e8e8",
+  floor: "#a2a6a9",
+  ceiling: "#edeeed",
+  metal: "#777c81",
+  signal: "#566b7c",
+  inkOutline: "#41464a",
 });
 assert.deepEqual(SPACE_VISUAL_TOKENS.toonBands, {
   shadow: "#494743",
   mid: "#87857f",
   light: "#c9c6be",
-  highlight: "#f3f0e7",
+  highlight: "#f3f4f3",
 });
 assert.deepEqual(SPACE_VISUAL_TOKENS.fog, {
-  density: 0.0035,
+  density: 0.0082,
   near: 12,
   far: 42,
 });
 assert.deepEqual(SPACE_VISUAL_TOKENS.lighting, {
-  ambientIntensity: 1.03,
-  hemisphere: { sky: "#f3f6fc", ground: "#c6b9ab", intensity: 0.94 },
-  key: { position: [2, 10, -2], color: "#fff7e9", intensity: 1.45 },
-  fill: { position: [5, 3, -7], color: "#f2f6ff", intensity: 0.38 },
+  ambientIntensity: 0.83,
+  hemisphere: { sky: "#f3f6fc", ground: "#c4c5c6", intensity: 0.89 },
+  key: { position: [3.3, 10, -2.3], color: "#fff9ec", intensity: 1.84 },
+  fill: { position: [5, 3, -7], color: "#e3ecfc", intensity: 0.36 },
 });
 assert.deepEqual(SPACE_VISUAL_TOKENS.hud, {
   topPx: 8,
@@ -61,21 +61,21 @@ assert.deepEqual(SPACE_VISUAL_TOKENS.hud, {
 });
 
 assert.deepEqual(SPACE_VISUAL_CSS_PROPERTIES, {
-  "--space-accent": "#d7c4a5",
-  "--space-ink": "#282621",
-  "--space-paper": "#f3f0e7",
-  "--space-atmosphere": "#e6e3dc",
-  "--space-architecture": "#dedad0",
-  "--space-wall": "#e7e5df",
-  "--space-floor": "#a6a097",
-  "--space-ceiling": "#eeece6",
-  "--space-metal": "#75736e",
-  "--space-signal": "#af6542",
-  "--space-hud-surface": "rgb(34 33 30 / 0.78)",
-  "--space-hud-panel": "rgb(34 33 30 / 0.94)",
-  "--space-hud-border": "rgb(243 240 231 / 0.28)",
-  "--space-hud-panel-border": "rgb(243 240 231 / 0.22)",
-  "--space-hud-selected": "rgb(219 203 177 / 0.20)",
+  "--space-accent": "#d8dee2",
+  "--space-ink": "#26292b",
+  "--space-paper": "#f3f4f3",
+  "--space-atmosphere": "#e3e6e8",
+  "--space-architecture": "#dadde0",
+  "--space-wall": "#e7e8e8",
+  "--space-floor": "#a2a6a9",
+  "--space-ceiling": "#edeeed",
+  "--space-metal": "#777c81",
+  "--space-signal": "#566b7c",
+  "--space-hud-surface": "rgb(36 39 42 / 0.78)",
+  "--space-hud-panel": "rgb(36 39 42 / 0.94)",
+  "--space-hud-border": "rgb(242 244 245 / 0.28)",
+  "--space-hud-panel-border": "rgb(242 244 245 / 0.22)",
+  "--space-hud-selected": "rgb(205 215 221 / 0.20)",
 });
 
 function relativeLuminance(hex) {
@@ -168,7 +168,7 @@ const selected = cssRule(css, '.topbar__settingsSegment button[aria-pressed="tru
 
 assert.equal(declarationValue(topbar, "top"), "8px");
 assert.equal(declarationValue(topbar, "height"), "36px");
-assert.equal(declarationValue(cssRule(css, ".desktop-app"), "--topbar-ink"), "rgb(37 35 31 / .94)");
+assert.equal(declarationValue(cssRule(css, ".desktop-app"), "--topbar-ink"), "rgb(34 37 40 / .94)");
 assert.equal(declarationValue(topbarSurface, "background"), "var(--topbar-ink)",
   "navigation needs stable contrast against bright skylights");
 assert.equal(declarationValue(topbarSurface, "border-radius"), "3px");

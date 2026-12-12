@@ -169,7 +169,7 @@ export const generatedDevStoriesByLanguage = {
       "number": "10",
       "period": "2026.11.22–23",
       "title": "An everyday projector",
-      "summary": "I left one wall for 94 everyday photographs. Each run shows the entire set in a different order.",
+      "summary": "I left one wall for 93 everyday photographs. Each run shows the entire set in a different order.",
       "built": [
         "Each photograph keeps its own proportions. Up close, the caption and date appear below the image."
       ],
@@ -204,10 +204,10 @@ export const generatedDevStoriesByLanguage = {
       "id": "devlog-12",
       "number": "12",
       "period": "2026.12.12",
-      "title": "From a model to a room",
-      "summary": "The stair used to lead to a wall of frosted glass. I wanted the walk down to reveal something worth stopping for.",
+      "title": "Room around the models",
+      "summary": "I left the entrance corridor bare. At the end of the passage, daylight falls into the atrium.",
       "built": [
-        "I opened up six sealed bays for six works. Downstairs, you can walk around three architectural models and turn to the walls for sections and structural drawings."
+        "The models sit on grey plinths. On the perimeter walls, drawings, sections and renderings show how the same buildings took shape."
       ],
       "trouble": [
         "One day I looked back down the corridor and saw the white mat covering almost the entire print."
@@ -388,7 +388,7 @@ export const generatedDevStoriesByLanguage = {
       "number": "10",
       "period": "2026.11.22–23",
       "title": "把投影留给日常",
-      "summary": "展厅里有一面墙，留给 94 张日常照片。它们按不同的顺序出现，每一轮都能看完所有照片。",
+      "summary": "展厅里有一面墙，留给 93 张日常照片。它们按不同的顺序出现，每一轮都能看完所有照片。",
       "built": [
         "横幅和竖幅都保留原来的比例。走到投影前，能看到照片的题注和日期。"
       ],
@@ -423,10 +423,10 @@ export const generatedDevStoriesByLanguage = {
       "id": "devlog-12",
       "number": "12",
       "period": "2026.12.12",
-      "title": "从模型走进房间",
-      "summary": "楼梯尽头原来是一面磨砂玻璃。我想让人走到这里，愿意停下来多看一眼。",
+      "title": "给模型留出距离",
+      "summary": "我把入口长廊留白。走完这段路，最先看到的是从天窗落到中庭的光。",
       "built": [
-        "我把六件作品放进原本封住的墙面。下楼还能绕着三个建筑模型走一圈，回头看墙上的剖面和结构图。"
+        "我把建筑模型摆在灰色展台上。沿着外圈走，能看到同一座建筑的手稿、剖面和建成前的设想。"
       ],
       "trouble": [
         "有一次我从走廊尽头回头看，装裱用的白纸几乎盖住了整幅画。"

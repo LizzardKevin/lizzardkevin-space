@@ -2,7 +2,7 @@
 
 The input is the source GLB, before Vite's lossless mesh packing.
 R/G store near and broad visibility, B stores the contribution of skylights
-and reading lamps. Keep the transfer function in sync with galleryFinishes.ts.
+and roof openings. Keep the transfer function in sync with galleryFinishes.ts.
 See requirements-gallery.txt for the production bake environment.
 """
 
@@ -193,14 +193,15 @@ def extras(state):
             read_building(public / scene["modelUrl"].lstrip("/"), caster=True)
         )
 
+    frame_depth = state["PRINT_FINISH"]["depth"]
     for panel in panels:
         angle = panel["rotation"]
-        pos = np.array(panel["position"]) + 0.048 * np.array(
+        pos = np.array(panel["position"]) + frame_depth * 0.5 * np.array(
             [math.sin(angle), 0, math.cos(angle)]
         )
         box(
             pos,
-            (panel["width"], panel["height"], 0.093),
+            (panel["width"], panel["height"], frame_depth),
             trimesh.transformations.rotation_matrix(angle, [0, 1, 0]),
         )
     for model in state["ARCHIVE_MODELS"]:
@@ -214,11 +215,7 @@ def extras(state):
             (0.07, 0.07, 12.608),
             trimesh.transformations.rotation_matrix(math.atan2(6.99, 10.49), [1, 0, 0]),
         )
-    return (
-        fixtures,
-        np.array(state["readingLamps"], np.float32),
-        state["ARCHIVE_MODELS"],
-    )
+    return fixtures, state["ARCHIVE_MODELS"]
 
 
 def trace_scene(world, fixtures):
@@ -331,30 +328,6 @@ def measure(out, offsets, distance, hits, lightstart, rays):
         out[k, 2] = math.sqrt(lit / n)
 
 
-@nb.njit(nogil=True)
-def reading_lamps(out, offsets, faces, bary, tri, coords, normals, lamps):
-    for j, k in enumerate(offsets):
-        a, b, c = tri[faces[k]]
-        u, v = bary[k]
-        x, y, z = coords[a] * (1 - u - v) + coords[b] * u + coords[c] * v
-        if y > 18.7 or x > 1 or x < -15 or z > 9.5 or z < -11:
-            continue
-        nx, ny, nz = normals[a] * (1 - u - v) + normals[b] * u + normals[c] * v
-        spill = 0.0
-        for i in range(len(lamps)):
-            lx, ly, lz, tx, ty, tz = lamps[i]
-            dx, dy, dz = x - lx, y - ly, z - lz
-            ax, ay, az = tx - lx, ty - ly, tz - lz
-            r2 = dx * dx + dy * dy + dz * dz
-            beam = (dx * ax + dy * ay + dz * az) / math.sqrt(
-                (ax * ax + ay * ay + az * az) * max(0.01, r2)
-            )
-            cosI = -(dx * nx + dy * ny + dz * nz) / math.sqrt(max(0.01, r2))
-            if beam > 0.65 and cosI > 0:
-                spill += cosI * beam**12 * 7.0 / (r2 + 2)
-        out[k, 2] = min(0.95, out[k, 2] + spill * 0.92)
-
-
 def write_charts(path, active, uv, names, ends):
     """One UV per vertex followed by sparse seam patches for galleryDaylight.ts."""
     meta = {}
@@ -380,21 +353,16 @@ def write_charts(path, active, uv, names, ends):
     note("chart data", path.stat().st_size)
 
 
-def tabletop(spec, model, lamps, pixels=512):
+def tabletop(spec, model, pixels=512):
     """Diffuse falloff and soft shadows under the actual maquette, in display coordinates."""
-    x, y, z = spec["base"]
-    w, h, d = spec["size"]
+    w, _, d = spec["size"]
     vertices = Rotation.from_euler("y", spec["yaw"]).apply(model.vertices)
     scene = rtcore_scene.EmbreeScene()
     _geometry = TriangleMesh(
         scene, vertices.astype("f"), np.asarray(model.faces, dtype=np.int32)
     )
-    # Only the lamps aimed at this display cast a shadow on this surface.
-    lights = [
-        lamp[:3] - [x, y + h, z]
-        for lamp in lamps
-        if abs(lamp[3] - x) < w / 2 and abs(lamp[5] - z) < d / 2
-    ]
+    # Each side of the atrium roof contributes a broad patch of daylight.
+    lights = [np.array([sx, 8.0, sz]) for sx in (-3, 3) for sz in (-2.3, 2.3)]
     u = (np.arange(pixels) + 0.5) / pixels - 0.5
     X, Z = np.meshgrid(u * w, u * d)
     points = np.column_stack((X.ravel(), np.full(pixels**2, 0.001), Z.ravel())).astype(
@@ -414,7 +382,7 @@ def tabletop(spec, model, lamps, pixels=512):
         ).astype("f")
 
     sky = hemisphere(144)
-    disc = hemisphere(32) * [0.28, 0, 0.28]
+    disc = hemisphere(24) * [1.6, 0, 1.6]
     light_samples = np.vstack([light + disc for light in lights]).astype("f")
     values = np.empty(len(points), dtype="f")
     for start in range(0, len(points), 1536):
@@ -433,13 +401,11 @@ def tabletop(spec, model, lamps, pixels=512):
     return ndimage.gaussian_filter(values.reshape(pixels, pixels), 1.35)
 
 
-def write_tabletops(out_dir, cases, lamps):
+def write_tabletops(out_dir, cases):
     """Keep one shared linear texture for all three cases, in archiveInstallation.ts order."""
-    source = MODELS / "lower-gallery.glb"
+    source = MODELS / "atrium-studies.glb"
     models = trimesh.load_scene(source, process=False)
-    atlas = np.hstack(
-        [tabletop(spec, models.geometry[spec["id"]], lamps) for spec in cases]
-    )
+    atlas = np.hstack([tabletop(spec, models.geometry[spec["id"]]) for spec in cases])
     path = out_dir / "case-shadows.webp"
     Image.fromarray(np.round(atlas * 255).astype("u1")).save(path, quality=95, method=5)
     note("Tabletops", path, path.stat().st_size)
@@ -451,7 +417,9 @@ def pack_prints(out_dir, state):
     columns = state["atriumColumns"]
     width, height = 960, 600
     atlas = Image.new(
-        "RGB", (width * columns, height * math.ceil(len(plates) / columns)), "#eeeae1"
+        "RGB",
+        (width * columns, height * math.ceil(len(plates) / columns)),
+        state["PRINT_FINISH"]["mat"],
     )
     for i, item in enumerate(plates):
         src = MODELS.parent / "exhibits" / item["id"] / item["file"]
@@ -472,7 +440,7 @@ def bake(out_dir, samples):
     active = [o for o in world if solid(o[0])]
     names, coords, tri, normals, ends = group(active)
     state = layout()
-    fixtures, spots, cases = extras(state)
+    fixtures, cases = extras(state)
     uv, width, height = chart(coords, tri)
     note("Light atlas", width, height, "for", len(active), "surfaces")
     faces, bary = raster(
@@ -513,7 +481,6 @@ def bake(out_dir, samples):
                     round(i * size / len(offsets) * 100, 1),
                     "%",
                 )
-    reading_lamps(output, offsets, faces, bary, tri, coords, normals, spots)
     # Extend chart borders before filtering, so the mip levels cannot sample black seams.
     mask = faces.reshape(height, width) < 0
     nearest = ndimage.distance_transform_edt(
@@ -524,7 +491,7 @@ def bake(out_dir, samples):
         img[:, :, ch] = ndimage.gaussian_filter(img[:, :, ch], blur)
     out_dir.mkdir(parents=True, exist_ok=True)
     write_charts(out_dir / "light-charts.bin", active, uv, names, ends)
-    write_tabletops(out_dir, cases, spots)
+    write_tabletops(out_dir, cases)
     pack_prints(out_dir, state)
     path = out_dir / "room-light.webp"
     Image.fromarray(np.round(np.clip(img * 255, 0, 255)).astype("u1")).save(

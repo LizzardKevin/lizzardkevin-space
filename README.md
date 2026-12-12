@@ -25,7 +25,7 @@ npm run package:test # 本地试玩 zip → release/
 | 路径 | 说明 |
 |------|------|
 | `apps/web/` | Vite 前端 |
-| `apps/web/public/models/` | 主场景、下层展柜模型和静态光照 |
+| `apps/web/public/models/` | 主场景、中庭模型和静态光照 |
 | `apps/web/public/exhibits/` | 作品清单、模型、双语图注、照片和原声片段 |
 | `docs/` | 命名规范、部署、DevLog（[`docs/devlog/`](docs/devlog/)） |
 
@@ -35,8 +35,8 @@ npm run package:test # 本地试玩 zip → release/
 
 模型和光照已随源码提供，浏览网站或构建时无需安装三维软件。调整展墙、灯具或展柜时，可用 Python 3.12、Node 24 和 [离线制作依赖](scripts/requirements-gallery.txt) 从仓库根目录重新生成资源。
 
-- [下层展品](scripts/prepare-archive-models.py) 接收原作目录 `SPACE exhibits` 的路径。三环入村和 Sky Village 读取 Rhino 文件里的渲染网格，Storyline Studio 根据原有点云的共面部分重建剖面。
-- [展厅采光](scripts/bake-gallery-daylight.py) 读取源场景、展台和画框位置，同时生成光照图和顶点对应表。两个脚本都可用 `--output` 指定独立输出目录。
+- [主厅模型](scripts/prepare-archive-models.py) 从原作目录 `SPACE exhibits` 中读取水上中心及 Sky Village 的 Rhino 渲染网格和嵌套图块。Storyline Studio 的剖面由原有点云的共面部分重建。水上中心的点云会写入模型输出目录同级的 `particles`。
+- [展厅采光](scripts/bake-gallery-daylight.py) 读取源场景、展台和画框位置，生成光照图、顶点对应表和主厅画框贴图。两个脚本都可用 `--output` 指定独立输出目录。
 
 修改后运行 `npm run verify:quick`。静态资源变化后先用 `npm run asset:audit` 更新资产清单，交付前运行 `npm run verify:release`。
 

@@ -163,7 +163,7 @@ assert.equal(
 );
 {
   const doneCheck = cssRule(css, ".space-quests__row[data-done] .space-quests__check");
-  assert.equal(declarationValue(doneCheck, "background"), "var(--space-signal)", "完成方格填项目橙");
+  assert.equal(declarationValue(doneCheck, "background"), "var(--space-signal)", "完成方格填入位置标记色");
   const doneLabel = cssRule(css, ".space-quests__row[data-done] .space-quests__label");
   assert.equal(declarationValue(doneLabel, "opacity"), "0.68", "完成项需要在浅色纸上清晰可读");
   assert.equal(declarationValue(doneLabel, "font-weight"), "700", "完成文字必须粗体");

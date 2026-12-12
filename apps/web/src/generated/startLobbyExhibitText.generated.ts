@@ -93,14 +93,14 @@ export const generatedStartLobbyExhibitText = {
       "text": "A house that changes with its household"
     },
     {
-      "exhibitId": "arch_three_circles_in",
+      "exhibitId": "arch_waterfront_complex",
       "kind": "title",
-      "text": "Three Circles In"
+      "text": "Waterfront Complex"
     },
     {
-      "exhibitId": "arch_three_circles_in",
+      "exhibitId": "arch_waterfront_complex",
       "kind": "subtitle",
-      "text": "Layered mobility and adaptable public space in Sanyuanli"
+      "text": "Pools and terraces along the water"
     },
     {
       "exhibitId": "arch_sky_village",
@@ -245,14 +245,14 @@ export const generatedStartLobbyExhibitText = {
       "text": "The Home Alive · 随家庭生活变化的住宅"
     },
     {
-      "exhibitId": "arch_three_circles_in",
+      "exhibitId": "arch_waterfront_complex",
       "kind": "title",
-      "text": "三环入村"
+      "text": "水上中心"
     },
     {
-      "exhibitId": "arch_three_circles_in",
+      "exhibitId": "arch_waterfront_complex",
       "kind": "subtitle",
-      "text": "三元里的分层交通与可变公共空间"
+      "text": "屋顶水池与滨水露台"
     },
     {
       "exhibitId": "arch_sky_village",

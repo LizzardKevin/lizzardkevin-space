@@ -1,6 +1,12 @@
 import * as THREE from "three";
-import { galleryFinish } from "./galleryFinishes.ts";
-import { GALLERY_ALUMINUM_MATERIAL, GALLERY_GLASS, GALLERY_LIGHT_EMISSIVE, GALLERY_TOON } from "./galleryConfig.ts";
+import { isPlinth, markPlinth } from "./plinth.ts";
+import { galleryFinish, PLINTH_GRAY } from "./galleryFinishes.ts";
+import {
+  GALLERY_ALUMINUM_MATERIAL,
+  GALLERY_GLASS,
+  GALLERY_LIGHT_EMISSIVE,
+  GALLERY_TOON,
+} from "./galleryConfig.ts";
 
 type GalleryMaterialStyleAction = "preserve" | "stylize";
 
@@ -83,9 +89,16 @@ function colorForGalleryMesh(name: string) {
 const stylizedMaterialCache = new Map<string, ReturnType<typeof galleryFinish>>();
 
 export function getGalleryStylizedMaterial(meshName: string, daylight?: THREE.Texture) {
-  const color = colorForGalleryMesh(meshName);
-  const kind = meshName.includes("_STAIR_") ? "stair" : meshName.includes("_FLOOR_") ? "floor"
-    : meshName.includes("_CEILING_") ? "ceiling" : meshName.includes("_SELECTOR_") ? "plinth" : "wall";
+  const color = isPlinth(meshName) ? PLINTH_GRAY : colorForGalleryMesh(meshName);
+  const kind = meshName.includes("_STAIR_")
+    ? "stair"
+    : meshName.includes("_FLOOR_")
+      ? "floor"
+      : meshName.includes("_CEILING_")
+        ? "ceiling"
+        : isPlinth(meshName)
+          ? "plinth"
+          : "wall";
   const key = kind + color + (daylight?.uuid ?? "");
   const cached = stylizedMaterialCache.get(key);
   if (cached) return cached;
@@ -98,7 +111,11 @@ export function getGalleryStylizedMaterial(meshName: string, daylight?: THREE.Te
 
 export function applyGalleryStylizedMaterial(mesh: THREE.Mesh, daylight?: THREE.Texture) {
   if (getGalleryMaterialStyleAction(mesh.name) !== "stylize") return false;
-  mesh.material = getGalleryStylizedMaterial(mesh.name, mesh.geometry.hasAttribute("daylightUV") ? daylight : undefined);
+  if (isPlinth(mesh.name)) markPlinth(mesh.geometry, mesh.name, mesh.matrixWorld);
+  mesh.material = getGalleryStylizedMaterial(
+    mesh.name,
+    mesh.geometry.hasAttribute("daylightUV") ? daylight : undefined,
+  );
   return true;
 }
 
@@ -200,7 +217,8 @@ export function applyGalleryPreservedMaterialStyle(mesh: THREE.Mesh) {
 
 export function applyGallerySceneMaterialStyle(mesh: THREE.Mesh, daylight?: THREE.Texture) {
   if (isGalleryLightMesh(mesh.name)) return applyGalleryLightMaterial(mesh);
-  if (getGalleryMaterialStyleAction(mesh.name) === "stylize") return applyGalleryStylizedMaterial(mesh, daylight);
+  if (getGalleryMaterialStyleAction(mesh.name) === "stylize")
+    return applyGalleryStylizedMaterial(mesh, daylight);
   return applyGalleryPreservedMaterialStyle(mesh);
 }
 

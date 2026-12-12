@@ -37,9 +37,9 @@ export const generatedExhibitLabels = {
     "en": "The Home Alive",
     "zh": "可变住宅"
   },
-  "arch_three_circles_in": {
-    "en": "Three Circles In",
-    "zh": "三环入村"
+  "arch_waterfront_complex": {
+    "en": "Waterfront Complex",
+    "zh": "水上中心"
   },
   "arch_sky_village": {
     "en": "Sky Village",

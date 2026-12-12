@@ -5,259 +5,408 @@ import * as THREE from "three";
 import { readGlbJson } from "../helpers/glb.mjs";
 import { importSourceModule, publicPath } from "../helpers/projectPaths.mjs";
 
-const { GALLERY_SCREENS, galleryScreenLayout } = await importSourceModule("scenes/gallery/galleryScreenLayout.ts");
+const { GALLERY_SCREENS, galleryScreenLayout } = await importSourceModule(
+  "scenes/gallery/galleryScreenLayout.ts",
+);
 const gallery = readGlbJson(publicPath("models/space_main.glb"));
-const openings = gallery.nodes.filter(node => node.name?.startsWith("TEMP_BLOCKER_"));
-const {exhibits} = JSON.parse(readFileSync(publicPath("exhibits/manifest.json"),"utf8"));
+const openings = gallery.nodes.filter((node) => node.name?.startsWith("TEMP_BLOCKER_"));
+const { exhibits } = JSON.parse(readFileSync(publicPath("exhibits/manifest.json"), "utf8"));
 
-test("every inset opening has a distinct published work with a local cover and detail media", () => {
-  assert.deepEqual(GALLERY_SCREENS.map(([name]) => name).sort(), openings.map(node => node.name).sort());
-  assert.equal(new Set(GALLERY_SCREENS.map(([,id]) => id)).size, openings.length);
-  for (const [,id] of GALLERY_SCREENS) {
-    const work = exhibits.find(item=>item.exhibitId===id);
+test("only the three upstairs openings show work, leaving the livehouse unoccupied", () => {
+  assert.deepEqual(GALLERY_SCREENS.map(([name]) => name).sort(), [
+    "TEMP_BLOCKER_004",
+    "TEMP_BLOCKER_005",
+    "TEMP_BLOCKER_006",
+  ]);
+  assert.equal(new Set(GALLERY_SCREENS.map(([, id]) => id)).size, 3);
+  for (const [, id] of GALLERY_SCREENS) {
+    const work = exhibits.find((item) => item.exhibitId === id);
     assert.ok(work, id);
-    assert.ok(existsSync(publicPath("covers",id+".webp")),id);
+    assert.ok(existsSync(publicPath("covers", id + ".webp")), id);
     assert.ok(work.media.imageUrls?.length, id);
-    if (work.type === "model3d") assert.ok(existsSync(publicPath("particles",id+".particles.bin")),id);
-    if (work.media.videoUrl) assert.ok(existsSync(publicPath(work.media.videoUrl)),id);
+    if (work.type === "model3d") assert.ok(existsSync(publicPath("particles", id + ".particles.bin")), id);
+    if (work.media.videoUrl) assert.ok(existsSync(publicPath(work.media.videoUrl)), id);
   }
 });
 
 test("screens sit inside their real openings, face the public floor and accept front-side hits", () => {
-  const root=new THREE.Group();
-  for(const node of openings) {
-    const a=gallery.accessors[gallery.meshes[node.mesh].primitives[0].attributes.POSITION];
-    const bounds=new THREE.Box3(new THREE.Vector3(...a.min),new THREE.Vector3(...a.max));
-    const obj=new THREE.Mesh(new THREE.BoxGeometry(...bounds.getSize(new THREE.Vector3()).toArray()));
+  const root = new THREE.Group();
+  for (const node of openings) {
+    const a = gallery.accessors[gallery.meshes[node.mesh].primitives[0].attributes.POSITION];
+    const bounds = new THREE.Box3(new THREE.Vector3(...a.min), new THREE.Vector3(...a.max));
+    const obj = new THREE.Mesh(new THREE.BoxGeometry(...bounds.getSize(new THREE.Vector3()).toArray()));
     obj.position.copy(bounds.getCenter(new THREE.Vector3()));
-    obj.name=node.name;
+    obj.name = node.name;
     root.add(obj);
   }
-  const screens=galleryScreenLayout(root);
-  assert.equal(screens.length,6);
-  for(const s of screens){
-    const surface=new THREE.Mesh(new THREE.PlaneGeometry(s.width,s.height));
+  const screens = galleryScreenLayout(root);
+  assert.equal(screens.length, 3);
+  for (const s of screens) {
+    const surface = new THREE.Mesh(new THREE.PlaneGeometry(s.width, s.height));
     surface.position.copy(s.position);
-    surface.rotation.y=s.angle;
+    surface.rotation.y = s.angle;
     surface.updateMatrixWorld();
-    assert.ok(s.position.dot(s.direction)<0);
-    const visitor=s.position.clone().addScaledVector(s.direction,2);
-    const ray=new THREE.Raycaster(visitor,s.direction.clone().negate());
-    assert.ok(ray.intersectObject(surface)[0]?.distance<2.01,s.id);
-    assert.equal(s.width>s.height,s.id==="music_peekaboo_live");
+    assert.ok(s.position.dot(s.direction) < 0);
+    const visitor = s.position.clone().addScaledVector(s.direction, 2);
+    const ray = new THREE.Raycaster(visitor, s.direction.clone().negate());
+    assert.ok(ray.intersectObject(surface)[0]?.distance < 2.01, s.id);
+    assert.equal(s.width > s.height, s.id === "music_peekaboo_live");
   }
 });
 
-const {ARCHIVE_MODELS} = await importSourceModule("scenes/gallery/archiveInstallation.ts");
-const {mountedPrints} = await importSourceModule("scenes/gallery/galleryPrintLayout.ts");
+const { ARCHIVE_MODELS } = await importSourceModule("scenes/gallery/archiveInstallation.ts");
+const { mountedPrints } = await importSourceModule("scenes/gallery/galleryPrintLayout.ts");
 
-test("the three lower maquettes stand on solid floors, inside the matching cases", () => {
-  const panels = GALLERY_SCREENS.map(([,id])=>id).filter(id=>id.startsWith("arch_"));
-  const models = readGlbJson(publicPath("models/lower-gallery.glb"));
-  assert.deepEqual(ARCHIVE_MODELS.map(model=>model.id).sort(), panels.sort());
-  for(const {id,base:[x,y,z],size:[w,h,d],yaw} of ARCHIVE_MODELS){
-    const slab = gallery.nodes.filter(node=>node.name?.startsWith("ARCH_FLOOR"))
-      .map(node=>gallery.accessors[gallery.meshes[node.mesh].primitives[0].attributes.POSITION])
-      .find(({min,max})=>Math.abs(max[1]-y)<.005 && min[0]<x-w/2 && max[0]>x+w/2 && min[2]<z-d/2 && max[2]>z+d/2);
-    assert.ok(slab,id+" case must clear the edge of the slab");
-    const node=models.nodes.find(n=>n.name===id);
-    const primitive=models.meshes[node.mesh].primitives[0];
-    const positions=models.accessors[primitive.attributes.POSITION];
-    assert.ok(models.accessors[primitive.indices].count/3<115000);
-    assert.equal(positions.count,models.accessors[primitive.attributes.COLOR_0].count);
-    const size=positions.max.map((n,i)=>n-positions.min[i]);
-    const c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw));
-    assert.ok(c*size[0]+s*size[2]<=w&&s*size[0]+c*size[2]<=d);
-    assert.ok(h>.65 && Math.abs(positions.min[1])<.0001);
+test("the relocated maquettes stand on the main floor, inside the matching grey cases", () => {
+  const panels = ["arch_storyline_studio", "arch_sky_village", "arch_waterfront_complex"];
+  const models = readGlbJson(publicPath("models/atrium-studies.glb"));
+  assert.deepEqual(ARCHIVE_MODELS.map((model) => model.id).sort(), panels.sort());
+  for (const {
+    id,
+    base: [x, y, z],
+    size: [w, h, d],
+    yaw,
+  } of ARCHIVE_MODELS) {
+    assert.ok(
+      y > 21.97 && y < 21.99 && x < -8 && z < 2 && z > -13,
+      "Move the model to the main atrium and keep the livehouse free",
+    );
+    const slab = gallery.nodes
+      .filter((node) => node.name?.startsWith("ARCH_FLOOR"))
+      .map((node) => gallery.accessors[gallery.meshes[node.mesh].primitives[0].attributes.POSITION])
+      .find(
+        ({ min, max }) =>
+          Math.abs(max[1] - y) < 0.005 &&
+          min[0] < x - w / 2 &&
+          max[0] > x + w / 2 &&
+          min[2] < z - d / 2 &&
+          max[2] > z + d / 2,
+      );
+    assert.ok(slab, id + " case must clear the edge of the slab");
+    const node = models.nodes.find((n) => n.name === id);
+    const primitive = models.meshes[node.mesh].primitives[0];
+    const positions = models.accessors[primitive.attributes.POSITION];
+    assert.ok(models.accessors[primitive.indices].count / 3 < 115000);
+    assert.equal(positions.count, models.accessors[primitive.attributes.COLOR_0].count);
+    const size = positions.max.map((n, i) => n - positions.min[i]);
+    const c = Math.abs(Math.cos(yaw)),
+      s = Math.abs(Math.sin(yaw));
+    assert.ok(c * size[0] + s * size[2] <= w && s * size[0] + c * size[2] <= d);
+    assert.ok(h > 0.65 && Math.abs(positions.min[1]) < 0.0001);
   }
 });
 
 test("atrium displays use approved images, cover four walls and fit the column bays", async () => {
-  const { atriumPrints, atriumColumns }=await importSourceModule("scenes/gallery/galleryPrintLayout.ts");
-  assert.equal(new Set(atriumPrints.map(p=>p.rotation)).size,4);
-  assert.ok(atriumPrints.length%atriumColumns===0);
-  const entries=new Set();
-  for(const p of atriumPrints){
-    const url="/exhibits/"+p.id+"/"+p.file;
-    const work=exhibits.find(item=>item.exhibitId===p.id);
-    assert.ok(work.media.imageUrls.includes(url),url+" is missing from the project's gallery");
-    assert.ok(!entries.has(url),"Use a different drawing in each frame");
+  const { atriumPrints, atriumColumns } = await importSourceModule("scenes/gallery/galleryPrintLayout.ts");
+  assert.equal(new Set(atriumPrints.map((p) => p.rotation)).size, 4);
+  assert.ok(atriumPrints.length % atriumColumns === 0);
+  const entries = new Set();
+  for (const p of atriumPrints) {
+    const url = "/exhibits/" + p.id + "/" + p.file;
+    const work = exhibits.find((item) => item.exhibitId === p.id);
+    assert.ok(work.media.imageUrls.includes(url), url + " is missing from the project's gallery");
+    assert.ok(!entries.has(url), "Use a different drawing in each frame");
     entries.add(url);
-    assert.ok(p.width<2.52 && p.position[1]-p.height/2>22.08 && p.position[1]+p.height/2<24.38);
+    assert.ok(p.width < 2.52 && p.position[1] - p.height / 2 > 22.08 && p.position[1] + p.height / 2 < 24.38);
   }
-  assert.ok(existsSync(publicPath("models/atrium-prints.webp")), "Pack the atrium images with bake-gallery-daylight.py");
+  assert.ok(
+    existsSync(publicPath("models/atrium-prints.webp")),
+    "Pack the atrium images with bake-gallery-daylight.py",
+  );
 });
 
-test("each case top samples its own contact shadow without repeating it on the sides",async()=>{
-  const {caseSurface}=await importSourceModule("scenes/gallery/caseSurface.ts");
-  const count=ARCHIVE_MODELS.length;
-  for (const [tile,spec] of ARCHIVE_MODELS.entries()){
-    const geometry=caseSurface(spec);
-    const {uv,normal}=geometry.attributes;
-    let topCount=0;
-    for(let i=0;i<uv.count;i++){
-      assert.equal(Math.floor(uv.getX(i)*count),tile);
-      if(normal.getY(i)===1)topCount++;
-      else assert.ok(uv.getY(i)<.002);
+test("each case top samples its own contact shadow without repeating it on the sides", async () => {
+  const { caseSurface } = await importSourceModule("scenes/gallery/caseSurface.ts");
+  const count = ARCHIVE_MODELS.length;
+  for (const [tile, spec] of ARCHIVE_MODELS.entries()) {
+    const geometry = caseSurface(spec);
+    const { uv, normal } = geometry.attributes;
+    let topCount = 0;
+    for (let i = 0; i < uv.count; i++) {
+      assert.equal(Math.floor(uv.getX(i) * count), tile);
+      if (normal.getY(i) === 1) topCount++;
+      else assert.ok(uv.getY(i) < 0.002);
     }
-    assert.equal(topCount,4);
+    assert.equal(topCount, 4);
     geometry.dispose();
   }
   assert.ok(existsSync(publicPath("models/case-shadows.webp")));
 });
 
 test("the mounting board has no triangles over the photo, even along a raking sightline", async () => {
-  const {printSurround} = await importSourceModule("scenes/gallery/printSurround.ts");
-  for (const {width, height} of mountedPrints) {
-    const border = .13;
-    const mat = new THREE.Mesh(new THREE.ShapeGeometry(printSurround(width, height, width-2*border, height-2*border)));
+  const { printSurround } = await importSourceModule("scenes/gallery/printSurround.ts");
+  for (const { width, height } of mountedPrints) {
+    const border = 0.13;
+    const mat = new THREE.Mesh(
+      new THREE.ShapeGeometry(printSurround(width, height, width - 2 * border, height - 2 * border)),
+    );
     const eye = new THREE.Vector3(6, 1.4, 2.7);
-    const aim = x => new THREE.Raycaster(eye, new THREE.Vector3(x, 0, 0).sub(eye).normalize()).intersectObject(mat);
-    assert.equal(aim(0).length, 0, "Leave the centre open. A backing plane can obscure the print from a distance.");
-    assert.ok(aim(width/2-border/2).length, "Keep the visible mat around each print");
+    const aim = (x) =>
+      new THREE.Raycaster(eye, new THREE.Vector3(x, 0, 0).sub(eye).normalize()).intersectObject(mat);
+    assert.equal(
+      aim(0).length,
+      0,
+      "Leave the centre open. A backing plane can obscure the print from a distance.",
+    );
+    assert.ok(aim(width / 2 - border / 2).length, "Keep the visible mat around each print");
     mat.geometry.dispose();
     mat.material.dispose();
   }
 });
 
-test("daylit rooms present framed artworks, with no luminous overlays or floating sculptures",async()=>{
-  const {readSourceFile}=await import("../helpers/projectPaths.mjs");
-  for(const work of mountedPrints){
-    assert.ok(exhibits.some(e=>e.exhibitId===work.id));
-    assert.ok(existsSync(work.file?publicPath("exhibits",work.id,work.file):publicPath("covers",work.id+".webp")));
+test("the mounting paper is grey, the edges are mid-grey and every model base shares the same profile", async () => {
+  const { PRINT_FINISH } = await importSourceModule("scenes/gallery/galleryPrintLayout.ts");
+  const { markPlinth, isPlinth } = await importSourceModule("scenes/gallery/plinth.ts");
+  const { readSourceFile } = await import("../helpers/projectPaths.mjs");
+  for (const [key, min, max] of [
+    ["mat", 165, 221],
+    ["edge", 95, 170],
+  ]) {
+    const channels = PRINT_FINISH[key]
+      .slice(1)
+      .match(/../g)
+      .map((h) => parseInt(h, 16));
+    assert.ok(
+      channels.every((x) => x >= min && x <= max) && Math.max(...channels) - Math.min(...channels) < 12,
+      "Keep the " + key + " grey, without black edges, white paper or coloured casts",
+    );
   }
-  for (const file of ["GalleryModel","GalleryScreens","GalleryPrints","ArchiveModels","GalleryDirections"]) {
-    const source=readSourceFile("scenes/gallery/"+file+".tsx");
-    assert.doesNotMatch(source,/GalleryLightwork|atriumMobile|kineticLight|archiveLighting|landingLighting|AdditiveBlending|PointsNodeMaterial|scanline/i,
-      "Keep decorative light ribbons, projection bands and holograms off the exhibit floor");
+  for (const node of gallery.nodes.filter((n) => n.name?.startsWith("ARCH_SELECTOR_PLATFORM_"))) {
+    assert.equal(isPlinth(node.name), true, node.name + " must share the pedestal material");
   }
-  const intro=readSourceFile("lobby/StartLobbyBarrage.tsx");
-  assert.doesNotMatch(intro,/lightOrbit|paintOrbit/);
-  const bytes=readFileSync(publicPath("models/light-charts.bin"));
-  const chart=JSON.parse(bytes.toString("utf8",4,4+bytes.readUInt32LE(0)));
-  for(const node of gallery.nodes.filter(n=>/^ARCH_(WALL|FLOOR|STAIR|CEILING)|^PLASTER_/.test(n.name))){
-    const prim=gallery.meshes[node.mesh].primitives[0];
-    const [count,indexCount,offset,extra]=chart[node.name];
-    assert.equal(count,gallery.accessors[prim.attributes.POSITION].count);
-    assert.equal(indexCount,gallery.accessors[prim.indices].count);
-    assert.ok(4+bytes.readUInt32LE(0)+offset+4*count+8*extra<=bytes.length);
+  for (const name of [
+    "ARCH_WALL_PLASTER_WHITE_002",
+    "ARCH_WALL_PLASTER_WHITE_003",
+    "ARCH_WALL_PLASTER_WHITE_024",
+  ]) {
+    assert.ok(isPlinth(name));
+  }
+  const block = markPlinth(new THREE.BoxGeometry(1, 0.75, 1));
+  for (let i = 0; i < block.attributes.position.count; i++) {
+    const profile = block.attributes.plinthProfile;
+    assert.ok(Math.abs(profile.getX(i) + profile.getY(i) - 0.75) < 0.0001);
+  }
+  block.dispose();
+  for (const file of ["ArchiveModels", "HarbourModel"]) {
+    assert.match(readSourceFile("scenes/gallery/" + file + ".tsx"), /galleryFinish\(PLINTH_GRAY, "plinth"/);
+  }
+  assert.doesNotMatch(
+    readSourceFile("scenes/gallery/Arrival.tsx"),
+    /ashFinish|oak|wood|workCover|mountedPrints/i,
+  );
+  const dust = readSourceFile("rendering/atriumScattering.ts");
+  assert.match(
+    dust,
+    /motes.layers.mask = ENTRY_MASK/,
+    "Keep motes visible in the entrance as well as the main hall",
+  );
+});
+
+test("Sanyuanli is represented by only the final key drawing, never a model or a detail page", async () => {
+  const { readSourceFile } = await import("../helpers/projectPaths.mjs");
+  const singles = mountedPrints.filter((p) => !p.id);
+  assert.deepEqual(
+    singles.map((p) => p.file),
+    ["/models/sanyuanli-keydrawing.webp"],
+  );
+  assert.ok(existsSync(publicPath(singles[0].file)));
+  for (const pattern of ["arch_three_circles_in", "three-circles-in"]) {
+    assert.ok(!JSON.stringify(exhibits).includes(pattern));
+    assert.ok(!existsSync(publicPath("particles", pattern + ".particles.bin")));
+    for (const file of [
+      "generated/mobileArchive.generated.ts",
+      "app/previousWorks.ts",
+      "pages/MobileExperience.tsx",
+    ]) {
+      assert.ok(!readSourceFile(file).includes(pattern), "Remove the retired project from " + file);
+    }
+  }
+  assert.deepEqual(exhibits.find((x) => x.exhibitId === "arch_waterfront_complex").type, "model3d");
+  const water = JSON.parse(readFileSync(publicPath("exhibits/arch_waterfront_complex/content.json"), "utf8"));
+  for (const lang of ["zh", "en"])
+    assert.ok(!water.metadata[lang].some((row) => ["Role", "角色", "作者", "Author"].includes(row.label)));
+});
+
+test("daylit rooms present framed artworks, with no luminous overlays or floating sculptures", async () => {
+  const { readSourceFile } = await import("../helpers/projectPaths.mjs");
+  for (const work of mountedPrints) {
+    assert.ok(
+      work.position[1] > 22 && work.position[1] < 25 && work.position[0] < -4.8,
+      "Keep the onboarding corridor and livehouse clear",
+    );
+    if (!work.id) continue;
+    assert.ok(exhibits.some((e) => e.exhibitId === work.id));
+    assert.ok(
+      existsSync(
+        work.file ? publicPath("exhibits", work.id, work.file) : publicPath("covers", work.id + ".webp"),
+      ),
+    );
+  }
+  for (const file of [
+    "GalleryModel",
+    "GalleryScreens",
+    "GalleryPrints",
+    "ArchiveModels",
+    "GalleryDirections",
+  ]) {
+    const source = readSourceFile("scenes/gallery/" + file + ".tsx");
+    assert.doesNotMatch(
+      source,
+      /GalleryLightwork|atriumMobile|kineticLight|archiveLighting|landingLighting|AdditiveBlending|PointsNodeMaterial|scanline/i,
+      "Keep decorative light ribbons, projection bands and holograms off the exhibit floor",
+    );
+  }
+  const intro = readSourceFile("lobby/StartLobbyBarrage.tsx");
+  assert.doesNotMatch(intro, /lightOrbit|paintOrbit/);
+  const bytes = readFileSync(publicPath("models/light-charts.bin"));
+  const chart = JSON.parse(bytes.toString("utf8", 4, 4 + bytes.readUInt32LE(0)));
+  for (const node of gallery.nodes.filter((n) => /^ARCH_(WALL|FLOOR|STAIR|CEILING)|^PLASTER_/.test(n.name))) {
+    const prim = gallery.meshes[node.mesh].primitives[0];
+    const [count, indexCount, offset, extra] = chart[node.name];
+    assert.equal(count, gallery.accessors[prim.attributes.POSITION].count);
+    assert.equal(indexCount, gallery.accessors[prim.indices].count);
+    assert.ok(4 + bytes.readUInt32LE(0) + offset + 4 * count + 8 * extra <= bytes.length);
   }
 });
 
 test("the construction preview sits above its maquette and keeps the full film on the work page", async () => {
-  const {PRINTING_SCREEN:screen}=await importSourceModule("scenes/gallery/galleryScreenLayout.ts");
-  const work=exhibits.find(item=>item.exhibitId===screen.id);
+  const { PRINTING_SCREEN: screen } = await importSourceModule("scenes/gallery/galleryScreenLayout.ts");
+  const work = exhibits.find((item) => item.exhibitId === screen.id);
   assert.ok(work.scene);
-  assert.match(work.media.videoUrl,/final-clip-without-bgm\.mp4$/);
-  assert.ok(existsSync(publicPath("exhibits",screen.id,"video","assembly-loop.mp4")));
-  const plinth=gallery.nodes.find(node=>node.name==="ARCH_WALL_PLASTER_WHITE_002");
-  const box=gallery.accessors[gallery.meshes[plinth.mesh].primitives[0].attributes.POSITION];
-  assert.ok(Math.abs(screen.position.x-(box.max[0]+box.min[0])*.5)<.005);
-  assert.ok(screen.position.y-screen.height*.5>box.max[1]+.5);
-  assert.equal(GALLERY_SCREENS.some(([,id])=>id===screen.id),false);
+  assert.match(work.media.videoUrl, /final-clip-without-bgm\.mp4$/);
+  assert.ok(existsSync(publicPath("exhibits", screen.id, "video", "assembly-loop.mp4")));
+  const plinth = gallery.nodes.find((node) => node.name === "ARCH_WALL_PLASTER_WHITE_002");
+  const box = gallery.accessors[gallery.meshes[plinth.mesh].primitives[0].attributes.POSITION];
+  assert.ok(Math.abs(screen.position.x - (box.max[0] + box.min[0]) * 0.5) < 0.005);
+  assert.ok(screen.position.y - screen.height * 0.5 > box.max[1] + 0.5);
+  assert.equal(
+    GALLERY_SCREENS.some(([, id]) => id === screen.id),
+    false,
+  );
 });
 
 test("the book keeps its spine fixed, shows both faces in order and bends without stretching the printed sheet", async () => {
-  const {createPhotoBook, LEAF_METRES}=await importSourceModule("storybook/bookLeaf.ts");
-  const book=createPhotoBook();
-  const [left,right,verso,recto]=book.group.children;
-  const page=index=>({index,texture:new THREE.Texture()});
-  const cover=page(0),start=page(1),next=page(2),end=page(14);
+  const { createPhotoBook, LEAF_METRES } = await importSourceModule("storybook/bookLeaf.ts");
+  const book = createPhotoBook();
+  const [left, right, verso, recto] = book.group.children;
+  const page = (index) => ({ index, texture: new THREE.Texture() });
+  const cover = page(0),
+    start = page(1),
+    next = page(2),
+    end = page(14);
   book.settle(cover);
-  assert.deepEqual(book.group.children.map(leaf=>leaf.visible),[false,true,false,false]);
-  assert.equal(book.group.position.x,-LEAF_METRES*.5);
+  assert.deepEqual(
+    book.group.children.map((leaf) => leaf.visible),
+    [false, true, false, false],
+  );
+  assert.equal(book.group.position.x, -LEAF_METRES * 0.5);
   book.settle(start);
-  assert.deepEqual(book.group.children.map(leaf=>leaf.visible),[true,true,false,false]);
-  for(const [a,b] of [[start,next],[next,start]]) {
-    book.turn(a,b,.5);
-    assert.equal(left.material.map,start.texture);
-    assert.equal(right.material.map,next.texture);
-    assert.equal(recto.material.map,start.texture);
-    assert.equal(verso.material.map,next.texture);
-    const {position,uv} = recto.geometry.attributes;
-    assert.deepEqual(verso.geometry.attributes.position.array,position.array);
-    assert.ok(Math.max(...position.array)>LEAF_METRES*.7);
-    assert.equal(uv.getX(0),.5);
-    let width=0;
-    const prev=new THREE.Vector3();
-    for(let i=0;i<position.count&&uv.getY(i)===0;i++){
-      const v=new THREE.Vector3().fromBufferAttribute(position,i);
-      if(i===0)assert.ok(Math.abs(v.x)+Math.abs(v.z)<1e-6);
-      else width+=prev.distanceTo(v);
+  assert.deepEqual(
+    book.group.children.map((leaf) => leaf.visible),
+    [true, true, false, false],
+  );
+  for (const [a, b] of [
+    [start, next],
+    [next, start],
+  ]) {
+    book.turn(a, b, 0.5);
+    assert.equal(left.material.map, start.texture);
+    assert.equal(right.material.map, next.texture);
+    assert.equal(recto.material.map, start.texture);
+    assert.equal(verso.material.map, next.texture);
+    const { position, uv } = recto.geometry.attributes;
+    assert.deepEqual(verso.geometry.attributes.position.array, position.array);
+    assert.ok(Math.max(...position.array) > LEAF_METRES * 0.7);
+    assert.equal(uv.getX(0), 0.5);
+    let width = 0;
+    const prev = new THREE.Vector3();
+    for (let i = 0; i < position.count && uv.getY(i) === 0; i++) {
+      const v = new THREE.Vector3().fromBufferAttribute(position, i);
+      if (i === 0) assert.ok(Math.abs(v.x) + Math.abs(v.z) < 1e-6);
+      else width += prev.distanceTo(v);
       prev.copy(v);
     }
-    assert.ok(Math.abs(width-LEAF_METRES)<1e-5);
+    assert.ok(Math.abs(width - LEAF_METRES) < 1e-5);
     book.settle(b);
-    assert.equal(left.material.map,b.texture);
-    assert.equal(right.material.map,b.texture);
-    assert.equal(recto.material.map,null);
+    assert.equal(left.material.map, b.texture);
+    assert.equal(right.material.map, b.texture);
+    assert.equal(recto.material.map, null);
   }
   book.settle(end);
-  assert.deepEqual(book.group.children.map(leaf=>leaf.visible),[true,false,false,false]);
-  assert.equal(book.group.position.x,LEAF_METRES*.5);
+  assert.deepEqual(
+    book.group.children.map((leaf) => leaf.visible),
+    [true, false, false, false],
+  );
+  assert.equal(book.group.position.x, LEAF_METRES * 0.5);
   book.dispose();
 });
 
 test("enclosed views skip the far hall without changing picking, shadows or objects on the way back", async () => {
-  const {galleryViewLayer, mountGalleryViewLayers, ALL_HALLS_MASK}=await importSourceModule("scenes/gallery/galleryViewLayers.ts");
-  const scene=new THREE.Scene(),root=new THREE.Group(),camera=new THREE.PerspectiveCamera();
-  const lamp=new THREE.DirectionalLight();
-  const shadow=lamp.shadow.camera;
+  const { galleryViewLayer, mountGalleryViewLayers, ALL_HALLS_MASK } = await importSourceModule(
+    "scenes/gallery/galleryViewLayers.ts",
+  );
+  const scene = new THREE.Scene(),
+    root = new THREE.Group(),
+    camera = new THREE.PerspectiveCamera();
+  const lamp = new THREE.DirectionalLight();
+  const shadow = lamp.shadow.camera;
   shadow.layers.enable(1);
-  scene.add(root,lamp);
-  function add(name){
-    const node=gallery.nodes.find(n=>n.name===name);
-    const a=gallery.accessors[gallery.meshes[node.mesh].primitives[0].attributes.POSITION];
-    const box=new THREE.Box3(new THREE.Vector3(...a.min),new THREE.Vector3(...a.max));
-    const mesh=new THREE.Mesh(new THREE.BoxGeometry(...box.getSize(new THREE.Vector3()).toArray()));
+  scene.add(root, lamp);
+  function add(name) {
+    const node = gallery.nodes.find((n) => n.name === name);
+    const a = gallery.accessors[gallery.meshes[node.mesh].primitives[0].attributes.POSITION];
+    const box = new THREE.Box3(new THREE.Vector3(...a.min), new THREE.Vector3(...a.max));
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...box.getSize(new THREE.Vector3()).toArray()));
     mesh.position.copy(box.getCenter(new THREE.Vector3()));
-    mesh.name=name;
+    mesh.name = name;
     root.add(mesh);
     return mesh;
   }
-  const entry=add("ARCH_FLOOR_PLASTER_WHITE_016");
-  const stair=add("ARCH_STAIR_PLASTER_WHITE_063");
-  const lower=add("ARCH_FLOOR_PLASTER_WHITE_008");
-  const main=add("ARCH_WALL_PLASTER_WHITE_024");
-  const collider=add("COL_FLOOR_016");collider.visible=false;
-  const picker=new THREE.Raycaster();
-  const cleanup=mountGalleryViewLayers(scene,root,camera);
-  const go=(x,y,z)=>camera.layers.set(galleryViewLayer({x,y,z}));
-  go(-.51,37.596,-36.87);
-  assert.ok(camera.layers.test(entry.layers)&&camera.layers.test(stair.layers));
-  assert.ok(!camera.layers.test(main.layers)&&!camera.layers.test(lower.layers));
-  assert.ok(shadow.layers.test(main.layers)&&picker.layers.test(lower.layers));
-  assert.ok(!camera.layers.test({mask:2}),"never show the shadow-only roof");
-  assert.equal(lamp.layers.mask,ALL_HALLS_MASK);
-  assert.equal(collider.layers.mask,1);
-  go(-.55,31.5,-12.4);
-  assert.ok(camera.layers.test(main.layers),"restore the hall before the stair exit");
-  go(-7.91,14.97,6.1);
-  assert.ok(camera.layers.test(lower.layers)&&camera.layers.test(lamp.layers));
-  assert.ok(!camera.layers.test(main.layers)&&!camera.layers.test(entry.layers));
-  go(-19.7,30.62,-15.4);
-  assert.ok(camera.layers.test(main.layers),"never suppress the gallery beside the entrance");
-  go(-.51,37.596,-36.87);
+  const entry = add("ARCH_FLOOR_PLASTER_WHITE_016");
+  const stair = add("ARCH_STAIR_PLASTER_WHITE_063");
+  const lower = add("ARCH_FLOOR_PLASTER_WHITE_008");
+  const main = add("ARCH_WALL_PLASTER_WHITE_024");
+  const collider = add("COL_FLOOR_016");
+  collider.visible = false;
+  const picker = new THREE.Raycaster();
+  const cleanup = mountGalleryViewLayers(scene, root, camera);
+  const go = (x, y, z) => camera.layers.set(galleryViewLayer({ x, y, z }));
+  go(-0.51, 37.596, -36.87);
+  assert.ok(camera.layers.test(entry.layers) && camera.layers.test(stair.layers));
+  assert.ok(!camera.layers.test(main.layers) && !camera.layers.test(lower.layers));
+  assert.ok(shadow.layers.test(main.layers) && picker.layers.test(lower.layers));
+  assert.ok(!camera.layers.test({ mask: 2 }), "never show the shadow-only roof");
+  assert.equal(lamp.layers.mask, ALL_HALLS_MASK);
+  assert.equal(collider.layers.mask, 1);
+  go(-0.55, 31.5, -12.4);
+  assert.ok(camera.layers.test(main.layers), "restore the hall before the stair exit");
+  go(-7.91, 14.97, 6.1);
+  assert.ok(camera.layers.test(lower.layers) && camera.layers.test(lamp.layers));
+  assert.ok(!camera.layers.test(main.layers) && !camera.layers.test(entry.layers));
+  go(-19.7, 30.62, -15.4);
+  assert.ok(camera.layers.test(main.layers), "never suppress the gallery beside the entrance");
+  go(-0.51, 37.596, -36.87);
   cleanup();
-  for(const obj of [camera,lamp,entry,stair,lower,main,collider])assert.equal(obj.layers.mask,1);
-  assert.equal(shadow.layers.mask,3);
+  for (const obj of [camera, lamp, entry, stair, lower, main, collider]) assert.equal(obj.layers.mask, 1);
+  assert.equal(shadow.layers.mask, 3);
 });
 
 test("the actual boat, cabin lamps and game point cloud have the same physical proportions", async () => {
-  const boat=readGlbJson(publicPath("exhibits/game_shenzhen_waters/vessel.glb"));
-  const work=exhibits.find(item=>item.exhibitId==="game_shenzhen_waters");
-  assert.equal(work.type,"model3d");
-  assert.equal(boat.meshes.length,2);
-  const bounds=new THREE.Box3();
-  for(const mesh of boat.meshes)for(const p of mesh.primitives){
-    const a=boat.accessors[p.attributes.POSITION];
-    bounds.expandByPoint(new THREE.Vector3(...a.min));
-    bounds.expandByPoint(new THREE.Vector3(...a.max));
-    assert.equal(boat.accessors[p.attributes.COLOR_0].count,a.count);
-  }
-  const bytes=readFileSync(publicPath("particles/game_shenzhen_waters.particles.bin"));
-  assert.equal(bytes.toString("ascii",0,4),"PVB1");
-  const extents=[...bounds.min.toArray(),...bounds.max.toArray()];
-  for(const [i,n] of extents.entries())assert.ok(Math.abs(bytes.readFloatLE(12+4*i)-n)<.02);
-  assert.ok(bounds.getSize(new THREE.Vector3()).x*.205<1.93);
+  const boat = readGlbJson(publicPath("exhibits/game_shenzhen_waters/vessel.glb"));
+  const work = exhibits.find((item) => item.exhibitId === "game_shenzhen_waters");
+  assert.equal(work.type, "model3d");
+  assert.equal(boat.meshes.length, 2);
+  const bounds = new THREE.Box3();
+  for (const mesh of boat.meshes)
+    for (const p of mesh.primitives) {
+      const a = boat.accessors[p.attributes.POSITION];
+      bounds.expandByPoint(new THREE.Vector3(...a.min));
+      bounds.expandByPoint(new THREE.Vector3(...a.max));
+      assert.equal(boat.accessors[p.attributes.COLOR_0].count, a.count);
+    }
+  const bytes = readFileSync(publicPath("particles/game_shenzhen_waters.particles.bin"));
+  assert.equal(bytes.toString("ascii", 0, 4), "PVB1");
+  const extents = [...bounds.min.toArray(), ...bounds.max.toArray()];
+  for (const [i, n] of extents.entries()) assert.ok(Math.abs(bytes.readFloatLE(12 + 4 * i) - n) < 0.02);
+  assert.ok(bounds.getSize(new THREE.Vector3()).x * 0.205 < 1.93);
 });

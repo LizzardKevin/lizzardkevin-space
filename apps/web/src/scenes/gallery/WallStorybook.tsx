@@ -1,3 +1,4 @@
+import { PRINT_FINISH } from "./galleryPrintLayout";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -136,11 +137,11 @@ export function WallStorybook({ active }: { active: boolean }) {
     >
       <mesh>
         <boxGeometry args={[width + 0.28, height + 0.28, 0.145]} />
-        <meshStandardMaterial color="#263c40" roughness={0.5} metalness={0.22} />
+        <meshStandardMaterial color={PRINT_FINISH.edge} roughness={0.5} metalness={0.22} />
       </mesh>
       <mesh position={[0, 0, 0.074]}>
         <planeGeometry args={[width + 0.21, height + 0.21]} />
-        <meshBasicMaterial color="#0b1216" toneMapped={false} />
+        <meshBasicMaterial color="#53585c" toneMapped={false} />
       </mesh>
       <primitive object={book.group} position={[0, 0, 0.1]} />
     </group>

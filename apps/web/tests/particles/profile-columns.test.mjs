@@ -18,7 +18,9 @@ test('column heights stay grounded with lower minima, independent varying speeds
   assert.ok(groups.some(g=>profileColumnGrowing(4,g)));
 });
 test('localized names come from their corresponding real project catalog',()=>{
-  assert.equal(profileWorkTitles('student','en').length,7);
+  const names=profileWorkTitles('student','en');
+  assert.equal(names.length,6);
+  assert.ok(!names.includes('Three Circles In'),"Keep the single drawing on the main hall wall only");
   assert.ok(profileWorkTitles('student','zh').includes('Tree Habitat'));
   assert.deepEqual(profileWorkTitles('career','zh'),['UABB 华强北研究','Game Jam']);
   assert.deepEqual(profileWorkTitles('career','en'),['UABB Huaqiangbei study','Game Jam']);

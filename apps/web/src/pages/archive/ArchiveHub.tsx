@@ -67,7 +67,7 @@ export default function ArchiveHub({ tab, onNavigateToSpace }: {
     ? { href: "/devstories", label: copy.switchToDevStories, side: "right" as const }
     : { href: "/profile", label: copy.switchToProfile, side: "left" as const };
 
-  return <ScrollPageShell accent={isProfile ? "teal" : "orange"}
+  return <ScrollPageShell accent={isProfile ? "teal" : "slate"}
     background={isProfile ? "none" : "dotgrid"}
     pageCode={isProfile ? copy.profile.pageCode : copy.devStories.pageCode}
     rememberScroll="archive" scrollReady={view.visible === tab && view.phase === "enter"}

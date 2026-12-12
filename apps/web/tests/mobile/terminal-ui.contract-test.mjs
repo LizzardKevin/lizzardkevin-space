@@ -37,8 +37,8 @@ assert(terminalCss.includes(".mobile-contact-lines strong"), "Contact.md body co
 assert(terminalCss.includes(".mobile-terminal-themeReveal"), "terminal CSS must include theme reveal overlay");
 assert(terminalCss.includes(".mobile-terminal-site--light"), "terminal CSS must include an explicit light theme class for white background and black text");
 assert(terminalCss.includes("--terminal-accent: #2054d9"), "light terminal theme must expose a readable blue accent");
-assert(terminalCss.includes("--terminal-accent: #ff8c4f"), "dark terminal theme must expose the orange accent");
-assert(terminalCss.includes("--terminal-accent-fill: #ff8c4f"), "selected controls must use the dark theme orange fill");
+assert(terminalCss.includes("--terminal-accent: #94baff"), "dark terminal theme must expose the soft blue accent");
+assert(terminalCss.includes("--terminal-accent-fill: #94baff"), "selected controls must use the dark theme soft blue fill");
 assert(terminalCss.includes("--terminal-accent-ink: #101010"), "accent fills must keep dark readable ink");
 assert(terminalCss.includes(".mobile-terminal-row--active strong"), "active terminal navigation must keep its dedicated rule");
 assert(terminalCss.includes("background: var(--terminal-accent-fill)"), "active terminal navigation must use the theme accent");

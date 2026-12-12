@@ -25,7 +25,11 @@ import {
   GLTF_DRACO_DECODER_PATH,
   USE_OUTSIDE_GALLERY_SPAWN,
 } from "./galleryConfig";
-import { fitDirectionalShadowCamera, GALLERY_KEY_LIGHT_NAME, mountAtriumShadowAperture } from "./galleryShadow.ts";
+import {
+  fitDirectionalShadowCamera,
+  GALLERY_KEY_LIGHT_NAME,
+  mountAtriumShadowAperture,
+} from "./galleryShadow.ts";
 import { prepareGalleryScene } from "./prepareGalleryScene";
 import {
   resolveGallerySafetyCenter,
@@ -95,15 +99,17 @@ export function GalleryModel({
   projectorCommand: ProjectorSlideCommand | null;
   onProjectorReadout: (readout: ProjectorReadout | null) => void;
 }) {
-  const sceneExhibits = useMemo(() => exhibits?.filter(exhibit => exhibit.scene) ?? null, [exhibits]);
+  const sceneExhibits = useMemo(() => exhibits?.filter((exhibit) => exhibit.scene) ?? null, [exhibits]);
   const gltf = useGLTF(GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH);
   const { spawn, setSpawn, setSafetyGroundY, setSafetyCenter } = useGallerySpawn();
-  const charts = useLoader(THREE.FileLoader, publicAssetUrl("/models/light-charts.bin"), loader=>loader.setResponseType("arraybuffer")) as ArrayBuffer;
-  const light = useLoader(THREE.TextureLoader,publicAssetUrl("/models/room-light.webp"));
+  const charts = useLoader(THREE.FileLoader, publicAssetUrl("/models/light-charts.bin"), (loader) =>
+    loader.setResponseType("arraybuffer"),
+  ) as ArrayBuffer;
+  const light = useLoader(THREE.TextureLoader, publicAssetUrl("/models/room-light.webp"));
   const { bulbs } = useMemo(() => {
-    applyDaylightCharts(gltf.scene,charts);
-    return prepareGalleryScene(gltf.scene,light);
-  }, [gltf.scene,charts,light]);
+    applyDaylightCharts(gltf.scene, charts);
+    return prepareGalleryScene(gltf.scene, light);
+  }, [gltf.scene, charts, light]);
 
   useEffect(() => {
     onEnvironmentReady();
@@ -111,9 +117,7 @@ export function GalleryModel({
 
   useEffect(() => {
     setSpawn(
-      USE_OUTSIDE_GALLERY_SPAWN
-        ? resolveOutsideGallerySpawn(gltf.scene)
-        : resolveGallerySpawn(gltf.scene),
+      USE_OUTSIDE_GALLERY_SPAWN ? resolveOutsideGallerySpawn(gltf.scene) : resolveGallerySpawn(gltf.scene),
     );
     setSafetyGroundY(resolveGallerySafetyGroundY(gltf.scene));
     const [x, z] = resolveGallerySafetyCenter(gltf.scene);
@@ -127,8 +131,8 @@ export function GalleryModel({
 
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
-  useLayoutEffect(() => mountGalleryViewLayers(scene, gltf.scene, camera),[scene, gltf.scene, camera]);
-  useFrame(({camera}) => camera.layers.set(galleryViewLayer(camera.position)));
+  useLayoutEffect(() => mountGalleryViewLayers(scene, gltf.scene, camera), [scene, gltf.scene, camera]);
+  useFrame(({ camera }) => camera.layers.set(galleryViewLayer(camera.position)));
   useLayoutEffect(() => {
     if (!profile.shadows) return;
     const keyLight = scene.getObjectByName(GALLERY_KEY_LIGHT_NAME) as THREE.DirectionalLight | undefined;

@@ -115,9 +115,10 @@ export default function WorkDetailPage({
     [exhibitId],
   );
 
+  const renderings = exhibitId === "arch_mongolia_new_city" || exhibitId === "arch_waterfront_complex";
   const anchors: ScrollPageAnchor[] = useMemo(() => {
     if (state.status !== "ready") return [];
-    const label = state.exhibit.exhibitId === "arch_mongolia_new_city"
+    const label = renderings
       ? (language === "zh" ? "效果图" : "Renderings")
       : state.exhibit.exhibitId === STORYBOOK_EXHIBIT_ID
       ? (language === "zh" ? "故事书" : "Storybook")
@@ -129,7 +130,7 @@ export default function WorkDetailPage({
     return state.exhibit.media?.videoUrl || state.exhibit.media?.imageUrls?.length
       ? [{ id: "work-media", label }]
       : [];
-  }, [language, state]);
+  }, [language, renderings, state]);
 
   const ready = state.status === "ready" && !state.pending;
   const galleryImageCount =
@@ -193,7 +194,6 @@ export default function WorkDetailPage({
   const particleFailed = particleFailedId === exhibitId;
   const showParticles = exhibit.type === "model3d";
   const isStorybook = exhibitId === STORYBOOK_EXHIBIT_ID;
-  const isMongolia = exhibitId === "arch_mongolia_new_city";
 
   const title = resolveWorkTitle(exhibitId, content, language);
   const galleryAlt = (index: number) => content?.imageCaptions?.[index] ?? `${title} — ${index + 1}`;
@@ -210,7 +210,7 @@ export default function WorkDetailPage({
   return (
     <ScrollPageShell
       accent="yellow"
-      pageCode={copy.work.pageCode}
+      pageCode={`${copy.work.pageCode} / ${String(index + 1).padStart(2, "0")}`}
       anchors={anchors}
       rememberScroll
       scrollReady={ready}
@@ -314,7 +314,7 @@ export default function WorkDetailPage({
             <div className="ark-wgallery-zone">
               <section className="ark-wgallery" id="work-gallery">
                 <div className="ark-wgallery__head">
-                  <SectionHeader number={sectionNo(Boolean(videoUrl), 1)} title={reel || exhibitId === "game_shenzhen_waters" ? (language === "zh" ? "剧照" : "Stills") : exhibitId === "game_detective_study" ? (language === "zh" ? "书房 · 重新布光" : "Study · Relit in Blender") : isStorybook ? (language === "zh" ? "故事书" : "Storybook") : isMongolia ? (language === "zh" ? "效果图" : "Renderings") : copy.work.galleryLabel} />
+                  <SectionHeader number={sectionNo(Boolean(videoUrl), 1)} title={reel || exhibitId === "game_shenzhen_waters" ? (language === "zh" ? "剧照" : "Stills") : exhibitId === "game_detective_study" ? (language === "zh" ? "书房 · 重新布光" : "Study · Relit in Blender") : isStorybook ? (language === "zh" ? "故事书" : "Storybook") : renderings ? (language === "zh" ? "效果图" : "Renderings") : copy.work.galleryLabel} />
                   <div className="ark-wgallery__tools">
                     <span className="ark-wgallery__hint">
                       {images.length} {isStorybook ? (language === "zh" ? "幅 · 拖动浏览 / 点击放大" : "plates · Drag / Select to enlarge") : (language === "zh" ? "张 · 拖动浏览 / 点击放大" : "images · Drag to explore / Select to enlarge")}

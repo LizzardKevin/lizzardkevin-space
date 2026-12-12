@@ -1051,7 +1051,7 @@ function SkillsDocument({
     <div className="mobile-terminal-section">
       <div className="mobile-terminal-command">{copy.command}</div>
       <p className="mobile-terminal-lede">{copy.lede}</p>
-      <PocketCloud id="arch_three_circles_in" />
+      <PocketCloud id="arch_waterfront_complex" />
       {(Object.keys(SKILL_CATEGORY_META) as MobileSkillCategory[]).map((category, index) => {
         const entries = mobileSkillEntries.filter((entry) => entry.category === category);
         const meta = SKILL_CATEGORY_META[category];

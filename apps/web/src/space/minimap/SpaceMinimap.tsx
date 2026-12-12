@@ -41,15 +41,8 @@ import {
   createGalleryLocationTracker, galleryLocationName, locationForMinimapPiece, type GalleryLocation,
 } from "./galleryWayfinding";
 
-/**
- * 右上角的展厅地图:独立 canvas + 独立 WebGPU/WebGL2 渲染器(叠层先例:
- * work-focus overlay canvas),不进入主 Canvas 的 R3F/后处理管线。
- * 显示模型 = 离线生成的剥离 GLB(space_minimap_strip.glb,世界坐标,
- * `npm run minimap:generate` 与运行时 strip 同一套管线);纯白 basic + 分层透明度
- * (楼板实、墙体虚,层层叠加出体积);玩家点直读 pose.position。
- * 正交相机 heading-up 跟随玩家 yaw、仰角随 pitch 轻微反向跟随,
- * 橙色信号点以 depthTest:false 穿透墙体标记玩家位置(旷野之息式 xray dot)。
- */
+/** Independent plan view. Layers of ink on paper show the floors and an
+ * always-visible location mark. The map follows the visitor's heading. */
 
 const FLOOR_SAMPLE_INTERVAL_MS = 1000 / 30;
 const SPACE_MINIMAP_MAX_DPR = 1.5;

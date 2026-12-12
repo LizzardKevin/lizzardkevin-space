@@ -13,7 +13,7 @@ const {WorkEdgeNav}=vm.runInNewContext(dom.outputText+"\nexports;",{
 });
 
 test("both navigation placements retain readable titles, links and direction labels",()=>{
-  const prev={id:"a",hint:"上一个",title:"摄影书"},next={id:"b",hint:"下一个",title:"Three Circles In"};
+  const prev={id:"a",hint:"上一个",title:"摄影书"},next={id:"b",hint:"下一个",title:"Waterfront Complex"};
   assert.equal(WorkEdgeNav({}),null);
   for(const placement of ["edge","end"]){
     const view=WorkEdgeNav({prev,next,placement});

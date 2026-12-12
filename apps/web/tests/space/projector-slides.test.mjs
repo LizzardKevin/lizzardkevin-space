@@ -45,16 +45,17 @@ function readWebpSize(filePath) {
 
 test("the wall projects exactly the reviewed photo selection with bilingual captions", async () => {
   const { PROJECTOR_SLIDES } = await importSourceModule("scenes/projector/projectorSlides.ts");
-  const selectedFiles = Array.from({ length: 96 }, (_, i) => i + 1)
+  const sourceFiles = Array.from({ length: 96 }, (_, i) => i + 1)
     .filter((id) => id !== 53 && id !== 85)
     .map((id) => `slide_${String(id).padStart(3, "0")}.webp`);
   const gallery = publicPath("exhibits", "projector-selection", "SPACE selected");
   const files = readdirSync(gallery).filter((file) => file.endsWith(".webp")).sort();
-  assert.deepEqual(files, selectedFiles, "Keep the original photo numbers in the projector selection directory.");
+  assert.deepEqual(files, sourceFiles, "Keep the original photo numbers in the projector selection directory.");
+  const selectedFiles = sourceFiles.filter(name => name !== "slide_033.webp");
   assert.deepEqual(
     PROJECTOR_SLIDES.map((slide) => slide.imageUrl),
     selectedFiles.map((file) => `/exhibits/projector-selection/SPACE selected/${file}`),
-    "Use only the 94 reviewed photographs for the wall. Keep work images in their own galleries.",
+    "Leave the degree-show display out of the photo sequence. Only the original drawing belongs in the main hall.",
   );
   assert(PROJECTOR_SLIDES.every((slide) => slide.caption?.zh && slide.caption?.en));
 });

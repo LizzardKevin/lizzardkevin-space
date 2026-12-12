@@ -54,7 +54,6 @@ export const generatedProfileByLanguage = {
           "2022 · Sovereignty of Voices · Columbia studio with Wentao LIU; work shown in the Parallel UN exhibition, September 1–30, 2022.",
           "2022 · Liberation of Antarctica · Individual speculative redevelopment study at McMurdo Station.",
           "2021 · Tree Habitat · Individual mixed-use tower study in Shenzhen; shortlisted in Skyhive 2021.",
-          "2021 · Three Circles In · Guangzhou urban acupuncture degree project with Tiancheng YE.",
           "2020 · The Home Alive · Individual modular housing study in Levittown; honorable mention in HOME 2020.",
           "2019 · Sky Village · Multigenerational housing in Brooklyn with Tiancheng YE.",
           "2019 · Storyline Studio · Individual film-studio design in Manhattan."
@@ -208,7 +207,6 @@ export const generatedProfileByLanguage = {
           "2022 · Sovereignty of Voices · 与 Wentao LIU 合作的 Columbia studio 作品；于 2022 年 9 月 1–30 日在 Parallel UN 展览中展出。",
           "2022 · Liberation of Antarctica · 位于麦克默多站的个人推想型更新研究。",
           "2021 · Tree Habitat · 深圳复合功能塔楼个人研究；入围 Skyhive 2021。",
-          "2021 · Three Circles In · 与 Tiancheng YE 合作的广州城市针灸毕业设计。",
           "2020 · The Home Alive · Levittown 模块化住宅个人研究；获 HOME 2020 荣誉提名。",
           "2019 · Sky Village · 与 Tiancheng YE 合作的布鲁克林多代共居设计。",
           "2019 · Storyline Studio · 曼哈顿电影工作室个人设计。"
