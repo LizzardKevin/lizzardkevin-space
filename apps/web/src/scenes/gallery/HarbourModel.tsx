@@ -1,7 +1,7 @@
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { CanvasTexture, DoubleSide, SRGBColorSpace, type Group, type Mesh } from "three";
+import { DoubleSide, SRGBColorSpace, type Group, type Mesh } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import {
   abs,
@@ -77,10 +77,7 @@ function makeFascia(title: string) {
   ctx.fillStyle = "#ff996a";
   ctx.fillRect(44, 206, 680, 3);
   for (let i = 0; i < 32; i++) ctx.fillRect(44 + i * 21.87, 211, 2, i % 4 ? 9 : 22);
-  const map = new CanvasTexture(canvas);
-  map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 4;
-  return map;
+  return canvas;
 }
 
 export function HarbourModel({ title }: { title: string }) {
@@ -90,7 +87,6 @@ export function HarbourModel({ title }: { title: string }) {
   const boat = useRef<Group>(null);
   const light = useMemo(() => harbourLight(), []);
   const label = useMemo(() => makeFascia(title), [title]);
-  useEffect(() => () => label.dispose(), [label]);
   const motion = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)"), []);
   useFrame(({ camera }, dt) => {
     if (!boat.current || motion.matches || document.hidden || camera.position.z > 7 || camera.position.y < 27)
@@ -128,7 +124,9 @@ export function HarbourModel({ title }: { title: string }) {
       </mesh>
       <mesh position={[0, waterline - 0.476, 0.735]}>
         <planeGeometry args={[1.91, 0.848]} />
-        <meshBasicMaterial map={label} toneMapped={false} />
+        <meshBasicMaterial toneMapped={false}>
+          <canvasTexture attach="map" args={[label]} colorSpace={SRGBColorSpace} anisotropy={4} />
+        </meshBasicMaterial>
       </mesh>
       <mesh position={[0, waterline - 0.024, 0.733]}>
         <boxGeometry args={[1.93, 0.037, 0.014]} />

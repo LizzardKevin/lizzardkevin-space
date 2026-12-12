@@ -157,3 +157,67 @@ test("the book keeps its spine fixed, shows both faces in order and bends withou
   assert.equal(book.group.position.x,LEAF_METRES*.5);
   book.dispose();
 });
+
+test("enclosed views skip the far hall without changing picking, shadows or objects on the way back", async () => {
+  const {galleryViewLayer, mountGalleryViewLayers, ALL_HALLS_MASK}=await importSourceModule("scenes/gallery/galleryViewLayers.ts");
+  const scene=new THREE.Scene(),root=new THREE.Group(),camera=new THREE.PerspectiveCamera();
+  const lamp=new THREE.DirectionalLight();
+  const shadow=lamp.shadow.camera;
+  shadow.layers.enable(1);
+  scene.add(root,lamp);
+  function add(name){
+    const node=gallery.nodes.find(n=>n.name===name);
+    const a=gallery.accessors[gallery.meshes[node.mesh].primitives[0].attributes.POSITION];
+    const box=new THREE.Box3(new THREE.Vector3(...a.min),new THREE.Vector3(...a.max));
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(...box.getSize(new THREE.Vector3()).toArray()));
+    mesh.position.copy(box.getCenter(new THREE.Vector3()));
+    mesh.name=name;
+    root.add(mesh);
+    return mesh;
+  }
+  const entry=add("ARCH_FLOOR_PLASTER_WHITE_016");
+  const stair=add("ARCH_STAIR_PLASTER_WHITE_063");
+  const lower=add("ARCH_FLOOR_PLASTER_WHITE_008");
+  const main=add("ARCH_WALL_PLASTER_WHITE_024");
+  const collider=add("COL_FLOOR_016");collider.visible=false;
+  const picker=new THREE.Raycaster();
+  const cleanup=mountGalleryViewLayers(scene,root,camera);
+  const go=(x,y,z)=>camera.layers.set(galleryViewLayer({x,y,z}));
+  go(-.51,37.596,-36.87);
+  assert.ok(camera.layers.test(entry.layers)&&camera.layers.test(stair.layers));
+  assert.ok(!camera.layers.test(main.layers)&&!camera.layers.test(lower.layers));
+  assert.ok(shadow.layers.test(main.layers)&&picker.layers.test(lower.layers));
+  assert.ok(!camera.layers.test({mask:2}),"never show the shadow-only roof");
+  assert.equal(lamp.layers.mask,ALL_HALLS_MASK);
+  assert.equal(collider.layers.mask,1);
+  go(-.55,31.5,-12.4);
+  assert.ok(camera.layers.test(main.layers),"restore the hall before the stair exit");
+  go(-7.91,14.97,6.1);
+  assert.ok(camera.layers.test(lower.layers)&&camera.layers.test(lamp.layers));
+  assert.ok(!camera.layers.test(main.layers)&&!camera.layers.test(entry.layers));
+  go(-19.7,30.62,-15.4);
+  assert.ok(camera.layers.test(main.layers),"never suppress the gallery beside the entrance");
+  go(-.51,37.596,-36.87);
+  cleanup();
+  for(const obj of [camera,lamp,entry,stair,lower,main,collider])assert.equal(obj.layers.mask,1);
+  assert.equal(shadow.layers.mask,3);
+});
+
+test("the actual boat, cabin lamps and game point cloud have the same physical proportions", async () => {
+  const boat=readGlbJson(publicPath("exhibits/game_shenzhen_waters/vessel.glb"));
+  const work=exhibits.find(item=>item.exhibitId==="game_shenzhen_waters");
+  assert.equal(work.type,"model3d");
+  assert.equal(boat.meshes.length,2);
+  const bounds=new THREE.Box3();
+  for(const mesh of boat.meshes)for(const p of mesh.primitives){
+    const a=boat.accessors[p.attributes.POSITION];
+    bounds.expandByPoint(new THREE.Vector3(...a.min));
+    bounds.expandByPoint(new THREE.Vector3(...a.max));
+    assert.equal(boat.accessors[p.attributes.COLOR_0].count,a.count);
+  }
+  const bytes=readFileSync(publicPath("particles/game_shenzhen_waters.particles.bin"));
+  assert.equal(bytes.toString("ascii",0,4),"PVB1");
+  const extents=[...bounds.min.toArray(),...bounds.max.toArray()];
+  for(const [i,n] of extents.entries())assert.ok(Math.abs(bytes.readFloatLE(12+4*i)-n)<.02);
+  assert.ok(bounds.getSize(new THREE.Vector3()).x*.205<1.93);
+});

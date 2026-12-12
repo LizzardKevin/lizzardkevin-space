@@ -72,6 +72,11 @@ function portal(g: LightGeometry, x: number, y: number, z: number, width: number
 export function landingLighting() {
   const g = new LightGeometry();
   stairEdges(g);
+  // These rails are already visible at the far end of the entrance stair.
+  for (const sx of [-1.51, 0.41]) {
+    g.beam([sx, 29, -10.96], [sx, 29, 1.94], [1, 0, 0], aqua, 0.74, 0.54);
+    g.beam([sx, 29.96, 1.95], [sx, 25.99, 7.77], [0, 1, 0], aqua, 0.76, 0.46);
+  }
   portal(g, -4.033, 28.994, -5.659, 2.054, 3.035);
   portal(g, 2.933, 28.994, -5.659, 2.054, 3.035);
   portal(g, 2.933, 24.994, 16.606, 9.812, 4.03);

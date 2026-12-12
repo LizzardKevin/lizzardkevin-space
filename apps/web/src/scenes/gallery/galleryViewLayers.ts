@@ -1,0 +1,46 @@
+import { Box3, type Camera, type Layers, type Light, type Mesh, type Object3D, type Vector3 } from "three";
+
+// The standard camera and all pickers use layer 0. Layer 1 is the aperture
+// above the static shadow camera. Two more *view* layers let the long entry
+// stair and lower room omit entire floors behind opaque Rhino slabs.
+const passage = 2;
+export const LOWER_VIEW = 3;
+export const ENTRY_MASK = 1 | (1 << passage);
+export const LOWER_MASK = 1 | (1 << LOWER_VIEW);
+export const ALL_HALLS_MASK = ENTRY_MASK | LOWER_MASK;
+
+export function galleryViewLayer({ x, y, z }: Pick<Vector3, "x" | "y" | "z">) {
+  // Return to the complete scene a full flight before the first opening.
+  if (z < -13 && z > -52.4 && x > -3.6 && x < 2.5 && y > 29 && y < 41.2) return passage;
+  if (y < 17.55 && y > 12.9 && x > -15.1 && x < 0.65 && z > -10.9 && z < 9.6) return LOWER_VIEW;
+  return 0;
+}
+
+export function mountGalleryViewLayers(scene: Object3D, root: Object3D, camera: Camera) {
+  const initial = camera.layers.mask;
+  const modified: [Layers, number][] = [];
+  const box = new Box3();
+  root.updateWorldMatrix(true, true);
+  root.traverseVisible((object) => {
+    const mesh = object as Mesh;
+    if (!mesh.isMesh || !mesh.layers.isEnabled(0) || mesh.name.startsWith("COL_")) return;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld);
+    const entry = box.max.x >= -4.5 && box.min.x <= 3.35 && box.max.y >= 26;
+    const lower = box.min.y <= 21.2 && box.max.x >= -16.25 && box.min.x <= 3.35;
+    if (!entry && !lower) return;
+    modified.push([mesh.layers, mesh.layers.mask]);
+    if (entry) mesh.layers.enable(passage);
+    if (lower) mesh.layers.enable(LOWER_VIEW);
+  });
+  scene.traverse((object) => {
+    if (!(object as Light).isLight || !object.layers.isEnabled(0)) return;
+    modified.push([object.layers, object.layers.mask]);
+    object.layers.enable(passage);
+    object.layers.enable(LOWER_VIEW);
+  });
+  return () => {
+    camera.layers.mask = initial;
+    for (const [layers, mask] of modified) layers.mask = mask;
+  };
+}

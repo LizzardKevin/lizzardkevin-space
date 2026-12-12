@@ -1,5 +1,5 @@
 import { useGLTF } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { ColColliders } from "../collision/colColliders";
@@ -10,6 +10,7 @@ import type { RendererProfile } from "../../rendering/rendererProfile";
 import { SpaceProjectorInstallation } from "../projector/SpaceProjectorInstallation";
 import type { ProjectorReadout, ProjectorSlideCommand } from "../projector/projectorSlides";
 import { GalleryDirections } from "./GalleryDirections";
+import { galleryViewLayer, mountGalleryViewLayers } from "./galleryViewLayers";
 import { GalleryLightwork } from "./GalleryLightwork";
 import { GalleryScreens } from "./GalleryScreens";
 import { ExhibitSelector } from "./ExhibitSelector";
@@ -166,6 +167,9 @@ export function GalleryModel({
   }, [gltf.scene, quality.lighting.lightEmissiveIntensity]);
 
   const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
+  useLayoutEffect(() => mountGalleryViewLayers(scene, gltf.scene, camera),[scene, gltf.scene, camera]);
+  useFrame(({camera}) => camera.layers.set(galleryViewLayer(camera.position)));
   useLayoutEffect(() => {
     if (!profile.shadows) return;
     const keyLight = scene.getObjectByName(GALLERY_KEY_LIGHT_NAME) as THREE.DirectionalLight | undefined;
@@ -190,7 +194,7 @@ export function GalleryModel({
         command={projectorCommand}
         onReadout={onProjectorReadout}
       />
-      <GalleryLightwork />
+      <GalleryLightwork simplified={profile.id==="simplified"} />
       <GalleryDirections />
       <GalleryScreens root={gltf.scene} exhibits={exhibits} active={projectorInteractive} />
       <ExhibitSelector root={gltf.scene} />

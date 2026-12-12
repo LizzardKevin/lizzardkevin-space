@@ -7,6 +7,7 @@ import { publicAssetUrl } from "../../platform/publicAssets";
 import { workCover } from "../../content/workCover";
 import { readSpaceReducedMotionPreference } from "../../space/spaceMotionPolicy";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
+import { LOWER_MASK } from "./galleryViewLayers";
 import { HarbourModel } from "./HarbourModel";
 import { galleryScreenLayout, PRINTING_SCREEN, type GalleryScreenLayout } from "./galleryScreenLayout";
 import type { ExhibitManifestItem } from "../../exhibits/manifest";
@@ -170,6 +171,7 @@ function Screen({
     if (!active) video.current?.pause();
   }, [active]);
   const { width: w, height: h } = panel;
+  const mask = panel.position.y < 18 ? LOWER_MASK : 1;
   return (
     <group
       ref={setTarget}
@@ -182,11 +184,11 @@ function Screen({
         exhibitMaxDistance: isPrinting ? 7 : wide ? 15 : 9,
       }}
     >
-      <mesh>
+      <mesh layers-mask={mask}>
         <planeGeometry args={[w - 0.05, h - 0.05]} />
         <meshBasicMaterial color="#0e1c23" toneMapped={false} />
       </mesh>
-      <mesh position={[0, 0, 0.006]}>
+      <mesh layers-mask={mask} position={[0, 0, 0.006]}>
         <planeGeometry args={[w - 0.095, h - 0.095]} />
         <meshBasicMaterial ref={material} color="#18282a" toneMapped={false} />
       </mesh>
@@ -195,7 +197,7 @@ function Screen({
           <HarbourModel title={title} />
         </Suspense>
       ) : null}
-      <mesh position={[0, h / 2 - 0.024, 0.01]}>
+      <mesh layers-mask={mask} position={[0, h / 2 - 0.024, 0.01]}>
         <planeGeometry args={[w - 0.06, 0.024]} />
         <meshBasicMaterial
           color={wide && !isPrinting ? [2, 0.32, 0.16] : [0.25, 1.65, 1.39]}

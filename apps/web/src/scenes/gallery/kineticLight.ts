@@ -231,9 +231,5 @@ export function hallLighting() {
   }
   // The suspended light is reflected as a broad, broken pool at floor level.
   g.ellipse([x, 21.992, z], 5.35, 4.18, blue, 0.042, 3.25);
-  for (const sx of [-1.51, 0.41]) {
-    g.beam([sx, 29, -10.96], [sx, 29, 1.94], [1, 0, 0], aqua, 0.74, 0.54);
-    g.beam([sx, 29.96, 1.95], [sx, 25.99, 7.77], [0, 1, 0], aqua, 0.76, 0.46);
-  }
   return g.build();
 }

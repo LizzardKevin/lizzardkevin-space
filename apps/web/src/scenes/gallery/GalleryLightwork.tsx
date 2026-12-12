@@ -5,6 +5,7 @@ import { MeshBasicNodeMaterial } from "three/webgpu";
 import { attribute, float, positionLocal, sin, uniform, varying, vec3 } from "three/tsl";
 import { readSpaceReducedMotionPreference } from "../../space/spaceMotionPolicy";
 import { landingLighting } from "./landingLighting";
+import { ENTRY_MASK, ALL_HALLS_MASK } from "./galleryViewLayers";
 import { ArchiveModels } from "./ArchiveModels";
 import { atriumMobile, entryInstallation, hallLighting } from "./kineticLight";
 
@@ -40,7 +41,7 @@ function createLightMaterial() {
   };
 }
 
-export function GalleryLightwork() {
+export function GalleryLightwork({ simplified }: { simplified: boolean }) {
   const { material, advance } = useMemo(() => createLightMaterial(), []);
   const entry = useMemo(() => entryInstallation(), []);
   const mobile = useMemo(() => atriumMobile(), []);
@@ -70,9 +71,9 @@ export function GalleryLightwork() {
   });
   return (
     <group name="Gallery light installation" dispose={null}>
-      <mesh geometry={entry} material={material} raycast={() => null} />
-      <ArchiveModels light={material} />
-      <mesh geometry={landings} material={material} raycast={() => null} />
+      <mesh layers-mask={ENTRY_MASK} geometry={entry} material={material} raycast={() => null} />
+      <ArchiveModels light={material} simplified={simplified} />
+      <mesh layers-mask={ALL_HALLS_MASK} geometry={landings} material={material} raycast={() => null} />
       <mesh geometry={hall} material={material} raycast={() => null} />
       <mesh
         ref={sculpture}

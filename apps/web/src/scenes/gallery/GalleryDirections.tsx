@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { BufferGeometry, CanvasTexture, Float32BufferAttribute, SRGBColorSpace, Vector3 } from "three";
+import { BufferGeometry, Float32BufferAttribute, SRGBColorSpace, Vector3 } from "three";
 import { generatedExhibitLabels } from "../../generated/exhibitLabels.generated";
 import type { SupportedLanguage } from "../../i18n/resolveInitialLanguage";
+import { ALL_HALLS_MASK } from "./galleryViewLayers";
 import { galleryLocationName } from "../../space/minimap/galleryWayfinding";
 
 // Mounted just above the plaster. Positive horizontal offsets run to the
@@ -75,26 +76,19 @@ function typeset(language: SupportedLanguage) {
   geometry.setAttribute("position", new Float32BufferAttribute(vertices, 3));
   geometry.setAttribute("uv", new Float32BufferAttribute(uv, 2));
   geometry.setIndex(indices);
-  const map = new CanvasTexture(canvas);
-  map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 4;
-  return { geometry, map };
+  return { geometry, canvas };
 }
 
 export function GalleryDirections() {
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage === "zh" ? "zh" : "en";
-  const { geometry, map } = useMemo(() => typeset(language), [language]);
-  useEffect(
-    () => () => {
-      map.dispose();
-      geometry.dispose();
-    },
-    [map, geometry],
-  );
+  const { geometry, canvas } = useMemo(() => typeset(language), [language]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   return (
-    <mesh geometry={geometry} name="Floor numbers" raycast={() => null}>
-      <meshBasicMaterial map={map} transparent depthWrite={false} toneMapped={false} />
+    <mesh layers-mask={ALL_HALLS_MASK} geometry={geometry} name="Floor numbers" raycast={() => null}>
+      <meshBasicMaterial transparent depthWrite={false} toneMapped={false}>
+        <canvasTexture attach="map" args={[canvas]} colorSpace={SRGBColorSpace} anisotropy={4} />
+      </meshBasicMaterial>
     </mesh>
   );
 }
