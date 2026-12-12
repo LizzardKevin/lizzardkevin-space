@@ -13,7 +13,8 @@ assert.match(startMenu, /onEnter\s*:\s*\(\)\s*=>\s*void/);
 assert.equal((startMenu.match(/<button\b/g) ?? []).length, 1, "MobileStartMenu must render exactly one native button");
 assert.match(startMenu, /<button[\s\S]*?type=["']button["'][\s\S]*?>[\s\S]*?Enter[\s\S]*?<\/button>/);
 assert.doesNotMatch(startMenu, /role\s*=\s*["']button["']/);
-assert.doesNotMatch(startMenu, /<canvas\b|<svg\b/i);
+assert.match(startMenu, /<PocketCloud id="arch_sky_village" interactive/);
+assert.match(startMenuCss, /--mobile-start-accent:\s*#ff8c4f/);
 
 for (const eventName of ["onPointerMove", "onPointerLeave", "onPointerUp", "onPointerCancel"]) {
   assert(startMenu.includes(eventName), `MobileStartMenu must handle ${eventName}`);
@@ -32,7 +33,7 @@ assert.match(startMenuCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
 assert.match(startMenuCss, /@media\s*\(orientation:\s*landscape\)[\s\S]*?max-height/);
 assert.doesNotMatch(startMenuCss, /@import|url\s*\(/i);
 assert.doesNotMatch(startMenuCss, /@keyframes|animation(?:-name)?:/i);
-assert.match(startMenuCss, /--mobile-start-accent:\s*#67c2be/);
+assert.match(startMenuCss, /--mobile-start-accent:\s*#2558de/);
 
 const stableSurfaceRule = cssRule(startMenuCss, ".mobile-start-menu");
 const stableTitleRule = cssRule(startMenuCss, ".mobile-start-menu__title");

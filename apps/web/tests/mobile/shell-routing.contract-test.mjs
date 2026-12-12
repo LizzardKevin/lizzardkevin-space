@@ -34,7 +34,8 @@ assert(
   "DesktopApp must lazy-load the 3D host only after trusted entry",
 );
 
-assert(!files.mobileExperience.includes("devStories"), "mobile experience must not import or render DevStories");
+assert(!files.mobileExperience.includes("content/devStories"), "the journal must not load on ordinary terminal visits");
+assert(files.mobileExperience.includes('lazy(() => import("../mobile/BuildJournal"))'), "shared journal links load their own phone view");
 assert(!mobileData.includes("DevStories"), "mobile archive data must not reference DevStories");
 assert(files.mobileExperience.includes("mobileTabs"), "mobile experience must use the four mobile tab data");
 assert(files.mobileExperience.includes("mobileProjectItems"), "mobile experience must render project data");

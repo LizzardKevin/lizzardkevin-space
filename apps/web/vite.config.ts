@@ -1,8 +1,9 @@
 import { fileURLToPath, URL } from 'node:url'
-import { readdirSync, rmSync } from 'node:fs'
+import { mkdirSync, realpathSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { relative, resolve, sep } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { pointCloudAssets } from './vite.point-clouds.ts'
 import { isRuntimePublicAsset } from './vite.public-assets.ts'
 
 const KNOWN_LAZY_VENDOR_WARNING_LIMIT_KB = 3300
@@ -39,16 +40,50 @@ function pruneAuthoringAssets(): Plugin {
   }
 }
 
-// https://vite.dev/config/
+// Static hosts and the downloadable build can open shared links without a
+// server-side rewrite. Keep every route on the same hashed application entry.
+function routeDocuments(): Plugin {
+  let root = ""
+  return {
+    name: "space-route-documents",
+    apply: "build",
+    configResolved(config) { root = resolve(config.root, config.build.outDir) },
+    closeBundle() {
+      const html = readFileSync(resolve(root,"index.html"),"utf8")
+      const routes = new Map([["works","Works"],["profile","Profile"],["devstories","Dev Stories"]])
+      const manifest = JSON.parse(readFileSync(resolve(root,"exhibits/manifest.json"),"utf8"))
+      for (const {exhibitId} of manifest.exhibits) {
+        if (!/^[a-z0-9_-]+$/i.test(exhibitId)) throw new Error("Invalid work route " + exhibitId)
+        const content = JSON.parse(readFileSync(resolve(root,"exhibits",exhibitId,"content.json"),"utf8"))
+        routes.set("works/"+exhibitId,content.title.en)
+      }
+      for (const [route,title] of routes) {
+        const dir=resolve(root,route)
+        mkdirSync(dir,{recursive:true})
+        const safeTitle=title.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+        writeFileSync(resolve(dir,"index.html"),html.replace("<title>LizzardKevin SPACE</title>",
+          () => "<title>"+safeTitle+" · LizzardKevin SPACE</title>"))
+      }
+    },
+  }
+}
+
+// Rolldown also uses the process directory for module ids. On a Windows
+// junction it can differ from Vite's resolved root, changing all chunk hashes.
+const webRoot = realpathSync(fileURLToPath(new URL(".", import.meta.url)))
+if (realpathSync(process.cwd()) === webRoot && process.cwd() !== webRoot) process.chdir(webRoot)
+
 export default defineConfig({
-  plugins: [react(), pruneAuthoringAssets()],
+  root: webRoot,
+  plugins: [react(), pointCloudAssets(), pruneAuthoringAssets(), routeDocuments()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  /** 相对路径，便于解压后用本地静态服务器直接打开 */
-  base: "./",
+  // A shared /works/:id link must resolve entry chunks from the site root.
+  // The project-site build passes its own /lizzardkevin-space/ prefix.
+  base: "/",
   build: {
     modulePreload: false,
     chunkSizeWarningLimit: KNOWN_LAZY_VENDOR_WARNING_LIMIT_KB,

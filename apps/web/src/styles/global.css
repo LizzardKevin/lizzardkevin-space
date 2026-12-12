@@ -477,12 +477,12 @@ button {
   --terminal-bg: #fbfbf8;
   --terminal-surface: #efefea;
   --terminal-text: #101010;
-  --terminal-muted: #6d6d68;
+  --terminal-muted: #555c65;
   --terminal-soft: #8a8a82;
   --terminal-line: rgba(16, 16, 16, 0.14);
-  --terminal-accent: #2f7775;
-  --terminal-accent-fill: #67c2be;
-  --terminal-accent-ink: #101010;
+  --terminal-accent: #2054d9;
+  --terminal-accent-fill: #2054d9;
+  --terminal-accent-ink: #ffffff;
   --terminal-inverse-bg: #101010;
   --terminal-inverse-text: #fbfbf8;
   background: var(--terminal-bg);
@@ -497,28 +497,28 @@ button {
 }
 
 .mobile-terminal-site--light {
-  --terminal-bg: #fbfbf8;
+  --terminal-bg: #fafaf7;
   --terminal-surface: #efefea;
   --terminal-text: #101010;
   --terminal-muted: #6d6d68;
   --terminal-soft: #8a8a82;
   --terminal-line: rgba(16, 16, 16, 0.14);
-  --terminal-accent: #2f7775;
-  --terminal-accent-fill: #67c2be;
-  --terminal-accent-ink: #101010;
+  --terminal-accent: #2054d9;
+  --terminal-accent-fill: #2054d9;
+  --terminal-accent-ink: #ffffff;
   --terminal-inverse-bg: #101010;
   --terminal-inverse-text: #fbfbf8;
 }
 
 .mobile-terminal-site--dark {
-  --terminal-bg: #101010;
+  --terminal-bg: #101215;
   --terminal-surface: #1d1d1a;
   --terminal-text: #f4f4ef;
   --terminal-muted: #a5a59c;
   --terminal-soft: #828278;
   --terminal-line: rgba(244, 244, 239, 0.18);
-  --terminal-accent: #67c2be;
-  --terminal-accent-fill: #67c2be;
+  --terminal-accent: #ff8c4f;
+  --terminal-accent-fill: #ff8c4f;
   --terminal-accent-ink: #101010;
   --terminal-inverse-bg: #f4f4ef;
   --terminal-inverse-text: #101010;
@@ -1074,6 +1074,13 @@ button {
   text-align: left;
 }
 
+.mobile-project-line img {
+  display: block;
+  width: 100%;
+  height: 52px;
+  object-fit: cover;
+}
+
 .mobile-project-line span {
   grid-row: span 2;
   min-width: 0;
@@ -1193,6 +1200,16 @@ button {
   font-size: 11px;
   line-height: 1.3;
   padding: 5px 7px;
+}
+
+.mobile-project-detail__video {
+  display: block;
+  width: 100%;
+  max-height: 76svh;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  margin-block: 1.5rem;
+  background: #101818;
 }
 
 .mobile-project-detail__media {

@@ -89,6 +89,8 @@ for (const assetPath of htmlPreloadPaths) {
 
 const entryScriptMatch = indexHtml.match(/<script\b[^>]*type="module"[^>]*src="([^"]*index-[^"]+\.js)"[^>]*>/);
 assert(entryScriptMatch, "index.html must include a built index-*.js module entry");
+assert.match(entryScriptMatch[1], /^\//,
+  "Use a root or project-prefixed Vite base. Relative scripts break direct /works/:id visits.");
 
 const entryAssetPath = assetPathFromHtmlPath(entryScriptMatch[1]);
 const entryJs = readText(join(distDir, entryAssetPath));

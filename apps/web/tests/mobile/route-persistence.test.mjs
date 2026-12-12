@@ -36,6 +36,7 @@ test("one mobile experience preserves mount and boot state across canonical rout
     for (const route of [
       { kind: "work", exhibitId: "arch_treehabitat" },
       { kind: "profile" },
+      { kind: "devstories" },
       { kind: "work", exhibitId: "arch_treehabitat" },
       { kind: "space-alias" },
       { kind: "profile-alias" },
@@ -47,6 +48,7 @@ test("one mobile experience preserves mount and boot state across canonical rout
       assert.equal(mounts, 1);
       assert.equal(unmounts, 0);
     }
+    assert.deepEqual(resolveMobileRouteView({ kind: "devstories" }), { kind: "journal" });
     assert.deepEqual(resolveMobileRouteView({ kind: "profile" }), { kind: "profile" });
     assert.deepEqual(resolveMobileRouteView({ kind: "space-alias" }), { kind: "root" });
     assert.deepEqual(resolveMobileRouteView({ kind: "profile-alias" }), { kind: "profile" });

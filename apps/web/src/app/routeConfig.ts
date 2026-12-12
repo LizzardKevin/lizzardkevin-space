@@ -28,7 +28,8 @@ export function normalizeRouterBasename(baseUrl: string) {
   return withLeadingSlash.replace(/\/+$/, "") || "/";
 }
 
-export function resolveAppRoute(pathname: string): AppRoute {
+export function resolveAppRoute(path: string): AppRoute {
+  const pathname = path.replace(/\/+$/, "") || "/";
   if (pathname === "/") return { kind: "space" };
   if (matchPath({ path: APP_ROUTE_PATHS.works, end: true }, pathname)) return { kind: "works" };
   const workMatch = matchPath({ path: APP_ROUTE_PATHS.work, end: true }, pathname);

@@ -1,11 +1,17 @@
 import { useRef, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { PocketCloud } from "./PocketCloud";
 import "./mobileStartMenu.css";
 
 type MobileStartMenuProps = {
   onEnter: () => void;
 };
+
+function readMenuTheme() {
+  try { return localStorage.getItem("mobileTerminalThemeV2") === "dark" ? "dark" : "light"; }
+  catch { return "light"; }
+}
 
 function clampToUnit(value: number) {
   return Math.min(1, Math.max(-1, value));
@@ -39,6 +45,7 @@ export function MobileStartMenu({ onEnter }: MobileStartMenuProps) {
     <section
       ref={surfaceRef}
       className="mobile-start-menu"
+      data-theme={readMenuTheme()}
       aria-labelledby="mobile-start-menu-title"
       onPointerDown={handlePointerMove}
       onPointerMove={handlePointerMove}
@@ -50,6 +57,7 @@ export function MobileStartMenu({ onEnter }: MobileStartMenuProps) {
         <span>LizzardKevin's</span>
         <strong>SPACE</strong>
       </h1>
+      <PocketCloud id="arch_sky_village" interactive />
       <div className="mobile-start-menu__choices">
         <button type="button" className="mobile-start-menu__enter" onClick={onEnter}>
           Enter

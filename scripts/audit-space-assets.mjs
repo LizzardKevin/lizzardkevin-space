@@ -320,7 +320,7 @@ function parseBuildEntrypoints(distRoot, repoRoot) {
   return [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)]
     .map((match) => match[1])
     .filter((path) => path.includes("/assets/") || path.startsWith("./assets/"))
-    .map((path) => portablePath(repoRoot, resolve(distRoot, path.replace(/^\.\//, ""))))
+    .map((path) => portablePath(repoRoot, resolve(distRoot, path.slice(path.indexOf("/assets/") + 1))))
     .sort(compareText);
 }
 
@@ -369,7 +369,13 @@ export function createBuildEvidence({ repoRoot = defaultRepoRoot, distRoot } = {
   if (!existsSync(indexPath) || !existsSync(assetsRoot)) {
     throw new Error("Build evidence is required for the full SPACE asset report. Run npm run build:chunks first.");
   }
+  // Include view-specific static entrypoints and the compact mobile models
+  // emitted by Vite, in addition to the primary bundle.
   const buildPaths = [indexPath, ...walk(assetsRoot)];
+  for (const folder of ["clouds", "profile", "works", "devstories"]) {
+    const root = resolve(normalizedDistRoot, folder);
+    if (existsSync(root)) buildPaths.push(...walk(root));
+  }
   const buildFiles = buildPaths
     .sort((left, right) => compareText(portablePath(normalizedRoot, left), portablePath(normalizedRoot, right)))
     .map((path) => inventoryBuildFile(normalizedRoot, path));
@@ -449,6 +455,6 @@ async function main(args) {
   process.stdout.write(serialized);
 }
 
-if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   await main(process.argv.slice(2));
 }

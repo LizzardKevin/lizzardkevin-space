@@ -177,7 +177,7 @@ assert(files.mobileExperience.includes("event.preventDefault();"), "TerminalFold
 assert(files.mobileExperience.includes("onExpandedChange(!expanded)"), "TerminalFold must toggle shared React state for animated expand and collapse");
 assert(files.mobileExperience.includes("foldId={`projects:${stageLabel}`}"), "Projects fold state must be keyed by project group");
 assert(files.mobileExperience.includes("foldId={`skills:${category}`}"), "Skills.md fold state must be keyed by skill category");
-assert(files.mobileExperience.includes("foldId={`soul:${section.title}`}"), "Soul.md fold state must be keyed by soul section");
+assert(files.mobileExperience.includes("foldId={`soul:${index}`}"), "Soul.md must keep the same chapter open after changing language");
 assert(files.mobileExperience.includes('className="mobile-terminal-fold__body"'), "folded body text must be wrapped for nonlinear expansion animation");
 assert(files.mobileExperience.includes("mobile-terminal-fold mobile-terminal-fold--projects"), "Projects must render markdown-style fold sections");
 assert(files.mobileExperience.includes("mobile-terminal-fold mobile-terminal-fold--skills"), "Skills.md must render markdown-style fold sections");

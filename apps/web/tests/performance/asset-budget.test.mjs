@@ -94,6 +94,16 @@ test("asset audit is deterministic, content-addressed, and matches real files", 
   assert.equal(first.scope.browserMeasurements, "docs/performance/space-browser-baseline.json");
   assert(first.assets.length > 0);
   assert(first.build.files.some((asset) => asset.path.includes("rapier-vendor")));
+  const outputs = new Set(first.build.files.map(file => file.path));
+  for (const entry of first.build.entrypoints) assert(outputs.has(entry), `Missing built entrypoint ${entry}`);
+  const {exhibits} = JSON.parse(readFileSync(resolve(repoRoot, "apps/web/public/exhibits/manifest.json"), "utf8"));
+  for (const {exhibitId, type} of exhibits) {
+    assert(outputs.has(`apps/web/dist/works/${exhibitId}/index.html`), `Missing shared link for ${exhibitId}`);
+    if(type === "model3d") assert(outputs.has(`apps/web/dist/clouds/${exhibitId}.bin`), `Missing mobile point cloud for ${exhibitId}`);
+  }
+  for(const file of first.build.files.filter(file=>file.path.includes("/clouds/"))) {
+    assert(file.bytes > 0 && file.bytes <= 160000 && file.bytes % 8 === 0, `Check mobile point count in ${file.path}`);
+  }
   for (const asset of [...first.assets, ...first.build.files]) {
     assert(!asset.path.includes("\\"), `${asset.path} must use portable separators`);
     assert(!asset.path.includes(repoRoot), `${asset.path} must be repository-relative`);

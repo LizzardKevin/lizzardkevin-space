@@ -92,7 +92,7 @@ export function runProtectedReleaseGates({
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   try {
     runProtectedReleaseGates();
   } catch (error) {

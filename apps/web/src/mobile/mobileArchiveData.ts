@@ -45,6 +45,7 @@ export type MobileProjectItem = {
   archiveNote: MobileLocalizedText;
   mediaKind: MobileMediaKind;
   mediaStatus: MobileLocalizedText;
+  videoUrl?: string;
   imageUrls?: string[];
   imageCaptions?: { en: string[]; zh: string[] };
 };

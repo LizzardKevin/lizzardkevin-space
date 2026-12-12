@@ -15,6 +15,12 @@ test("the router opens the relative Vite build at root and preserves the Pages p
   assert.equal(normalizeRouterBasename("/lizzardkevin-space/"), "/lizzardkevin-space");
 });
 
+test("static directory redirects retain the same route and exhibit", () => {
+  for (const path of ["/profile", "/works", "/devstories", "/works/arch_sky_village", "/works/game_detective_study"]) {
+    assert.deepEqual(resolveAppRoute(path + "/"), resolveAppRoute(path));
+  }
+});
+
 test("work route validation uses the lightweight exhibit index", () => {
   assert.equal(isKnownExhibitId("arch_treehabitat"), true);
   assert.equal(isKnownExhibitId("arch_uabb_exhibit"), true);

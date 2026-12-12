@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type UIEvent } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type UIEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { normalizeSupportedLanguage, readInitialLanguage } from "../i18n/resolveInitialLanguage";
 import {
@@ -20,11 +20,19 @@ import {
   resolveMobileTabSwipeMove,
   resolveMobileTabSwipeRelease,
 } from "../mobile/mobileTabSwipe.ts";
+import { usePageTitle } from "../app/usePageTitle";
+import { workCover } from "../content/workCover";
+import { PocketCloud } from "../mobile/PocketCloud";
+import { RecordingLink } from "./works/RecordingLink";
+import { ProfileWorks } from "./profile/ProfileWorks";
+import { workVideoPoster } from "./works/workVideoPoster";
 import { publicAssetUrl } from "../platform/publicAssets.ts";
 import type { MobileRouteView } from "../mobile/mobileRouteView";
 import { useGalleryAutoFlow } from "./works/useGalleryAutoFlow";
 import { ImageLightbox } from "../scroll/ImageLightbox";
 import { readGalleryImage, type GalleryImage } from "../scroll/galleryImageFlight";
+
+const BuildJournal = lazy(() => import("../mobile/BuildJournal"));
 
 const BOOT_MIN_DURATION_MS = 0;
 const BOOT_MAX_DURATION_MS = 10000;
@@ -227,6 +235,14 @@ export function MobileExperience({
         : null;
   const selectedProjectId = routeView.kind === "work" ? routeView.projectId : localSelectedProjectId;
   const selectedProject = selectedProjectId ? getProjectItem(selectedProjectId) : null;
+  usePageTitle(selectedProject
+    ? (language === "zh" ? selectedProject.titleZh ?? selectedProject.title : selectedProject.title)
+    : routeView.kind === "journal" ? (language === "zh" ? "开发日志" : "Dev Stories")
+    : routeView.kind === "not-found" ? t("route.notFound")
+    : activeTab ? (language === "zh"
+        ? { projects: "作品", skills: "技能", soul: "个人档案", contact: "联系" }
+        : { projects: "Projects", skills: "Skills", soul: "Profile", contact: "Contact" })[activeTab]
+      : undefined);
   const documentKey = selectedProject
     ? `project-${selectedProject.id}-${language}-${viewLoadKey}`
     : `${activeTab ?? "idle"}-${language}-${viewLoadKey}`;
@@ -292,6 +308,26 @@ export function MobileExperience({
     return () => observer.disconnect();
   }, [booting, language, fontStatus]);
 
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const dismiss = (event: globalThis.PointerEvent) => {
+      if (event.target instanceof Element && !event.target.closest(".mobile-terminal-settings, .mobile-terminal-settingsButton")) {
+        setSettingsOpen(false);
+      }
+    };
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setSettingsOpen(false);
+      terminalRootRef.current?.querySelector<HTMLButtonElement>(".mobile-terminal-settingsButton")?.focus();
+    };
+    window.addEventListener("pointerdown", dismiss);
+    window.addEventListener("keydown", close);
+    return () => {
+      window.removeEventListener("pointerdown", dismiss);
+      window.removeEventListener("keydown", close);
+    };
+  }, [settingsOpen]);
+
   const setLanguage = (next: MobileTerminalLanguage) => {
     setLanguageState(next);
     safeWriteStorageItem(LANGUAGE_STORAGE_KEY, next);
@@ -330,7 +366,21 @@ export function MobileExperience({
     }, THEME_REVEAL_DURATION_MS);
   };
 
+  const readingPositions = useRef(new Map<string, number>());
+  const pageId = selectedProject?.id ?? activeTab ?? routeView.kind;
+  useLayoutEffect(() => {
+    const shell = terminalShellRef.current;
+    if (!shell || booting) return;
+    shell.scrollTop = selectedProject ? 0 : readingPositions.current.get(pageId) ?? 0;
+    terminalCollapseRef.current = Math.min(1, shell.scrollTop / HEADER_COLLAPSE_DISTANCE_PX);
+    applyTerminalScrollState(terminalRootRef.current, shell.scrollTop);
+    return () => {
+      if (terminalSnapFrameRef.current !== null) cancelAnimationFrame(terminalSnapFrameRef.current);
+    };
+  }, [pageId, booting, selectedProject]);
+
   const handleDocumentScroll = (event: UIEvent<HTMLElement>) => {
+    if (!selectedProject) readingPositions.current.set(pageId, event.currentTarget.scrollTop);
     const progress = Math.min(1, Math.max(0, event.currentTarget.scrollTop / HEADER_COLLAPSE_DISTANCE_PX));
     terminalCollapseRef.current = progress;
     applyTerminalScrollState(terminalRootRef.current, event.currentTarget.scrollTop);
@@ -503,13 +553,12 @@ export function MobileExperience({
       return;
     }
 
+    setSettingsOpen(false);
     if (tabId === "soul" && onNavigateToProfile) {
       onNavigateToProfile();
       return;
     }
-    if (routeView.kind !== "root" && onNavigateToRoot) {
-      onNavigateToRoot();
-    }
+    if (routeView.kind !== "root") (onNavigateToWorks ?? onNavigateToRoot)?.();
     setActiveTab(tabId);
     setSelectedProjectId(null);
     setViewLoadKey((key) => key + 1);
@@ -528,6 +577,8 @@ export function MobileExperience({
   };
 
   const closeProject = () => {
+    setActiveTab("projects");
+    setSettingsOpen(false);
     const goBack = onNavigateToWorks ?? onNavigateToRoot;
     if (goBack) {
       goBack();
@@ -626,7 +677,11 @@ export function MobileExperience({
             onPointerCancel={handleShellPointerCancel}
             onClickCapture={handleShellClickCapture}
           >
-            {routeView.kind === "not-found" ? (
+            {routeView.kind === "journal" ? (
+              <Suspense fallback={<div role="status" className="mobile-terminal-command">…</div>}>
+                <BuildJournal language={language} />
+              </Suspense>
+            ) : routeView.kind === "not-found" ? (
               <section className="mobile-terminal-document" data-route-not-found="true">
                 <div className="mobile-terminal-loadLayer mobile-terminal-document--loading">
                   <div className="mobile-terminal-command">{t("route.notFoundTerminal")}</div>
@@ -675,6 +730,7 @@ export function MobileExperience({
                   {activeTab === "soul" ? (
                     <SoulDocument
                       copy={copy.soul}
+                      language={language}
                       foldState={foldState}
                       onFoldExpandedChange={handleFoldExpandedChange}
                     />
@@ -739,10 +795,10 @@ function TerminalSettings({
     <div className="mobile-terminal-settings" role="dialog" aria-label={copy.label}>
       <div>
         <span>{copy.language}</span>
-        <button type="button" className={language === "en" ? "is-active" : ""} onClick={() => onLanguageChange("en")}>
+        <button type="button" aria-pressed={language === "en"} className={language === "en" ? "is-active" : ""} onClick={() => onLanguageChange("en")}>
           {copy.english}
         </button>
-        <button type="button" className={language === "zh" ? "is-active" : ""} onClick={() => onLanguageChange("zh")}>
+        <button type="button" aria-pressed={language === "zh"} className={language === "zh" ? "is-active" : ""} onClick={() => onLanguageChange("zh")}>
           {copy.chinese}
         </button>
       </div>
@@ -795,12 +851,17 @@ function TerminalFold({
       >
         {summary}
       </summary>
-      <div className="mobile-terminal-fold__body" aria-hidden={!expanded}>
+      <div className="mobile-terminal-fold__body" aria-hidden={!expanded} inert={!expanded}>
         {children}
       </div>
     </details>
   );
 }
+
+const mobileStageTitle: Record<string, string> = {
+  Education: "建筑学习", "Professional Practice": "职业实践", "Personal Archive": "个人创作",
+  "Portfolio Archive": "城市设计", Explore: "交互实验",
+};
 
 function ProjectsView({
   copy,
@@ -826,7 +887,10 @@ function ProjectsView({
   return (
     <div className="mobile-terminal-section">
       <div className="mobile-terminal-command">{copy.command}</div>
-      <p className="mobile-terminal-lede">{copy.lede}</p>
+      <button type="button" className="mobile-feature" onClick={() => onSelectProject("arch_lunar_station")}>
+        <PocketCloud id="arch_lunar_station" />
+        <span>{language === "zh" ? "月面空间站" : "Lunar Station"} ↗</span>
+      </button>
       {Object.entries(groupedProjects).map(([stageLabel, projects]) => (
         <TerminalFold
           key={stageLabel}
@@ -834,7 +898,7 @@ function ProjectsView({
           expanded={getFoldExpanded(foldState, `projects:${stageLabel}`)}
           foldId={`projects:${stageLabel}`}
           onExpandedChange={(expanded) => onFoldExpandedChange(`projects:${stageLabel}`, expanded)}
-          summary={<span>{stageLabel}</span>}
+          summary={<span>{language === "zh" ? mobileStageTitle[stageLabel] ?? stageLabel : stageLabel}</span>}
         >
           <div className="mobile-project-list">
             {projects.map((project) => (
@@ -844,7 +908,8 @@ function ProjectsView({
                 className="mobile-project-line"
                 onClick={() => onSelectProject(project.id)}
               >
-                <span aria-hidden="true">↗</span>
+                <span aria-hidden="true">{getFoldExpanded(foldState,`projects:${stageLabel}`) &&
+                  <img alt="" draggable={false} loading="lazy" decoding="async" src={workCover(project.id)} />}</span>
                 <strong>{language === "zh" ? project.titleZh ?? project.title : project.title}</strong>
                 <small>{project.indexLabel}</small>
               </button>
@@ -884,6 +949,9 @@ function ProjectDetailView({
           <span>{project.indexLabel}</span>
           <h1>{title}</h1>
           {subtitle ? <p className="mobile-project-detail__subtitle">{subtitle}</p> : null}
+          <PocketCloud interactive id={project.id}
+            photo={storybook || ["music_peekaboo_live", "game_shenzhen_waters"].includes(project.id)
+              ? workCover(project.id) : undefined} />
           {project.tags?.length ? (
             <div className="mobile-project-detail__tags" aria-label={`${title} ${copy.projectDetails.tags}`}>
               {project.tags?.map((tag) => (
@@ -893,6 +961,12 @@ function ProjectDetailView({
           ) : null}
           <p>{project.summary[language]}</p>
         </header>
+        {project.videoUrl ? (
+          <video className="mobile-project-detail__video" key={project.videoUrl} data-wide={project.id==="music_peekaboo_live"||undefined}
+            src={publicAssetUrl(project.videoUrl)} poster={workVideoPoster(project.id)}
+            controls playsInline preload="none" aria-label={title} />
+        ) : null}
+        {project.id === "game_detective_study" ? <RecordingLink language={language} /> : null}
         {project.imageUrls?.length ? <div className={`mobile-project-detail__media${lunar ? " mobile-project-detail__media--lunar" : ""}${storybook ? " mobile-project-detail__media--storybook" : ""}`} aria-label={`${title} ${copy.projectDetails.media}`}>
           {project.imageUrls?.length ? (
             <div
@@ -965,6 +1039,7 @@ function SkillsDocument({
     <div className="mobile-terminal-section">
       <div className="mobile-terminal-command">{copy.command}</div>
       <p className="mobile-terminal-lede">{copy.lede}</p>
+      <PocketCloud id="arch_three_circles_in" />
       {(Object.keys(SKILL_CATEGORY_META) as MobileSkillCategory[]).map((category, index) => {
         const entries = mobileSkillEntries.filter((entry) => entry.category === category);
         const meta = SKILL_CATEGORY_META[category];
@@ -1000,27 +1075,58 @@ function SkillsDocument({
   );
 }
 
+function CulturalSequence() {
+  const host = useRef<HTMLDivElement>(null);
+  const [frame, setFrame] = useState(0);
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    let active = false, timer = 0;
+    const sync = () => {
+      clearInterval(timer);
+      if (active && !document.hidden && !media.matches) {
+        timer = window.setInterval(() => setFrame(i => (i + 1) % 6), 5200);
+      }
+    };
+    const observer = new IntersectionObserver(([entry]) => { active = entry.isIntersecting; sync(); });
+    observer.observe(el);
+    document.addEventListener("visibilitychange", sync);
+    media.addEventListener("change", sync);
+    return () => {
+      observer.disconnect();
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", sync);
+      media.removeEventListener("change", sync);
+    };
+  }, []);
+  return <div ref={host}><PocketCloud id={`cultural${frame}`} /></div>;
+}
+
 function SoulDocument({
   copy,
+  language,
   foldState,
   onFoldExpandedChange,
 }: {
   copy: typeof mobileTerminalCopy.en.soul;
+  language: MobileTerminalLanguage;
   foldState: TerminalFoldState;
   onFoldExpandedChange: (foldId: string, expanded: boolean) => void;
 }) {
   return (
     <div className="mobile-terminal-section">
       <div className="mobile-terminal-command">{copy.command}</div>
+      <PocketCloud id="scene" />
       <p className="mobile-terminal-lede mobile-soul-intro">{copy.bio}</p>
       <div className="mobile-resume-list">
-        {copy.sections.map((section) => (
+        {copy.sections.map((section, index) => (
           <TerminalFold
             key={section.title}
             className="mobile-terminal-fold mobile-terminal-fold--soul mobile-resume-block"
-            expanded={getFoldExpanded(foldState, `soul:${section.title}`)}
-            foldId={`soul:${section.title}`}
-            onExpandedChange={(expanded) => onFoldExpandedChange(`soul:${section.title}`, expanded)}
+            expanded={getFoldExpanded(foldState, `soul:${index}`)}
+            foldId={`soul:${index}`}
+            onExpandedChange={(expanded) => onFoldExpandedChange(`soul:${index}`, expanded)}
             summary={
               <>
               <span>{section.meta}</span>
@@ -1029,7 +1135,11 @@ function SoulDocument({
             }
           >
             <div>
+              {getFoldExpanded(foldState,`soul:${index}`) && (index === 4 ? <CulturalSequence/> :
+                <PocketCloud id={["arch_treehabitat","arch_uabb_exhibit","dumbo","music_peekaboo_live","","game_detective_study"][index]}
+                  photo={index === 3 ? workCover("music_peekaboo_live") : undefined} />)}
               <p>{section.summary}</p>
+              <ProfileWorks stage={["student","career","photo","band","culture","experiments"][index]} language={language} />
               <ul>
                 {section.details.map((detail) => (
                   <li key={detail}>{detail}</li>
@@ -1047,6 +1157,7 @@ function ContactDocument({ copy }: { copy: typeof mobileTerminalCopy.en.contact 
   return (
     <div className="mobile-terminal-section mobile-contact-document">
       <div className="mobile-terminal-command">{copy.command}</div>
+      <PocketCloud id="dumbo" />
       <div className="mobile-contact-identity">
         <strong>{copy.name}</strong>
         <span>{copy.roleLine}</span>

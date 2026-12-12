@@ -3,7 +3,6 @@ import { createRequire } from "node:module";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { cpus, freemem, platform, release, totalmem } from "node:os";
-import { fileURLToPath } from "node:url";
 
 const THREE_DIMENSIONAL_REQUEST = /(?:three(?:-core)?-vendor|rapier-vendor|SpacePage|SpaceHost|WorkParticleHost|\.glb(?:[?#]|$)|\/particles\/[^/]+\.particles\.bin(?:[?#]|$)|draco|\.wasm(?:[?#]|$))/i;
 const PRE_ENTER_FORBIDDEN_REQUEST = /(?:rapier|space_main|focus_[^/]*\.glb|\.glb(?:[?#]|$)|\/particles\/[^/]+\.particles\.bin(?:[?#]|$)|draco|\.wasm(?:[?#]|$)|\/audio\/[^/]+\.(?:wav|mp3|ogg)(?:[?#]|$))/i;
@@ -778,6 +777,6 @@ async function main() {
   }
 }
 
-if (process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1])) {
+if (import.meta.main) {
   await main();
 }
