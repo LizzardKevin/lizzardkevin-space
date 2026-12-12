@@ -8,12 +8,17 @@ assert.match(screens, /readSpaceReducedMotionPreference/);
 assert.match(screens, /document\.hidden/);
 assert.match(screens, /useLoader\(THREE\.TextureLoader, workCover\(panel\.id\)\)/);
 assert.ok(
-  screens.indexOf("ctx.drawImage(") < screens.indexOf("new THREE.CanvasTexture("),
+  screens.indexOf("ctx.drawImage(") < screens.indexOf('<canvasTexture attach="map"'),
   "Decode and draw the photograph before uploading a cover to avoid empty frames on first view.",
 );
 assert.doesNotMatch(screens, /image\.onload\s*=/);
 assert.match(screens, /clip\.pause\(\)/);
-assert.match(screens, /movie\?\.dispose\(\)/);
+assert.match(screens, /<videoTexture attach="map"/);
+assert.doesNotMatch(
+  screens,
+  /print\.dispose\(|surface\.map\s*=|movie\?\.dispose\(/,
+  "Let the renderer retire each framed print and video with its material so a queued draw cannot bind a destroyed texture.",
+);
 assert.doesNotMatch(
   preparation,
   /transmission:/,

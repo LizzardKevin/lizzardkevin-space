@@ -56,10 +56,7 @@ function createPrint(panel: GalleryScreenLayout, title: string, image: HTMLImage
     width,
     height,
   );
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
+  return canvas;
 }
 
 type ScreenProps = {
@@ -76,8 +73,9 @@ function ScreenFace({ panel, title, videoUrl, active, mask }: ScreenProps & { ti
     () => createPrint(panel, title, cover.image as HTMLImageElement),
     [panel, title, cover],
   );
-  useEffect(() => () => print.dispose(), [print]);
-  const material = useRef<THREE.MeshBasicMaterial>(null);
+  // The renderer must retire each texture with its material. Replaying a
+  // React effect must not dispose a canvas referenced by a queued GPU pass.
+  const [playing, setPlaying] = useState<HTMLVideoElement | null>(null);
   const video = useRef<HTMLVideoElement | null>(null);
   const view = useMemo(() => new THREE.Vector3(), []);
   const towards = useMemo(() => new THREE.Vector3(), []);
@@ -105,22 +103,14 @@ function ScreenFace({ panel, title, videoUrl, active, mask }: ScreenProps & { ti
     else if (!watch && !film.paused) film.pause();
   });
   useEffect(() => {
-    const surface = material.current;
-    if (!surface || !wide || !videoUrl || readSpaceReducedMotionPreference()) return;
-    let movie: THREE.VideoTexture | undefined;
+    if (!wide || !videoUrl || readSpaceReducedMotionPreference()) return;
     const clip = document.createElement("video");
     video.current = clip;
     clip.loop = true;
     clip.muted = true;
     clip.playsInline = true;
     clip.preload = "none";
-    clip.onplaying = () => {
-      if (movie) return;
-      movie = new THREE.VideoTexture(clip);
-      movie.colorSpace = THREE.SRGBColorSpace;
-      surface.map = movie;
-      surface.needsUpdate = true;
-    };
+    clip.onplaying = () => setPlaying(clip);
     clip.src = videoUrl;
     const pause = () => {
       if (document.hidden) clip.pause();
@@ -133,11 +123,8 @@ function ScreenFace({ panel, title, videoUrl, active, mask }: ScreenProps & { ti
       clip.removeAttribute("src");
       clip.load();
       video.current = null;
-      surface.map = print;
-      surface.needsUpdate = true;
-      movie?.dispose();
     };
-  }, [print, videoUrl, wide]);
+  }, [videoUrl, wide]);
   useEffect(() => {
     if (!active) video.current?.pause();
   }, [active]);
@@ -145,7 +132,15 @@ function ScreenFace({ panel, title, videoUrl, active, mask }: ScreenProps & { ti
   return (
     <mesh layers-mask={mask} position={[0, 0, 0.006]}>
       <planeGeometry args={[panel.width - 0.095, panel.height - 0.095]} />
-      <meshBasicMaterial ref={material} map={print} toneMapped={false} />
+      {playing ? (
+        <meshBasicMaterial key="film" toneMapped={false}>
+          <videoTexture attach="map" args={[playing]} colorSpace={THREE.SRGBColorSpace} />
+        </meshBasicMaterial>
+      ) : (
+        <meshBasicMaterial key="print" toneMapped={false}>
+          <canvasTexture attach="map" args={[print]} anisotropy={4} colorSpace={THREE.SRGBColorSpace} />
+        </meshBasicMaterial>
+      )}
     </mesh>
   );
 }
@@ -195,7 +190,14 @@ function Screen({ panel, videoUrl, active }: ScreenProps) {
       </mesh>
       {near && (
         <Suspense fallback={null}>
-          <ScreenFace panel={panel} title={title} videoUrl={videoUrl} active={active} mask={mask} />
+          <ScreenFace
+            key={videoUrl ?? panel.id}
+            panel={panel}
+            title={title}
+            videoUrl={videoUrl}
+            active={active}
+            mask={mask}
+          />
         </Suspense>
       )}
       {studyVisible && (
