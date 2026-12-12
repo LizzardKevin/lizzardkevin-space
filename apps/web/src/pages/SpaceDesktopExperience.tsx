@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { ExhibitTarget, WorkExhibitTarget } from "../exhibits/exhibitTarget";
 import { loadManifest } from "../exhibits/manifest";
@@ -200,17 +200,12 @@ export function SpaceDesktopExperience({
   });
   const canSaveDailyResume = entered && dailyResumeSavingEnabled;
 
-  // 探索提示:新手引导完成 → armed;从 Lobby 重新进入 → 重置待重抽
-  useEffect(() => {
-    if (onboardingCompleted) spaceExplorationStore.notifyOnboardingCompleted();
-  }, [onboardingCompleted]);
-
-  const prevEnteredRef = useRef(entered);
+  // Activate before first paint, including a fresh onboarding walk.
+  const prevEnteredRef = useRef(false);
   const hasEnteredOnceRef = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (entered && !prevEnteredRef.current) {
-      // 仅“从 Lobby 返回后再进”才算会话重开;页面加载后的首次进入不打断恢复状态。
-      if (hasEnteredOnceRef.current) spaceExplorationStore.notifySessionRestart();
+      spaceExplorationStore.enterGallery({ restart: hasEnteredOnceRef.current });
       hasEnteredOnceRef.current = true;
     }
     prevEnteredRef.current = entered;
@@ -277,7 +272,6 @@ export function SpaceDesktopExperience({
       const nowMs = Date.now();
       if (nowMs - lastExplorationPoseAtRef.current >= SPACE_EXPLORATION_POSE_INTERVAL_MS) {
         lastExplorationPoseAtRef.current = nowMs;
-        spaceExplorationStore.maybeActivateAt(pose.position);
         spaceExplorationStore.dispatch(
           {
             type: "pose-sampled",
@@ -475,7 +469,6 @@ export function SpaceDesktopExperience({
               rendererFailed={error !== null}
               rendererLoading={loading}
               poseRef={latestSpacePoseRef}
-              onboardingCompleted={onboardingCompleted}
               routeBlocked={routeBlocked}
               exhibitHint={exhibitHintForTarget}
               loadedItems={

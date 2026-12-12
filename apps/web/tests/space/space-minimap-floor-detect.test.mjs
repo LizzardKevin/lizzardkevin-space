@@ -98,7 +98,9 @@ test("world-aligned shipped GLB resolves the walking route, atrium voids and ove
   const bytes = await readFile(publicPath("models/space_minimap_strip.glb"));
   const gltf = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
   const { buildSpaceHologramModel } = await importSourceModule("space/minimap/minimapModel.ts");
-  const { floorPieces } = buildSpaceHologramModel(gltf.scene);
+  const { floorPieces,wallGeometry } = buildSpaceHologramModel(gltf.scene);
+  assert.ok(bytes.byteLength<500000,"Regenerate the simplified minimap before shipping");
+  assert.ok(wallGeometry.index.count/3 < 6000,"The overlay must use the wall silhouette, not the full-detail render model");
   for (const piece of floorPieces) {
     assert.notEqual(locationForMinimapPiece(piece.name), "gallery", piece.name);
     assert.equal(locationForMinimapPiece(piece.name.replace(/^MAP_(STAIR|FLOOR)_/, "")), locationForMinimapPiece(piece.name));
@@ -115,7 +117,9 @@ test("world-aligned shipped GLB resolves the walking route, atrium voids and ove
     [-27, 22.23, -5.66, "selector"], [-24.4, 21.98, -5.66, "main"],
     [-30, 24.98, 4.40, "ring2"], [-30, 24.98, 5.1, "screening"],
     [-20, 24.98, 16, "screening"], [-20, 27.48, 7.5, "screeningSteps"],
-    [-12.1, 22.73, 9, "screeningStair"], [-12.1, 31.23, 9, "screeningStair"],
+    [-12.1, 22.73, 9, "screeningStair"], [-12.1, 31.23, 9, "archiveStair"],
+    [-19.76, 32.73, 8, "archive"], [-12.1, 32.73, 13.5, "archive"], [-27.2, 32.73, 13.8, "archive"],
+    [-19.75, 24.98, 13.5, "screening"],
     [-0.55, 24.98, 16, "screenLanding"], [15, 20.98, 28, "east1"],
     [15, 24.98, 28, "east2"], [15, 28.98, 28, "east3"],
     [20.8, 22.98, -3.6, "spiral"], [20.8, 26.98, -3.6, "spiral"],

@@ -1,10 +1,35 @@
 import * as THREE from "three";
+import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { MeshoptSimplifier } from "meshoptimizer";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH } from "../src/scenes/gallery/galleryConfig";
 import { prepareGalleryScene } from "../src/scenes/gallery/prepareGalleryScene";
 import { buildSpaceMinimapModel } from "../src/space/minimap/minimapModel";
+
+// The drawing is at most 400 CSS pixels wide. Keep all treads and walking
+// edges intact for position queries. Only simplify the wall mesh, with
+// less than a quarter-pixel error even in the largest map view.
+function displayGeometry(source: THREE.BufferGeometry, wall: boolean) {
+  const welded = mergeVertices(source, 1e-5);
+  const vertices = welded.getAttribute("position").array as Float32Array;
+  const index = Uint32Array.from(welded.index!.array);
+  if (!wall) return welded;
+  const [indices] = MeshoptSimplifier.simplify(index, vertices, 3, 9000, 0.035, ["ErrorAbsolute"]);
+  const [map, count] = MeshoptSimplifier.compactMesh(indices);
+  const packed = new Float32Array(count * 3);
+  for (let i = 0; i < map.length; i++) {
+    const reindexed = map[i];
+    if (reindexed >= count) continue;
+    packed.set(vertices.subarray(i * 3, i * 3 + 3), reindexed * 3);
+  }
+  const output = new THREE.BufferGeometry();
+  output.setAttribute("position", new THREE.BufferAttribute(packed, 3));
+  output.setIndex(new THREE.BufferAttribute(count <= 65535 ? Uint16Array.from(indices) : indices, 1));
+  welded.dispose();
+  return output;
+}
 
 /**
  * 由 scripts/generate-space-minimap-glb.mjs 在 headless Chrome 里经 vite 加载执行:
@@ -19,13 +44,15 @@ export async function buildSpaceMinimapGlbBase64(): Promise<string> {
   const model = buildSpaceMinimapModel(gltf.scene);
   if (!model) throw new Error("strip build produced no geometry");
 
+  await MeshoptSimplifier.ready;
   const exportScene = new THREE.Scene();
   exportScene.name = "space_minimap_strip";
   let totalVertices = 0;
   const addMesh = (name: string, geometry: THREE.BufferGeometry) => {
-    const mesh = new THREE.Mesh(geometry);
+    const reduced = displayGeometry(geometry, name === "MAP_WALL_STRIP");
+    const mesh = new THREE.Mesh(reduced);
     mesh.name = name;
-    totalVertices += (geometry.getAttribute("position") as THREE.BufferAttribute).count;
+    totalVertices += (reduced.getAttribute("position") as THREE.BufferAttribute).count;
     exportScene.add(mesh);
   };
 

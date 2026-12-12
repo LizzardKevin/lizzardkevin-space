@@ -2220,7 +2220,7 @@ button {
   }
 }
 
-/* Paused gallery guide, below the top bar menus. */
+/* The visit guide sits directly on the gallery. Keep the image visible behind it. */
 
 .space-quests {
   position: fixed;
@@ -2245,12 +2245,12 @@ button {
 
 .space-quests__frame {
   position: relative;
-  min-width: 200px;
-  max-width: 340px;
-  padding: 18px 20px;
+  min-width: 164px;
+  max-width: min(27vw, 300px);
   color: var(--space-ink);
-  background: var(--space-paper);
-  box-shadow: 0 5px 22px rgb(41 38 33 / 0.1);
+  text-shadow: 0 0 2px rgb(255 255 255 / .75);
+  -webkit-text-stroke: 2px rgb(250 250 250 / .46);
+  paint-order: stroke fill;
 }
 
 .space-quests__title {
@@ -2260,7 +2260,7 @@ button {
   gap: 14px;
   margin-bottom: 14px;
   padding-bottom: 9px;
-  border-bottom: 1px solid rgb(40 38 33 / .2);
+  border-bottom: 1px solid rgb(37 42 45 / .29);
   color: var(--space-ink);
   font-size: 14px;
   font-weight: 650;
@@ -2268,7 +2268,7 @@ button {
 }
 
 .space-quests__count {
-  color: #545f67;
+  color: #28333e;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2284,6 +2284,7 @@ button {
   display: flex;
   align-items: center;
   gap: 9px;
+  font-weight: 540;
   color: var(--space-ink);
   font-size: 15px;
   line-height: 1.35;
@@ -2316,12 +2317,10 @@ button {
   font-weight: 700;
 }
 
-/* Paper plan and current location. */
+/* Transparent plan, floating point and location. */
 .space-minimap {
   position: fixed;
-  top: 68px;
-  background: var(--space-paper);
-  box-shadow: 0 5px 22px rgb(41 38 33 / 0.1);
+  top: 36px;
   right: 40px;
   z-index: 9;
   width: min(320px, 24vw, 55vh);
@@ -2348,14 +2347,31 @@ button {
   height: 100%;
 }
 
+.space-minimap__visitor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: clamp(7px, .62vw, 13px);
+  aspect-ratio: 1;
+  margin: 0;
+  border-radius: 50%;
+  background: #345583;
+  border: 1.5px solid rgb(237 243 249 / .96);
+  box-shadow: 0 1px 3px rgb(17 36 60 / .48);
+  translate: -50% -50%;
+}
+
 .space-minimap__location {
   position: absolute;
   inset: calc(var(--space-minimap-base, 82%) + 10px) auto auto 50%;
   transform: translateX(-50%);
   width: max-content;
   max-width: 100%;
-  background: var(--space-paper);
   color: var(--space-ink);
+  text-shadow: 0 0 2px rgb(255 255 255 / .75);
+  -webkit-text-stroke: 2px rgb(250 250 250 / .46);
+  paint-order: stroke fill;
+  font-weight: 550;
   font-size: clamp(13px, .75vw, 17px);
   padding: 6px 14px;
   text-align: center;
@@ -2370,6 +2386,16 @@ button {
   .space-minimap__location {
     transition: none;
   }
+}
+
+@media (max-width: 1120px), (max-height: 680px) {
+  .space-quests { left: 24px; top: 52px; }
+  .space-quests__frame { min-width: 140px; }
+  .space-quests__title { font-size: 13px; margin-bottom: 9px; padding-bottom: 6px; }
+  .space-quests__list { gap: 7px; }
+  .space-quests__row { font-size: 13px; }
+  .space-minimap { right: 18px; top: 38px; width: min(26vw, 46vh); }
+  .space-minimap__location { font-size: 12px; padding-inline: 0; }
 }
 
 /* --- 悬停展品提示:画面正下方,title + subtitle,与 HUD 同语言 --- */
@@ -2506,13 +2532,13 @@ button {
     font-size: clamp(12px, 0.625vw, 15px);
   }
   .space-quests { top: clamp(68px, 3.5417vw, 85px); left: clamp(40px, 2.0833vw, 50px); }
-  .space-quests__frame { min-width: clamp(200px, 10.4167vw, 250px); max-width: clamp(340px, 17.7083vw, 425px); }
+  .space-quests__frame { min-width: clamp(166px, 8.65vw, 215px); }
   .space-quests__title { font-size: clamp(14px, 0.7292vw, 17.5px); }
   .space-quests__list { gap: clamp(12px, 0.625vw, 15px); }
   .space-quests__row { font-size: clamp(15px, 0.7813vw, 18.75px); }
   .space-quests__check { width: clamp(8px, 0.4167vw, 10px); height: clamp(8px, 0.4167vw, 10px); }
   .space-minimap {
-    top: clamp(68px, 3.5417vw, 85px);
+    top: clamp(28px, 1.875vw, 47px);
     right: clamp(40px, 2.0833vw, 50px);
     width: min(24vw, clamp(320px, 16.667vw, 400px), 55vh);
   }

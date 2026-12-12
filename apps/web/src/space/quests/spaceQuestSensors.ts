@@ -133,10 +133,7 @@ function createWorkGazeSensor(): SpaceQuestSensor {
     if (event.type === "pose-sampled") {
       // ExhibitRaycast 只在目标身份变化时通知;稳定注视期间用既有 ≤10Hz pose 流推进计时。
       return (
-        targetId !== null &&
-        gazeSince !== null &&
-        lostAtMs === null &&
-        nowMs - gazeSince >= WORK_GAZE_HOLD_MS
+        targetId !== null && gazeSince !== null && lostAtMs === null && nowMs - gazeSince >= WORK_GAZE_HOLD_MS
       );
     }
     if (event.type !== "work-targeted") return false;
@@ -202,12 +199,7 @@ export function createSpaceQuestSensor(taskId: SpaceExplorationTaskId): SpaceQue
   }
 }
 
-/**
- * 下坡走廊触发范围(2026-08-06 实测):
- * 出生走廊为 MAP_FLOOR_016(z -52.3..-21.8, 板顶 y≈36.0);其尽头接
- * MAP_STAIR_063 大坡道(x -1.6..0.4, z -21.8..-11.0, y 36.0 降至 28.8)。
- * 触发盒 = 坡道 2D 包围盒外扩 0.3m;y 用胶囊中心(pose.y)限制在坡道附近。
- */
+// Extents used for the ventilation sound at each end of the long stair.
 export const SPACE_DOWNHILL_CORRIDOR = {
   minX: -1.9,
   maxX: 0.7,
@@ -216,23 +208,3 @@ export const SPACE_DOWNHILL_CORRIDOR = {
   minY: 28.5,
   maxY: 37.2,
 } as const;
-
-export function isInDownhillCorridor(position: readonly [number, number, number]) {
-  const [x, y, z] = position;
-  return (
-    x >= SPACE_DOWNHILL_CORRIDOR.minX &&
-    x <= SPACE_DOWNHILL_CORRIDOR.maxX &&
-    z >= SPACE_DOWNHILL_CORRIDOR.minZ &&
-    z <= SPACE_DOWNHILL_CORRIDOR.maxZ &&
-    y >= SPACE_DOWNHILL_CORRIDOR.minY &&
-    y <= SPACE_DOWNHILL_CORRIDOR.maxY
-  );
-}
-
-/**
- * 已在走廊之后(z 越过坡道远端):刷新后 daily resume 把玩家放在展厅深处时,
- * 探索提示应直接激活,不要求走回走廊。
- */
-export function isPastDownhillCorridor(position: readonly [number, number, number]) {
-  return position[2] > SPACE_DOWNHILL_CORRIDOR.maxZ;
-}

@@ -5,25 +5,13 @@ import {
 } from "./spaceQuestSelection.ts";
 import {
   createSpaceQuestSensor,
-  isInDownhillCorridor,
-  isPastDownhillCorridor,
   type SpaceExplorationEvent,
   type SpaceQuestSensor,
 } from "./spaceQuestSensors.ts";
 import { formatSpaceResumeLocalDate } from "../spaceDailyResume.ts";
 
-/**
- * SPACE 自由探索提示 store(演进自原 quest store)。
- * 阶段机:disabled →(新手引导完成)→ armed →(进入下坡走廊,或 resume 位姿已在走廊之后)→ active(抽取/恢复 4 项)。
- * 会话内模块单例:Focus/Profile/DevStories 往返不重抽。
- * 持久化:任务与完成态按 daily resume 同款模式写入 localStorage(spaceExplorationV1,
- * 同天有效,ID 校验),刷新后恢复;Lobby 重进重抽经 notifySessionRestart ——
- * 注意:当前 app 的 lobby 切换是单向的(lobby→entered),页面内没有回 Lobby 的路径,
- * 因此该接口是“已测试、待接线”的产品语义;在真正的回 Lobby 路径出现前不会触发。
- * pose 事件由调用方以 ≤10Hz 节流后 dispatch,仅在状态实际变化时通知订阅者。
- */
-
-export type SpaceExplorationPhase = "disabled" | "armed" | "active";
+// Keep the current visit across work pages. Reloading restores the day's selection.
+export type SpaceExplorationPhase = "disabled" | "active";
 
 export type SpaceExplorationTaskState = Readonly<{
   id: SpaceExplorationTaskDef["id"];
@@ -83,17 +71,11 @@ function readSpaceExplorationRecord(
     if (!Array.isArray(record.taskIds) || !Array.isArray(record.doneIds)) return null;
     const poolIds = new Set<string>(SPACE_EXPLORATION_POOL.map((task) => task.id));
     const taskIds = record.taskIds.filter((id): id is string => typeof id === "string");
-    if (
-      taskIds.length !== 4 ||
-      new Set(taskIds).size !== 4 ||
-      !taskIds.every((id) => poolIds.has(id))
-    ) {
+    if (taskIds.length !== 4 || new Set(taskIds).size !== 4 || !taskIds.every((id) => poolIds.has(id))) {
       return null;
     }
     const taskIdSet = new Set(taskIds);
-    const doneIds = record.doneIds.filter(
-      (id): id is string => typeof id === "string" && taskIdSet.has(id),
-    );
+    const doneIds = record.doneIds.filter((id): id is string => typeof id === "string" && taskIdSet.has(id));
     return { version: 1, localDate: record.localDate, taskIds, doneIds };
   } catch {
     return null;
@@ -128,8 +110,6 @@ export function createSpaceExplorationStore({
   let phase: SpaceExplorationPhase = "disabled";
   let tasks: SpaceExplorationTaskState[] = [];
   let sensors = new Map<string, SpaceQuestSensor>();
-  /** Lobby 重进后的下一次激活跳过当天记录(保持“重进重抽”)。 */
-  let skipRecordOnNextActivate = false;
   let snapshot: SpaceExplorationSnapshot = EMPTY_SNAPSHOT;
   const listeners = new Set<SpaceExplorationListener>();
 
@@ -160,32 +140,12 @@ export function createSpaceExplorationStore({
     phase = "active";
   }
 
-  function notifyOnboardingCompleted() {
-    if (phase !== "disabled") return;
-    phase = "armed";
-    emit();
-  }
-
-  /** Lobby 重新进入:清空已抽任务,回到 armed(下一次进走廊重新抽取)。 */
-  function notifySessionRestart() {
-    if (phase === "disabled") return;
-    if (phase === "armed" && tasks.length === 0) return;
-    phase = "armed";
-    tasks = [];
-    sensors = new Map();
-    skipRecordOnNextActivate = true;
-    emit();
-  }
-
-  /**
-   * pose 流里调用:armed 且(进入下坡走廊 或 已在走廊之后)时激活。
-   * 激活优先恢复当天的持久化记录(刷新后续玩);记录缺失/失效/隔天才重新抽取。
-   */
-  function maybeActivateAt(position: readonly [number, number, number], rng?: () => number) {
-    if (phase !== "armed") return;
-    if (!isInDownhillCorridor(position) && !isPastDownhillCorridor(position)) return;
-    const record = skipRecordOnNextActivate ? null : readSpaceExplorationRecord(storage);
-    skipRecordOnNextActivate = false;
+  function enterGallery({
+    restart = false,
+    rng = Math.random,
+  }: { restart?: boolean; rng?: () => number } = {}) {
+    if (phase === "active" && !restart) return;
+    const record = restart ? null : readSpaceExplorationRecord(storage);
     if (record) {
       const doneIds = new Set(record.doneIds);
       const defsById = new Map<string, SpaceExplorationTaskDef>(
@@ -200,7 +160,7 @@ export function createSpaceExplorationStore({
       emit();
       return;
     }
-    const drawn = selectExplorationTasks(SPACE_EXPLORATION_POOL, rng ?? Math.random);
+    const drawn = selectExplorationTasks(SPACE_EXPLORATION_POOL, rng);
     activateWith(drawn.map((task) => ({ id: task.id, category: task.category, status: "active" })));
     emit();
     persist();
@@ -236,15 +196,9 @@ export function createSpaceExplorationStore({
     getState() {
       return snapshot;
     },
-    notifyOnboardingCompleted,
-    notifySessionRestart,
-    maybeActivateAt,
+    enterGallery,
     dispatch,
   };
 }
 
-/**
- * 会话级单例:SPACE HUD、投影仪、阻挡提示都向它投递事件。
- * 模块状态随页面刷新自然重置;路由往返不重建。
- */
 export const spaceExplorationStore = createSpaceExplorationStore();

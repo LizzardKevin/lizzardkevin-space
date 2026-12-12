@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { ARCHIVE_FLOOR_Y, ARCHIVE_SHELL, ARCHIVE_WALK_SURFACE } from "../../scenes/gallery/archiveRoom.ts";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
   createInkShellGeometry,
@@ -31,7 +32,7 @@ import { publicAssetUrl } from "../../platform/publicAssets.ts";
 export const SPACE_MINIMAP_SOURCE: "strip" | "hologram" = "hologram";
 
 /** Bump when regenerating space_minimap_strip.glb so dev/browser reloads geometry. */
-export const SPACE_MINIMAP_GLB_REVISION = "20261201-selector";
+export const SPACE_MINIMAP_GLB_REVISION = "20261213-archive";
 export const SPACE_MINIMAP_GLB_URL = publicAssetUrl(
   `/models/space_minimap_strip.glb?v=${SPACE_MINIMAP_GLB_REVISION}`,
 );
@@ -44,11 +45,7 @@ export const SPACE_MINIMAP_GLB_URL = publicAssetUrl(
 export const SPACE_MINIMAP_GLB_WORLD_ALIGNED = true;
 
 /** 主场景里参与“建筑包围盒”估计的命名前缀(与全息 GLB 的体块口径一致)。 */
-export const SPACE_MINIMAP_INCLUDE_PREFIXES = [
-  "ARCH_",
-  "PLASTER_",
-  "STRUCT_",
-] as const;
+export const SPACE_MINIMAP_INCLUDE_PREFIXES = ["ARCH_", "PLASTER_", "STRUCT_"] as const;
 
 /**
  * 剥离路径的细节排除:斜天窗格栅/坡面灰泥条在地图缩尺下读作“三角破面”,
@@ -105,6 +102,45 @@ function matchesSpaceMinimapPrefix(name: string) {
   return SPACE_MINIMAP_INCLUDE_PREFIXES.some((prefix) => name.startsWith(prefix));
 }
 
+function archiveSurfaces(source: SpaceMinimapSource) {
+  const positions = source.geometry.attributes.position;
+  const indices = source.geometry.index;
+  const count = indices?.count ?? positions.count;
+  const floor: number[] = [],
+    walls: number[] = [];
+  const a = new THREE.Vector3(),
+    b = new THREE.Vector3(),
+    c = new THREE.Vector3();
+  const at = (index: number) => indices?.getX(index) ?? index;
+  const vertex = (v: THREE.Vector3, i: number) =>
+    v.fromBufferAttribute(positions, at(i)).applyMatrix4(source.matrixWorld);
+  for (let i = 0; i < count; i += 3) {
+    vertex(a, i);
+    vertex(b, i + 1);
+    vertex(c, i + 2);
+    if (
+      Math.max(
+        Math.abs(a.y - ARCHIVE_FLOOR_Y),
+        Math.abs(b.y - ARCHIVE_FLOOR_Y),
+        Math.abs(c.y - ARCHIVE_FLOOR_Y),
+      ) < 0.002 &&
+      (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z) > 0
+    ) {
+      floor.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+    } else walls.push(at(i), at(i + 1), at(i + 2));
+  }
+  if (!floor.length) throw new Error("Check the archive floor elevation against the screening-room shell");
+  const slab = new THREE.BufferGeometry();
+  slab.setAttribute("position", new THREE.Float32BufferAttribute(floor, 3));
+  const shell = new THREE.BufferGeometry();
+  shell.setAttribute("position", positions);
+  shell.setIndex(walls);
+  return [
+    { ...source, geometry: shell },
+    { name: ARCHIVE_WALK_SURFACE, geometry: slab, matrixWorld: new THREE.Matrix4() },
+  ];
+}
+
 export function collectSpaceMinimapSources(root: THREE.Object3D): {
   holo: SpaceMinimapSource[];
   ink: SpaceMinimapSource[];
@@ -122,7 +158,8 @@ export function collectSpaceMinimapSources(root: THREE.Object3D): {
       geometry: mesh.geometry,
       matrixWorld: mesh.matrixWorld,
     };
-    holo.push(source);
+    if (mesh.name === ARCHIVE_SHELL) holo.push(...archiveSurfaces(source));
+    else holo.push(source);
     if (
       getGalleryMaterialStyleAction(mesh.name) === "stylize" &&
       !GALLERY_INK_OUTLINE_EXCLUDED_PREFIXES.some((prefix) => mesh.name.startsWith(prefix)) &&

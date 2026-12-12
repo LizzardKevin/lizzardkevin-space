@@ -1,5 +1,8 @@
 import type { SupportedLanguage } from "../../i18n/resolveInitialLanguage";
-import { SELECTOR_OPENING_CENTER, SELECTOR_OPENING_HALF_WIDTH } from "../../scenes/gallery/exhibitSelectorMotion.ts";
+import {
+  SELECTOR_OPENING_CENTER,
+  SELECTOR_OPENING_HALF_WIDTH,
+} from "../../scenes/gallery/exhibitSelectorMotion.ts";
 import { SPACE_MINIMAP_FEET_OFFSET } from "./minimapFloorDetect.ts";
 
 const names = {
@@ -12,6 +15,8 @@ const names = {
   ring3: { zh: "主厅回廊 · 三层", en: "Main Hall Gallery · Level 3" },
   mainStair: { zh: "主厅折返梯", en: "Main Hall Switchback" },
   screening: { zh: "放映厅 · 二层", en: "Screening Hall · Level 2" },
+  archive: { zh: "档案馆 · 三层", en: "Archive · Level 3" },
+  archiveStair: { zh: "档案馆楼梯", en: "Archive Stair" },
   screeningSteps: { zh: "放映厅阶席", en: "Screening Tiers" },
   screeningStair: { zh: "放映厅侧梯", en: "Screening Hall Side Stair" },
   screenLanding: { zh: "放映前厅 · 二层", en: "Screening Foyer · Level 2" },
@@ -36,10 +41,28 @@ export function galleryLocationName(location: GalleryLocation, language: Support
 
 // Both minimap sources preserve the authored ARCH mesh name after the MAP prefix.
 const floorLocations: Partial<Record<number, GalleryLocation>> = {
-  1: "main", 2: "ring3", 3: "ring2", 4: "east3", 5: "east2", 6: "east1",
-  7: "lowerHall", 8: "lowerHall", 9: "lowerHall", 10: "lowerHall", 11: "dais",
-  12: "landing1", 13: "landing3", 14: "landing2", 15: "screenLanding", 16: "entry",
-  17: "spiral", 18: "spiral", 19: "spiral", 20: "spiral", 21: "east3",
+  1: "main",
+  2: "ring3",
+  3: "ring2",
+  4: "east3",
+  5: "east2",
+  6: "east1",
+  7: "lowerHall",
+  8: "lowerHall",
+  9: "lowerHall",
+  10: "lowerHall",
+  11: "dais",
+  12: "landing1",
+  13: "landing3",
+  14: "landing2",
+  15: "screenLanding",
+  16: "entry",
+  17: "spiral",
+  18: "spiral",
+  19: "spiral",
+  20: "spiral",
+  21: "east3",
+  22: "archive",
 };
 
 export function locationForMinimapPiece(name: string): GalleryLocation {
@@ -51,7 +74,7 @@ export function locationForMinimapPiece(name: string): GalleryLocation {
   if (id <= 2) return "screeningStair";
   if (id === 3) return "mainStair";
   if (id <= 18) return "screeningSteps";
-  if (id <= 48) return "screeningStair";
+  if (id <= 48) return "archiveStair";
   if (id <= 50) return "eastStair";
   if (id <= 53) return "centralStair";
   if (id <= 56) return "dais";

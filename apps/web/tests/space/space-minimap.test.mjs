@@ -79,6 +79,26 @@ test("hologram build merges MAP_ meshes into floor/wall layers with bounds", asy
   model.inkGeometry.dispose();
 });
 
+test("walkable tint is batched and only changes the active floor vertex range", async () => {
+  const {buildWalkLayer}=await importSourceModule("space/minimap/walkLayer.ts");
+  const {buildSpaceHologramModel}=await importSourceModule("space/minimap/minimapModel.ts");
+  const root=new THREE.Group();
+  root.add(namedBox("MAP_FLOOR_MAIN",[0,0,0],4),namedBox("MAP_STAIR_SECOND",[3,2,3],2));
+  const {floorPieces}=buildSpaceHologramModel(root);
+  const layer=buildWalkLayer(floorPieces,new THREE.Color("#24282b"),.25,.08);
+  const rgba=layer.geometry.getAttribute("color");
+  const [floor,stair]=layer.entries;
+  assert.equal(rgba.count,floor.count+stair.count);
+  const prev=rgba.array.slice(0,stair.first*4);
+  stair.color.set("#386382");
+  stair.opacity=.68;
+  layer.paint(stair);
+  assert.deepEqual(rgba.array.slice(0,stair.first*4),prev);
+  assert.ok(Math.abs(rgba.getW(stair.first)-.68)<.005);
+  assert.deepEqual(rgba.updateRanges,[{start:stair.first*4,count:stair.count*4}]);
+  layer.geometry.dispose();
+});
+
 test("hologram build returns null when the GLB has no meshes", async () => {
   const { buildSpaceHologramModel } = await importSourceModule("space/minimap/minimapModel.ts");
   assert.equal(buildSpaceHologramModel(new THREE.Group()), null);

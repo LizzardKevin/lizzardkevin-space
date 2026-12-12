@@ -33,7 +33,6 @@ type SpaceHudProps = {
   bootError: string | null;
   onRetryBoot: () => void;
   poseRef: RefObject<SpacePlayerPose | null>;
-  onboardingCompleted: boolean;
   routeBlocked: boolean;
   exhibitHint: { exhibitId: string; title: string; subtitle: string } | null;
 };
@@ -91,19 +90,12 @@ export function SpaceHud({
   bootError,
   onRetryBoot,
   poseRef,
-  onboardingCompleted,
   routeBlocked,
   exhibitHint,
 }: SpaceHudProps) {
   const { t } = useTranslation();
-  // Keep the route guide and visit checklist together while the visitor pauses.
-  const widgetsVisible =
-    entered &&
-    !pointerLocked &&
-    !overlayOpen &&
-    onboardingCompleted &&
-    !routeBlocked &&
-    !rendererFailed;
+  // The plan and checklist stay with the visit, even when the pointer is released.
+  const widgetsVisible = entered && !overlayOpen && !routeBlocked && !rendererFailed;
   return (
     <>
       <SpaceCursorOverlay

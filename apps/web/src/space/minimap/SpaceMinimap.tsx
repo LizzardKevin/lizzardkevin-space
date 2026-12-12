@@ -5,7 +5,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -15,7 +14,7 @@ import { useGLTF } from "@react-three/drei";
 import type { WebGPURenderer } from "three/webgpu";
 import { createWebGPURenderer } from "../../rendering/createWebGPURenderer";
 import { GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH } from "../../scenes/gallery/galleryConfig";
-import { spaceExplorationStore } from "../quests/spaceQuests";
+import { buildWalkLayer } from "./walkLayer.ts";
 import type { SpacePlayerPose } from "../spaceDailyResume";
 import { readSpaceReducedMotionPreference } from "../spaceMotionPolicy";
 import { SPACE_VISUAL_TOKENS } from "../spaceVisualTokens";
@@ -38,27 +37,23 @@ import {
 } from "./minimapModel";
 import { resolveSpaceMinimapFloorAt } from "./minimapFloorDetect";
 import {
-  createGalleryLocationTracker, galleryLocationName, locationForMinimapPiece, type GalleryLocation,
+  createGalleryLocationTracker,
+  galleryLocationName,
+  locationForMinimapPiece,
+  type GalleryLocation,
 } from "./galleryWayfinding";
 
-/** Independent plan view. Layers of ink on paper show the floors and an
- * always-visible location mark. The map follows the visitor's heading. */
-
-const FLOOR_SAMPLE_INTERVAL_MS = 1000 / 30;
+// Geometry follows the view. The position mark moves independently, so
+// a straight walk never redraws a stationary building.
+const FLOOR_SAMPLE_INTERVAL_MS = 1000 / 20;
 const SPACE_MINIMAP_MAX_DPR = 1.5;
-
-/** 分层透明度:wall 最虚、floor 最实;配合纯白 basic 材质在深场景上读出体积。 */
 const SPACE_MINIMAP_LAYER_OPACITY = {
-  floor: 0.34,
-  wall: 0.1,
-  other: 0.18,
+  floor: 0.245,
+  wall: 0.074,
+  other: 0.12,
 } as const;
-
-/** 楼梯段默认近隐形(防细部噪声),被踩中点亮时才显形。 */
-const SPACE_MINIMAP_STAIR_DEFAULT_OPACITY = 0.08;
-
-/** 站立面点亮:半透明墨绿;点亮 260ms 微回弹,熄灭 420ms 缓收。 */
-const SPACE_MINIMAP_PIECE_HIGHLIGHT = { color: "#2f5d52", opacity: 0.6 } as const;
+const SPACE_MINIMAP_STAIR_DEFAULT_OPACITY = 0.068;
+const SPACE_MINIMAP_PIECE_HIGHLIGHT = { color: "#386382", opacity: 0.68 } as const;
 const SPACE_MINIMAP_HIGHLIGHT_IN_MS = 260;
 const SPACE_MINIMAP_HIGHLIGHT_OUT_MS = 420;
 
@@ -70,11 +65,6 @@ function easeOutBack(t: number) {
 
 function easeInOutCubic(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-}
-
-/** 玩家点随建筑体量缩放,并轻微抬离脚部高度保证读感。 */
-function resolveSpaceMinimapDotRadius(modelRadius: number) {
-  return Math.min(Math.max(modelRadius * 0.03, 0.4), 1.6);
 }
 
 class SpaceMinimapErrorBoundary extends Component<
@@ -107,6 +97,7 @@ function SpaceMinimapCanvas({
   onFailed: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const visitorRef = useRef<HTMLSpanElement | null>(null);
   const [location, setLocation] = useState<GalleryLocation | null>(null);
   const language = usePageLanguage();
   const galleryGltf = useGLTF(GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH);
@@ -118,14 +109,16 @@ function SpaceMinimapCanvas({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const visitor = visitorRef.current;
+    if (!canvas || !visitor) return;
 
     const model =
       SPACE_MINIMAP_SOURCE === "hologram"
         ? buildSpaceHologramModel(holoGltf.scene)
         : buildSpaceMinimapModel(galleryGltf.scene);
     if (!model) {
-      if (import.meta.env.DEV) console.warn("[SpaceMinimap] no map geometry from source:", SPACE_MINIMAP_SOURCE);
+      if (import.meta.env.DEV)
+        console.warn("[SpaceMinimap] no map geometry from source:", SPACE_MINIMAP_SOURCE);
       onFailed();
       return;
     }
@@ -142,33 +135,27 @@ function SpaceMinimapCanvas({
     const scene = new THREE.Scene();
     scene.name = "space_minimap_scene";
 
-    // 纸面上的分层墨线:不受光照、不被色调映射压暗;逐块步行面独立材质供点亮。
     const layerMaterials: THREE.MeshBasicMaterial[] = [];
-    const pieceEntries: {
-      name: string;
-      kind: "floor" | "stair";
-      material: THREE.MeshBasicMaterial;
-      location: GalleryLocation;
-    }[] = [];
-    for (const piece of model.floorPieces) {
-      const material = new THREE.MeshBasicMaterial({
-        name: `space_minimap_piece_${piece.name}`,
-        color: SPACE_VISUAL_TOKENS.colors.ink,
-        toneMapped: false,
-        transparent: true,
-        opacity:
-          piece.kind === "stair"
-            ? SPACE_MINIMAP_STAIR_DEFAULT_OPACITY
-            : SPACE_MINIMAP_LAYER_OPACITY.floor,
-        depthWrite: false,
-      });
-      layerMaterials.push(material);
-      const mesh = new THREE.Mesh(piece.geometry, material);
-      mesh.renderOrder = 1;
-      mesh.raycast = () => null;
-      scene.add(mesh);
-      pieceEntries.push({ name: piece.name, kind: piece.kind, material, location: locationForMinimapPiece(piece.name) });
-    }
+    const inkColor = new THREE.Color(SPACE_VISUAL_TOKENS.colors.ink);
+    const walk = buildWalkLayer(
+      model.floorPieces,
+      inkColor,
+      SPACE_MINIMAP_LAYER_OPACITY.floor,
+      SPACE_MINIMAP_STAIR_DEFAULT_OPACITY,
+    );
+    const pieceEntries = walk.entries;
+    const floorMaterial = new THREE.MeshBasicMaterial({
+      name: "space_minimap_walk",
+      vertexColors: true,
+      toneMapped: false,
+      transparent: true,
+      depthWrite: false,
+    });
+    const floorLayer = new THREE.Mesh(walk.geometry, floorMaterial);
+    floorLayer.renderOrder = 1;
+    floorLayer.raycast = () => null;
+    scene.add(floorLayer);
+    layerMaterials.push(floorMaterial);
     for (const layer of ["wall", "other"] as const) {
       const geometry = layer === "wall" ? model.wallGeometry : model.otherGeometry;
       if (!geometry) continue;
@@ -188,15 +175,14 @@ function SpaceMinimapCanvas({
     }
 
     if (model.inkGeometry) {
-      // 不用主场景共享的实色墨线:实心 BackSide 壳会把全息体蒙成不透明。
-      // 本地半透明墨线,既保留粗线轮廓,又让墙面真的透光。
+      // Draw the architectural silhouette without covering the active storey.
       const inkMaterial = new THREE.MeshBasicMaterial({
         name: "space_minimap_ink",
         color: SPACE_VISUAL_TOKENS.colors.inkOutline,
         toneMapped: false,
         side: THREE.BackSide,
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.2,
         polygonOffset: true,
         polygonOffsetFactor: 1,
         polygonOffsetUnits: 1,
@@ -207,22 +193,6 @@ function SpaceMinimapCanvas({
       inkMesh.raycast = () => null;
       scene.add(inkMesh);
     }
-
-    const dotRadius = resolveSpaceMinimapDotRadius(model.radius);
-    const dotGeometry = new THREE.SphereGeometry(dotRadius, 20, 14);
-    const dotMaterial = new THREE.MeshBasicMaterial({
-      name: "space_minimap_player_dot",
-      color: SPACE_VISUAL_TOKENS.colors.signal,
-      toneMapped: false,
-      transparent: true,
-      opacity: 0.96,
-      depthTest: false,
-    });
-    const dot = new THREE.Mesh(dotGeometry, dotMaterial);
-    dot.renderOrder = 999;
-    dot.raycast = () => null;
-    dot.visible = false;
-    scene.add(dot);
 
     const camera = new THREE.OrthographicCamera();
     const reducedMotion = readSpaceReducedMotionPreference();
@@ -240,7 +210,6 @@ function SpaceMinimapCanvas({
     const pieceTweens = new Map<string, PieceTween>();
     let currentPieceName: string | null = null;
     const highlightColor = new THREE.Color(SPACE_MINIMAP_PIECE_HIGHLIGHT.color);
-    const inkColor = new THREE.Color(SPACE_VISUAL_TOKENS.colors.ink);
 
     const retargetPiece = (
       entry: (typeof pieceEntries)[number],
@@ -255,15 +224,16 @@ function SpaceMinimapCanvas({
             : SPACE_MINIMAP_LAYER_OPACITY.floor;
       const toColor = target === "highlight" ? highlightColor : inkColor;
       if (reducedMotion) {
-        entry.material.opacity = toOpacity;
-        entry.material.color.copy(toColor);
+        entry.opacity = toOpacity;
+        entry.color.copy(toColor);
+        walk.paint(entry);
         pieceTweens.delete(entry.name);
         return;
       }
       pieceTweens.set(entry.name, {
-        fromOpacity: entry.material.opacity,
+        fromOpacity: entry.opacity,
         toOpacity,
-        fromColor: entry.material.color.clone(),
+        fromColor: entry.color.clone(),
         toColor: toColor.clone(),
         startMs: nowMs,
         durationMs: target === "highlight" ? SPACE_MINIMAP_HIGHLIGHT_IN_MS : SPACE_MINIMAP_HIGHLIGHT_OUT_MS,
@@ -286,12 +256,17 @@ function SpaceMinimapCanvas({
     let floorDirty = true;
     let nextFloorSample = 0;
     const dotTarget = new THREE.Vector3();
+    const previousPoint = new THREE.Vector3(Infinity, Infinity, Infinity);
+    let viewportWidth = 1,
+      viewportHeight = 1;
 
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry || !renderer) return;
       const width = Math.max(Math.round(entry.contentRect.width), 1);
       const height = Math.max(Math.round(entry.contentRect.height), 1);
+      viewportWidth = width;
+      viewportHeight = height;
       viewportAspect = width / height;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, SPACE_MINIMAP_MAX_DPR));
       renderer.setSize(width, height, false);
@@ -305,8 +280,11 @@ function SpaceMinimapCanvas({
           return;
         }
         renderer = resolved;
+        renderer.setClearColor(0x000000, 0);
         const width = Math.max(canvas.clientWidth, 1);
         const height = Math.max(canvas.clientHeight, 1);
+        viewportWidth = width;
+        viewportHeight = height;
         viewportAspect = width / height;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, SPACE_MINIMAP_MAX_DPR));
         renderer.setSize(width, height, false);
@@ -329,8 +307,7 @@ function SpaceMinimapCanvas({
       const targetAzimuth = spaceMinimapAzimuthForYaw(pose?.yawRad ?? 0);
       const targetElevation = resolveSpaceMinimapElevationRad(pose?.pitchRad ?? 0);
       const firstFrame = lastDampMs === null;
-      const dampDtSec =
-        lastDampMs === null ? 0 : Math.min((nowMs - lastDampMs) / 1000, 0.1);
+      const dampDtSec = lastDampMs === null ? 0 : Math.min((nowMs - lastDampMs) / 1000, 0.1);
       lastDampMs = nowMs;
       const previousAzimuth = azimuthRad;
       const previousElevation = elevationRad;
@@ -352,7 +329,8 @@ function SpaceMinimapCanvas({
         );
       }
 
-      let redraw = firstFrame || viewportDirty || previousAzimuth !== azimuthRad || previousElevation !== elevationRad;
+      let redraw =
+        firstFrame || viewportDirty || previousAzimuth !== azimuthRad || previousElevation !== elevationRad;
       if (redraw) {
         fitSpaceMinimapCamera(camera, model.center, model.radius, azimuthRad, viewportAspect, elevationRad);
         viewportDirty = false;
@@ -361,7 +339,13 @@ function SpaceMinimapCanvas({
       // bounds at 5 Hz and ignore sub-percent drift while the camera settles.
       if (nowMs >= nextCaptionLayout) {
         nextCaptionLayout = nowMs + 200;
-        const base = minimapBasePercent(model.floorPieces, model.center, camera.top, azimuthRad, elevationRad);
+        const base = minimapBasePercent(
+          model.floorPieces,
+          model.center,
+          camera.top,
+          azimuthRad,
+          elevationRad,
+        );
         if (Math.abs(base - lastMapBase) > 1) {
           canvas.parentElement?.style.setProperty("--space-minimap-base", `${base}%`);
           lastMapBase = base;
@@ -370,17 +354,24 @@ function SpaceMinimapCanvas({
 
       const point = pose ? (mapWorldPose ? mapWorldPose(pose.position) : pose.position) : null;
       if (point) {
-        dotTarget.set(point[0], point[1] + dotRadius * 0.6, point[2]);
-        if (!dot.visible || dot.position.distanceToSquared(dotTarget) > 0.000001) {
-          dot.visible = true;
-          dot.position.copy(dotTarget);
-          floorDirty = true;
-          redraw = true;
+        dotTarget.set(point[0], point[1] + 0.28, point[2]);
+        if (redraw || dotTarget.distanceToSquared(previousPoint) > 0.00001) {
+          if (redraw) camera.updateMatrixWorld();
+          if (dotTarget.distanceToSquared(previousPoint) > 0.00001) floorDirty = true;
+          previousPoint.copy(dotTarget);
+          dotTarget.project(camera);
+          visitor.style.transform =
+            "translate3d(" +
+            ((dotTarget.x + 1) * 0.5 * viewportWidth).toFixed(2) +
+            "px," +
+            ((1 - dotTarget.y) * 0.5 * viewportHeight).toFixed(2) +
+            "px,0)";
+          visitor.hidden = false;
         }
-      } else if (dot.visible) {
-        dot.visible = false;
+      } else if (!visitor.hidden) {
+        visitor.hidden = true;
+        previousPoint.set(Infinity, Infinity, Infinity);
         floorDirty = true;
-        redraw = true;
       }
 
       // Floor queries and the location label can run more slowly than the rotating model.
@@ -398,7 +389,7 @@ function SpaceMinimapCanvas({
           }
           floorDirty = false;
         }
-        const surface = currentPieceName ? pieceByName.get(currentPieceName)?.location : null;
+        const surface = currentPieceName ? locationForMinimapPiece(currentPieceName) : null;
         updateLocation(surface ?? "gallery", pose?.position ?? null, nowMs);
       }
       if (pieceTweens.size) redraw = true;
@@ -410,19 +401,22 @@ function SpaceMinimapCanvas({
         }
         const t = Math.min((nowMs - tween.startMs) / tween.durationMs, 1);
         const eased = tween.ease(t);
-        entry.material.opacity = tween.fromOpacity + (tween.toOpacity - tween.fromOpacity) * eased;
-        entry.material.color.lerpColors(tween.fromColor, tween.toColor, Math.min(Math.max(eased, 0), 1));
+        entry.opacity = tween.fromOpacity + (tween.toOpacity - tween.fromOpacity) * eased;
+        entry.color.lerpColors(tween.fromColor, tween.toColor, Math.min(Math.max(eased, 0), 1));
         if (t >= 1) {
-          entry.material.opacity = tween.toOpacity;
-          entry.material.color.copy(tween.toColor);
+          entry.opacity = tween.toOpacity;
+          entry.color.copy(tween.toColor);
           pieceTweens.delete(name);
         }
+        walk.paint(entry);
       }
 
       if (redraw) renderer.render(scene, camera);
     };
     // Hidden tabs may receive no animation callbacks before they become visible again.
-    const resetFrameTime = () => { lastDampMs = null; };
+    const resetFrameTime = () => {
+      lastDampMs = null;
+    };
     document.addEventListener("visibilitychange", resetFrameTime);
     rafId = window.requestAnimationFrame(renderFrame);
 
@@ -433,8 +427,7 @@ function SpaceMinimapCanvas({
       resizeObserver.disconnect();
       renderer?.dispose();
       layerMaterials.forEach((material) => material.dispose());
-      dotGeometry.dispose();
-      dotMaterial.dispose();
+      walk.geometry.dispose();
       for (const piece of model.floorPieces) piece.geometry.dispose();
       model.wallGeometry?.dispose();
       model.otherGeometry?.dispose();
@@ -446,11 +439,8 @@ function SpaceMinimapCanvas({
   return (
     <>
       <canvas ref={canvasRef} className="space-minimap__canvas" />
-      {location && (
-        <span className="space-minimap__location">
-          {galleryLocationName(location, language)}
-        </span>
-      )}
+      <span ref={visitorRef} className="space-minimap__visitor" aria-hidden hidden />
+      {location && <span className="space-minimap__location">{galleryLocationName(location, language)}</span>}
     </>
   );
 }
@@ -466,23 +456,13 @@ export function SpaceMinimap({
   // 必须稳定:内联箭头每次渲染都是新身份,会把 SpaceMinimapCanvas 的
   // 重型 effect(建模 + 初始化渲染器)反复拆建——表现为点击/悬停时画面卡顿、地图闪烁。
   const handleFailed = useCallback(() => setFailed(true), []);
-  // 出现逻辑与探索提示一致:进入下坡走廊(阶段 active)才出现;
-  // 且渲染器只在首次激活后初始化——不在新手引导/冷启动期创建第二个 WebGPU 上下文。
-  const exploration = useSyncExternalStore(spaceExplorationStore.subscribe, spaceExplorationStore.getState);
-  const shown = visible && exploration.phase === "active";
-  const [activated, setActivated] = useState(false);
-  // 首次激活(render 期派生,非 effect)才初始化渲染器;之后保持挂载避免拆建。
-  if (shown && !activated) setActivated(true);
-
   if (failed) return null;
 
   return (
-    <div className="space-minimap" data-visible={shown || undefined} aria-hidden={!shown}>
+    <div className="space-minimap" data-visible={visible || undefined} aria-hidden={!visible}>
       <SpaceMinimapErrorBoundary onFailed={handleFailed}>
         <Suspense fallback={null}>
-          {activated ? (
-            <SpaceMinimapCanvas poseRef={poseRef} active={shown} onFailed={handleFailed} />
-          ) : null}
+          <SpaceMinimapCanvas poseRef={poseRef} active={visible} onFailed={handleFailed} />
         </Suspense>
       </SpaceMinimapErrorBoundary>
     </div>

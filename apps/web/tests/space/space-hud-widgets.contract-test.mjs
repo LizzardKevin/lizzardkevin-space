@@ -24,14 +24,15 @@ const packageJson = JSON.parse(readProjectFile("package.json"));
 for (const widget of ["SpaceQuestHud", "SpaceMinimap"]) {
   assert.ok(hud.includes(widget), `SpaceHud must mount ${widget}`);
 }
-assert.match(hud, /const widgetsVisible =[\s\S]*?!pointerLocked &&/, "行走时收起地图和清单，让出展厅视野");
-for (const gate of ["onboardingCompleted", "routeBlocked", "rendererFailed"]) {
-  assert.ok(hud.includes(gate), `SpaceHud visibility gate must include ${gate}`);
+const visibility = hud.match(/const widgetsVisible = ([^;]+);/)?.[1] ?? "";
+assert.doesNotMatch(visibility,/pointerLocked|onboardingCompleted/,"Show the live map and the visit goals while walking, paused and during onboarding");
+for (const gate of ["entered", "routeBlocked","overlayOpen", "rendererFailed"]) {
+  assert.ok(visibility.includes(gate), `SpaceHud visibility gate must include ${gate}`);
 }
 
 // --- SpaceDesktopExperience:探索提示事件复用既有链路,pose ≤10Hz 且不进 React state ---
 for (const hook of [
-  "spaceExplorationStore.maybeActivateAt",
+  "spaceExplorationStore.enterGallery",
   'type: "pose-sampled"',
   'type: "work-opened"',
   'type: "work-targeted"',
@@ -53,25 +54,15 @@ assert.ok(!desktop.includes("questStore"), "旧 quest store 引用必须清干�
 for (const token of [
   "createSpaceExplorationStore",
   "spaceExplorationStore",
-  "notifyOnboardingCompleted",
-  "notifySessionRestart",
-  "maybeActivateAt",
+  "enterGallery",
 ]) {
   assert.ok(quests.includes(token), `exploration store missing ${token}`);
 }
-assert.ok(
-  quests.includes('phase = "armed"') || quests.includes('"armed"'),
-  "store 必须实现 disabled→armed→active 阶段机",
-);
+assert.doesNotMatch(quests,/maybeActivateAt|notifyOnboardingCompleted|isInDownhillCorridor/,"Entering the gallery must load the day's targets without requiring a corridor crossing");
 assert.ok(selection.includes("selectExplorationTasks") && selection.includes("SPACE_EXPLORATION_POOL"));
-assert.ok(sensors.includes("isInDownhillCorridor") && sensors.includes("SPACE_DOWNHILL_CORRIDOR"));
 assert.ok(
   quests.includes("SPACE_EXPLORATION_STORAGE_KEY") && quests.includes("formatSpaceResumeLocalDate"),
   "探索提示按 daily resume 同款同日持久化(刷新后续玩)",
-);
-assert.ok(
-  quests.includes("isPastDownhillCorridor"),
-  "已过走廊的 resume 位姿必须直接激活面板",
 );
 assert.ok(
   !selection.includes("localStorage") && !sensors.includes("localStorage"),
@@ -105,10 +96,10 @@ assert.ok(!questHud.includes("Toast"), "探索提示不使用 toast");
 assert.ok(minimap.includes("createWebGPURenderer"), "小地图必须复用叠层 renderer 工厂");
 assert.ok(!minimap.includes("useFrame"), "小地图不得使用 R3F useFrame(会抢占主渲染循环)");
 assert.ok(!minimap.includes("GalleryRenderPipeline"), "小地图不得触碰主后处理管线");
-assert.ok(minimap.includes("colors.signal"), "玩家点必须使用既有 signal 橙色 token");
+assert.match(minimap,/dotTarget\.project\(camera\)/, "Use the actual camera for the live position mark");
 assert.ok(
   minimap.includes("SPACE_MINIMAP_LAYER_OPACITY") && minimap.includes("colors.ink"),
-  "纸色地图必须使用分层墨色，以免墙体看不清",
+  "透明地图保留楼层与墙面的深浅层次",
 );
 assert.ok(
   minimapModel.includes("buildSpaceMinimapModel") && minimapModel.includes("buildSpaceHologramModel"),
@@ -144,7 +135,7 @@ assert.ok(
   packageJson.scripts["minimap:generate"] === "node scripts/generate-space-minimap-glb.mjs",
   "展厅更新后同步小地图的生成脚本必须注册",
 );
-assert.ok(minimap.includes("depthTest: false"), "玩家点必须穿透墙体(BOTW 式 xray dot)");
+assert.match(minimap,/space-minimap__visitor/, "Place the location mark above the building so walls cannot obscure it");
 assert.match(minimapModel, /"ARCH_"/);
 assert.doesNotMatch(minimapModel, /"COL_|"EXHIBITS_/, "地图模型不得包含碰撞体与展品前缀");
 assert.ok(minimapCamera.includes("spaceMinimapAzimuthForYaw"), "方位角映射必须是独立可测函数");
@@ -172,7 +163,7 @@ assert.equal(
   const label = cssRule(css, ".space-quests__label");
   assert.match(declarationValue(label, "transition"), /180ms/, "文字淡化过渡约 180ms");
   const frame = cssRule(css, ".space-quests__frame");
-  assert.equal(declarationValue(frame, "background"), "var(--space-paper)", "清单必须和明亮的展厅分开");
+  assert.doesNotMatch(frame,/background|box-shadow/,"Keep the exploration list directly on the view");
   assert.equal(declarationValue(cssRule(css, ".space-quests__row"), "color"), "var(--space-ink)");
   assert.doesNotMatch(doneLabel, /text-decoration|display:\s*none/, "完成的地点也保留原来的名称");
 }
@@ -187,7 +178,11 @@ assert.match(css, /\.space-quests\s*\{[\s\S]*?z-index:\s*9;/, "quest panel stays
 assert.match(css, /\.space-minimap\s*\{[\s\S]*?z-index:\s*9;/, "minimap stays below the topbar");
 {
   const minimapRule = /\.space-minimap\s*\{([^}]*?)\}/.exec(css)?.[1] ?? "";
-  assert.equal(declarationValue(minimapRule, "background"), "var(--space-paper)", "地图应有纸色底，保证墙体清晰");
+  for(const selector of [".space-minimap",".space-minimap__canvas",".space-minimap__location",".space-quests"]){
+    assert.doesNotMatch(cssRule(css,selector), /background(?:-color)?\s*:|box-shadow:/,selector+" should never have a backing panel");
+  }
+  assert.ok(minimapRule);
+  assert.match(minimap,/renderer\.setClearColor\(0x000000,\s*0\)/);
   assert.ok(!css.includes(".space-minimap__frame") && !css.includes(".space-minimap__label"));
 }
 

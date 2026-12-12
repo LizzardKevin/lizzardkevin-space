@@ -6,55 +6,29 @@ const { createSpaceExplorationStore } = await importSourceModule("space/quests/s
 const { createSeededRng, SPACE_EXPLORATION_CATEGORIES } = await importSourceModule(
   "space/quests/spaceQuestSelection.ts",
 );
-const { isInDownhillCorridor, SPACE_DOWNHILL_CORRIDOR } = await importSourceModule(
-  "space/quests/spaceQuestSensors.ts",
-);
-
-const INSIDE_CORRIDOR = [
-  (SPACE_DOWNHILL_CORRIDOR.minX + SPACE_DOWNHILL_CORRIDOR.maxX) / 2,
-  33,
-  (SPACE_DOWNHILL_CORRIDOR.minZ + SPACE_DOWNHILL_CORRIDOR.maxZ) / 2,
-];
-const SPAWN_POSE = [-0.51, 36.897, -48.318];
 
 function activateStore(store, seed = 7) {
-  store.notifyOnboardingCompleted();
-  store.maybeActivateAt(INSIDE_CORRIDOR, createSeededRng(seed));
+  store.enterGallery({ rng: createSeededRng(seed) });
 }
 
-test("初始 disabled;引导完成转 armed;走廊外不激活", () => {
+test("第一次进入就展示探索目标，引导期间无需等待移动", () => {
   const store = createSpaceExplorationStore();
   assert.equal(store.getState().phase, "disabled");
-  store.notifySessionRestart();
-  assert.equal(store.getState().phase, "disabled", "disabled 下会话重启无效果");
-
-  store.notifyOnboardingCompleted();
-  assert.equal(store.getState().phase, "armed");
-  store.maybeActivateAt(SPAWN_POSE, createSeededRng(1));
-  assert.equal(store.getState().phase, "armed", "出生点不在走廊,不抽取");
-  assert.equal(store.getState().tasks.length, 0);
+  store.enterGallery();
+  assert.equal(store.getState().phase, "active");
+  assert.equal(store.getState().tasks.length, 4);
 });
 
-test("armed 进入下坡走廊抽 4 项:每类一项、无重复", () => {
+test("起点抽取 4 项，每类一项且无重复", () => {
   const store = createSpaceExplorationStore();
   activateStore(store);
   const state = store.getState();
   assert.equal(state.phase, "active");
   assert.equal(state.tasks.length, 4);
-  assert.deepEqual(
-    [...state.tasks.map((t) => t.category)].sort(),
-    [...SPACE_EXPLORATION_CATEGORIES].sort(),
-  );
+  assert.deepEqual([...state.tasks.map((t) => t.category)].sort(), [...SPACE_EXPLORATION_CATEGORIES].sort());
   assert.equal(new Set(state.tasks.map((t) => t.id)).size, 4);
   assert.equal(state.doneCount, 0);
   assert.equal(state.allDone, false);
-});
-
-test("走廊范围与实测坡道一致:出生点/远点排除,坡道内命中", () => {
-  assert.equal(isInDownhillCorridor(SPAWN_POSE), false);
-  assert.equal(isInDownhillCorridor([0, 33, -16]), true);
-  assert.equal(isInDownhillCorridor([0, 33, -40]), false, "走廊外的 z 不命中");
-  assert.equal(isInDownhillCorridor([10, 33, -16]), false, "走廊外的 x 不命中");
 });
 
 test("active 前 dispatch 无效;完成后幂等;快照不可变", () => {
@@ -92,25 +66,24 @@ test("Lobby 重进重抽;Focus/页面往返不重抽", () => {
 
   // Focus/Profile/DevStories 往返不触发任何 store 调用 → 任务不变
   store.dispatch({ type: "work-targeted", exhibitId: "x" }, 1000);
-  assert.deepEqual(store.getState().tasks.map((t) => t.id), firstIds, "页面往返任务不变");
+  assert.deepEqual(
+    store.getState().tasks.map((t) => t.id),
+    firstIds,
+    "页面往返任务不变",
+  );
 
-  store.notifySessionRestart();
-  assert.equal(store.getState().phase, "armed");
-  assert.equal(store.getState().tasks.length, 0, "重进 Lobby 后任务清空待重抽");
-
-  store.maybeActivateAt(INSIDE_CORRIDOR, createSeededRng(99));
+  store.enterGallery({ restart: true, rng: createSeededRng(99) });
   const second = store.getState();
   assert.equal(second.phase, "active");
-  assert.equal(second.tasks.length, 4, "下一次进走廊重新抽满 4 项");
+  assert.equal(second.tasks.length, 4, "再次进入即有 4 项");
 });
 
-test("armed 状态下重复引导完成/重进不破坏状态", () => {
+test("同次参观重复初始化不重抽", () => {
   const store = createSpaceExplorationStore();
-  store.notifyOnboardingCompleted();
-  store.notifyOnboardingCompleted();
-  assert.equal(store.getState().phase, "armed");
-  store.notifySessionRestart();
-  assert.equal(store.getState().phase, "armed");
+  store.enterGallery({ rng: createSeededRng(1) });
+  const original = store.getState();
+  store.enterGallery({ rng: createSeededRng(5) });
+  assert.equal(store.getState(), original);
 });
 
 function createFakeStorage() {
@@ -122,12 +95,9 @@ function createFakeStorage() {
   };
 }
 
-const PAST_CORRIDOR = [0, 30, 0]; // z > -10.7,已在走廊之后
-
-test("resume 位姿已过走廊:armed 直接激活,不要求走回走廊", () => {
+test("恢复进度时无需回到走廊激活", () => {
   const store = createSpaceExplorationStore({ storage: createFakeStorage() });
-  store.notifyOnboardingCompleted();
-  store.maybeActivateAt(PAST_CORRIDOR, createSeededRng(5));
+  store.enterGallery({ rng: createSeededRng(5) });
   const state = store.getState();
   assert.equal(state.phase, "active");
   assert.equal(state.tasks.length, 4);
@@ -146,8 +116,7 @@ test("当天持久化记录恢复:任务与完成态原样回来", async () => {
     }),
   );
   const store = createSpaceExplorationStore({ storage });
-  store.notifyOnboardingCompleted();
-  store.maybeActivateAt(PAST_CORRIDOR, createSeededRng(1));
+  store.enterGallery({ rng: createSeededRng(1) });
   const state = store.getState();
   assert.deepEqual(
     state.tasks.map((t) => t.id),
@@ -161,15 +130,29 @@ test("当天持久化记录恢复:任务与完成态原样回来", async () => {
 test("失效记录(旧跳跃 ID / 未知 ID / 过期日期)重新抽取并覆写", async () => {
   const { formatSpaceResumeLocalDate } = await importSourceModule("space/spaceDailyResume.ts");
   for (const bad of [
-    { version: 1, localDate: formatSpaceResumeLocalDate(new Date()), taskIds: ["leave_the_floor", "whats_above", "three_encounters", "next_scene"], doneIds: ["leave_the_floor"] },
-    { version: 1, localDate: formatSpaceResumeLocalDate(new Date()), taskIds: ["bogus_id", "whats_above", "three_encounters", "next_scene"], doneIds: [] },
-    { version: 1, localDate: "2000-01-01", taskIds: ["the_long_way", "whats_above", "three_encounters", "next_scene"], doneIds: [] },
+    {
+      version: 1,
+      localDate: formatSpaceResumeLocalDate(new Date()),
+      taskIds: ["leave_the_floor", "whats_above", "three_encounters", "next_scene"],
+      doneIds: ["leave_the_floor"],
+    },
+    {
+      version: 1,
+      localDate: formatSpaceResumeLocalDate(new Date()),
+      taskIds: ["bogus_id", "whats_above", "three_encounters", "next_scene"],
+      doneIds: [],
+    },
+    {
+      version: 1,
+      localDate: "2000-01-01",
+      taskIds: ["the_long_way", "whats_above", "three_encounters", "next_scene"],
+      doneIds: [],
+    },
   ]) {
     const storage = createFakeStorage();
     storage.setItem("spaceExplorationV1", JSON.stringify(bad));
     const store = createSpaceExplorationStore({ storage });
-    store.notifyOnboardingCompleted();
-    store.maybeActivateAt(PAST_CORRIDOR, createSeededRng(9));
+    store.enterGallery({ rng: createSeededRng(9) });
     const ids = store.getState().tasks.map((t) => t.id);
     assert.equal(ids.length, 4);
     assert.ok(!ids.includes("bogus_id"), "未知 ID 的记录被丢弃并重新抽取");
@@ -192,11 +175,13 @@ test("Lobby 重进后的下一次激活跳过当天记录,重新抽取并覆写"
     }),
   );
   const store = createSpaceExplorationStore({ storage });
-  store.notifyOnboardingCompleted();
-  store.maybeActivateAt(PAST_CORRIDOR, createSeededRng(1));
-  assert.deepEqual(store.getState().tasks.map((t) => t.id), recordIds, "首次激活恢复当天记录");
-  store.notifySessionRestart();
-  store.maybeActivateAt(PAST_CORRIDOR, createSeededRng(42));
+  store.enterGallery({ rng: createSeededRng(1) });
+  assert.deepEqual(
+    store.getState().tasks.map((t) => t.id),
+    recordIds,
+    "首次激活恢复当天记录",
+  );
+  store.enterGallery({ restart: true, rng: createSeededRng(42) });
   const ids = store.getState().tasks.map((t) => t.id);
   assert.equal(ids.length, 4);
   const persisted = JSON.parse(storage.getItem("spaceExplorationV1"));

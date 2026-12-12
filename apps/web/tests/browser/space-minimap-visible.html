@@ -12,7 +12,6 @@
       import { StrictMode, createElement } from "react";
       import { createRoot } from "react-dom/client";
       import { SpaceMinimap } from "../../src/space/minimap/SpaceMinimap.tsx";
-      import { spaceExplorationStore } from "../../src/space/quests/spaceQuests.ts";
       import i18n from "../../src/i18n/i18n.ts";
       import "../../src/styles/global.css";
 
@@ -75,8 +74,6 @@
           throw new Error(`Minimap location did not settle at ${expected}`);
         };
         await i18n.changeLanguage("en");
-        spaceExplorationStore.notifyOnboardingCompleted();
-        spaceExplorationStore.maybeActivateAt(poseRef.current.position);
         renderVisibleMinimap();
         await waitForLocation("Central Landing · Level 3");
         const firstMount = readMountedMinimap();
@@ -93,11 +90,22 @@
         const turnDraws = mapDraws - beforeTurn;
         if (turnDraws < 58) throw new Error(`Minimap drew ${turnDraws}/60 turning frames; follow each display refresh`);
         await wait(2000);
+        const marker=host.querySelector('.space-minimap__visitor');
+        const box=host.querySelector('.space-minimap');
+        if(!marker || marker.hidden || !marker.style.transform)throw Error("The position marker must follow the current pose");
+        if (getComputedStyle(box).backgroundColor!=="rgba(0, 0, 0, 0)")throw Error("Remove the white plate under the plan");
+        const beforePosition=marker.style.transform;
         const settledDraws = mapDraws;
+        poseRef.current.position=[-.55,29.89,-1.5];
         for (let i = 0; i < 10; i++) await nextFrame();
         if (mapDraws !== settledDraws) throw new Error("A settled minimap should reuse its last image");
+        if(marker.style.transform===beforePosition)throw Error("Straight travel must move the marker without repainting the building");
         await i18n.changeLanguage("zh");
         await waitForLocation("中央梯厅 · 三层");
+        poseRef.current.position = [-0.55, 25.89, 8.5];
+        await waitForLocation("中央梯厅 · 二层");
+        poseRef.current.position = [-19.76, 33.63, 9];
+        await waitForLocation("档案馆 · 三层");
         poseRef.current.position = [-0.55, 25.89, 8.5];
         await waitForLocation("中央梯厅 · 二层");
         if (host.querySelector("canvas") !== canvas) throw new Error("Language or floor change replaced the canvas");

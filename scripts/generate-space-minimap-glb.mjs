@@ -22,7 +22,8 @@ const OUT = join(webRoot, "public", "models", "space_minimap_strip.glb");
 const VITE_CLI = join(repoRoot, "node_modules", "vite", "bin", "vite.js");
 const VITE_PORT = 5199;
 const CDP_PORT = 9335;
-const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const CHROME =
+  process.env.SPACE_CHROMIUM_EXECUTABLE ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -42,19 +43,24 @@ async function waitHttp(url, timeoutMs, label) {
 // Windows 留下脱离父进程的 vite 子进程,同时触发 Node DEP0190 警告。
 const vite = spawn(process.execPath, [VITE_CLI, "--port", String(VITE_PORT), "--strictPort"], {
   cwd: webRoot,
+  windowsHide: true,
   stdio: "ignore",
 });
 const profileDir = join(tmpdir(), `minimap-gen-${Date.now()}`);
 mkdirSync(profileDir, { recursive: true });
-const chrome = spawn(CHROME, [
-  "--headless=new",
-  `--remote-debugging-port=${CDP_PORT}`,
-  `--user-data-dir=${profileDir}`,
-  "--no-first-run",
-  "--disable-extensions",
-  "--enable-unsafe-swiftshader",
-  "about:blank",
-]);
+const chrome = spawn(
+  CHROME,
+  [
+    "--headless=new",
+    `--remote-debugging-port=${CDP_PORT}`,
+    `--user-data-dir=${profileDir}`,
+    "--no-first-run",
+    "--disable-extensions",
+    "--enable-unsafe-swiftshader",
+    "about:blank",
+  ],
+  { windowsHide: true },
+);
 
 let ws;
 let msgId = 0;
@@ -115,21 +121,23 @@ try {
     sessionId,
   );
 
-  const ready = await send(
-    "Runtime.evaluate",
-    {
-      expression: `new Promise((resolve) => {
-        const tick = () => (window.__minimapExportReady ? resolve(true) : setTimeout(tick, 300));
-        tick();
-        setTimeout(() => resolve(false), 30000);
-      })`,
-      returnByValue: true,
-      awaitPromise: true,
-      timeout: 60_000,
-    },
-    sessionId,
-  );
-  if (ready.result?.value !== true) throw new Error("export page module never became ready");
+  // Vite can reload the export page when it first optimizes the model tools.
+  // A long page-side promise dies with its browsing context. Check readiness
+  // from Node instead, so a fresh checkout works on the first invocation.
+  const deadline = Date.now() + 30_000;
+  while (true) {
+    const probe = await send(
+      "Runtime.evaluate",
+      {
+        expression: "window.__minimapExportReady === true",
+        returnByValue: true,
+      },
+      sessionId,
+    );
+    if (probe.result?.value === true) break;
+    if (Date.now() >= deadline) throw new Error("export page module never became ready");
+    await sleep(160);
+  }
 
   const expression = `window.buildSpaceMinimapGlbBase64()`;
   const result = await send(
@@ -156,7 +164,9 @@ try {
     request.reject(new Error("CDP connection closed before response"));
   }
   pending.clear();
-  try { ws?.close(); } catch {}
+  try {
+    ws?.close();
+  } catch {}
   chrome.kill();
   vite.kill();
   await sleep(600);
