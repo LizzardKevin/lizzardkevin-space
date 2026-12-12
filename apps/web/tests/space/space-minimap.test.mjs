@@ -45,6 +45,21 @@ function buildSyntheticGallery() {
   return root;
 }
 
+test("the development remount opens exactly one context on the same canvas", async () => {
+  const { mountMapAfterCommit } = await import("../../src/space/minimap/mapMount.ts");
+  const events = [];
+  const open = () => {
+    events.push("init");
+    return () => events.push("release");
+  };
+  mountMapAfterCommit(open)();
+  const dispose = mountMapAfterCommit(open);
+  await Promise.resolve();
+  assert.deepEqual(events, ["init"]);
+  dispose();
+  assert.deepEqual(events, ["init", "release"]);
+});
+
 test("collection keeps visible architecture and drops colliders, exhibits, lights, detail families, hidden meshes", () => {
   const { holo, ink } = collectSpaceMinimapSources(buildSyntheticGallery());
   assert.equal(holo.length, 3, "ARCH_WALL_A + STRUCT_FLOOR_A + 楼梯;顶盖/坡面/玻璃/金属不进模型");

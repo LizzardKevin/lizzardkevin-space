@@ -8,6 +8,28 @@ export const galleryBitmapOptions: ImageBitmapOptions = {
   colorSpaceConversion: "none",
 };
 
+// Replaceable pages belong to the book or projector, so the decoded
+// pixels can be released immediately after the last face lets go of them.
+export async function loadGalleryPage(url: string, signal: AbortSignal, width?: number) {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error("Cannot read gallery page " + url);
+  const pixels = await createImageBitmap(
+    await response.blob(),
+    width ? { ...galleryBitmapOptions, resizeWidth: width, resizeQuality: "high" } : galleryBitmapOptions,
+  );
+  if (signal.aborted) {
+    pixels.close();
+    throw signal.reason;
+  }
+  const texture = new Texture(pixels);
+  texture.name = url;
+  texture.colorSpace = SRGBColorSpace;
+  texture.flipY = false;
+  texture.needsUpdate = true;
+  texture.addEventListener("dispose", () => pixels.close());
+  return texture;
+}
+
 export class GalleryMapLoader extends Loader<Texture> {
   override load(...[url, onLoad, onProgress, onError]: Parameters<Loader<Texture>["load"]>) {
     const decoder = new ImageBitmapLoader(this.manager).setOptions(galleryBitmapOptions);

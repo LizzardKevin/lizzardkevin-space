@@ -33,6 +33,29 @@ function assertSameHit(actual, expected) {
   }
 }
 
+test("the transferred exhibit tree preserves GPU buffers and exact triangle hits", async () => {
+  const {buildExhibitIndex,readExhibitIndex} = await importSourceModule("scenes/exhibits/exhibitIndex.ts");
+  const {acceleratedRaycast} = await import("three-mesh-bvh");
+  for(const segments of [88,280]){
+    const geometry = new THREE.SphereGeometry(1.75,segments,segments);
+    const mesh = new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+    const caster=new THREE.Raycaster(new THREE.Vector3(.124,.37,5),new THREE.Vector3(0,0,-1));
+    caster.firstHitOnly=true;
+    const expected=nearest(caster,mesh);
+    const index=geometry.index.array, vertices=geometry.attributes.position.array;
+    const request={positions:vertices.slice(),index:index.slice()};
+    const copy=structuredClone(request,{transfer:[request.positions.buffer,request.index.buffer]});
+    const serialized=buildExhibitIndex(copy);
+    const response=structuredClone(serialized,{transfer:[...serialized.roots,serialized.indirectBuffer.buffer]});
+    geometry.boundsTree=readExhibitIndex(response,geometry);
+    mesh.raycast=acceleratedRaycast;
+    assertSameHit(nearest(caster,mesh),expected);
+    assert.equal(geometry.index.array,index);
+    assert.equal(geometry.attributes.position.array,vertices);
+    assert.ok(vertices.byteLength>0 && index.byteLength>0);
+  }
+});
+
 test("dense static exhibit raycasts avoid scanning every triangle and restore cleanly", () => {
   const geometry = new THREE.SphereGeometry(2, 128, 64);
   const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));

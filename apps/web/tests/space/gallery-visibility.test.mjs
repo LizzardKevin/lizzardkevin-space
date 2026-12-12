@@ -104,10 +104,13 @@ test("keep a sightline through the main doors and restore every visible layer on
   assert.equal(behindWall([-0.51, 30.57, -5.55], [-10.5, 30.12, -6.1], [-9.8, 30.88, -5.21]), false);
   assert.equal(behindWall([-19.76, 34.34, 10.2], [-20.9, 26.4, 9.1], [-19.7, 27.3, 10.6]), true);
   for (const x of [-27.4, -12.12]) {
-    assert.equal(behindWall([x,34.3,12.3],[x-.4,30.3,6.6],[x+.4,31.1,7.2]), false,
-      "Preserve the sightline down both flights from the upper landing");
+    assert.equal(
+      behindWall([x, 34.3, 12.3], [x - 0.4, 30.3, 6.6], [x + 0.4, 31.1, 7.2]),
+      false,
+      "Preserve the sightline down both flights from the upper landing",
+    );
   }
-  assert.equal(behindWall([-21.8,34.34,12.9],[-32,40,-15],[-8,40.6,2]),true);
+  assert.equal(behindWall([-21.8, 34.34, 12.9], [-32, 40, -15], [-8, 40.6, 2]), true);
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.9, 1.5));
   mesh.position.set(-20.3, 26.85, 9.85);
   mesh.layers.enable(3);
@@ -124,6 +127,29 @@ test("keep a sightline through the main doors and restore every visible layer on
   binding.update(eye);
   binding.restore();
   assert.equal(mesh.layers.mask, saved);
+});
+
+test("preparing the first frame preserves camera layers and never reveals the shadow-only roof", async () => {
+  const { prepareGalleryMaterials } = await import("../../src/rendering/prepareGalleryMaterials.ts");
+  const group = new THREE.Scene();
+  const material = new THREE.MeshStandardMaterial();
+  const indexed = new THREE.Mesh(new THREE.BoxGeometry(), material);
+  const same = new THREE.Mesh(indexed.geometry, material);
+  const expanded = new THREE.Mesh(indexed.geometry.toNonIndexed(), material);
+  const roof = new THREE.Mesh(indexed.geometry, new THREE.MeshBasicMaterial());
+  roof.name = "atrium_roof_shadow";
+  roof.layers.set(1);
+  group.add(indexed, same, expanded, roof);
+  const undo = prepareGalleryMaterials(group, 4);
+  assert.ok(indexed.layers.isEnabled(2) && expanded.layers.isEnabled(2));
+  assert.equal(same.layers.mask, 1);
+  assert.equal(roof.layers.mask, 2);
+  assert.ok(!expanded.frustumCulled && same.frustumCulled);
+  undo();
+  for (const mesh of [indexed, same, expanded]) {
+    assert.ok(mesh.frustumCulled);
+    assert.equal(mesh.layers.mask, 1);
+  }
 });
 
 test("batch the authored static fittings without changing geometry, apertures or collision meshes", () => {

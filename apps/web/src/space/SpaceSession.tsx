@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useRef, type RefObject } from "react";
 import type { ExhibitTarget, WorkExhibitTarget } from "../exhibits/exhibitTarget";
 import type { ExhibitManifestItem } from "../exhibits/manifest";
+import { releaseExhibitBuilder } from "../scenes/exhibits/accelerateExhibitRaycasts";
 import { GalleryRenderPipeline } from "../rendering/GalleryRenderPipeline";
 import { nextSceneDpr, type RendererProfile } from "../rendering/rendererProfile";
 import { SpaceScene } from "../scenes/SpaceScene";
@@ -112,6 +113,7 @@ export function SpaceSession({
   ...sceneProps
 }: SpaceSessionProps) {
   const focusSampleRef = useRef<ExhibitFocusSample | null>(null);
+  useEffect(() => releaseExhibitBuilder, []);
   return (
     <>
       <TargetFrameRateController

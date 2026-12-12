@@ -1,3 +1,4 @@
+import { loadGalleryPage } from "./galleryImageLoader";
 import { PRINT_FINISH } from "./galleryPrintLayout";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -15,21 +16,6 @@ import {
 } from "../../storybook/storybookAssets";
 
 const centre = new THREE.Vector3(-17.98, 30.9, -15.96);
-
-// The reading view retains the 3840px originals. On the wall each square
-// leaf uses 960px, including single-page front and back covers.
-function wallTexture(image: HTMLImageElement, index: number) {
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.min(image.naturalWidth, storybookIsCover(index) ? 960 : 1920);
-  canvas.height = Math.round((image.naturalHeight * canvas.width) / image.naturalWidth);
-  const context = canvas.getContext("2d");
-  context?.drawImage(image, 0, 0, canvas.width, canvas.height);
-  const texture = context ? new THREE.CanvasTexture(canvas) : new THREE.Texture(image);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  texture.needsUpdate = true;
-  return texture;
-}
 
 export function WallStorybook({ active }: { active: boolean }) {
   const [target, setTarget] = useState<THREE.Group | null>(null);
@@ -69,19 +55,24 @@ export function WallStorybook({ active }: { active: boolean }) {
 
   useEffect(() => {
     if (!near || (turning.current?.next.index ?? current.current?.index) === desiredPage) return;
-    const image = new Image();
-    image.onload = () => {
-      if (desiredRef.current !== desiredPage) return;
-      queued.current?.texture.dispose();
-      queued.current = { index: desiredPage, texture: wallTexture(image, desiredPage) };
-    };
-    image.onerror = () => console.warn("[WallStorybook] Unable to load page " + (desiredPage + 1));
-    image.src = storybookPageUrl(desiredPage);
-    return () => {
-      image.onload = null;
-      image.onerror = null;
-      if (!image.complete) image.removeAttribute("src");
-    };
+    const controller = new AbortController();
+    // The wall uses 960px per leaf. The full edition remains in the reader.
+    const width = storybookIsCover(desiredPage) ? 960 : 1920;
+    void loadGalleryPage(storybookPageUrl(desiredPage), controller.signal, width)
+      .then((texture) => {
+        if (controller.signal.aborted || desiredRef.current !== desiredPage) {
+          texture.dispose();
+          return;
+        }
+        texture.anisotropy = 4;
+        queued.current?.texture.dispose();
+        queued.current = { index: desiredPage, texture };
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          console.warn("[WallStorybook] Unable to load page " + (desiredPage + 1), error);
+      });
+    return () => controller.abort();
   }, [desiredPage, near]);
 
   useEffect(

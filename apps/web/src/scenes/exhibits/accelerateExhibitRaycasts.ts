@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { acceleratedRaycast, MeshBVH } from "three-mesh-bvh";
+import { indexOptions, readExhibitIndex, type ExhibitIndex } from "./exhibitIndex.ts";
 
 const MIN_TRIANGLES = 2048;
 // The gallery walls have broad bounds but only hundreds of triangles each.
@@ -7,7 +8,7 @@ const MIN_OCCLUDER_TRIANGLES = 128;
 const OCCLUSION_EPSILON = 0.05;
 
 type TreeRecord = {
-  tree: MeshBVH;
+  tree: MeshBVH | null;
   position: THREE.BufferAttribute;
   positionVersion: number;
   index: THREE.BufferAttribute;
@@ -17,6 +18,44 @@ type TreeRecord = {
 // GLTF clones share geometry. A weak cache shares the acceleration data without
 // keeping an unloaded geometry alive or attaching state to its render buffers.
 const trees = new WeakMap<THREE.BufferGeometry, TreeRecord>();
+
+let builder: Worker | undefined;
+const jobs = new Map<MessagePort, THREE.BufferGeometry>();
+
+export function releaseExhibitBuilder() {
+  builder?.terminate();
+  builder = undefined;
+  for (const [port, geometry] of jobs) {
+    port.close();
+    if (!trees.get(geometry)?.tree) trees.delete(geometry);
+  }
+  jobs.clear();
+}
+
+// Large models used to build their picking trees in the frame that first
+// exposed them. Transfer copies only; the original arrays stay drawable.
+function indexLargeMesh(geometry: THREE.BufferGeometry, record: TreeRecord) {
+  const positions = record.position.array;
+  const index = record.index.array;
+  if (typeof Worker === "undefined" || record.index.count < 4096 * 3 ||
+    !(positions instanceof Float32Array) || !(index instanceof Uint16Array || index instanceof Uint32Array)) {
+    record.tree = new MeshBVH(geometry, indexOptions);
+    return;
+  }
+  builder ??= new Worker(new URL("./exhibitIndex.worker.ts", import.meta.url), { type: "module" });
+  const job = { positions: positions.slice(), index: index.slice() };
+  const { port1, port2 } = new MessageChannel();
+  jobs.set(port1, geometry);
+  port1.onmessage = ({ data }: MessageEvent<ExhibitIndex>) => {
+    jobs.delete(port1);
+    port1.close();
+    if (trees.get(geometry) === record && geometry.getAttribute("position") === record.position && geometry.index === record.index &&
+      record.position.version === record.positionVersion && record.index.version === record.indexVersion) {
+      record.tree = readExhibitIndex(data, geometry);
+    }
+  };
+  builder.postMessage(job, [job.positions.buffer, job.index.buffer, port2]);
+}
 
 function staticGeometryRecord(geometry: THREE.BufferGeometry, minTriangles: number): TreeRecord | null {
   const position = geometry.getAttribute("position");
@@ -32,17 +71,14 @@ function staticGeometryRecord(geometry: THREE.BufferGeometry, minTriangles: numb
     && cached.index === index && cached.indexVersion === index.version) return cached;
 
   try {
-    // The installed library supports `indirect` at runtime, although its
-    // current TypeScript options omit that flag.
-    const options = { indirect: true, setBoundingBox: false };
     const record: TreeRecord = {
-      // Indirect mode leaves the original index order and geometry intact.
-      tree: new MeshBVH(geometry, options),
+      tree: null,
       position,
       positionVersion: position.version,
       index,
       indexVersion: index.version,
     };
+    indexLargeMesh(geometry, record);
     trees.set(geometry, record);
     return record;
   } catch {
@@ -107,7 +143,7 @@ function accelerateMeshes(meshes: THREE.Mesh[], minTriangles: number) {
     let failed = false;
     const accelerated = function (this: THREE.Mesh, raycaster: THREE.Raycaster, intersects: THREE.Intersection[]) {
       // Any mutation or specialised vertex logic falls back to native raycasting.
-      if (failed || this.geometry !== geometry || Array.isArray(this.material)
+      if (!record.tree || failed || this.geometry !== geometry || Array.isArray(this.material)
         || this.getVertexPosition !== THREE.Mesh.prototype.getVertexPosition
         || geometry.getAttribute("position") !== record.position || record.position.version !== record.positionVersion
         || geometry.getIndex() !== record.index || record.index.version !== record.indexVersion

@@ -14,6 +14,7 @@ import { useGLTF } from "@react-three/drei";
 import type { WebGPURenderer } from "three/webgpu";
 import { createWebGPURenderer } from "../../rendering/createWebGPURenderer";
 import { GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH } from "../../scenes/gallery/galleryConfig";
+import { mountMapAfterCommit } from "./mapMount";
 import { buildWalkLayer } from "./walkLayer.ts";
 import type { SpacePlayerPose } from "../spaceDailyResume";
 import { readSpaceReducedMotionPreference } from "../spaceMotionPolicy";
@@ -107,7 +108,7 @@ function SpaceMinimapCanvas({
     activeRef.current = active;
   }, [active]);
 
-  useEffect(() => {
+  const mountMap = useCallback(() => {
     const canvas = canvasRef.current;
     const visitor = visitorRef.current;
     if (!canvas || !visitor) return;
@@ -435,6 +436,8 @@ function SpaceMinimapCanvas({
       // 共享资源不随地图释放:墨线材质为主场景模块级缓存。
     };
   }, [galleryGltf.scene, holoGltf.scene, onFailed, poseRef]);
+
+  useEffect(() => mountMapAfterCommit(mountMap), [mountMap]);
 
   return (
     <>

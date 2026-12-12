@@ -1,6 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
+import { prepareGalleryMaterials } from "./prepareGalleryMaterials";
 import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
 import { clamp, color, float, Fn, If, length, Loop, max, mix, pass, perspectiveDepthToViewZ, renderOutput, rtt, saturation, smoothstep, uniform, uniformArray, uv, vec2, vec3, vec4 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
@@ -277,6 +278,7 @@ export function GalleryRenderPipeline({
   const camera = useThree((state) => state.camera);
   const viewportSize = useThree((state) => state.size);
   const pipelineRef = useRef<RenderPipeline | null>(null);
+  const prepared = useRef(false);
   const scatteringRef = useRef<ReturnType<typeof createAtriumScattering>>(null);
   const [atriumLight, setAtriumLight] = useState<THREE.DirectionalLight | null>(null);
   const focusStrength = useMemo(() => uniform(0), []);
@@ -533,7 +535,19 @@ export function GalleryRenderPipeline({
         previousMotion.pitch = pitch;
       }
     }
-    pipelineRef.current?.render();
+    const pipeline = pipelineRef.current;
+    if (!pipeline) return;
+    if (prepared.current) {
+      pipeline.render();
+      return;
+    }
+    prepared.current = true;
+    const restore = prepareGalleryMaterials(scene, camera.layers.mask);
+    try {
+      pipeline.render();
+    } finally {
+      restore();
+    }
   }, postFxEnabled ? 1 : 0);
 
   return null;
