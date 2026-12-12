@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { visualStudies } from "../../content/visualStudies.ts";
 import { getLizzardKevinProfile } from "../../content/lizzardKevinProfile";
 import { getScrollPagesCopy } from "../../content/scrollPagesCopy";
 import { usePageLanguage } from "../../scroll/usePageLanguage";
@@ -9,12 +10,12 @@ import { ContactIcon, ProfileContactPanel } from './ProfileContactPanel.tsx';
 import "./profile-narrative.css";
 
 const CHAPTERS = [
-  { id: "profile-education", stage: "student", title: "Student", side: "left" },
-  { id: "profile-architecture", stage: "career", title: "Career", side: "right" },
-  { id: "profile-photography", stage: "photo", title: "Photo", side: "left" },
-  { id: "profile-music", stage: "band", title: "Band", side: "right" },
-  { id: "profile-culture", stage: "culture", title: "Cultural", side: "left" },
-  { id: "profile-experiments", stage: "experiments", title: "Experiments", side: "right" },
+  { id: "profile-education", stage: "student", side: "left" },
+  { id: "profile-architecture", stage: "career", side: "right" },
+  { id: "profile-photography", stage: "photo", side: "left" },
+  { id: "profile-music", stage: "band", side: "right" },
+  { id: "profile-culture", stage: "culture", side: "left" },
+  { id: "profile-experiments", stage: "experiments", side: "right" },
 ] as const;
 
 /** Desktop narrative; the complete biography remains in the localized content bundle. */
@@ -53,12 +54,19 @@ export function ProfileContent() {
         data-profile-stage={chapter.stage} data-reading-side={chapter.side}
         aria-labelledby={`${chapter.id}-title`}>
         <div className="profile-narrative__island ark-reading-zone">
-          <p className="profile-narrative__kicker"><span>{section.number}</span><span aria-hidden="true">/</span>{language === "en" ? chapter.title : section.title}</p>
+          <p className="profile-narrative__kicker">{section.number}</p>
           <h2 className="profile-narrative__title" id={`${chapter.id}-title`}>
-            {language === "en" ? chapter.title : section.title}
+            {section.title}
           </h2>
           <p className="profile-narrative__subtitle">{section.subtitle}</p>
           <p className="profile-narrative__summary">{section.summary}</p>
+          {chapter.stage === "culture" ? (
+            <div className="profile-visuals" role="group" aria-label={section.title} hidden>
+              {visualStudies.map((study,index) => (
+                <button type="button" key={study.en} aria-label={study[language]} data-visual={index} />
+              ))}
+            </div>
+          ) : null}
           <ProfileWorks stage={chapter.stage} language={language} />
           {chapter.stage==='band'?<ProfileSocialLinks account="band" language={language} />:null}
           {details.length > 0 ? <ul className="profile-narrative__details">
@@ -71,7 +79,7 @@ export function ProfileContent() {
     <section className="profile-narrative__stage profile-narrative__contacts" id="profile-links"
       data-profile-stage="links" aria-labelledby="profile-links-title">
       <div className="profile-narrative__contactBody ark-reading-zone">
-        <p className="profile-narrative__kicker">07 / {language === "en" ? "Contact" : "联系"}</p>
+        <p className="profile-narrative__kicker">07</p>
         <h2 className="profile-narrative__title" id="profile-links-title">{copy.profile.linksTitle}</h2>
         <ProfileContactPanel links={links} language={language}/>
       </div>

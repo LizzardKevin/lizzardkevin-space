@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {CULTURAL,culturalCycle,culturalExtent,culturalFit,culturalVerticalOffset,decodeCultural} from '../../src/particles/profile/profileCultural.ts';
+import {visualStudies} from '../../src/content/visualStudies.ts';
+import {CULTURAL,culturalStart,culturalViewAspect,culturalCycle,culturalExtent,culturalFit,culturalVerticalOffset,decodeCultural} from '../../src/particles/profile/profileCultural.ts';
 test('approved penguin remains intact and the other five scenes return to shallow photographic relief',()=>{
  const root=new URL('../../public/particles/profile/',import.meta.url),b=readFileSync(new URL('cultural.bin',root));
  const m=JSON.parse(readFileSync(new URL('cultural.json',root)));assert.equal(createHash('sha256').update(b).digest('hex'),m.sha256);
@@ -35,6 +36,22 @@ test('approved penguin remains intact and the other five scenes return to shallo
  assert.ok(m.scenes[0].environmentFraction<=.031,'water stays sparse');
  assert.throws(()=>decodeCultural(new ArrayBuffer(20)));
 });
+test('the pager lands on each photo at rest and preserves space for the reading column',()=>{
+  const root=new URL('../../public/particles/profile/',import.meta.url);
+  const manifest=JSON.parse(readFileSync(new URL('cultural.json',root)));
+  assert.equal(visualStudies.length,manifest.scenes.length);
+  visualStudies.forEach((labels,i)=>{
+    assert.ok(labels.en && labels.zh);
+    const frame=culturalCycle(culturalStart(i));
+    assert.equal(frame.index,i);
+    assert.equal(frame.morph,0);
+  });
+  assert.equal(culturalCycle(culturalStart(CULTURAL.scenes)).index,0);
+  assert.equal(culturalViewAspect(16/9,.2,0),16/9,'keep the original underwater camera');
+  assert.ok(culturalViewAspect(16/9,.2,1)<=1.03,'a portrait cannot be cropped to the whole landscape display');
+  assert.ok(culturalViewAspect(16/9,.2,2)<culturalViewAspect(16/9,0,2));
+});
+
 test('penguin keeps 30 degrees in five seconds; five reliefs turn 20 degrees in four seconds',()=>{
  const a=culturalCycle(0),b=culturalCycle(5),c=culturalCycle(5.6),d=culturalCycle(6.2);
  assert.equal(a.morph,0);assert.equal(b.morph,0);assert.ok(Math.abs(b.angle-a.angle-Math.PI/6)<1e-10);

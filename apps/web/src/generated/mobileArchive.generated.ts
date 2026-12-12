@@ -103,8 +103,8 @@ export const generatedMobileTerminalCopy = {
         },
         {
           "title": "Visual culture",
-          "meta": "Costume, gesture and light",
-          "summary": "A costume changes how someone moves and how light catches their outline. I rebuilt six photographs as fields of points that slowly take shape and scatter.",
+          "meta": "Light and gesture",
+          "summary": "Penguins glide past the glass. A bassist leans into the light. I split six photographs into points and gave them depth so the outlines shift as you move.",
           "details": []
         },
         {
@@ -250,8 +250,8 @@ export const generatedMobileTerminalCopy = {
         },
         {
           "title": "视觉文化",
-          "meta": "服装、动作与光",
-          "summary": "服装改变了人的动作，也改变了光落在轮廓上的方式。我把六张照片拆成有前后层次的点，让人物和道具在空间里聚散。",
+          "meta": "动作与光",
+          "summary": "企鹅从水面下游过，贝斯手的肩膀迎着舞台的光。我把六张照片拆成点，拉开它们的前后距离。换个角度，轮廓也跟着动。",
           "details": []
         },
         {

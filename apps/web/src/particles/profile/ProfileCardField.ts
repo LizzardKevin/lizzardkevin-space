@@ -3,7 +3,7 @@ import { ProfilePoints, type ProfilePointLayer } from './profilePoints.ts';
 import { PointsNodeMaterial } from 'three/webgpu';
 import { Fn, Loop, bufferAttribute, cos, exp, exp2, float, instancedBufferAttribute, mix, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import type { ProfileUniforms } from './profileParticleMaterial.ts';
-import { createProfileCardGrid, PROFILE_HALFTONE } from './profileAtmosphere.ts';
+import { createProfileCardGrid, PROFILE_HALFTONE, PROFILE_NATIVE_DOTS } from './profileAtmosphere.ts';
 import { PROFILE_CARD_POINTER, profileCardTargets, profileFlightHandoff } from './profileCardFlight.ts';
 import { profileParticleMotionNode } from './profileParticleMotionNode.ts';
 import type { ProfileParticleArrays } from './profileParticleArrays.ts';
@@ -32,9 +32,10 @@ export class ProfileCardField {
 
   constructor(u:ProfileUniforms,native=false){
     const layer=new ProfilePoints(native);
-    this.coordinates=new layer.buffer(new Float32Array(PROFILE_HALFTONE.maxDots*2),2);
+    const capacity=native?PROFILE_NATIVE_DOTS:PROFILE_HALFTONE.maxDots;
+    this.coordinates=new layer.buffer(new Float32Array(capacity*2),2);
     const Targets=native?InterleavedBuffer:InstancedInterleavedBuffer;
-    this.targetBuffer=new Targets(new Float32Array(PROFILE_HALFTONE.maxDots*40),40);
+    this.targetBuffer=new Targets(new Float32Array(capacity*40),40);
     const grid=layer.bind('position',this.coordinates,'vec2');
     const read=native?bufferAttribute:instancedBufferAttribute;
     const attributes=Array.from({length:2},(_,end)=>Array.from({length:5},(_,channel)=>read<'vec4'>(this.targetBuffer,'vec4',40,end*20+channel*4)));
@@ -135,9 +136,18 @@ export class ProfileCardField {
     const source=this.source,arrays=[source.a,source.motionA,source.motionB,source.control,source.ambient];
     for(const end of [0,1] as const){
       const ids=profileCardTargets(source,this.shots,this.dotCount,this.width/this.height,end===0?0:5);
-      arrays.forEach((array,channel)=>{
-        for(let i=0;i<ids.length;i++)this.targetBuffer.array.set(array.subarray(ids[i]*4,ids[i]*4+4),i*40+end*20+channel*4);
-      });
+      const output=this.targetBuffer.array;
+      for(let i=0;i<ids.length;i++){
+        const start=ids[i]*4;
+        let write=i*40+end*20;
+        for(let channel=0;channel<arrays.length;channel++){
+          const input=arrays[channel];
+          output[write++]=input[start];
+          output[write++]=input[start+1];
+          output[write++]=input[start+2];
+          output[write++]=input[start+3];
+        }
+      }
     }
     this.targetBuffer.needsUpdate=true;
   }

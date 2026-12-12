@@ -1,3 +1,4 @@
+import { visualStudies } from "../content/visualStudies.ts";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type UIEvent } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -1112,7 +1113,7 @@ function CulturalSequence({language}:{language:MobileTerminalLanguage}) {
     const sync = () => {
       clearInterval(timer);
       if (active && !document.hidden && !media.matches) {
-        timer = window.setInterval(() => setFrame(i => (i + 1) % 6), 5200);
+        timer = window.setInterval(() => setFrame(i => (i + 1) % visualStudies.length), 5200);
       }
     };
     const observer = new IntersectionObserver(([entry]) => { active = entry.isIntersecting; sync(); });
@@ -1128,10 +1129,11 @@ function CulturalSequence({language}:{language:MobileTerminalLanguage}) {
   }, [frame]);
   return (
     <button className="mobile-portraits" ref={host} type="button"
-      aria-label={language==="zh" ? `下一幅肖像，当前第 ${frame+1} 幅，共 6 幅` : `Next portrait, currently ${frame+1} of 6`}
-      onClick={()=>setFrame(i=>(i+1)%6)}>
+      aria-label={language==="zh" ? `${visualStudies[frame].zh}，第 ${frame+1} 幅，共 ${visualStudies.length} 幅，下一幅`
+        : `${visualStudies[frame].en}, ${frame+1} of ${visualStudies.length}, next image`}
+      onClick={()=>setFrame(i=>(i+1)%visualStudies.length)}>
       <PocketCloud id={`cultural${frame}`} />
-      <span aria-hidden="true">{Array.from({length:6},(_,i)=><i key={i} data-active={i===frame}/>)}</span>
+      <span aria-hidden="true">{visualStudies.map((_,i)=><i key={i} data-active={i===frame}/>)}</span>
     </button>
   );
 }

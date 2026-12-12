@@ -1,3 +1,4 @@
+import { visualStudies } from "./src/content/visualStudies.ts";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
@@ -64,7 +65,7 @@ export function pointCloudAssets(): Plugin {
           packCloud(readFileSync(join(dir, "profile", id + ".bin")), "scene"),
         );
       }
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < visualStudies.length; i++) {
         sources.set(`clouds/cultural${i}.bin`, () =>
           packCloud(readFileSync(join(dir, "profile", "cultural.bin")), "portrait", i),
         );

@@ -10,8 +10,10 @@ export function profileCardMix(state:Pick<ProfileTimeline,'from'|'to'|'progress'
 }
 
 export const PROFILE_CARD_RESOLUTION = .42;
+const PROFILE_NATIVE_PIXELS = 720_000;
+export const PROFILE_NATIVE_DOTS = Math.ceil(PROFILE_NATIVE_PIXELS * PROFILE_CARD_RESOLUTION ** 2 / 4);
 export function profileNativeDpr(width:number,height:number) {
-  return Math.min(.8, Math.sqrt(720000/(width*height)));
+  return Math.min(.8, Math.sqrt(PROFILE_NATIVE_PIXELS/(width*height)));
 }
 
 // Snap native points to alternating texels on the target. Fractional cell pitch

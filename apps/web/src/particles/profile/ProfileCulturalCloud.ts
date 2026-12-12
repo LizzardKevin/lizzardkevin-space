@@ -3,7 +3,7 @@ import { ProfilePoints, type ProfilePointLayer } from './profilePoints.ts';
 import { PointsNodeMaterial } from 'three/webgpu';
 import { cos, exp, float, mix, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import type { ProfileUniforms } from './profileParticleMaterial.ts';
-import { CULTURAL, culturalAngle, culturalCycle, culturalExtent, culturalFit, culturalVerticalOffset, type CulturalScene } from './profileCultural.ts';
+import { CULTURAL, culturalAngle, culturalViewAspect, culturalCycle, culturalStart, culturalExtent, culturalFit, culturalVerticalOffset, type CulturalScene } from './profileCultural.ts';
 import { mulberry32 } from '../seededRandom.ts';
 import { particleWakeNode } from '../particleWakeNode.ts';
 import type { ParticleWakeUniforms } from '../ParticleWake.ts';
@@ -48,7 +48,7 @@ export class ProfileCulturalCloud {
     const projected=vec3(v.x.mul(u.projectionA.x).add(v.z.mul(u.projectionA.z)).div(u.fixedProjection.x),
       v.y.mul(u.projectionA.y).add(v.z.mul(u.projectionA.w)).div(u.fixedProjection.y),v.z);
     const position=vec3(projected.xy.mul(this.fit),projected.z).add(vec3(
-      v.z.negate().mul(u.offset.mul(.5)).mul(this.relief.oneMinus()).div(u.fixedProjection.x),
+      v.z.negate().mul(u.offset.mul(this.relief.mul(.94).add(.5))).div(u.fixedProjection.x),
       sin(this.time.mul(.43)).mul(.003).add(v.z.negate().mul(this.verticalOffset).div(u.fixedProjection.y)),0));
     const depth=position.z.negate().max(.005),ndc=position.xy.mul(u.fixedProjection).div(depth);
     const d=ndc.sub(u.cursor).mul(vec2(u.aspect,1)).length().div(.45);
@@ -60,8 +60,14 @@ export class ProfileCulturalCloud {
     const screenFeather=smoothstep(float(.68),float(1),ndc.x.abs()).oneMinus()
       .mul(smoothstep(float(.68),float(1),ndc.y.abs()).oneMinus());
     const alpha=color.a.mul(mix(float(1),screenFeather,this.relief));
-    material.sizeNode=depth.mul(3.2).div(u.height).mul(this.visibility).mul(glow.mul(.15).add(1)).mul(alpha.sqrt());
-    material.colorNode=varying(color.rgb.mul(.9).add(.035).add(glow.mul(.12)).mul(alpha.sqrt()));
+    // The portrait fills the width even when most of its height is cropped.
+    // Give its fixed sample count a stable apparent density on large displays.
+    const diameter=mix(float(2.1),float(4.45),this.relief)
+      .mul(u.height.mul(u.aspect.sqrt()).div(1100).clamp(.62,1.9));
+    material.sizeNode=depth.mul(diameter.mul(2)).div(u.height).mul(this.visibility)
+      .mul(glow.mul(.15).add(1)).mul(alpha.sqrt());
+    const graded=mix(color.rgb.mul(1.05).add(.04),color.rgb.pow(vec3(1.65)).mul(1.12).add(.012),this.relief);
+    material.colorNode=varying(graded.add(glow.mul(.12)).mul(alpha.sqrt()));
     const opacity=varying(alpha).mul(this.visibility);
     material.opacityNode=native
       ? opacity.greaterThan(varying(noise.x.mul(.5).add(.5))).select(float(1),float(0))
@@ -77,7 +83,9 @@ export class ProfileCulturalCloud {
     if(visible<=0)return;
     this.clock+=dt;this.time.value=this.clock;
     const state=culturalCycle(this.clock);
-    const a=culturalFit(this.extents[state.index],this.uniforms.aspect.value,state.index),b=culturalFit(this.extents[state.next],this.uniforms.aspect.value,state.next);
+    const aspect=this.uniforms.aspect.value,offset=this.uniforms.offset.value;
+    const a=culturalFit(this.extents[state.index],culturalViewAspect(aspect,offset,state.index),state.index);
+    const b=culturalFit(this.extents[state.next],culturalViewAspect(aspect,offset,state.next),state.next);
     this.fit.value=a+(b-a)*state.morph;
     const offsetA=culturalVerticalOffset(this.extents[state.index],a,state.index),offsetB=culturalVerticalOffset(this.extents[state.next],b,state.next);
     this.verticalOffset.value=offsetA+(offsetB-offsetA)*state.morph;
@@ -92,6 +100,12 @@ export class ProfileCulturalCloud {
     }
     this.phase.value=state.morph;this.angle.value=state.angle;
     this.nextAngle.value=-culturalAngle(state.next)/2;
+  }
+  get current(){
+    return this.phase.value < .5 ? this.index : (this.index+1)%CULTURAL.scenes;
+  }
+  select(index:number){
+    this.clock=culturalStart(index);
   }
   getState(){return {...culturalCycle(this.clock),time:this.clock,visible:this.visibility.value};}
   dispose(){this.points.geometry.dispose();this.points.material.dispose();}

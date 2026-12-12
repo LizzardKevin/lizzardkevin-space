@@ -29,8 +29,8 @@ export class ProfileDiffusion {
     // dividing by tiny halo coverage would turn a mild glow into a white veil.
     this.pipeline.outputNode=vec4(original.rgb.add(halo),coverage);
   }
-  setCard(active:boolean){
-    if(!this.bloomNode)this.scenePass.setResolutionScale(active ? PROFILE_CARD_RESOLUTION : 1);
+  setPointScale(card:boolean,portrait:boolean){
+    if(!this.bloomNode)this.scenePass.setResolutionScale(card ? PROFILE_CARD_RESOLUTION : portrait ? .46 : 1);
   }
   render(){this.picker.poll();this.pipeline.render();}
   dispose(){this.picker.dispose();this.pipeline.dispose();this.bloomNode?.dispose();this.scenePass.dispose();}

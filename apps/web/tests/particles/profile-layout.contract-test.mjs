@@ -7,12 +7,13 @@ const styles = readSourceFile("pages/profile/profile-narrative.css");
 const hub = readSourceFile("pages/archive/ArchiveHub.tsx");
 
 test("Profile exposes six ordered alternating chapters and stable timeline anchors", () => {
-  const chapters = [...content.matchAll(/stage: "([^"]+)", title: "[^"]+", side: "([^"]+)"/g)]
+  const chapters = [...content.matchAll(/stage: "([^"]+)", side: "([^"]+)"/g)]
     .map(match => [match[1], match[2]]);
   assert.deepEqual(chapters, [
     ["student", "left"], ["career", "right"], ["photo", "left"],
     ["band", "right"], ["culture", "left"], ["experiments", "right"],
   ]);
+  assert.match(content, /\{section\.title\}\s*<\/h2>/, "use the same localized heading as the index");
   assert.match(content, /data-profile-stage="hero"/);
   assert.match(content, /data-profile-stage=\{chapter.stage\}/);
   assert.match(content, /data-profile-stage="links"/);

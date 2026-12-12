@@ -17,7 +17,9 @@ function deferred() {
   const promise = new Promise((yes,no) => { resolve=yes; reject=no; });
   return { promise, resolve, reject };
 }
-function mount() {
+function mount(reduced=false) {
+  const frames=new Map();
+  let frameID=0;
   const init = deferred(), caches = new Map(), events = [], canvases = [];
   const host = { dataset: {}, appendChild() {} };
   const text = {
@@ -36,7 +38,7 @@ function mount() {
     });
   };
   const renderHost = vm.runInNewContext(`${javascript}; WorkParticleHost;`, {
-    React, Error, WorkParticleSession, prefersReducedMotion:()=>false, particleDeadline:work=>work,
+    React, Error, WorkParticleSession, prefersReducedMotion:()=>reduced, particleDeadline:work=>work,
     useRef: initial => { const slot=refCursor++; return refs[slot] ??= {current:initial}; },
     useState: initial => {
       const slot=stateCursor++;
@@ -53,6 +55,7 @@ function mount() {
       prepareTransition(data) { events.push("data:"+data); return Promise.resolve(); }
       cancelPreparedTransition() {}
       startIntro() { events.push("intro"); }
+      skipIntro() { events.push("skip"); }
       update() { events.push("frame"); }
       resize() {} setMorphProgress() {}
       setCopyBounds({right,bottom}) { measurements.push([right,bottom]); }
@@ -60,7 +63,8 @@ function mount() {
     },
     particleCacheUrlFor:id=>id,
     loadParticleCache:id=>{const cache=deferred();caches.set(id,cache);events.push("cache:"+id);return cache.promise;},
-    requestAnimationFrame:()=>1, cancelAnimationFrame(){}, devicePixelRatio:1,
+    requestAnimationFrame:fn=>{frames.set(++frameID,fn);return frameID;},
+    cancelAnimationFrame:id=>frames.delete(id), devicePixelRatio:1,
     window:{addEventListener(){},removeEventListener(){},innerWidth:1440,innerHeight:900},
     ResizeObserver: class {
       constructor(callback) { this.callback = callback; }
@@ -78,7 +82,7 @@ function mount() {
     } while (rerender);
   };
   render("tree");
-  return {init,caches,text,measurements,notifyTextResize:()=>observeCopy?.(),get canvas(){return canvases.at(-1) ?? host;},canvases,events,render,
+  return {init,caches,text,measurements,frames,tick:()=>{const callbacks=[...frames.values()];frames.clear();callbacks.forEach(fn=>fn(100));},notifyTextResize:()=>observeCopy?.(),get canvas(){return canvases.at(-1) ?? host;},canvases,events,render,
     restart:()=>{effects.toReversed().forEach(e=>e.cleanup?.());effects.length=0;render("tree");},
     cleanup:()=>effects.toReversed().forEach(e=>e.cleanup?.())};
 }
@@ -115,6 +119,20 @@ test("reflow follows translated headings without shifting the frame by the curre
   const count = host.measurements.length;
   host.cleanup(); host.notifyTextResize();
   assert.equal(host.measurements.length,count);
+});
+test("reduced motion idles when settled and resumes for reflow and model changes",async()=>{
+  const host=mount(true);
+  host.init.resolve();host.caches.get("tree").resolve("tree");await flush();await flush();
+  assert.equal(host.frames.size,1);
+  host.tick();assert.equal(host.frames.size,0);
+  host.notifyTextResize();assert.equal(host.frames.size,1);
+  host.tick();assert.equal(host.frames.size,0);
+  host.render("uabb");host.tick();
+  assert.equal(host.frames.size,1,"a replacement needs a draw to retire the outgoing field");
+  host.caches.get("uabb").resolve("uabb");await flush();await flush();
+  host.tick();assert.equal(host.frames.size,0);
+  assert.ok(host.events.includes("ready:uabb"));
+  host.cleanup();assert.equal(host.frames.size,0);
 });
 test("failed and cancelled initialization cannot announce readiness", async () => {
   const failed=mount();failed.init.reject(new Error("GPU unavailable"));await flush();

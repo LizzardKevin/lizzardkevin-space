@@ -19,8 +19,14 @@ export function createProfileGround(model?:ProfileModel) {
     const radius=i<count*.76?Math.sqrt(-2*Math.log(Math.max(1e-7,random())))*.30:
       .7*Math.exp(random()*Math.log(70/.7));
     const x=anchor[0]+Math.cos(theta)*radius,z=anchor[2]+Math.sin(theta)*radius;
-    const nearest=Math.min(...anchors.map(p=>Math.hypot(x-p[0],z-p[2])));
-    positions.set([x,floor,z],i*3);normals[i*3+1]=1;rands[i]=random();
+    let nearestSquared=Infinity;
+    for(const p of anchors){
+      const dx=x-p[0],dz=z-p[2];
+      nearestSquared=Math.min(nearestSquared,dx*dx+dz*dz);
+    }
+    const nearest=Math.sqrt(nearestSquared);
+    positions[i*3]=x;positions[i*3+1]=floor;positions[i*3+2]=z;
+    normals[i*3+1]=1;rands[i]=random();
     fades[i]=Math.exp(-nearest*.40)/(1+nearest*.18);
   }
   return {positions,normals,rands,fades,alts};

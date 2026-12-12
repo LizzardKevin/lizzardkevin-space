@@ -47,7 +47,10 @@ export class ProfileScreen {
   private playing = false;
   private blocked = false;
 
-  constructor() {
+  private readonly onStillReady?: () => void;
+
+  constructor(onStillReady?: () => void) {
+    this.onStillReady = onStillReady;
     const geometry = new PlaneGeometry(1, 1, 48, 1);
     const points = geometry.getAttribute("position");
     for (let i = 0; i < points.count; i++) {
@@ -137,7 +140,10 @@ export class ProfileScreen {
       this.current = chapter;
       const cover = new Image();
       cover.onload = () => {
-        if (this.lastFrame < 0) this.draw(cover);
+        if (this.lastFrame < 0) {
+          this.draw(cover);
+          this.onStillReady?.();
+        }
       };
       cover.src = workCover(film.id);
       this.poster = cover;

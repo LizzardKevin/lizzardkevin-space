@@ -1,4 +1,12 @@
 /* Profile is a continuous document above one persistent particle field. */
+.profile-particles {
+  position: fixed;
+  inset: var(--ark-topbar-h) 0 0;
+  z-index: -1;
+  overflow: clip;
+  pointer-events: none;
+}
+
 .profile-narrative {
   position: relative;
   z-index: 2;
@@ -25,6 +33,7 @@
   position: relative;
   grid-column: 1;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .profile-narrative__chapter[data-reading-side="right"] .profile-narrative__island {
@@ -40,6 +49,18 @@
   font: 12px/1.5 var(--ark-mono);
   letter-spacing: .14em;
   text-transform: uppercase;
+}
+
+.profile-narrative__chapter .profile-narrative__kicker,
+.profile-narrative__contacts .profile-narrative__kicker {
+  align-items: center;
+}
+.profile-narrative__chapter .profile-narrative__kicker::after,
+.profile-narrative__contacts .profile-narrative__kicker::after {
+  content: "";
+  height: 1px;
+  width: 48px;
+  background: currentColor;
 }
 
 .profile-narrative__title,
@@ -63,8 +84,9 @@
   line-height: 1.2;
 }
 
-.profile-narrative[lang="en"] [data-profile-stage="experiments"] .profile-narrative__title {
-  font-size: clamp(36px, 4.05vw, 78px);
+.profile-narrative[lang="en"] .profile-narrative__chapter .profile-narrative__title {
+  font-size: clamp(31px, 14cqi, 98px);
+  line-height: 1.1;
 }
 
 .profile-narrative .profile-narrative__subtitle {
@@ -82,6 +104,29 @@
   line-height: 1.85;
   text-wrap: pretty;
 }
+
+.profile-visuals:not([hidden]) {
+  display: flex;
+  margin-top: 12px;
+  max-width: 300px;
+}
+.profile-visuals button {
+  flex: 1;
+  height: 46px;
+  padding: 0 3px;
+  background: transparent;
+  border: 0;
+}
+.profile-visuals button::after {
+  content: "";
+  display: block;
+  height: 2px;
+  background: var(--ark-line-strong);
+}
+.profile-visuals button:hover::after,
+.profile-visuals button:focus-visible::after { background: var(--ark-bright); }
+.profile-visuals button[aria-pressed="true"]::after { background: var(--ark-accent); height: 4px; }
+.profile-visuals button:focus-visible { outline: 1px solid var(--ark-accent); }
 
 .profile-narrative__details {
   display: grid;
@@ -217,21 +262,46 @@
 .profile-contact-panel__networks .profile-socials { margin-top: 0; }
 .profile-contact-panel__github { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding-right: 24px; border-right: 1px solid var(--ark-line-strong); font: 13px/1.5 var(--ark-mono); }
 
+.profile-narrative[lang="en"] [data-profile-stage="band"] .profile-narrative__title {
+  text-wrap: nowrap;
+  font-size: clamp(29px, 12.3cqi, 92px);
+}
+
 /* The desktop route can still be resized: retain reading width and edge navigation clearance. */
 @media (max-width: 1100px) {
   .profile-narrative { --profile-edge: 96px; }
   .profile-narrative__chapter { grid-template-columns: 43% 14% 43%; }
   .profile-narrative__title { font-size: clamp(42px, 5.5vw, 64px); }
-  .profile-narrative[lang="en"] [data-profile-stage="experiments"] .profile-narrative__title { font-size: 3.8vw; }
 }
 
-@media (max-width: 760px) {
-  .profile-narrative { --profile-edge: 56px; }
-  .profile-narrative__chapter { grid-template-columns: 1fr; }
+/* In a portrait desktop window the lower canvas has its own uninterrupted
+   viewport. Leave that height free under each chapter, including the bookends. */
+@media (max-width: 810px), (max-aspect-ratio: 11/10) {
+  .ark-page { --profile-film-height: min(44svh, 56vw); }
+  .profile-particles { top: auto; height: var(--profile-film-height); }
+  .profile-narrative { --profile-edge: clamp(42px, 10vw, 120px); }
+  .profile-narrative__stage, .profile-narrative #profile-hero {
+    min-height: calc(100svh - var(--ark-topbar-h));
+    padding-block: clamp(20px, 4svh, 60px) calc(var(--profile-film-height) + 16px);
+    grid-template-columns: minmax(0, 1fr);
+  }
   .profile-narrative__chapter[data-reading-side="right"] .profile-narrative__island { grid-column: 1; }
-  .profile-narrative__island { max-width: 440px; }
-  .profile-narrative__identity { width: 100%; }
-  .profile-narrative[lang="en"] [data-profile-stage="experiments"] .profile-narrative__title { font-size: clamp(32px, 7vw, 48px); }
+  .profile-narrative__island, .profile-narrative__identity { width: 100%; max-width: 660px; margin-inline: auto; }
+  .profile-narrative__contactBody { max-width: 660px; margin-inline: auto; }
+  .profile-narrative .profile-narrative__kicker { margin-bottom: 14px; }
+  .profile-narrative[lang="en"] .profile-narrative__chapter .profile-narrative__title {
+    font-size: clamp(32px, 7vw, 56px);
+  }
+  .profile-narrative .profile-narrative__subtitle { margin-top: 10px; }
+  .profile-narrative .profile-narrative__summary, .profile-narrative .profile-narrative__bio,
+  .profile-narrative .profile-narrative__roles { margin-top: 12px; line-height: 1.68; }
+  .profile-narrative__details { gap: 8px; padding-top: 12px; margin-top: 16px; }
+  .profile-narrative__identityMeta { margin-top: 14px; }
+  .profile-narrative .profile-socials { margin-top: 12px; }
+  .profile-narrative .profile-narrative__scrollHint { margin-top: 14px; }
+  .profile-narrative .profile-workLinks { margin-top: 14px; }
+  .profile-narrative .profile-workLink { grid-template-columns: min(20%,100px) minmax(0,1fr) auto; padding-block: 8px; }
+  .profile-narrative .profile-narrative__name { font-size: clamp(38px, 7vw, 64px); }
 }
 
 @media (min-width: 1921px) {
@@ -240,7 +310,6 @@
   .profile-narrative__title { font-size: clamp(112px, 5.8333vw, 140px); }
   .profile-narrative[lang="zh"] .profile-narrative__title,
   .profile-narrative[lang="zh"] .profile-narrative__name { font-size: clamp(88px, 4.5833vw, 110px); }
-  .profile-narrative[lang="en"] [data-profile-stage="experiments"] .profile-narrative__title { font-size: clamp(78px, 4.0625vw, 97.5px); }
   .profile-narrative .profile-narrative__kicker,
   .profile-narrative .profile-narrative__subtitle,
   .profile-narrative__identityMeta { font-size: clamp(12px, 0.625vw, 15px); }

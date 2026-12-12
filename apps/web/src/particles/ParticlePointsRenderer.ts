@@ -420,7 +420,7 @@ export class ParticlePointsRenderer {
     this.uniforms.time.value = this.elapsedSec;
 
     const cursor = this.uniforms.cursorNdc.value;
-    const lerp = Math.min(dt * CURSOR_LERP_PER_SEC, 1);
+    const lerp = this.reducedMotion ? 1 : Math.min(dt * CURSOR_LERP_PER_SEC, 1);
     cursor.x += (this.cursorTarget.x - cursor.x) * lerp;
     cursor.y += (this.cursorTarget.y - cursor.y) * lerp;
 
@@ -429,7 +429,7 @@ export class ParticlePointsRenderer {
       const px = MathUtils.clamp(this.cursorTarget.x, -1, 1);
       const py = MathUtils.clamp(this.cursorTarget.y, -1, 1);
       // 光标初始在 (10,10) 视野外:此时目标角视为 0,避免开机甩镜头。
-      const offscreen = Math.abs(this.cursorTarget.x) > 2 || Math.abs(this.cursorTarget.y) > 2;
+      const offscreen = this.reducedMotion || Math.abs(this.cursorTarget.x) > 2 || Math.abs(this.cursorTarget.y) > 2;
       // 方位取反:光标右移 → 镜头向左绕(已定标定的视差方向)。
       const targetAzimuth = offscreen ? 0 : -px * this.parallaxMaxAzimuth;
       const targetElevation = this.baseElevation + (offscreen ? 0 : py * this.parallaxMaxElevation);
@@ -442,7 +442,7 @@ export class ParticlePointsRenderer {
         Math.abs(deltaAzimuth) > PARALLAX_SETTLE_EPSILON ||
         Math.abs(deltaElevation) > PARALLAX_SETTLE_EPSILON
       ) {
-        const pLerp = Math.min(dt * PARALLAX_LERP_PER_SEC, 1);
+        const pLerp = this.reducedMotion ? 1 : Math.min(dt * PARALLAX_LERP_PER_SEC, 1);
         this.parallaxAzimuth += deltaAzimuth * pLerp;
         this.parallaxElevation += deltaElevation * pLerp;
         this.updateCameraPose();

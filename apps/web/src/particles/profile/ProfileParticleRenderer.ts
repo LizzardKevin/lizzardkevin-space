@@ -48,6 +48,9 @@ export class ProfileParticleRenderer {
   private disposed=false;
   resolution: RendererResolution | null=null;
 
+  private readonly onStillReady?:()=>void;
+  constructor(onStillReady?:()=>void) { this.onStillReady=onStillReady; }
+
   async init(canvas:HTMLCanvasElement, requestedProfile?:RendererProfileId) {
     const renderer=await createWebGPURenderer({canvas,alpha:true,requestedProfile,onResolved:r=>{this.resolution=r;}});
     if(this.disposed){renderer.dispose();return;}
@@ -92,7 +95,8 @@ export class ProfileParticleRenderer {
       this.uniforms.occlusionBias.value=exterior?.exterior.occlusionSurfaceBias??.012;
     }
     this.uniforms.availableA.value=model?1:0;
-    this.replacePoints();this.setTimeline(this.state);
+    if(this.renderer)this.replacePoints();
+    this.setTimeline(this.state);
   }
   setTimeline(state:ProfileTimeline){
     this.state=state;
@@ -101,7 +105,7 @@ export class ProfileParticleRenderer {
     u.cloudVisibility.value=profileFlightHandoff(1-cardMix);
     const wakeEnabled=u.cloudVisibility.value>0;
     if(wakeEnabled!==this.wakeEnabled){this.wakeEnabled=wakeEnabled;this.wake.reset();}
-    if(this.nativePoints)this.diffusion?.setCard(cardMix>.5);
+    if(this.nativePoints)this.diffusion?.setPointScale(cardMix>.5,Math.abs(state.cameraProgress-4)<.2);
     this.card?.setVisibility(cardMix,state.from==='experiments'||state.from==='links'||state.to==='links');
     if(this.points)this.points.visible=u.cloudVisibility.value>0;
     this.updateViews();
@@ -131,7 +135,14 @@ export class ProfileParticleRenderer {
   moveWake(x:number,y:number,at:number){if(this.wakeEnabled&&!this.reducedMotion)this.wake.move(x,y,at,this.camera.aspect);}
   leaveWake(){this.wake.leave();}
   resetWake(){this.wake.reset();}
-  setReducedMotion(value:boolean){this.reducedMotion=value;if(value)this.wake.reset();}
+  setReducedMotion(value:boolean){
+    this.reducedMotion=value;
+    if(value){
+      this.wake.reset();
+      this.pointer.azimuth=this.pointer.elevation=0;
+      this.updateViews();
+    }
+  }
   getWakeState(){return this.wake.getState();}
   getPointerPose(){return {azimuth:this.pointer.azimuth,elevation:this.pointer.elevation};}
   setCultural(scenes:CulturalScene[]){
@@ -139,6 +150,8 @@ export class ProfileParticleRenderer {
     if(this.cultural){this.scene.remove(this.cultural.points);this.cultural.dispose();}
     this.cultural=new ProfileCulturalCloud(scenes,this.uniforms,this.wake.uniforms,this.nativePoints);this.scene.add(this.cultural.points);
   }
+  get visualIndex(){return this.cultural?.current;}
+  selectVisual(index:number){this.cultural?.select(index);}
   getCulturalState(){return this.cultural?.getState();}
   getAtmosphereState(){return {card:profileCardMix(this.state),flight:1-profileCardMix(this.state),particles:this.uniforms.cloudVisibility.value,cursor:this.uniforms.cursor.value.toArray(),diffusion:PROFILE_DIFFUSION};}
   getColumnAnchors():ColumnAnchor[]{
@@ -165,13 +178,15 @@ export class ProfileParticleRenderer {
   render(dt:number){
     if(this.disposed || !this.renderer)return;
     const step=Math.max(0,Math.min(dt,.05));
-    if(advanceProfilePointer(this.pointer,step))this.updateViews();
+    if(this.reducedMotion){
+      this.pointer.x=this.pointer.targetX;this.pointer.y=this.pointer.targetY;
+    }else if(advanceProfilePointer(this.pointer,step))this.updateViews();
     this.uniforms.cursor.value.set(this.pointer.x,this.pointer.y);
     if(!this.reducedMotion)this.uniforms.time.value+=step;
     this.cultural?.update(this.reducedMotion?0:step,this.state.cameraProgress);
     const progress=this.state.cameraProgress;
     if(!this.stage && (Math.abs(progress-3)<.37||progress>4.65) && this.uniforms.cloudVisibility.value>.01){
-      this.stage=new ProfileScreen();
+      this.stage=new ProfileScreen(this.onStillReady);
       this.scene.add(this.stage.screen);
     }
     this.stage?.update(this.uniforms,progress,step,this.reducedMotion,this.game);

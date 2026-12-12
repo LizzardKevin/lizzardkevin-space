@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createProfileGround, profileBreathingOffset, PROFILE_BREATH } from '../../src/particles/profile/profileSceneDecorations.ts';
 import { GROUND_STYLE } from '../../src/particles/groundPointField.ts';
-import { profileCardMix, createProfileCardGrid, PROFILE_HALFTONE, PROFILE_DIFFUSION } from '../../src/particles/profile/profileAtmosphere.ts';
+import { profileCardMix, createProfileCardGrid, PROFILE_HALFTONE, PROFILE_NATIVE_DOTS, PROFILE_DIFFUSION } from '../../src/particles/profile/profileAtmosphere.ts';
 import { profileCardTargets, profileFlightHandoff } from '../../src/particles/profile/profileCardFlight.ts';
 import { decodeProfileCache } from '../../src/particles/profile/profileCache.ts';
 import { buildProfileParticleArrays } from '../../src/particles/profile/profileParticleArrays.ts';
@@ -43,7 +43,8 @@ test('native profile dots retain one vertex per sample and shrink their draw ran
     card.resize(w,h);
     assert.equal(layer.geometry.getAttribute('position'),grid,'resize must reuse the existing attribute');
     assert.equal(layer.geometry.drawRange.count,coords.length/2);
-    assert.ok(coords.length/2<=32000);
+    assert.ok(coords.length/2<=PROFILE_NATIVE_DOTS);
+    assert.equal(grid.count,PROFILE_NATIVE_DOTS);
     assert.ok(coords.every(n=>Number.isFinite(n)&&Math.abs(n)<1));
     assert.deepEqual(grid.array.subarray(0,coords.length),coords);
   }
@@ -63,6 +64,35 @@ test('each CRT dot lands on a deterministic source particle at both bookends',()
   }
   assert.equal(profileFlightHandoff(0),0);assert.equal(profileFlightHandoff(.72),0);assert.equal(profileFlightHandoff(1),1);
   assert.ok(profileFlightHandoff(.86)>.49&&profileFlightHandoff(.86)<.51);
+});
+
+test('scan-line ordering matches direct projection across portrait and wide resizes',async()=>{
+  const {Vector3}=await import('three');
+  const {profileSceneCamera}=await import('../../src/particles/profile/profileCamera.ts');
+  const shots=extendProfileShots(manifest.model.shots);
+  for(const endpoint of [0,5]){
+    const n=6000,a=new Float32Array(4*n),motionA=new Float32Array(4*n),control=new Float32Array(4*n);
+    const inverse=profileSceneCamera(shots,endpoint,1).view.invert();
+    const data={count:n,groundCount:0,exteriorCount:0,a,motionA,control};
+    for(let i=0;i<n;i++){
+      const point=new Vector3(Math.sin(i*.71)*3,Math.cos(i*.34)*2.5,-3).applyMatrix4(inverse);
+      if(i%5===4)a.set(a.subarray((i-1)*4,i*4),4*i);
+      else point.toArray(a,i*4);
+      motionA[i*4]=i%3===0?0:1;
+    }
+    for(const aspect of [2.35,.63,1.32,2.35]){
+      const {view,projection:p}=profileSceneCamera(shots,endpoint,aspect);
+      const sorted=[];
+      for(let id=0;id<n;id++){
+        if(endpoint===0&&!motionA[id*4])continue;
+        const v=new Vector3().fromArray(a,4*id).applyMatrix4(view);
+        const x=(v.x*p.x+v.z*p.z)/-v.z,y=(v.y*p.y+v.z*p.w)/-v.z;
+        if(Math.abs(x)<1.35&&Math.abs(y)<1.35)sorted.push({id,x,row:Math.floor(90*y)});
+      }
+      sorted.sort((a,b)=>a.row-b.row||a.x-b.x||a.id-b.id);
+      assert.deepEqual([...profileCardTargets(data,shots,sorted.length,aspect,endpoint)],sorted.map(p=>p.id));
+    }
+  }
 });
 
 test('all scroll pages remove the shared animated hazard separator',()=>{

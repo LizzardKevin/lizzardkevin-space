@@ -47,7 +47,13 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
       renderer.update(lastAt ? Math.min((now - lastAt) / 1000, .05) : 0);
       if (trace) canvas.dataset.workParticleFrame = JSON.stringify({ at: now, ...renderer.getTransitionState() });
       lastAt = now;
-      raf = requestAnimationFrame(frame);
+      // A pending replacement needs one more draw to retire the outgoing model.
+      if (renderer.reducedMotion && canvas.dataset.workParticleState === "ready") {
+        running = false;
+        lastAt = 0;
+      } else {
+        raf = requestAnimationFrame(frame);
+      }
     };
     const resume = () => {
       if (document.hidden || !hasFrame || disposed) {
@@ -64,6 +70,7 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
       const rect = copy.getBoundingClientRect();
       const y = copy.closest(".ark-scroll")?.scrollTop ?? 0;
       renderer.setCopyBounds({ right: rect.right, bottom: rect.bottom + y });
+      resume();
     };
     const layout = new ResizeObserver(measure);
     const resize = () => {
@@ -74,13 +81,21 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
       const x = event.clientX / window.innerWidth * 2 - 1;
       const y = 1 - event.clientY / window.innerHeight * 2;
       renderer.setCursor(x, y);
+      resume();
       if (event.pointerType === "mouse" || (event.pointerType === "pen" && event.buttons === 0)) renderer.moveWake(x, y, event.timeStamp);
       else renderer.leaveWake();
     };
-    const leave = () => { renderer.setCursor(10, 10); renderer.leaveWake(); };
-    const blur = () => { renderer.setCursor(10, 10); renderer.resetWake(); };
+    const leave = () => { renderer.setCursor(10, 10); renderer.leaveWake(); resume(); };
+    const blur = () => { renderer.setCursor(10, 10); renderer.resetWake(); resume(); };
     const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    const motionChanged = () => { renderer.reducedMotion = motion?.matches ?? false; if (renderer.reducedMotion) renderer.resetWake(); };
+    const motionChanged = () => {
+      renderer.reducedMotion = motion?.matches ?? false;
+      if (renderer.reducedMotion) {
+        renderer.resetWake();
+        if (canvas.dataset.workParticleState === "ready") renderer.skipIntro();
+      }
+      resume();
+    };
     motion?.addEventListener("change", motionChanged);
     const bindMorph = () => {
       morphTrigger?.kill(); morphTrigger = null;
@@ -91,7 +106,7 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
         renderer.setMorphProgress(scroller.scrollTop / end());
         morphTrigger = ScrollTrigger.create({
           trigger: anchor, scroller, start: 0, end, invalidateOnRefresh: true,
-          onUpdate: self => renderer.setMorphProgress(self.progress),
+          onUpdate: self => { renderer.setMorphProgress(self.progress); resume(); },
         });
       }
     };
@@ -103,7 +118,7 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
         if (disposed || callbacks.current.exhibitId !== id) return;
         canvas.dataset.workParticleState = state;
         canvas.dataset.workParticleExhibit = id;
-        if (state === "pending") { morphTrigger?.kill(); morphTrigger = null; }
+        if (state === "pending") { morphTrigger?.kill(); morphTrigger = null; resume(); }
         if (state === "ready") {
           hasFrame = true;
           layout.disconnect();
