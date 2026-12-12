@@ -1152,17 +1152,18 @@
   background: black;
 }
 [data-work-id="music_peekaboo_live"] .work-reel video { aspect-ratio: 1296/544; }
-#work-hero:has(.work-reel) .ark-work-reading { width: min(calc(42vw - var(--work-rail, 84px)),620px); }
+#work-hero:has(.work-drawing, .work-reel) .ark-work-reading {
+  width: min(calc(44vw - var(--work-rail, 84px)), 640px);
+}
+#work-hero:has(.work-drawing, .work-reel) .ark-hero__scrollHint {
+  right: calc(var(--work-rail, 84px) * .5);
+}
 #work-hero:has(.work-reel) .ark-hero__title { font-size: clamp(38px,4.7vw,88px); }
 #work-hero[data-work-id="arch_storyline_studio"] { --work-display-size: clamp(42px,4.7vw,84px); }
 #work-hero[lang="zh"][data-work-id="game_shenzhen_waters"] {
   --work-display-size: clamp(32px,4.12vw,84px);
 }
 #work-hero[data-work-id="game_detective_study"] { --work-display-size: clamp(36px,4.45vw,78px); }
-@media(max-width: 1140px), (max-aspect-ratio: 6/5) {
-  .work-drawing, .work-reel { position: relative; inset: auto; width: 100%; transform: none; order: 1; margin: 4svh 0; }
-  #work-hero:has(.work-reel, .work-drawing) .ark-work-reading, #work-hero:has(.work-reel, .work-drawing) .ark-work-summary { width: 100%; max-width: 100%; }
-}
 
 .ark-wvideo__player {
   display: block;
@@ -1431,6 +1432,28 @@ video.ark-wvideo__player {
   .ark-work-reading { width: min(100%, 630px); }
   .ark-work-summary { max-width: 64ch; }
   .ark-work-page .ark-hero__title, .ark-work-page .ark-hero__subtitle { max-width: 78vw; }
+}
+
+@media (max-height: 780px) {
+  #work-hero:has(.work-drawing, .work-reel) { padding-top: clamp(32px, 9svh, 72px); }
+}
+
+@media (max-width: 849px), (max-aspect-ratio: 6/5) {
+  #work-hero:has(.work-drawing, .work-reel) { padding-top: clamp(28px, 5svh, 58px); }
+  .work-drawing, .work-reel {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    transform: none;
+    order: 1;
+    margin: 2.5svh 0;
+  }
+  .work-drawing img { max-height: min(45svh, 80vw); }
+  #work-hero:has(.work-reel, .work-drawing) .ark-work-reading,
+  #work-hero:has(.work-reel, .work-drawing) .ark-work-summary {
+    width: 100%;
+    max-width: 100%;
+  }
 }
 
 .ark-top__currentSection {

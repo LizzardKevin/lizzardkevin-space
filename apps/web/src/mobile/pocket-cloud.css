@@ -72,6 +72,30 @@
   .mobile-project-detail .pocket-cloud { height: 58svh; }
 }
 
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 540px) {
+  .mobile-project-detail__header {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(16px, 4vw, 36px);
+    row-gap: 6px;
+    align-items: center;
+  }
+  .mobile-project-detail .mobile-project-detail__header h1 {
+    font-size: clamp(26px, 4.35vw, 40px);
+    text-wrap: balance;
+  }
+  .mobile-project-detail__header > :is(.pocket-cloud, .mobile-project-detail__drawing) {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    align-self: center;
+    margin-block: 0;
+  }
+  .mobile-project-detail__header .mobile-project-detail__drawing img { height: 53svh; }
+  .mobile-project-detail__header > p:last-child {
+    grid-column: 1 / -1;
+    margin-top: 6px;
+  }
+}
+
 .mobile-feature {
   display: grid;
   position: relative;
