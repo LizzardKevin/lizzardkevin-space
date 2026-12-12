@@ -12,6 +12,8 @@ import { disposeRendererIfCanvasDetached } from "./rendererLifecycle";
 type WebGPUCanvasProps = {
   canvas: HTMLCanvasElement;
   requestedProfile?: RendererProfileId;
+  /** Scene depth and edge sampling live in the offscreen scene pass. */
+  compositeOnly?: boolean;
   /** Transparent clear for Focus overlay canvas stacked over blurred SPACE. */
   alpha?: boolean;
   onResolved?: (resolution: RendererResolution) => void;
@@ -23,7 +25,8 @@ export async function createWebGPURenderer(props: WebGPUCanvasProps): Promise<We
     (forceWebGL) =>
       new WebGPURenderer({
         canvas: props.canvas,
-        antialias: ENABLE_GALLERY_RENDERER_ANTIALIAS,
+        antialias: ENABLE_GALLERY_RENDERER_ANTIALIAS && !props.compositeOnly,
+        depth: !props.compositeOnly,
         alpha: props.alpha ?? false,
         forceWebGL,
       }),

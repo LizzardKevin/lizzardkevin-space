@@ -117,7 +117,7 @@ test("renderer error reporting is suppressed after its owner unmounts", async ()
   assert.deepEqual(reports, [error]);
 });
 
-test("gallery pipeline cleanup releases pipeline, FXAA RTT, bloom, and scene pass", async () => {
+test("effect changes release the pipeline, FXAA RTT and bloom without disposing the scene pass", async () => {
   const { disposeGalleryPipelineResources } = await importSourceModule(
     "rendering/galleryPipelineLifecycle.ts",
   );
@@ -134,7 +134,7 @@ test("gallery pipeline cleanup releases pipeline, FXAA RTT, bloom, and scene pas
     },
   });
 
-  assert.deepEqual(calls, ["pipeline", "fxaa-material", "fxaa-target", "bloom", "scene-pass"]);
+  assert.deepEqual(calls, ["pipeline", "fxaa-material", "fxaa-target", "bloom"]);
 });
 
 test("gallery pipeline cleanup releases ambient occlusion and its noise texture", async () => {
@@ -146,12 +146,11 @@ test("gallery pipeline cleanup releases ambient occlusion and its noise texture"
 
   disposeGalleryPipelineResources({
     pipeline: disposable("pipeline"),
-    scenePass: disposable("scene-pass"),
     occlusionNode: disposable("occlusion"),
     occlusionNoise: disposable("noise"),
   });
 
-  assert.deepEqual(calls, ["pipeline", "occlusion", "noise", "scene-pass"]);
+  assert.deepEqual(calls, ["pipeline", "occlusion", "noise"]);
 });
 
 test("simplified forces WebGL while full accepts WebGPU automatic fallback", async () => {

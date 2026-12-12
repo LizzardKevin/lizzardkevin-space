@@ -10,15 +10,14 @@ import {
 } from "./particlePointsMaterial.ts";
 import { mulberry32 } from "./seededRandom.ts";
 import { createAmbientPointField, AMBIENT_DEFAULTS } from "./ambientPointField.ts";
-import { buildModelParticleArrays } from "./mergeParticleArrays.ts";
-import { sampleProjectedDensity } from "./projectedParticleDensity.ts";
+import { prepareParticleField, type ParticleField, type ParticleFieldRequest } from "./projectedParticleDensity.ts";
 import { INTRO_DURATION_SEC } from "./introReveal.ts";
 import type { PointsNodeMaterial } from "three/webgpu";
 import { particleDeadline } from "./particleDeadline.ts";
-import { createGroundPointField, groundFrameTransform, GROUND_STYLE } from "./groundPointField.ts";
+import { groundFrameTransform, GROUND_STYLE } from "./groundPointField.ts";
 import { ParticleWake } from "./ParticleWake.ts";
 import { ParticleSurfacePass } from "./ParticleSurfacePass.ts";
-import { centerAndTransformParticles, DEFAULT_PARTICLE_ELEVATION, DEFAULT_PARTICLE_PRESENTATION, type ParticlePresentation } from "./particlePresentation.ts";
+import { DEFAULT_PARTICLE_ELEVATION, DEFAULT_PARTICLE_PRESENTATION, type ParticlePresentation } from "./particlePresentation.ts";
 
 const CAMERA_FOV = 45;
 const FRAME_PADDING = 1.15;
@@ -31,13 +30,18 @@ const PARALLAX_SETTLE_EPSILON = 1e-6;
 const FALLBACK_POINT_COUNT = 25_000;
 const FALLBACK_RAND_SEED = 0x5eed03;
 
+function createFieldWorker() {
+  return new Worker(new URL("./projectedParticleDensity.worker.ts", import.meta.url), { type: "module" });
+}
+
 /**
  * 普通 canvas 上的点云渲染闭环(SpaceMinimap 先例,不经 R3F)。
  * 无自转:点云按包围盒中心(体积中心)归零后静止悬浮,微动全在 shader 内。
  * 每帧只写 uniform `.value`;缓冲初始化后永不再写。
  */
 export class ParticlePointsRenderer {
-  private static densityCache = new WeakMap<ParticleCacheData, Map<string, ReturnType<typeof sampleProjectedDensity>>>();
+  private static fields = new WeakMap<ParticleCacheData, { key: string; field: ParticleField }>();
+  private cancelSampling: (() => void) | null = null;
   /** 标定参数集中在这里;外部只改 `.value`。 */
   uniforms: ParticleUniforms = createParticleUniforms();
 
@@ -106,9 +110,10 @@ export class ParticlePointsRenderer {
   }
   set viewOffsetFactor(value: number) {
     if (value === this._viewOffsetFactor) return;
+    const previousOffset = this._viewOffsetFactor;
     this._viewOffsetFactor = value;
     this.cameraPoseDirty = true;
-    if (this.baseDistance > 0) this.updateCameraPose();
+    if (this.baseDistance > 0) this.reframeViews(previousOffset);
   }
 
   async init(
@@ -147,6 +152,48 @@ export class ParticlePointsRenderer {
    * 只在数据到达时调用一次,此后不再触碰任何缓冲。
    */
   setParticleData(data: ParticleCacheData, presentation: ParticlePresentation = DEFAULT_PARTICLE_PRESENTATION): void {
+    const request = this.fieldRequest(data, presentation);
+    this.installField(request, prepareParticleField(request));
+  }
+
+  private fieldRequest(data: ParticleCacheData, presentation: ParticlePresentation): ParticleFieldRequest {
+    const min = data.boundsMin, max = data.boundsMax;
+    const radius = Math.max(Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2, 1e-3);
+    return {
+      data, presentation, radius,
+      calibrationDistance: (radius * FRAME_PADDING) / Math.tan(MathUtils.degToRad(CAMERA_FOV) / 2),
+      distance: this.distanceForAspect(radius, this.camera.aspect),
+      offset: this._viewOffsetFactor * radius,
+      groundY: ((min[1] - max[1]) / 2 - radius * .002) * presentation.scale,
+    };
+  }
+
+  private async sampleField(request: ParticleFieldRequest) {
+    const { data, presentation, distance, offset } = request;
+    const key = [presentation.scale, presentation.rotationY, presentation.elevation, distance, offset].join(":");
+    const cached = ParticlePointsRenderer.fields.get(data);
+    if (cached?.key === key) return cached.field;
+
+    const worker = createFieldWorker();
+    try {
+      const field = await new Promise<ParticleField | null>((resolve, reject) => {
+        this.cancelSampling = () => resolve(null);
+        worker.onmessage = (event: MessageEvent<ParticleField>) => resolve(event.data);
+        worker.onerror = (event) => reject(new Error(event.message));
+        // Other pages still own the cache buffers. Transfer only the worker's result.
+        worker.postMessage(request);
+      });
+      if (field) ParticlePointsRenderer.fields.set(data, { key, field });
+      return field;
+    } finally {
+      worker.terminate();
+      this.cancelSampling = null;
+    }
+  }
+
+  private installField(request: ParticleFieldRequest, field: ParticleField) {
+    const { data, radius, presentation, groundY } = request;
+    const { merged, modelCount, pointSize } = field;
     this.wake?.reset(true);
     if (this.points) {
       this.scene.remove(this.points);
@@ -156,50 +203,17 @@ export class ParticlePointsRenderer {
       this.material = null;
     }
 
-    // 体积中心归零:采样数据在 GLB 世界系,中心可能远离原点。
-    const min = data.boundsMin;
-    const max = data.boundsMax;
-    const cx = (min[0] + max[0]) / 2;
+    const min = data.boundsMin, max = data.boundsMax;
     const cy = (min[1] + max[1]) / 2;
-    const cz = (min[2] + max[2]) / 2;
-    const transformed = centerAndTransformParticles(data, presentation);
-
-    // 包围球取景,不改变源模型的几何与构图。
-    // 半径 → 视距,看向原点。
-    const radius = Math.max(Math.hypot(max[0] - cx, max[1] - cy, max[2] - cz), 1e-3);
-    const vFov = MathUtils.degToRad(CAMERA_FOV);
-    const aspect = this.camera.aspect > 0.2 ? this.camera.aspect : 16 / 9;
-    const distance = this.distanceForAspect(radius, aspect);
-
     const elevation = presentation.elevation ?? DEFAULT_PARTICLE_ELEVATION;
     this.parallaxElevation += elevation - this.baseElevation;
     this.baseElevation = elevation;
-    const key = `${presentation.scale}:${presentation.rotationY}:${elevation}`;
-    let cached = ParticlePointsRenderer.densityCache.get(data);
-    if (!cached) { cached = new Map(); ParticlePointsRenderer.densityCache.set(data, cached); }
-    const sampled = cached.get(key) ?? sampleProjectedDensity(
-      { positions: transformed.positions, normals: transformed.normals, rands: data.rands },
-      (radius * FRAME_PADDING) / Math.tan(vFov / 2),
-      undefined, elevation,
-    );
-    cached.set(key, sampled);
-    const modelCount = sampled.pointCount;
-    // 模型点的解构目标 = ambient 大范围散布(确定性,与数据一同只生成一次)。
-    const ambient = createAmbientPointField(modelCount);
     const modelRadius = radius * presentation.scale;
-    this.groundY = (min[1] - cy) * presentation.scale - modelRadius * .002;
-    this.groundReferenceDistance = distance;
-    this.reframeGround(this.uniforms, this.groundY, distance, distance, this._viewOffsetFactor * radius);
-    const ground = createGroundPointField(this.groundY, distance, this._viewOffsetFactor * radius, {
-      radius: modelRadius * GROUND_STYLE.radiusFactor,
-      modelDensity: sampled.projectedDensity,
-    });
-    const merged = buildModelParticleArrays(
-      sampled,
-      modelCount,
-      ambient,
-      ground,
-    );
+    // The viewport can change while the worker builds the field.
+    const distance = this.distanceForAspect(radius, this.camera.aspect);
+    this.groundY = groundY;
+    this.groundReferenceDistance = request.distance;
+    this.reframeGround(this.uniforms, groundY, request.distance, distance, this._viewOffsetFactor * radius);
     const totalCount = merged.totalCount;
 
     const material = createParticlePointsMaterial(this.uniforms, {
@@ -246,7 +260,7 @@ export class ParticlePointsRenderer {
     const order = 10 ** Math.floor(Math.log10(spacing));
     this.uniforms.cursorJitterAmp.value = 2 * ((Math.floor((spacing / order) * 10) / 10) * order);
 
-    this.uniforms.pointSizeBase.value = sampled.pointSize;
+    this.uniforms.pointSizeBase.value = pointSize;
 
     // 新数据落地 = 组装态,重置解构进度(setFallbackField 之后再次拿到真实缓存的场景)。
     this.uniforms.morphProgress.value = 0;
@@ -285,8 +299,11 @@ export class ParticlePointsRenderer {
       this.points = null; this.material = null;
       this.uniforms = createParticleUniforms();
     }
-    this.setParticleData(data, presentation);
     this.uniforms.introProgress.value = 0;
+    const request = this.fieldRequest(data, presentation);
+    const field = await this.sampleField(request);
+    if (!field || this.disposed || !this.preparing) return;
+    this.installField(request, field);
     try {
       await particleDeadline(this.renderer?.compileAsync(this.scene, this.camera) ?? Promise.resolve());
     } catch (error) {
@@ -298,6 +315,7 @@ export class ParticlePointsRenderer {
 
   cancelPreparedTransition(): void {
     if (!this.preparing || this.disposed) return;
+    this.cancelSampling?.();
     if (this.points) {
       this.scene.remove(this.points);
       this.points.geometry.dispose();
@@ -322,12 +340,11 @@ export class ParticlePointsRenderer {
   }
 
   private distanceForAspect(radius: number, aspect: number): number {
-    const vertical = MathUtils.degToRad(CAMERA_FOV);
-    const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * Math.max(aspect, .2));
-    // In portrait windows the intentional title offset also consumes horizontal
-    // space. Include it in the fit while preserving the approved desktop frame.
-    const padding = FRAME_PADDING + (aspect < 1 ? Math.abs(this._viewOffsetFactor) : 0);
-    return radius * padding / Math.tan(Math.min(vertical, horizontal) / 2);
+    const verticalDistance = radius * FRAME_PADDING / Math.tan(MathUtils.degToRad(CAMERA_FOV) / 2);
+    // Include the title offset through the square breakpoint. Wide windows
+    // already fit the full orbit at the original vertical distance.
+    const width = 1 + Math.abs(this._viewOffsetFactor) * Math.max(1, aspect);
+    return verticalDistance * Math.max(1, width / Math.max(aspect, .2));
   }
 
   private reframeGround(uniforms: ParticleUniforms, y: number, from: number, to: number, offset: number): void {
@@ -525,8 +542,13 @@ export class ParticlePointsRenderer {
     this.renderer.setPixelRatio(Math.min(dpr || 1, maxDpr));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    this.reframeViews(this._viewOffsetFactor);
+  }
+
+  private reframeViews(previousOffset: number): void {
+    const aspect = this.camera.aspect;
     if (this.baseDistance > 0) {
-      this.baseDistance = this.distanceForAspect(this.baseRadius, w / h);
+      this.baseDistance = this.distanceForAspect(this.baseRadius, aspect);
       this.reframeGround(this.uniforms, this.groundY, this.groundReferenceDistance, this.baseDistance, this._viewOffsetFactor * this.baseRadius);
       this.updateCameraPose();
       this.camera.near = Math.max(this.baseDistance / 100, .05);
@@ -537,15 +559,15 @@ export class ParticlePointsRenderer {
     this.camera.updateProjectionMatrix();
     if (this.outgoing) {
       const old = this.outgoing;
-      const distance = this.distanceForAspect(old.radius, w / h);
+      const distance = this.distanceForAspect(old.radius, aspect);
       const offset = this._viewOffsetFactor * old.radius;
       this.reframeGround(old.uniforms, old.groundY, old.groundReferenceDistance, distance, offset);
       // Scale about the old look-at target without changing its particle buffers.
-      old.camera.position.x += offset;
+      old.camera.position.x += previousOffset * old.radius;
       old.camera.position.multiplyScalar(distance / old.distance);
       old.camera.position.x -= offset;
       old.distance = distance;
-      old.camera.aspect = w / h;
+      old.camera.aspect = aspect;
       old.camera.near = Math.max(distance / 100, .05);
       old.camera.far = distance * GROUND_STYLE.farClipFactor;
       old.uniforms.depthFadeNear.value = Math.max(distance - old.modelRadius, .01);
@@ -556,6 +578,7 @@ export class ParticlePointsRenderer {
 
   dispose(): void {
     this.disposed = true;
+    this.cancelSampling?.();
     this.releaseOutgoing();
     if (this.points) {
       this.scene.remove(this.points);

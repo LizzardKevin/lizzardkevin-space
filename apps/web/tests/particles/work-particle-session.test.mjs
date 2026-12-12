@@ -102,7 +102,11 @@ test("GPU deadline rejects stalled work and clears its timer after normal comple
   assert.equal(await particleDeadline(Promise.resolve('compiled'),1000),'compiled');
 });
 
-function rendererFixture() {
+function rendererFixture(createWorker) {
+  const prepareParticleField = ({data, presentation}) => ({
+    merged: {...centerAndTransformParticles(data, presentation), rands: data.rands, totalCount: data.pointCount},
+    modelCount: data.pointCount, pointSize: .05,
+  });
   const source=readSourceFile("particles/ParticlePointsRenderer.ts");
   const parsed=ts.createSourceFile("renderer.ts",source,ts.ScriptTarget.Latest,true);
   const cls=parsed.statements.find(s=>ts.isClassDeclaration(s));
@@ -111,12 +115,14 @@ function rendererFixture() {
     ...THREE, CAMERA_FOV:45,DEFAULT_PARTICLE_ELEVATION,FRAME_PADDING:1.15,CURSOR_LERP_PER_SEC:8,PARALLAX_LERP_PER_SEC:3,PARALLAX_SETTLE_EPSILON:1e-6,INTRO_DURATION_SEC:1,centerAndTransformParticles,DEFAULT_PARTICLE_PRESENTATION,
     particleDeadline:work=>work,
     createParticleUniforms:()=>new Proxy({cursorNdc:{value:new THREE.Vector2(10,10)},groundShift:{value:new THREE.Vector3()},groundScatterShift:{value:new THREE.Vector3()}},{get:(o,k)=>o[k]??=( {value:1} )}),
-    createAmbientPointField:()=>({}),createParticlePointsMaterial:(_uniforms,arrays)=>{const material=new THREE.SpriteMaterial();material.userData.arrays=arrays;return material;},
-    buildModelParticleArrays:(a,n)=>({...a,totalCount:n}),
-    createGroundPointField:()=>({}),
-    modelProjectionBounds:()=>({}), GROUND_STYLE:{farClipFactor:160},
+    createParticlePointsMaterial:(_uniforms,arrays)=>{const material=new THREE.SpriteMaterial();material.userData.arrays=arrays;return material;},
+    prepareParticleField,
+    createFieldWorker:createWorker ?? (() => ({
+      postMessage(request){this.onmessage({data:prepareParticleField(request)});},
+      terminate(){},
+    })),
+    GROUND_STYLE:{farClipFactor:160},
     groundFrameTransform:()=>({scale:1,shift:[0,0,0],scatterScale:1,scatterShift:[0,0,0]}),
-    sampleProjectedDensity:(a)=>({...a,pointCount:a.rands.length,pointSize:.05}),
   });
   const renderer=new Renderer();
   const renders=[],gpu={compileAsync:async()=>{},render:(scene)=>renders.push({scene, opacity:renderer.outgoing?.uniforms.layerOpacity.value, intro:renderer.uniforms.introProgress.value}),clearDepth(){},dispose(){},setPixelRatio(){},setSize(){}};
@@ -159,6 +165,45 @@ test("aspect changes reframe both live and outgoing layers without rebuilding pa
   renderer.resize(1920,1080,1);
   assert.ok(renderer.outgoing.distance < oldDistance,'outgoing framing follows aspect changes too');
   renderer.dispose();
+});
+
+test("title offset fits square and slightly wider windows continuously, without moving the widescreen camera",async()=>{
+  const {renderer,data}=rendererFixture();
+  renderer.resize(1920,1080,1);
+  const wide = renderer.baseDistance;
+  renderer.viewOffsetFactor = .33;
+  assert.equal(renderer.baseDistance,wide);
+  renderer.resize(1000,1000,1);
+  const square = renderer.baseDistance;
+  assert.ok(square >= wide*1.33);
+  await renderer.prepareTransition(data);
+  for (const w of [999,1000,1001,1280,1600]) {
+    renderer.resize(w,1000,1);
+    if (Math.abs(w-1000) <= 1) assert.ok(Math.abs(renderer.baseDistance/square-1)<.002);
+    if (w===1280) assert.ok(renderer.baseDistance*1.28 > wide*1.38);
+    if (w===1600) assert.equal(renderer.baseDistance, wide);
+    assert.equal(renderer.outgoing.distance,renderer.baseDistance);
+  }
+  renderer.resize(1000,1000,1);
+  renderer.viewOffsetFactor = 0;
+  assert.equal(renderer.baseDistance, wide);
+  assert.equal(renderer.outgoing.distance, wide);
+  renderer.dispose();
+});
+
+test("a pending sample leaves the outgoing layer animating and cannot commit after disposal", async()=>{
+  let stopped=0;
+  const {renderer,data,renders,gpu}=rendererFixture(()=>({postMessage(){},terminate(){stopped++;}}));
+  gpu.compileAsync = () => assert.fail("retired field must not compile");
+  const loading=renderer.prepareTransition(data);
+  renderer.update(.25);
+  assert.equal(renders.length,1);
+  assert.ok(renders[0].opacity<1 && renders[0].opacity>0);
+  assert.equal(renderer.points,null);
+  renderer.dispose();
+  await loading;
+  assert.equal(stopped,1);
+  assert.equal(renderer.points,null);
 });
 
 test("transformed particle framing and cached samples survive resize and transitions",async()=>{

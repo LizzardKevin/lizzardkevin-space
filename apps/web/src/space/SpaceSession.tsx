@@ -22,6 +22,13 @@ import type { ExhibitFocusSample } from "../rendering/exhibitFocusDepth";
 
 const SPACE_PHYSICS_TIME_STEP = 1 / 60;
 
+// The lobby already covers loading. Letting Fiber draw even an empty scene
+// here allocates a second, persistent full-size tone-mapping framebuffer.
+export function GalleryLoadingFrame() {
+  useFrame(() => undefined, 1);
+  return null;
+}
+
 function PhysicsBootBoundary({ onReady }: { onReady: () => void }) {
   useRapier();
   useEffect(() => onReady(), [onReady]);
@@ -160,16 +167,7 @@ export function SpaceSession({
             : ["#e8eef5", "#8a8078", 0.35]
         }
       />
-      <Suspense
-        fallback={
-          <group>
-            <mesh position={[0, 1.6, 0]}>
-              <boxGeometry args={[0.8, 0.2, 0.8]} />
-              <meshToonMaterial color="#7a7a7a" />
-            </mesh>
-          </group>
-        }
-      >
+      <Suspense fallback={<GalleryLoadingFrame />}>
         <Physics gravity={[0, -9.81, 0]} timeStep={SPACE_PHYSICS_TIME_STEP} updatePriority={-2}>
           <PhysicsBootBoundary onReady={onPhysicsReady} />
           <SpaceScene {...sceneProps} focusSampleRef={focusSampleRef} quality={quality} profile={profile} />

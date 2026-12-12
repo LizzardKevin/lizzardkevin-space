@@ -64,6 +64,25 @@ test("projected density uses deterministic spatial sampling instead of equal poi
   assert.ok(Math.abs(scaled.pointSize / first.pointSize - 3)<1e-6);
 });
 
+test("the projected grid keeps source order on ties and exact nearest neighbours across empty cells",async()=>{
+  const {sampleProjectedDensity}=await import("../../src/particles/projectedParticleDensity.ts");
+  const points = [
+    [-7.8, -2.1], [-7.7, -2.2], [-7.6, -2.3], [2.2, 1.1], [2.2, 1.1], [3.9, 3.9],
+    [-3.8, .1], [9.3, -3.4], [145.3, 170.2], [-213.1, -27.3], [-7.9, 93.1],
+  ];
+  const model = {
+    positions:new Float32Array(points.flatMap(([x,y])=>[x,y,0])),
+    normals:new Float32Array(points.flatMap((_,i)=>[i,0,0])),
+    rands:new Float32Array(points.length).fill(.25),
+  };
+  const sample=sampleProjectedDensity(model,900/(2*Math.tan(Math.PI/8)),1,0);
+  const kept=[0,1,3,4,6,7,8,9,10];
+  assert.deepEqual([...sample.normals.filter((_,i)=>i%3===0)],kept);
+  const distance=(i,j)=>Math.hypot(model.positions[3*i]-model.positions[3*j],model.positions[3*i+1]-model.positions[3*j+1]);
+  const mean=kept.reduce((total,i)=>total+Math.min(...kept.filter(j=>i!==j).map(j=>distance(i,j))),0)/kept.length;
+  assert.ok(Math.abs(sample.meanSpacing-mean)<1e-9);
+});
+
 test("ground points have deterministic off-plane targets and share the model morph buffers", async () => {
   assert.ok(existsSync(resolve(particlesDir, 'groundPointField.ts')), 'ground field must be restored');
   const { createGroundPointField } = await import('../../src/particles/groundPointField.ts');
@@ -126,6 +145,8 @@ test("renderer includes morphing ground in the existing particle layer", () => {
     /\r\n/g,
     "\n",
   );
-  assert.match(renderer, /createGroundPointField/);
+  const sampler = readFileSync(resolve(particlesDir, "projectedParticleDensity.ts"), "utf8");
+  assert.match(sampler, /createGroundPointField/);
+  assert.match(renderer, /new Worker\(new URL\("\.\/projectedParticleDensity\.worker\.ts"/);
   assert.match(renderer, /groundWeights: merged.groundWeights/);
 });

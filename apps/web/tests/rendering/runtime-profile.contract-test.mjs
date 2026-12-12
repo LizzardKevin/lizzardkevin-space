@@ -41,13 +41,20 @@ assert.match(
 assert.match(factory, /antialias: ENABLE_GALLERY_RENDERER_ANTIALIAS/);
 assert.match(
   pipeline,
-  /disposeGalleryPipelineResources\(\{[\s\S]*pipeline,[\s\S]*scenePass,[\s\S]*bloomNode:[\s\S]*fxaaInput:/,
+  /disposeGalleryPipelineResources\(\{[\s\S]*pipeline,[\s\S]*bloomNode:[\s\S]*fxaaInput:/,
   "every owned post-processing resource must be disposed on unmount",
 );
 assert.match(pipelineLifecycle, /pipeline\.dispose\(\)/);
 assert.match(pipelineLifecycle, /fxaaInput\?\.renderTarget\?\.dispose\(\)/);
 assert.match(pipelineLifecycle, /bloomNode\?\.dispose\(\)/);
-assert.match(pipelineLifecycle, /scenePass\.dispose\(\)/);
+assert.match(pipeline, /useLayoutEffect\(\(\) => \(\) => scenePass\.dispose\(\), \[scenePass\]\)/,
+  "the scene pass survives effect changes and must be released with the scene");
+assert.match(pipeline, /motionBlur\.value = motionBlurEnabled/);
+assert.doesNotMatch(pipeline.slice(pipeline.indexOf("new RenderPipeline(gl)"), pipeline.indexOf("useLayoutEffect(() => () => scenePass.dispose")),
+  /\bmotionBlurEnabled\b/, "toggle blur through the shader uniform, without recreating all render targets");
+assert.match(session, /<Suspense fallback=\{<GalleryLoadingFrame \/>\}>/);
+assert.match(session, /function GalleryLoadingFrame\(\) \{\s*useFrame\(\(\) => undefined, 1\)/,
+  "do not render an extra full-size framebuffer while the gallery is loading");
 assert.doesNotMatch(pipeline, /scene\.dispose|material\.dispose|useGLTF/, "pipeline cleanup must not dispose shared assets");
 assert.match(topbar, /setQualityPreset/);
 assert.match(topbar, /qualityPreset === "full"/);

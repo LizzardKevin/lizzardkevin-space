@@ -2,13 +2,14 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
-import { clamp, color, float, Fn, If, length, max, mix, pass, perspectiveDepthToViewZ, renderOutput, saturation, smoothstep, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
+import { clamp, color, float, Fn, If, length, Loop, max, mix, pass, perspectiveDepthToViewZ, renderOutput, rtt, saturation, smoothstep, uniform, uniformArray, uv, vec2, vec3, vec4 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { ao } from "three/addons/tsl/display/GTAONode.js";
 import {
   ENABLE_GALLERY_COLOR_GRADE,
   ENABLE_GALLERY_FXAA,
+  ENABLE_GALLERY_RENDERER_ANTIALIAS,
   ENABLE_GALLERY_VIGNETTE,
   GALLERY_COLOR_GRADE,
   GALLERY_VIGNETTE,
@@ -30,7 +31,7 @@ type PostFxContext = {
   camera: THREE.Camera;
   sceneColor: ReturnType<ReturnType<typeof pass>["getTextureNode"]>;
   sceneDepth: ReturnType<ReturnType<typeof pass>["getTextureNode"]>;
-  motionBlurEnabled: boolean;
+  motionBlur: Node<"bool">;
   motionVelocity: Node<"vec2">;
   fullPostProcessing: boolean;
   toneMapping: THREE.ToneMapping;
@@ -44,7 +45,6 @@ type PostFxContext = {
 type TslColorNode = ReturnType<typeof vec4>;
 type BloomConfig = SpaceQualityConfig["post"]["bloom"];
 type BloomNode = ReturnType<typeof bloom> & { dispose: () => void };
-type FxaaInputNode = GalleryPipelineResources["fxaaInput"];
 type OcclusionConfig = SpaceQualityConfig["post"]["ambientOcclusion"];
 type FocusConfig = SpaceQualityConfig["post"]["exhibitFocus"];
 type OcclusionNode = ReturnType<typeof ao> & {
@@ -115,11 +115,14 @@ function applyExhibitDepthOfField(
       const visibility = mix(float(1), occlusion.texture.sample(p).r, float(occlusion.strength));
       return c.mul(visibility);
     };
-    if (!ctx.motionBlurEnabled) return shade(point);
-    const near = ctx.motionVelocity.mul(1 / 6);
-    const far = ctx.motionVelocity.mul(0.5);
-    return shade(point.sub(far)).add(shade(point.sub(near)))
-      .add(shade(point.add(near))).add(shade(point.add(far))).mul(0.25);
+    const sample = vec3(0).toVar();
+    If(ctx.motionBlur, () => {
+      const near = ctx.motionVelocity.mul(1 / 6);
+      const far = ctx.motionVelocity.mul(0.5);
+      sample.assign(shade(point.sub(far)).add(shade(point.sub(near)))
+        .add(shade(point.add(near))).add(shade(point.add(far))).mul(0.25));
+    }).Else(() => { sample.assign(shade(point)); });
+    return sample;
   };
   // Symmetric spiral taps distribute the blur across a disk without a visible cross.
   const directions = Array.from({ length: 8 }, (_, i) => {
@@ -127,6 +130,8 @@ function applyExhibitDepthOfField(
     const angle = i * 2.399963229728653;
     return [radius * Math.cos(angle), radius * Math.sin(angle)] as const;
   }).flatMap(([x, y]) => [[x, y], [-x, -y]] as const);
+  // Keep one loop in the shader instead of duplicating motion and depth sampling 16 times.
+  const disk = uniformArray<"vec2">(directions.map(([x, y]) => new THREE.Vector2(x, y)));
   return Fn(() => {
     const result = source.toVar();
     If(ctx.focusStrength.greaterThan(0.001), () => {
@@ -137,14 +142,14 @@ function applyExhibitDepthOfField(
         const sum = source.rgb.toVar();
         const weight = float(1).toVar();
         const scale = float(ctx.maxFocusBlur).mul(ctx.focusResolution.y.div(1080)).mul(blur);
-        for (const [x, y] of directions) {
-          const p = uv().add(vec2(x, y).div(ctx.focusResolution).mul(scale));
+        Loop(directions.length, ({ i }) => {
+          const p = uv().add(disk.element(i).div(ctx.focusResolution).mul(scale));
           const sampleDistance = viewDepth(p);
           // Do not pull foreground exhibit colors across its silhouette.
           const w = smoothstep(ctx.focusFar.sub(0.2), ctx.focusFar.add(0.5), sampleDistance);
           sum.addAssign(sampleAt(p).mul(w));
           weight.addAssign(w);
-        }
+        });
         result.assign(vec4(mix(source.rgb, sum.div(weight), blur), source.a));
       });
     });
@@ -176,13 +181,25 @@ function buildPostFxOutput(
     // GTAONode.dispose() frees its target and material, but not its noise texture.
     owned.occlusionNoise = node._noiseNode?.value;
   }
-  const sceneColor = ctx.motionBlurEnabled
-    ? sampleCameraMotion(ctx.sceneColor, ctx.motionVelocity, occlusion)
-    : ctx.sceneColor;
+  // A uniform toggles blur without rebuilding the scene, bloom, shadows or AO.
+  const sceneColor = Fn(() => {
+    const result = vec4(0).toVar();
+    If(ctx.motionBlur, () => {
+      result.assign(sampleCameraMotion(ctx.sceneColor, ctx.motionVelocity, occlusion));
+    }).Else(() => { result.assign(ctx.sceneColor); });
+    return result;
+  })();
   let out = sceneColor as unknown as TslColorNode;
-  if (occlusion && !ctx.motionBlurEnabled) {
-    const visibility = sampleOcclusion(occlusion, uv());
-    out = vec4(out.rgb.mul(visibility), out.a);
+  if (occlusion) {
+    const aoSample = occlusion;
+    out = Fn(() => {
+      const shaded = sceneColor.toVar();
+      If(ctx.motionBlur.not(), () => {
+        const visibility = sampleOcclusion(aoSample, uv());
+        shaded.assign(vec4(sceneColor.rgb.mul(visibility), sceneColor.a));
+      });
+      return shaded;
+    })() as unknown as TslColorNode;
   }
 
   if (ctx.maxFocusBlur > 0) out = applyExhibitDepthOfField(ctx, out, occlusion);
@@ -220,11 +237,11 @@ function buildPostFxOutput(
     // FXAA expects display-referred sRGB input. RenderPipeline normally applies
     // this transform after outputNode, so do it explicitly before FXAA instead.
     out = renderOutput(out, ctx.toneMapping, ctx.outputColorSpace) as unknown as TslColorNode;
-    const fxaaNode = fxaa(out);
-    // fxaa() converts non-texture input to an owned RTT node. Three's
-    // RenderPipeline.dispose() does not release that target or quad material.
-    owned.fxaaInput = fxaaNode.textureNode as unknown as FxaaInputNode;
-    out = fxaaNode as unknown as TslColorNode;
+    // FXAA reads only display color. Its input never needs a second depth buffer.
+    const fxaaInput = rtt(out);
+    if (fxaaInput.renderTarget) fxaaInput.renderTarget.depthBuffer = false;
+    owned.fxaaInput = fxaaInput;
+    out = fxaa(fxaaInput) as unknown as TslColorNode;
   }
 
   return out;
@@ -265,7 +282,8 @@ export function GalleryRenderPipeline({
   const focusStrength = useMemo(() => uniform(0), []);
   const focusFar = useMemo(() => uniform(1), []);
   const focusResolution = useMemo(() => uniform(new THREE.Vector2(1920, 1080)), []);
-  const focusUniformsRef = useRef({ strength: focusStrength, far: focusFar, resolution: focusResolution });
+  const motionBlur = useMemo(() => uniform(false), []);
+  const uniformsRef = useRef({ motionBlur, strength: focusStrength, far: focusFar, resolution: focusResolution });
   const focusTransition = useRef(createFocusTransition());
   const reducedMotionRef = useRef(readSpaceReducedMotionPreference());
   const focusTarget = useRef<{
@@ -295,6 +313,11 @@ export function GalleryRenderPipeline({
   const useFxaa = fullPostProcessing && ENABLE_GALLERY_FXAA;
   const useOcclusion = occlusionConfig.enabled;
   const postFxEnabled = motionBlurEnabled || useBloom || useColorGrade || useVignette || useFxaa || useOcclusion || focusConfig.enabled;
+  // Keep scene color, depth and transmission textures across the first shadow
+  // map and motion-blur changes. Only the simplified scene needs native MSAA.
+  const scenePass = useMemo(() => pass(scene, camera, {
+    samples: useFxaa || !ENABLE_GALLERY_RENDERER_ANTIALIAS ? 0 : 4,
+  }), [scene, camera, useFxaa]);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -312,7 +335,7 @@ export function GalleryRenderPipeline({
     focusSampleRef.current = null;
     focusTransition.current = createFocusTransition();
     focusTarget.current = null;
-    focusUniformsRef.current.strength.value = 0;
+    uniformsRef.current.strength.value = 0;
     if (focusVignetteRef.current) focusVignetteRef.current.style.opacity = "0";
   }, [focusSampleRef, focusVignetteRef]);
 
@@ -338,10 +361,6 @@ export function GalleryRenderPipeline({
     // FXAA already receives an explicitly transformed display-color node above.
     // Avoid applying tone mapping/output color conversion a second time.
     pipeline.outputColorTransform = !useFxaa;
-    // Full uses FXAA. Keep the expensive scene render single-sampled instead of
-    // inheriting renderer MSAA (which remains enabled for simplified/fallback).
-    const scenePass = pass(scene, camera, { samples: useFxaa ? 0 : undefined });
-
     const sceneColor = scenePass.getTextureNode("output");
     const sceneDepth = scenePass.getTextureNode("depth");
     const shadowDepth = atriumLight?.shadow.map?.depthTexture;
@@ -358,7 +377,7 @@ export function GalleryRenderPipeline({
         camera,
         sceneColor,
         sceneDepth,
-        motionBlurEnabled,
+        motionBlur,
         motionVelocity,
         fullPostProcessing,
         toneMapping: gl.toneMapping,
@@ -385,7 +404,6 @@ export function GalleryRenderPipeline({
       scatteringRef.current = null;
       disposeGalleryPipelineResources({
         pipeline,
-        scenePass,
         bloomNode: owned.bloomNode,
         fxaaInput: owned.fxaaInput,
         occlusionNode: owned.occlusionNode,
@@ -396,9 +414,10 @@ export function GalleryRenderPipeline({
   }, [
     gl,
     scene,
+    scenePass,
     camera,
     atriumLight,
-    motionBlurEnabled,
+    motionBlur,
     motionVelocity,
     focusStrength,
     focusFar,
@@ -418,6 +437,12 @@ export function GalleryRenderPipeline({
     useVignette,
   ]);
 
+  useLayoutEffect(() => () => scenePass.dispose(), [scenePass]);
+
+  useLayoutEffect(() => {
+    uniformsRef.current.motionBlur.value = motionBlurEnabled;
+  }, [motionBlurEnabled]);
+
   useFrame((_, delta) => {
     if (!postFxEnabled || suspended) return;
     if (fullPostProcessing && !atriumLight) {
@@ -432,7 +457,7 @@ export function GalleryRenderPipeline({
     transition = advanceFocusTransition(transition, document.hidden || delta > 0.5 ? 0 : delta);
     focusTransition.current = transition;
     const effect = resolveFocusEffect(transition, reducedMotionRef.current);
-    focusUniformsRef.current.strength.value = effect.depth;
+    uniformsRef.current.strength.value = effect.depth;
     if (focusVignetteRef.current) focusVignetteRef.current.style.opacity = String(effect.vignette);
     if (sample) {
       let target = focusTarget.current;
@@ -446,13 +471,13 @@ export function GalleryRenderPipeline({
       const depth = resolveFocusDepth(camera, target.bounds, sample.hitPoint);
       const motion = advanceFocusDepthTransition(target, depth.far, delta);
       focusTarget.current = { ...target, ...motion };
-      focusUniformsRef.current.far.value = motion.currentFar;
+      uniformsRef.current.far.value = motion.currentFar;
     } else if (transition.strength === 0) {
       // Do not retain an unloaded exhibit after its fade-out has finished.
       focusTarget.current = null;
     }
     gl.getDrawingBufferSize(drawingBufferSize);
-    focusUniformsRef.current.resolution.value.copy(drawingBufferSize);
+    uniformsRef.current.resolution.value.copy(drawingBufferSize);
     if (!motionBlurEnabled || document.hidden || delta <= 0 || delta > 0.1) {
       motionVelocity.value.set(0, 0);
       cameraMotionRef.current = null;

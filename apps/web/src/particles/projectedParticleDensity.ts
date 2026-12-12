@@ -1,32 +1,47 @@
-import type { ModelParticleArrays } from "./mergeParticleArrays.ts";
-import { DEFAULT_PARTICLE_ELEVATION } from "./particlePresentation.ts";
+import { buildModelParticleArrays, type ModelParticleArrays } from "./mergeParticleArrays.ts";
+import type { ParticleCacheData } from "./particleCacheLoader.ts";
+import { createAmbientPointField } from "./ambientPointField.ts";
+import { createGroundPointField, GROUND_STYLE } from "./groundPointField.ts";
+import { centerAndTransformParticles, DEFAULT_PARTICLE_ELEVATION, type ParticlePresentation } from "./particlePresentation.ts";
 
 export const PARTICLE_DENSITY = {
   referenceHeight: 900, cellPixels: 4, samplesPerCell: 2, diameterPixels: 1.6, spacingRatio: .66,
 } as const;
 
-/** Mean nearest-neighbour distance of actual projected samples, using an exact
- * expanding spatial search. Cache points are never moved or synthesized. */
-function meanSpacing(indices: number[], x: Float64Array, y: Float64Array): number {
+/** Link selected points into screen-space buckets. Search complete rings until
+ * the closest unvisited edge is farther than the best exact neighbour. */
+function meanSpacing(
+  indices: Uint32Array, x: Float64Array, y: Float64Array, cell: Int32Array,
+  size: number, stride: number, heads: Int32Array, next: Int32Array,
+) {
   if (indices.length < 2) return 0;
-  const size = 4, bins = new Map<string, number[]>();
+  heads.fill(-1);
   for (const i of indices) {
-    const key = `${Math.floor(x[i] / size)},${Math.floor(y[i] / size)}`;
-    const bin = bins.get(key) ?? []; bin.push(i); bins.set(key, bin);
+    next[i] = heads[cell[i]];
+    heads[cell[i]] = i;
   }
   let sum = 0;
   for (const i of indices) {
-    const bx = Math.floor(x[i] / size), by = Math.floor(y[i] / size);
+    const cx = cell[i] % stride, cy = Math.floor(cell[i] / stride);
+    const fx = x[i] - Math.floor(x[i] / size) * size;
+    const fy = y[i] - Math.floor(y[i] / size) * size;
+    const edge = Math.min(fx, size - fx, fy, size - fy);
     let best = Infinity;
     for (let ring = 0; ; ring++) {
-      for (let dx = -ring; dx <= ring; dx++) for (let dy = -ring; dy <= ring; dy++) {
-        if (ring && Math.abs(dx) !== ring && Math.abs(dy) !== ring) continue;
-        for (const j of bins.get(`${bx + dx},${by + dy}`) ?? []) {
-          if (j !== i) best = Math.min(best, (x[i] - x[j]) ** 2 + (y[i] - y[j]) ** 2);
+      const left = Math.max(0, cx - ring), right = Math.min(stride - 1, cx + ring);
+      const top = Math.max(0, cy - ring), bottom = Math.min(heads.length / stride - 1, cy + ring);
+      for (let row = top; row <= bottom; row++) {
+        const rim = Math.abs(row - cy) === ring;
+        for (let col = rim ? left : cx - ring; col <= right; col += rim ? 1 : ring * 2) {
+          if (col < 0) continue;
+          for (let j = heads[row * stride + col]; j !== -1; j = next[j]) {
+            if (i === j) continue;
+            const dx = x[i] - x[j], dy = y[i] - y[j];
+            best = Math.min(best, dx * dx + dy * dy);
+          }
         }
       }
-      const margin = Math.min(x[i] - (bx - ring) * size, (bx + ring + 1) * size - x[i],
-        y[i] - (by - ring) * size, (by + ring + 1) * size - y[i]);
+      const margin = edge + ring * size;
       if (best <= margin * margin) break;
     }
     sum += Math.sqrt(best);
@@ -42,6 +57,7 @@ export function sampleProjectedDensity(model: ModelParticleArrays, distance: num
   const c = Math.cos(elevation), s = Math.sin(elevation);
   const x = new Float64Array(model.rands.length), y = new Float64Array(model.rands.length);
   const priorities = new Uint32Array(model.rands.length);
+  let minX = 0, maxX = 0, minY = 0, maxY = 0;
   for (let i = 0; i < model.rands.length; i++) {
     let hash = Math.floor(model.rands[i] * 0xffffffff) >>> 0;
     hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b);
@@ -49,18 +65,52 @@ export function sampleProjectedDensity(model: ModelParticleArrays, distance: num
     const depth = Math.max(distance - model.positions[i * 3 + 1] * s - model.positions[i * 3 + 2] * c, distance * .01);
     x[i] = model.positions[i * 3] / depth * focal;
     y[i] = (model.positions[i * 3 + 1] * c - model.positions[i * 3 + 2] * s) / depth * focal;
+    minX = Math.min(minX, x[i]); maxX = Math.max(maxX, x[i]);
+    minY = Math.min(minY, y[i]); maxY = Math.max(maxY, y[i]);
   }
+  const n = model.rands.length;
+  // Bound the search grid by the number of points even for sparse projections.
+  const size = Math.max(PARTICLE_DENSITY.cellPixels, Math.max(maxX - minX, maxY - minY) / (2 * Math.sqrt(n || 1)));
+  const left = Math.floor(minX / size), top = Math.floor(minY / size);
+  const stride = Math.floor(maxX / size) - left + 1;
+  const heads = new Int32Array(stride * (Math.floor(maxY / size) - top + 1));
+  const cell = new Int32Array(n), next = new Int32Array(n);
+  for (let i = 0; i < n; i++) cell[i] = (Math.floor(y[i] / size) - top) * stride + Math.floor(x[i] / size) - left;
+  const selectedPoint = new Uint8Array(n);
+  const winners = new Int32Array(n * samplesPerCell);
   const select = (cellPixels: number) => {
-    const cells = new Map<string, number[]>();
-    for (let i = 0; i < model.rands.length; i++) {
-      const key = `${Math.floor(x[i] / cellPixels)},${Math.floor(y[i] / cellPixels)}`;
-      const bin = cells.get(key) ?? [];
-      if (!cells.has(key)) cells.set(key, bin);
-      bin.push(i); bin.sort((a, b) => priorities[a] - priorities[b] || a - b);
-      if (bin.length > samplesPerCell) bin.pop();
+    const rowWidth = Math.floor(maxX / cellPixels) - Math.floor(minX / cellPixels) + 1;
+    const cells = new Map<number, number>();
+    winners.fill(-1);
+    for (let i = 0; i < n; i++) {
+      const key = Math.floor(x[i] / cellPixels) + rowWidth * Math.floor(y[i] / cellPixels);
+      let start = cells.get(key);
+      if (start === undefined) {
+        start = cells.size * samplesPerCell;
+        cells.set(key, start);
+      }
+      // Bounded insertion, with ties kept in source order.
+      let candidate = i;
+      for (let slot = start; slot < start + samplesPerCell; slot++) {
+        const current = winners[slot];
+        if (current === -1) { winners[slot] = candidate; break; }
+        if (priorities[candidate] < priorities[current]
+          || (priorities[candidate] === priorities[current] && candidate < current)) {
+          winners[slot] = candidate;
+          candidate = current;
+        }
+      }
     }
-    const indices = Array.from(cells.values()).flat().sort((a, b) => a - b);
-    return { indices, occupiedCells: cells.size, cellPixels, meanSpacing: meanSpacing(indices, x, y) };
+    let count = 0;
+    selectedPoint.fill(0);
+    for (let i = 0; i < cells.size * samplesPerCell; i++) {
+      if (winners[i] === -1) continue;
+      selectedPoint[winners[i]] = 1;
+      count++;
+    }
+    const indices = new Uint32Array(count);
+    for (let i = 0, j = 0; i < n; i++) if (selectedPoint[i]) indices[j++] = i;
+    return { indices, occupiedCells: cells.size, cellPixels, meanSpacing: meanSpacing(indices, x, y, cell, size, stride, heads, next) };
   };
   const baseline = select(PARTICLE_DENSITY.cellPixels);
   const target = baseline.meanSpacing * spacingRatio;
@@ -76,13 +126,47 @@ export function sampleProjectedDensity(model: ModelParticleArrays, distance: num
   }
   const selected = best.indices, pointCount = selected.length;
   const positions = new Float32Array(pointCount * 3), normals = new Float32Array(pointCount * 3), rands = new Float32Array(pointCount);
-  selected.forEach((source, index) => {
-    positions.set(model.positions.subarray(source * 3, source * 3 + 3), index * 3);
-    normals.set(model.normals.subarray(source * 3, source * 3 + 3), index * 3);
-    rands[index] = model.rands[source];
-  });
+  for (let i = 0; i < pointCount; i++) {
+    const source = selected[i];
+    for (let axis = 0; axis < 3; axis++) {
+      positions[i * 3 + axis] = model.positions[source * 3 + axis];
+      normals[i * 3 + axis] = model.normals[source * 3 + axis];
+    }
+    rands[i] = model.rands[source];
+  }
   return { positions, normals, rands, pointCount, occupiedCells: best.occupiedCells,
     cellPixels: best.cellPixels, meanSpacing: best.meanSpacing, baselineMeanSpacing: baseline.meanSpacing,
     projectedDensity: pointCount / Math.max(baseline.occupiedCells * PARTICLE_DENSITY.cellPixels ** 2, 1),
     pointSize: diameterPixels * 2 * distance / referenceHeight };
 }
+
+export type ParticleFieldRequest = {
+  data: ParticleCacheData;
+  presentation: ParticlePresentation;
+  radius: number;
+  calibrationDistance: number;
+  distance: number;
+  offset: number;
+  groundY: number;
+};
+
+/** Shared by the interactive calibration page and the work-page worker. */
+export function prepareParticleField(request: ParticleFieldRequest) {
+  const { data, presentation, radius, calibrationDistance, distance, offset, groundY } = request;
+  const transformed = centerAndTransformParticles(data, presentation);
+  const sampled = sampleProjectedDensity(
+    { ...transformed, rands: data.rands }, calibrationDistance, undefined, presentation.elevation,
+  );
+  const ambient = createAmbientPointField(sampled.pointCount);
+  const ground = createGroundPointField(groundY, distance, offset, {
+    radius: radius * presentation.scale * GROUND_STYLE.radiusFactor,
+    modelDensity: sampled.projectedDensity,
+  });
+  return {
+    merged: buildModelParticleArrays(sampled, sampled.pointCount, ambient, ground),
+    modelCount: sampled.pointCount,
+    pointSize: sampled.pointSize,
+  };
+}
+
+export type ParticleField = ReturnType<typeof prepareParticleField>;

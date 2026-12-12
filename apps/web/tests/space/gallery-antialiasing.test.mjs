@@ -15,9 +15,13 @@ test("renderer honors the antialias switch instead of a hardcoded false", () => 
   assert.match(source, /ENABLE_GALLERY_RENDERER_ANTIALIAS/, "renderer reads the config switch");
   assert.match(
     source,
-    /antialias:\s*ENABLE_GALLERY_RENDERER_ANTIALIAS/,
-    "canvas MSAA (the simplified profile AA path) follows the switch",
+    /antialias:\s*ENABLE_GALLERY_RENDERER_ANTIALIAS && !props\.compositeOnly/,
+    "only direct rendering should allocate canvas MSAA",
   );
+  assert.match(source, /depth: !props\.compositeOnly/);
+  assert.match(readSourceFile("space/SpaceCanvasHost.tsx"),
+    /compositeOnly: quality\.post\.ambientOcclusion\.enabled \|\| quality\.post\.exhibitFocus\.enabled/,
+    "the final canvas may skip depth and MSAA only when both backends use the offscreen scene");
 });
 
 test("full profile pipeline appends FXAA and counts it as post work", () => {
@@ -27,7 +31,7 @@ test("full profile pipeline appends FXAA and counts it as post work", () => {
   assert.match(pipeline, /ENABLE_GALLERY_FXAA/, "FXAA has its own config switch");
   assert.match(
     pipeline,
-    /renderOutput\(out, ctx\.toneMapping, ctx\.outputColorSpace\)[\s\S]*fxaa\(out\)/,
+    /renderOutput\(out, ctx\.toneMapping, ctx\.outputColorSpace\)[\s\S]*rtt\(out\)[\s\S]*fxaaInput\.renderTarget\.depthBuffer = false[\s\S]*fxaa\(fxaaInput\)/,
     "FXAA receives display-referred sRGB after tone mapping/output conversion",
   );
   assert.match(
@@ -37,8 +41,8 @@ test("full profile pipeline appends FXAA and counts it as post work", () => {
   );
   assert.match(
     pipeline,
-    /pass\(scene, camera, \{ samples: useFxaa \? 0 : undefined \}\)/,
-    "full-profile FXAA must not also multisample the expensive scene pass",
+    /pass\(scene, camera, \{\s*samples: useFxaa \|\| !ENABLE_GALLERY_RENDERER_ANTIALIAS \? 0 : 4,/,
+    "preserve four scene samples on simplified and fallback profiles, and one with FXAA",
   );
   assert.match(
     pipeline,

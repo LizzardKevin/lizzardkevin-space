@@ -9,14 +9,13 @@ type OwnedRttTextureNode = {
 
 export type GalleryPipelineResources = {
   pipeline: Disposable;
-  scenePass: Disposable;
   bloomNode?: Disposable | null;
   fxaaInput?: OwnedRttTextureNode | null;
   occlusionNode?: Disposable | null;
   occlusionNoise?: Disposable | null;
 };
 
-/** Dispose every GPU allocation created outside RenderPipeline itself. */
+/** Release the current effects. The gallery owns the longer-lived scene pass. */
 export function disposeGalleryPipelineResources(resources: GalleryPipelineResources): void {
   resources.pipeline.dispose();
   resources.fxaaInput?._quadMesh?.material?.dispose();
@@ -24,5 +23,4 @@ export function disposeGalleryPipelineResources(resources: GalleryPipelineResour
   resources.bloomNode?.dispose();
   resources.occlusionNode?.dispose();
   resources.occlusionNoise?.dispose();
-  resources.scenePass.dispose();
 }

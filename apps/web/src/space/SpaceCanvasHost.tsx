@@ -49,7 +49,7 @@ import {
   resolveSpaceCanvasStatus,
   type SpaceCanvasStatus,
 } from "./spaceCanvasStatus";
-import { SpaceSession, type SpaceSessionProps } from "./SpaceSession";
+import { GalleryLoadingFrame, SpaceSession, type SpaceSessionProps } from "./SpaceSession";
 import { useSpaceVisualSettings } from "./spaceVisualSettings";
 
 type BootOwnedSessionCallbacks =
@@ -236,6 +236,8 @@ export function SpaceCanvasHost({
                 createWebGPURenderer({
                   canvas: props.canvas as HTMLCanvasElement,
                   requestedProfile,
+                  // Both backends draw only a full-screen triangle when a shared effect is enabled.
+                  compositeOnly: quality.post.ambientOcclusion.enabled || quality.post.exhibitFocus.enabled,
                   onResolved: (resolution) => {
                     runForActiveRendererGeneration(
                       rendererGenerationRef.current,
@@ -344,7 +346,7 @@ export function SpaceCanvasHost({
                 onExhibitDeferred={handleExhibitDeferred}
                 initialPose={rendererRuntime.initialPose}
               />
-            ) : null}
+            ) : <GalleryLoadingFrame />}
           </GalleryCanvas>
           <div ref={focusVignetteRef} className="space-focus-vignette" aria-hidden="true" />
           </div>
