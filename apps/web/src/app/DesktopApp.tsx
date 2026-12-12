@@ -332,12 +332,14 @@ export default function DesktopApp() {
         }
         startedHost={
           spaceStarted ? (
-            <SpaceHost
-              boot={boot}
-              entered={entered}
-              onNavigateToWork={(exhibitId) => navigate(workRoute(exhibitId))}
-              routeBlocked={routeBlocked}
-            />
+            <Suspense fallback={null}>
+              <SpaceHost
+                boot={boot}
+                entered={entered}
+                onNavigateToWork={(exhibitId) => navigate(workRoute(exhibitId))}
+                routeBlocked={routeBlocked}
+              />
+            </Suspense>
           ) : null
         }
       />

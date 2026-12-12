@@ -247,6 +247,11 @@ test("desktop starts boot and the persistent host only after lobby disposal", ()
   assert.match(source, /const loadSpaceHost = \(\) => import\(["']\.\.\/space\/SpaceHost["']\)/);
   assert.match(source, /const SpaceHost = lazy\(loadSpaceHost\)/);
   assert.match(source, /const onTrustedEnter[\s\S]*?requestSpacePointerLock\(\);[\s\S]*?void loadSpaceHost\(\)/);
+  assert.match(
+    source,
+    /startedHost=\{\s*spaceStarted\s*\?\s*\(\s*<Suspense fallback=\{null\}>\s*<SpaceHost\b[\s\S]*?\/>\s*<\/Suspense>/,
+    "Keep the gallery import inside its own boundary so a slow connection preserves the lobby handoff.",
+  );
   assert.match(disposalHandler, /boot\.start\s*\(\)/);
   assert.match(disposalHandler, /setSpaceStarted\s*\(true\)/);
   assert.doesNotMatch(source, /useEntryTransition|EntryTransition|EntrySplash/);

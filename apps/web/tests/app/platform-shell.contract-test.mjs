@@ -77,12 +77,12 @@ test("dependency extractor ignores import examples in comments and documentation
   assert.deepEqual(dynamicImportSpecifiers(documentation), []);
 });
 
-test("App loading fallback is a stable accessible white status surface", () => {
+test("App loading fallback stays accessible and follows the active language", () => {
   assert.match(app, /fallback=\{\s*<div[\s\S]*?role=["']status["'][\s\S]*?aria-live=["']polite["'][\s\S]*?>/);
   assert.match(app, /background(?:Color)?:\s*["']#fff(?:fff)?["']/i);
   assert.match(app, /color:\s*["']#050505["']/i);
   assert.match(app, /display:\s*["']grid["'][\s\S]*placeItems:\s*["']center["']/);
-  assert.match(app, />\s*Loading application(?:\.\.\.|…)?\s*<\/div>/);
+  assert.match(app, />\s*\{t\("focus\.copy\.loading"\)\}\s*<\/div>/, "Use the translated loading label on both platforms.");
 });
 
 assert.equal(

@@ -1,10 +1,12 @@
 import { Suspense, lazy } from "react";
+import { useTranslation } from "react-i18next";
 import type { ClientPlatform } from "./platform/clientPlatform";
 
 const DesktopApp = lazy(() => import("./app/DesktopApp"));
 const MobileApp = lazy(() => import("./app/MobileApp"));
 
 export default function App({ platform }: { platform: ClientPlatform }) {
+  const { t } = useTranslation();
   return (
     <Suspense
       fallback={
@@ -20,7 +22,7 @@ export default function App({ platform }: { platform: ClientPlatform }) {
             placeItems: "center",
           }}
         >
-          Loading application…
+          {t("focus.copy.loading")}
         </div>
       }
     >
