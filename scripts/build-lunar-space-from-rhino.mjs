@@ -74,9 +74,9 @@ function budget(group, span) {
   if (["ecology", "residence", "manufacture", "science"].includes(group)) {
     if (longest > 40) {
       detail.sectorDecks++;
-      return [group, 160]; // quarter-ring floor plates at all four heights
+      return [group, 420]; // quarter-ring floor plates at all four heights
     }
-    return [group, Math.min(span.count, 10)];
+    return [group, Math.min(span.count, 32)];
   }
   if (span.count <= 80) {
     if (longest > 4 && Math.min(...extent) < .6) detail.unsimplifiedThinMembers++;
@@ -87,7 +87,7 @@ function budget(group, span) {
 
 // Thresholds in the original station's metres. Entire architectural components
 // stop on geometric error, independent of their CAD tessellation density.
-const errorMetres = { shell: .055, other: .19, glass: .30, interior: .32, layer01: .275 };
+const errorMetres = { shell: .009, other: .055, glass: .048, interior: .052, layer01: .04 };
 
 function collectBerthPart(key, span, verts, inds) {
   const center = new THREE.Vector3(...span.min).lerp(new THREE.Vector3(...span.max), .5);
@@ -244,7 +244,15 @@ for (const [group, counts] of Object.entries(source.groups)) {
   for (const span of JSON.parse(readFileSync(join(inputDir, group + "-objects.json"), "utf8"))) {
     const [key, target] = budget(group, span);
     const indices = inds.subarray(span.start * 3, (span.start + span.count) * 3);
-    if (Object.hasOwn(berths, key)) collectBerthPart(key, span, verts, indices);
+    // Faces 0–22 are the continuous exterior of the Rhino quarter shell.
+    // Its inner offset sits only 0.13 mm behind it at exhibit scale. The
+    // two independently triangulated skins cross even before simplification.
+    if (span.id === "b035d064-cfdd-4de3-9960-daf65d762482") {
+      if (span.count !== 4504 || key !== "other") throw new Error("Review the Rhino quarter-shell faces");
+      const outer = indices.subarray(0, 1703 * 3);
+      appendObject(key, verts, outer, 1703);
+      detail.quarterShellFaces = 23;
+    } else if (Object.hasOwn(berths, key)) collectBerthPart(key, span, verts, indices);
     else if (key) appendObject(key, verts, indices, target);
   }
 }
@@ -294,7 +302,7 @@ for (const [key, name] of Object.entries(materials)) {
     triangles, vertices: geo.attributes.position.count,
     worstObjectQemErrorMetres: key === "cabins" ? null : +batch.maxErrorMetres.toFixed(4) };
 }
-if (triangleCount > 50_000) throw new Error("Exceeded 50k triangle limit");
+if (triangleCount > 100_000) throw new Error("Exceeded Lunar Station’s 100k triangle budget: " + triangleCount);
 
 // Three's GLB writer uses the browser FileReader API even for a texture-free binary.
 globalThis.FileReader = class {

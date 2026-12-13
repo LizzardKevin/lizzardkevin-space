@@ -180,16 +180,17 @@
     "mergedCabinBands": 300,
     "omittedCabinEndStraps": 600,
     "sectorDecks": 16,
-    "unsimplifiedThinMembers": 104
+    "unsimplifiedThinMembers": 104,
+    "quarterShellFaces": 23
   },
   "detailPolicy": "Each of 300 four-part berths has a closed housing fitted to its original radial footprint, band and heights, a recessed offset hatch and a separate window. Two end straps per berth are omitted. Members on shell, glass, interior, default and layer 01 with at most 80 source triangles keep their tessellation.",
   "decimator": "meshoptimizer 1.1.1. Each Rhino object has locked axis and plinth-aligned support extrema. Normals use a 36-degree crease and normalized signed 16-bit storage.",
   "largeObjectErrorLimitsMetres": {
-    "shell": 0.055,
-    "other": 0.19,
-    "glass": 0.3,
-    "interior": 0.32,
-    "layer01": 0.275
+    "shell": 0.009,
+    "other": 0.055,
+    "glass": 0.048,
+    "interior": 0.052,
+    "layer01": 0.04
   },
   "plinthAlignedBoundsMetresBeforeSelector": {
     "source": [
@@ -226,10 +227,10 @@
       "roughness": 0.66,
       "sourceObjectsRetained": 59,
       "trianglesInRetainedObjects": 55629,
-      "removedCoincidentTriangles": 8,
-      "triangles": 13530,
-      "vertices": 16687,
-      "worstObjectQemErrorMetres": 0.055
+      "removedCoincidentTriangles": 43,
+      "triangles": 30482,
+      "vertices": 31585,
+      "worstObjectQemErrorMetres": 0.009
     },
     "Lunar_Glazing": {
       "node": "LunarStation_glass",
@@ -239,10 +240,10 @@
       "roughness": 0.22,
       "sourceObjectsRetained": 470,
       "trianglesInRetainedObjects": 120924,
-      "removedCoincidentTriangles": 920,
-      "triangles": 4624,
-      "vertices": 7326,
-      "worstObjectQemErrorMetres": 0.2999
+      "removedCoincidentTriangles": 2078,
+      "triangles": 8853,
+      "vertices": 11706,
+      "worstObjectQemErrorMetres": 0.048
     },
     "Lunar_Decks": {
       "node": "LunarStation_interior",
@@ -252,9 +253,9 @@
       "roughness": 0.66,
       "sourceObjectsRetained": 170,
       "trianglesInRetainedObjects": 153417,
-      "removedCoincidentTriangles": 740,
-      "triangles": 7580,
-      "vertices": 11732,
+      "removedCoincidentTriangles": 331,
+      "triangles": 27083,
+      "vertices": 33843,
       "worstObjectQemErrorMetres": 0.4299
     },
     "Lunar_Cabins": {
@@ -277,11 +278,11 @@
       "alpha": 1,
       "roughness": 0.66,
       "sourceObjectsRetained": 14,
-      "trianglesInRetainedObjects": 39565,
-      "removedCoincidentTriangles": 14,
-      "triangles": 3771,
-      "vertices": 4426,
-      "worstObjectQemErrorMetres": 0.1896
+      "trianglesInRetainedObjects": 36764,
+      "removedCoincidentTriangles": 1,
+      "triangles": 7741,
+      "vertices": 6778,
+      "worstObjectQemErrorMetres": 0.0549
     },
     "Lunar_Connector": {
       "node": "LunarStation_layer01",
@@ -291,10 +292,10 @@
       "roughness": 0.66,
       "sourceObjectsRetained": 50,
       "trianglesInRetainedObjects": 10524,
-      "removedCoincidentTriangles": 54,
-      "triangles": 1344,
-      "vertices": 2370,
-      "worstObjectQemErrorMetres": 0.2575
+      "removedCoincidentTriangles": 44,
+      "triangles": 3362,
+      "vertices": 4484,
+      "worstObjectQemErrorMetres": 0.0754
     },
     "Lunar_Ecology": {
       "node": "LunarStation_ecology",
@@ -304,10 +305,10 @@
       "roughness": 0.66,
       "sourceObjectsRetained": 34,
       "trianglesInRetainedObjects": 8832,
-      "removedCoincidentTriangles": 135,
-      "triangles": 801,
-      "vertices": 1313,
-      "worstObjectQemErrorMetres": 0.0982
+      "removedCoincidentTriangles": 75,
+      "triangles": 1685,
+      "vertices": 2176,
+      "worstObjectQemErrorMetres": 0.0265
     },
     "Lunar_Residence": {
       "node": "LunarStation_residence",
@@ -317,10 +318,10 @@
       "roughness": 0.66,
       "sourceObjectsRetained": 26,
       "trianglesInRetainedObjects": 9232,
-      "removedCoincidentTriangles": 152,
-      "triangles": 700,
-      "vertices": 1073,
-      "worstObjectQemErrorMetres": 0.0923
+      "removedCoincidentTriangles": 79,
+      "triangles": 1585,
+      "vertices": 1972,
+      "worstObjectQemErrorMetres": 0.0277
     },
     "Lunar_Manufacture": {
       "node": "LunarStation_manufacture",
@@ -330,10 +331,10 @@
       "roughness": 0.66,
       "sourceObjectsRetained": 26,
       "trianglesInRetainedObjects": 6672,
-      "removedCoincidentTriangles": 126,
-      "triangles": 732,
-      "vertices": 1174,
-      "worstObjectQemErrorMetres": 0.0729
+      "removedCoincidentTriangles": 50,
+      "triangles": 1606,
+      "vertices": 2024,
+      "worstObjectQemErrorMetres": 0.0151
     },
     "Lunar_Science": {
       "node": "LunarStation_science",
@@ -343,13 +344,13 @@
       "roughness": 0.66,
       "sourceObjectsRetained": 26,
       "trianglesInRetainedObjects": 9136,
-      "removedCoincidentTriangles": 151,
-      "triangles": 697,
-      "vertices": 1115,
-      "worstObjectQemErrorMetres": 0.0618
+      "removedCoincidentTriangles": 89,
+      "triangles": 1575,
+      "vertices": 1950,
+      "worstObjectQemErrorMetres": 0.0254
     }
   },
-  "triangleCount": 46979,
-  "bytes": 1620296,
-  "sha256": "25371e55ec7fedbf5ed6d746db6901da975cc80ffd9b6afba2f9b720c8c731b8"
+  "triangleCount": 97172,
+  "bytes": 2907520,
+  "sha256": "fa0dfa8cd7ecac8b30d5d52fa0153390c6fd84c6bf92ff0560b1f07bc0dcf0eb"
 }

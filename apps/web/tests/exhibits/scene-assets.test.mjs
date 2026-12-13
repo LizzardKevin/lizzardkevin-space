@@ -14,7 +14,7 @@ const SCENE_EXHIBIT_IDS = [
   "arch_uabb_exhibit",
   "arch_3d_printing_architecture",
 ];
-const SPACE_TRIANGLE_BUDGET = 50_000;
+const SPACE_TRIANGLE_BUDGET = { arch_treehabitat: 120_000, arch_uabb_exhibit: 136_000, arch_lunar_station: 100_000 };
 const FOCUS_TRIANGLE_BUDGET = 150_000;
 
 function readWebpDimensions(data) {
@@ -246,7 +246,7 @@ function loadUabbSceneWithoutBrowserTexture(bytes) {
   })).parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
 }
 
-test("UABB retains its ten pink column groups and renders the floor diagram on a single thin layer", async () => {
+test("UABB retains its ten neutral supports, glyph fronts and renders the floor diagram on a single thin layer", async () => {
   const id = "arch_uabb_exhibit";
   const assetPath = publicPath("exhibits", id, "space_" + id + ".glb");
   const load = (file) => {
@@ -263,10 +263,13 @@ test("UABB retains its ten pink column groups and renders the floor diagram on a
     if (object.isMesh) meshes.set(object.material.name, object);
   });
   const plan = meshes.get("UABB_Plan");
-  const columns = meshes.get("UABB_Column_Pink");
+  const columns = meshes.get("UABB_Column_Grey");
   assert.ok(plan && columns);
   assert.equal(meshes.has("UABB_Plinth_White"), false);
-  assert.equal(columns.material.color.getHex(), 0xffc8c8);
+  assert.equal(columns.material.color.getHex(), 0xafafaf);
+  const lettering = meshes.get("UABB_Lettering");
+  assert.equal(lettering.geometry.index.count / 3, 19205, "Preserve all original UABB glyph fronts");
+  assert.ok(lettering.material.color.g < 0.12, "Use dark lettering on the light wall");
 
   const floor = gallery.scene.getObjectByName("ARCH_FLOOR_PLASTER_WHITE_001");
   assert.ok(floor?.isMesh);
@@ -286,8 +289,8 @@ test("UABB retains its ten pink column groups and renders the floor diagram on a
   const image = glb.images[glb.textures[overlay.pbrMetallicRoughness.baseColorTexture.index].source];
   assert.equal(image.mimeType, "image/png", "lossless alpha protects the original drawing");
   assert.ok(glb.bufferViews[image.bufferView].byteLength < 320_000, "keep the embedded floor image under 320 kB");
-  assert.ok(fs.statSync(assetPath).size < 2_800_000, "keep the full scene model below the former plinth asset budget");
-  assert.ok(countGlbTriangles(assetPath) <= 40_000);
+  assert.ok(fs.statSync(assetPath).size < 5_400_000, "UABB must fit the high-detail exhibit budget including its floor plan");
+  assert.ok(countGlbTriangles(assetPath) <= SPACE_TRIANGLE_BUDGET.arch_uabb_exhibit);
   const vertices = columns.geometry.attributes.position;
   let sourceTriangles = 0;
   for (let index = 715; index <= 726; index++) {
@@ -326,9 +329,10 @@ test("scene and focus exhibit models stay within triangle budgets", () => {
     const exhibit = manifest.exhibits.find((item) => item.exhibitId === exhibitId);
     const spacePath = path.join(publicDir, exhibit.scene.modelUrl);
     const focusPath = path.join(publicDir, exhibit.focusGlbUrl);
+    const budget = SPACE_TRIANGLE_BUDGET[exhibitId] ?? 50_000;
     assert.ok(
-      countGlbTriangles(spacePath) <= SPACE_TRIANGLE_BUDGET,
-      `${exhibitId} SPACE model must be <= ${SPACE_TRIANGLE_BUDGET} triangles`,
+      countGlbTriangles(spacePath) <= budget,
+      `${exhibitId} SPACE model must be <= ${budget} triangles`,
     );
     assert.ok(
       countGlbTriangles(focusPath) <= FOCUS_TRIANGLE_BUDGET,
@@ -401,7 +405,7 @@ test("mounted exhibition finishes follow the original Home Alive solids and pale
           assert.equal(material.color.getHex(), 0xdcddde, material.name);
           assert.ok(material.transparent && material.opacity > 0 && material.opacity <= 0.33);
           assert.equal(material.depthWrite, false);
-        } else if (material.name !== "UABB_Plan") {
+        } else if (!["UABB_Plan", "UABB_Lettering", "UABB_Column_Grey"].includes(material.name)) {
           assert.ok(authorColors.has(material.color.getHex()), `${id} / ${material.name} differs from the Home Alive swatches`);
         }
       }
@@ -416,7 +420,7 @@ test("Lunar Station fits its plinth, preserves glazing, and meets the SPACE tria
   const exhibit = manifest.exhibits.find((item) => item.exhibitId === "arch_lunar_station");
   assert.equal(exhibit?.scene?.modelUrl, "/exhibits/arch_lunar_station/space_arch_lunar_station.glb");
   assert.equal(exhibit.scene.placement.snap, "none");
-  assert.ok(countGlbTriangles(modelPath) <= SPACE_TRIANGLE_BUDGET);
+  assert.ok(countGlbTriangles(modelPath) <= SPACE_TRIANGLE_BUDGET.arch_lunar_station);
 
   const loadScene = async (file) => {
     const bytes = fs.readFileSync(file);
@@ -438,6 +442,18 @@ test("Lunar Station fits its plinth, preserves glazing, and meets the SPACE tria
     assert.ok((bounds.max[axis] - bounds.min[axis]) / (base.max[axis] - base.min[axis]) > 0.997, `${axis} should fill the plinth`);
   }
   assert.ok(Math.abs(bounds.min.y - base.max.y) < 0.001, "station base should sit on the plinth");
+  // The 10 mm reverse shell crossed the front skin at display scale.
+  const outer = station.getObjectByName("LunarStation_other");
+  const skin = new THREE.Mesh(outer.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  for (let angle = 10; angle < 85; angle += 5) {
+    const a = angle * Math.PI / 180;
+    const radius = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
+    const ray = new THREE.Raycaster(radius.clone().multiplyScalar(120).setY(31.7), radius.negate(), 0, 10.2);
+    const hits = ray.intersectObject(skin);
+    assert.ok(hits.length && hits.every(hit => Math.abs(hit.distance - hits[0].distance) < .0001),
+      "Keep one continuous curved skin at " + angle + " degrees");
+  }
+  skin.material.dispose();
   const glass = station.getObjectByName("LunarStation_glass");
   assert.ok(glass?.material?.transparent && glass.material.opacity > 0 && glass.material.opacity < 1, "glazing should remain transparent");
 });

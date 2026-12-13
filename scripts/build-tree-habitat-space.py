@@ -3,7 +3,7 @@
     python scripts/build-tree-habitat-space.py --source .../TOWER.3dm \
         --reference ".../TOWER mesh - space.3dm"
 
-Requires rhino3dm, numpy, scipy and the workspace Node packages (three and meshoptimizer). The small reference
+Requires rhino3dm 8.17, numpy, scipy and the workspace Node packages (three and meshoptimizer). The small reference
 3DM identifies the exhibited version among studies in the same author file.
 Its object identities, layers and bounding boxes establish correspondence.
 The original author geometry supplies the 491 building parts. Seven further
@@ -61,7 +61,7 @@ PALETTE = json.loads((Path(__file__).resolve().parents[1] /
     "apps/web/src/scenes/exhibits/homeAliveFinishes.json").read_text(encoding="utf-8"))
 SLOTS = {slot: PALETTE["finishes"][PALETTE["bakedSlots"]["TreeHabitat_" + slot]]
          for slot in ("floor", "core", "support", "glazing")}
-BUDGET = {"floor": 15600, "core": 4200, "support": 20250, "glazing": 5900, "canopy": 4350}
+BUDGET = {"floor": 38500, "core": 12000, "support": 46000, "glazing": 12514, "canopy": 10500}
 SCALE = 0.3048 * 0.015
 STUDY_ORIGIN = np.array([1.296874, -7.306533, 0])
 
@@ -356,7 +356,15 @@ def split_normals(v, f):
         face_at_corner = np.empty(len(norm), dtype=int)
         face_at_corner[idx.ravel()] = np.repeat(np.arange(len(f)), 3)
         norm[bad] = normals[face_at_corner[bad]]
-    return v[keys % len(v)], idx, norm
+    # A smooth patch can wrap around a crease. Split only the corners
+    # whose averaged normals face away from their own triangle.
+    vertices = v[keys % len(v)]
+    rows, cols = np.where(np.einsum("ijk,ik->ij", norm[idx], normals) < 0)
+    if len(rows):
+        vertices = np.vstack((vertices, vertices[idx[rows, cols]]))
+        idx[rows, cols] = len(norm) + np.arange(len(rows))
+        norm = np.vstack((norm, normals[rows]))
+    return vertices, idx, norm
 
 
 def make_material(name):
@@ -553,7 +561,7 @@ def run(args):
         )
     output = encode_glb(reduced)
     total = sum(n["final"] for records in metrics.values() for n in records)
-    if total > 50000:
+    if total > 120_000:
         raise ValueError(f"Output exceeds budget: {total}")
     if args.high_reference:
         args.high_reference.write_bytes(encode_glb(full))
@@ -622,7 +630,7 @@ def run(args):
             {
                 "variant": "space",
                 "path": "apps/web/public/exhibits/arch_treehabitat/space_arch_treehabitat.glb",
-                "targetTriangles": 50000,
+                "targetTriangles": 120_000,
                 "before": {
                     "triangleCount": sum(p.raw_triangles for p in parts if p.kind != "slab contour"),
                     "storedRenderMeshAndNativeMeshTriangles": sum(

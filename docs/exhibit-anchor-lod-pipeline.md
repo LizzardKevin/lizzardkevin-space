@@ -27,7 +27,7 @@ apps/web/public/exhibits/work_001/
 
 ## Model Budgets
 
-- `space_<exhibitId>.glb`: loaded inside SPACE, target <= 50k triangles.
+- `space_<exhibitId>.glb`: loaded inside SPACE. Per-model limits are checked by `apps/web/tests/exhibits/scene-assets.test.mjs`.
 - `focus_<exhibitId>.glb`: loaded inside Focus, target <= 150k triangles.
 - `<exhibitId>.source.glb`: preserved source export used for regeneration.
 

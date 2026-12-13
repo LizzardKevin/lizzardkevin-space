@@ -62,8 +62,8 @@ export a portable Z-up PLY with a flat point ground.
 ### SPACE model on selector A
 
 `space_arch_lunar_station.glb` is built directly from the 2,236,789 triangles
-saved in the Rhino document's nine visible mesh layers. It uses 46,979
-triangles, ten indexed meshes with individual materials and 1,620,360 bytes.
+saved in the Rhino document's nine visible mesh layers. It uses 97,172
+triangles, ten indexed meshes with individual materials and 2,907,520 bytes.
 The tenth mesh isolates the 300 sleeping berths from `interior wall+path`.
 The housing and middle band of each berth define a closed radial shell with
 a recessed hatch. Each hatch follows its own Rhino glass object's footprint.
@@ -72,8 +72,9 @@ at display scale. All 16 sector deck plates remain, together with the full
 connector and the original thin railings and partitions. Exactly coincident
 triangles within a two-sided material are removed before export.
 
-The shell uses a cool pearl finish, the berths and residence decks use grey
-rose, and the glazing has a blue tint at 32% opacity. The GLB stores the sRGB
+The quarter shell retains the original 23 outer faces. Removing the 10 mm
+offset lining prevents the two curved surfaces from intersecting at model scale.
+The clear glazing uses a view-dependent reflection of the gallery. The GLB stores the sRGB
 swatches as linear PBR factors and contains 36-degree creased normals.
 The baked parent transform retains its uniform scale of 0.013076631,
 34.111727-degree Y rotation and translation

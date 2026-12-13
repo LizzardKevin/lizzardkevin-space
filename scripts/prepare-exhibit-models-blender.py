@@ -15,7 +15,7 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Color, Vector
+from mathutils import Vector
 
 
 MODEL_TARGET_TRIANGLES = {
@@ -331,9 +331,9 @@ def export_glb(output: Path) -> None:
 # The glTF importer converts world (X, Y, Z) to Blender (X, -Z, Y).
 UABB_FLOOR_Y = 21.976776
 UABB_PLAN_CLEARANCE = 0.003
-UABB_SPACE_TRIANGLE_TARGET = 40_000
+UABB_SPACE_TRIANGLE_TARGET = 136_000
 UABB_PLAN = "UABB_Plan"
-UABB_COLUMNS = "UABB_Column_Pink"
+UABB_COLUMNS = "UABB_Column_Grey"
 # The three adjacent round parts (720 to 722) form one column group.
 UABB_COLUMN_NAMES = {f"MODEL_WHITE_{index:03d}" for index in range(715, 727)}
 
@@ -352,7 +352,7 @@ def make_uabb_floor_graphic(objects: list[bpy.types.Object]) -> bpy.types.Object
     lo -= border
     hi += border
     pixels = (source - lo) / (hi - lo) * size
-    # Rasterize the projected union at 2×, then downsample its coverage. Stacked
+    # Rasterize the projected union at 2x, then downsample its coverage. Stacked
     # source faces produce one texel, with no competing depth or blend layers.
     coverage = np.zeros((size * 2, size * 2), dtype=np.bool_)
     for tri in pixels * 2:
@@ -417,14 +417,9 @@ def prepare_uabb_floor() -> tuple[list[bpy.types.Object], dict]:
     for obj in plan_objects:
         bpy.data.objects.remove(obj, do_unlink=True)
 
-    palette_path = Path(__file__).resolve().parents[1] / "apps/web/src/scenes/exhibits/homeAliveFinishes.json"
-    blush = json.loads(palette_path.read_text(encoding="utf8"))["finishes"]["blush"]
-    channels = bytes.fromhex(blush["color"][1:])
-    pink = Color(tuple(value / 255 for value in channels)).from_srgb_to_scene_linear()
     column_finish = ensure_principled_material(UABB_COLUMNS, {
         **DEFAULT_MATTE_MATERIAL_SPEC,
-        "base_color": (*pink, 1),
-        "roughness": blush["roughness"],
+        "base_color": (0.43, 0.43, 0.43, 1),
     })
     for obj in columns:
         replace_object_material(obj, column_finish)
@@ -437,6 +432,78 @@ def prepare_uabb_floor() -> tuple[list[bpy.types.Object], dict]:
         "columnGroups": 10,
         "floorClearanceMetres": UABB_PLAN_CLEARANCE,
     }
+
+
+def repair_uabb_normals(obj: bpy.types.Object) -> None:
+    # Some tiny source faces collapse at float32 precision. Retain the
+    # imported split normals everywhere else, including the rounded kiosks.
+    mesh = obj.data
+    points = np.array([v.co[:] for v in mesh.vertices])
+    indices = np.array([face.vertices[:] for face in mesh.polygons])
+    normals = np.array([n.vector[:] for n in mesh.corner_normals]).reshape(-1, 3, 3)
+    a, b, c = points[indices].transpose(1, 0, 2)
+    cross = np.cross(b - a, c - a)
+    length = np.linalg.norm(cross, axis=1)
+    keep = length > 0
+    bad = np.einsum("ijk,ik->ij", normals, cross).min(axis=1) <= 0
+    if not np.any(bad):
+        return
+    repair = bad & keep
+    normals[repair] = (cross[repair] / length[repair, None])[:, None]
+    fixed = bpy.data.meshes.new(obj.name)
+    fixed.from_pydata(points.tolist(), [], indices[keep].tolist())
+    fixed.shade_smooth()
+    fixed.normals_split_custom_set(normals[keep].reshape(-1, 3).tolist())
+    fixed.materials.append(mesh.materials[0])
+    obj.data = fixed
+
+
+def check_uabb_contacts(columns: list[bpy.types.Object]) -> None:
+    display = mesh_objects()[0]
+    points = np.array([display.matrix_world @ v.co for v in display.data.vertices])
+    for column in columns:
+        bounds = np.array([column.matrix_world @ Vector(c) for c in column.bound_box])
+        lo, hi = bounds.min(axis=0), bounds.max(axis=0)
+        lo[2] = hi[2]
+        if not np.any(np.all((points >= lo - 0.0001) & (points <= hi + 0.0001), axis=1)):
+            raise ValueError(f"Restore the UABB model on top of {column.name} before exporting")
+
+
+def prepare_uabb_displays() -> dict:
+    # The source extrusion is a quarter of the cap height. Its side walls
+    # close counters at an angle, so retain just the original front faces.
+    ink = ensure_principled_material("UABB_Lettering", {
+        **DEFAULT_MATTE_MATERIAL_SPEC,
+        "base_color": (0.009, 0.092, 0.084, 1),
+    })
+    letters = triangles = 0
+    for obj in mesh_objects():
+        if obj.name.startswith("MODEL_WHITE_"):
+            repair_uabb_normals(obj)
+        if not METAL_NODES.fullmatch(obj.name):
+            continue
+        if max((obj.matrix_world @ Vector(c)).y for c in obj.bound_box) > -1.3:
+            continue
+        mesh = obj.data
+        front = max(v.co.y for v in mesh.vertices)
+        vertices = [v for v in mesh.vertices if abs(v.co.y - front) < 1e-5]
+        remap = {v.index: i for i, v in enumerate(vertices)}
+        faces = [[remap[i] for i in face.vertices] for face in mesh.polygons
+                 if all(i in remap for i in face.vertices)]
+        if not faces:
+            raise ValueError(f"Missing front outline for {obj.name}")
+        glyph = bpy.data.meshes.new(obj.name)
+        glyph.from_pydata([v.co[:] for v in vertices], [], faces)
+        obj.data = glyph
+        replace_object_material(obj, ink)
+        letters += 1
+        triangles += len(faces)
+    if letters != 759 or triangles != 19205:
+        raise ValueError(
+            f"Check UABB wall lettering: expected 759 glyphs and 19205 front triangles, "
+            f"found {letters} and {triangles}"
+        )
+    return {"type": "retain-glyph-fronts", "glyphs": letters, "frontTriangles": triangles}
 
 
 def output_name(exhibit_id: str, variant: str) -> str:
@@ -470,17 +537,29 @@ def main() -> None:
         is_uabb_space = exhibit_id == "arch_uabb_exhibit" and variant == "space"
         if is_uabb_space:
             target_triangles = UABB_SPACE_TRIANGLE_TARGET
-        preserved, floor_report = prepare_uabb_floor() if is_uabb_space else ([], {})
+            preserved, floor_report = prepare_uabb_floor()
+            lettering = prepare_uabb_displays()
         join_mesh_objects_for_variant(exhibit_id, variant)
         joined = count_mesh_stats()
-        reserved = sum(triangle_count(obj) for obj in preserved)
-        if reserved >= target_triangles:
-            raise ValueError("UABB floor drawing and columns exceed the SPACE budget")
-        reduction_steps = reduce_to_triangle_budget(target_triangles - reserved)
-        if preserved:
-            for obj in preserved:
+        if is_uabb_space:
+            reserved = sum(triangle_count(obj) for obj in preserved)
+            # Preserve the authored normals and tessellation of the curved kiosks.
+            if joined["triangleCount"] + reserved > target_triangles:
+                raise ValueError("Check the UABB source before simplifying the curved displays")
+            reduction_steps = [lettering]
+            graphic, *columns = preserved
+            check_uabb_contacts(columns)
+            for obj in columns:
                 bpy.context.scene.collection.objects.link(obj)
             join_mesh_objects_for_variant(exhibit_id, variant)
+            # Only the floor drawing has a texture. Keep it separate so
+            # Blender does not export unused UVs on every solid surface.
+            display = mesh_objects()[0]
+            for layer in list(display.data.uv_layers):
+                display.data.uv_layers.remove(layer)
+            bpy.context.scene.collection.objects.link(graphic)
+        else:
+            reduction_steps = reduce_to_triangle_budget(target_triangles)
         after = count_mesh_stats()
         output = output_dir / output_name(exhibit_id, variant)
         export_glb(output)
@@ -490,7 +569,7 @@ def main() -> None:
                 **({"source": str(source)} if focus_only else {}),
                 "path": str(output),
                 "targetTriangles": target_triangles,
-                **({"floorGraphic": floor_report} if floor_report else {}),
+                **({"floorGraphic": floor_report} if is_uabb_space else {}),
                 "reductionSteps": reduction_steps,
                 "materialAssignment": material_assignment,
                 "defaultMaterialAssignment": default_material_assignment,

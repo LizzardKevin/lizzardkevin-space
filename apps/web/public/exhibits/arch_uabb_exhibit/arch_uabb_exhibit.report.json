@@ -5,7 +5,7 @@
     {
       "variant": "space",
       "path": "apps/web/public/exhibits/arch_uabb_exhibit/space_arch_uabb_exhibit.glb",
-      "targetTriangles": 40000,
+      "targetTriangles": 136000,
       "floorGraphic": {
         "planSourceObjects": 713,
         "planTriangles": 2,
@@ -15,16 +15,9 @@
       },
       "reductionSteps": [
         {
-          "type": "limited-dissolve",
-          "angleDegrees": 1.5,
-          "before": 193586,
-          "after": 94992
-        },
-        {
-          "type": "collapse",
-          "ratio": 0.3948909381842681,
-          "before": 94992,
-          "after": 37511
+          "type": "retain-glyph-fronts",
+          "glyphs": 759,
+          "frontTriangles": 19205
         }
       ],
       "materialAssignment": {
@@ -47,19 +40,19 @@
       },
       "joined": {
         "meshCount": 1,
-        "materialCount": 5,
-        "vertexCount": 185145,
-        "faceCount": 193586,
-        "triangleCount": 193586
+        "materialCount": 6,
+        "vertexCount": 140270,
+        "faceCount": 134270,
+        "triangleCount": 134270
       },
       "after": {
-        "meshCount": 1,
-        "materialCount": 5,
-        "vertexCount": 53282,
-        "faceCount": 38638,
-        "triangleCount": 38639
+        "meshCount": 2,
+        "materialCount": 6,
+        "vertexCount": 141141,
+        "faceCount": 135397,
+        "triangleCount": 135398
       },
-      "fileSizeBytes": 2566956,
+      "fileSizeBytes": 5332676,
       "manualReviewRequired": true
     },
     {

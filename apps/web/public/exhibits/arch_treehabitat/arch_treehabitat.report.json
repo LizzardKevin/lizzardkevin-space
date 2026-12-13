@@ -70,7 +70,7 @@
     {
       "variant": "space",
       "path": "apps/web/public/exhibits/arch_treehabitat/space_arch_treehabitat.glb",
-      "targetTriangles": 50000,
+      "targetTriangles": 120000,
       "before": {
         "triangleCount": 1140927,
         "storedRenderMeshAndNativeMeshTriangles": 1127103,
@@ -91,11 +91,11 @@
         ]
       },
       "after": {
-        "triangleCount": 49495,
+        "triangleCount": 118883,
         "meshCount": 1,
         "materialCount": 4,
         "primitives": 4,
-        "vertexCount": 62030,
+        "vertexCount": 122460,
         "bounds": [
           -13.998275756835938,
           22.226776123046875,
@@ -105,8 +105,8 @@
           -4.460425853729248
         ]
       },
-      "fileSizeBytes": 1789540,
-      "sha256": "13ece0ea74787f70143f98bd0588071a3c6027bf9f1935aa3c6bed830fa0bbf6",
+      "fileSizeBytes": 3656156,
+      "sha256": "41d71037aa3703bb0e3d4de3146e9504f66dd39510596a6ae561bd6915232bff",
       "perFamily": {
         "floor": {
           "objects": 181,
@@ -122,8 +122,8 @@
           "originalGeometryTriangles": 176185,
           "derivedGuardTriangles": 0,
           "weldedNondegenerateTriangles": 171514,
-          "finalTriangles": 15150,
-          "minimumFinalTrianglesPerPart": 20,
+          "finalTriangles": 38056,
+          "minimumFinalTrianglesPerPart": 24,
           "p95AabbChangeMeters": 0.0,
           "maxAabbChangeMeters": 0.0,
           "minimumFractionOfOriginalHeight": 1.0
@@ -143,8 +143,8 @@
           "originalGeometryTriangles": 36144,
           "derivedGuardTriangles": 0,
           "weldedNondegenerateTriangles": 31577,
-          "finalTriangles": 4276,
-          "minimumFinalTrianglesPerPart": 102,
+          "finalTriangles": 12219,
+          "minimumFinalTrianglesPerPart": 140,
           "p95AabbChangeMeters": 0.0,
           "maxAabbChangeMeters": 0.0,
           "minimumFractionOfOriginalHeight": 1.0
@@ -165,8 +165,8 @@
           "originalGeometryTriangles": 879501,
           "derivedGuardTriangles": 0,
           "weldedNondegenerateTriangles": 879396,
-          "finalTriangles": 20002,
-          "minimumFinalTrianglesPerPart": 42,
+          "finalTriangles": 45733,
+          "minimumFinalTrianglesPerPart": 60,
           "p95AabbChangeMeters": 0.0,
           "maxAabbChangeMeters": 0.0,
           "minimumFractionOfOriginalHeight": 1.0
@@ -187,7 +187,7 @@
           "originalGeometryTriangles": 11492,
           "derivedGuardTriangles": 1022,
           "weldedNondegenerateTriangles": 12514,
-          "finalTriangles": 5887,
+          "finalTriangles": 12514,
           "minimumFinalTrianglesPerPart": 16,
           "p95AabbChangeMeters": 0.0,
           "maxAabbChangeMeters": 0.0,
@@ -205,11 +205,11 @@
           "originalGeometryTriangles": 37605,
           "derivedGuardTriangles": 0,
           "weldedNondegenerateTriangles": 37605,
-          "finalTriangles": 4180,
-          "minimumFinalTrianglesPerPart": 10,
-          "p95AabbChangeMeters": 0.02966386376953125,
-          "maxAabbChangeMeters": 0.049184300170898435,
-          "minimumFractionOfOriginalHeight": 0.6681113430968335
+          "finalTriangles": 10361,
+          "minimumFinalTrianglesPerPart": 16,
+          "p95AabbChangeMeters": 0.0056487249755859375,
+          "maxAabbChangeMeters": 0.020474657226562498,
+          "minimumFractionOfOriginalHeight": 0.668111512457164
         }
       },
       "paletteSRGB": {

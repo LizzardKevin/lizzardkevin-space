@@ -9,7 +9,7 @@ Input naming:
   public/exhibits/work_001/work_001.source.glb
 
 Outputs:
-  space_work_001.glb   <= 50k triangles
+  space_work_001.glb   <= 50k triangles by default (120k for Tree Habitat, 136k for UABB)
   focus_work_001.glb   <= 150k triangles
   work_001.report.json
 
