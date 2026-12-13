@@ -28,9 +28,9 @@ function applyFrame(assembly: Assembly, frame: SelectorFrame) {
 export function ExhibitSelector({ root }: { root: THREE.Object3D }) {
   const assemblyRef = useRef<Assembly | null>(null);
   const [target, setTarget] = useState<THREE.Mesh | null>(null);
-  const snapshot = useSyncExternalStore(exhibitSelector.subscribe, exhibitSelector.getSnapshot, exhibitSelector.getSnapshot);
+  const busy = useSyncExternalStore(exhibitSelector.subscribe, () => exhibitSelector.getSnapshot().busy);
   const scene = useThree(state => state.scene);
-  useRegisterExhibitInteractionTarget(target, !snapshot.busy);
+  useRegisterExhibitInteractionTarget(target);
 
   useLayoutEffect(() => {
     const rotor = root.getObjectByName("ARCH_SELECTOR_ROTOR_001");
@@ -85,19 +85,22 @@ export function ExhibitSelector({ root }: { root: THREE.Object3D }) {
 
   const [x, floorY, z] = SELECTOR_OPENING_CENTER;
   const half = SELECTOR_OPENING_HALF_WIDTH;
+  // Keep the reticle on the display when the model descends into the well.
+  // This target only reports the turn in progress. It never opens a work.
+  const targetHeight = busy ? 1.05 : .26;
   return (
     <>
-      <RigidBody key={snapshot.busy ? "opening-barrier" : "selector-platform"} type="fixed" colliders={false}>
-        {snapshot.busy ? (
+      <RigidBody key={busy ? "opening-barrier" : "selector-platform"} type="fixed" colliders={false}>
+        {busy ? (
           <CuboidCollider name="COL_SELECTOR_OPENING_BARRIER" args={[half, 1.5, half]} position={[x, floorY + 1.5, z]} />
         ) : (
           <CuboidCollider name="COL_SELECTOR_ACTIVE_PLATFORM" args={[half, .125, half]} position={[x, floorY + .125, z]} />
         )}
       </RigidBody>
-      <mesh ref={setTarget} name="SELECTOR_INTERACTION_PLANE" position={[x, floorY + .26, z]}
-        rotation={[-Math.PI / 2, 0, 0]} userData={{ interactionKind: "selector", exhibitMaxDistance: 6 }}>
-        <planeGeometry args={[half * 2, half * 2]} />
-        <meshBasicMaterial transparent opacity={0} colorWrite={false} depthWrite={false} />
+      <mesh ref={setTarget} name="SELECTOR_INTERACTION" position={[x, floorY + targetHeight / 2, z]}
+        scale={[half * 2, targetHeight, half * 2]} userData={{ interactionKind: "selector", exhibitMaxDistance: 6 }}>
+        <boxGeometry />
+        <meshBasicMaterial visible={false} />
       </mesh>
     </>
   );

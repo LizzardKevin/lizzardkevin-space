@@ -28,10 +28,7 @@ import { clearSpaceSessionPose, readSpaceSessionResume, writeSpaceSessionPose } 
 import { SPACE_ONBOARDING_REPLAY_EVENT, type SpaceOnboardingStepId } from "../scenes/onboarding/spaceOnboardingConfig";
 import { flushSpacePoseOnPageHide } from "../space/spacePosePageHide";
 import { spaceExplorationStore } from "../space/quests/spaceQuests";
-import {
-  fetchExhibitContentSummary,
-  pickExhibitLocalizedText,
-} from "../space/exhibitContentSummary";
+import { exhibitSummary } from "../space/exhibitContentSummary";
 import type { SpaceBootController } from "../boot/useSpaceBootController";
 
 /** 探索提示的 pose 事件节流:≤10Hz,不进 React state。 */
@@ -236,37 +233,9 @@ export function SpaceDesktopExperience({
     );
   }, [exhibitTarget]);
 
-  // 悬停展品的 title/subtitle:按需拉 content.json;目标丢失/更换在渲染期过滤
-  const [exhibitHint, setExhibitHint] = useState<{
-    exhibitId: string;
-    title: string;
-    subtitle: string;
-  } | null>(null);
-  useEffect(() => {
-    const target = exhibitTarget?.interactionKind === "exhibit" ? exhibitTarget : null;
-    if (!target) return;
-    let cancelled = false;
-    const language = i18n.resolvedLanguage ?? i18n.language;
-    fetchExhibitContentSummary(target.exhibitId).then((summary) => {
-      if (cancelled || !summary) return;
-      const title = pickExhibitLocalizedText(summary.title, language);
-      const subtitle = pickExhibitLocalizedText(summary.subtitle, language);
-      setExhibitHint(current =>
-        current?.exhibitId === target.exhibitId && current.title === title && current.subtitle === subtitle
-          ? current
-          : { exhibitId: target.exhibitId, title, subtitle },
-      );
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [exhibitTarget, i18n.resolvedLanguage, i18n.language]);
-  const exhibitHintForTarget =
-    exhibitHint &&
-    exhibitTarget?.interactionKind === "exhibit" &&
-    exhibitHint.exhibitId === exhibitTarget.exhibitId
-      ? exhibitHint
-      : null;
+  const exhibitHintForTarget = exhibitTarget?.interactionKind === "exhibit"
+    ? exhibitSummary(exhibitTarget.exhibitId, i18n.resolvedLanguage ?? i18n.language)
+    : null;
 
   const handleSpacePoseSample = useCallback(
     (pose: SpacePlayerPose) => {
@@ -359,7 +328,7 @@ export function SpaceDesktopExperience({
   const slotExhibitId = SELECTOR_EXHIBIT_IDS[selector.slot];
   const slotLabel = generatedExhibitLabels[slotExhibitId];
   const slotTitle = exhibitHintForTarget?.exhibitId === slotExhibitId ? exhibitHintForTarget.title : undefined;
-  const selectorHintVisible = pointerLocked && controlsEnabled && !onboardingEnabled && (selector.busy || selectorTargeted);
+  const selectorHintVisible = pointerLocked && controlsEnabled && !onboardingEnabled && selectorTargeted;
   const [storybookPage, setStorybookPage] = useState(STORYBOOK_INITIAL_PAGE);
   useEffect(() => {
     const onPage = (event: Event) => {
@@ -378,7 +347,7 @@ export function SpaceDesktopExperience({
   }, []);
 
   useEffect(() => {
-    if (!pointerLocked || !controlsEnabled || onboardingEnabled) return;
+    if (!selectorHintVisible) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const direction = event.code === "KeyE" ? 1 : event.code === "KeyQ" ? -1 : 0;
       if (!direction || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -387,7 +356,7 @@ export function SpaceDesktopExperience({
         event.stopImmediatePropagation();
         return;
       }
-      if (!selectorTargeted || event.defaultPrevented) return;
+      if (event.defaultPrevented) return;
       event.preventDefault();
       if (selectorOpeningOccupied(latestSpacePoseRef.current?.position ?? null)) {
         setToast({ key: "space.selector.occupied" });
@@ -399,7 +368,7 @@ export function SpaceDesktopExperience({
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [audio, pointerLocked, controlsEnabled, onboardingEnabled, selectorTargeted]);
+  }, [audio, selectorHintVisible]);
 
   useEffect(() => {
     if (!projectorHintVisible) return;

@@ -135,8 +135,10 @@ function SceneExhibitModel({
     object.updateMatrixWorld(true);
     return { object, floorName };
   }, [applySelectorFrame, exhibit.exhibitId, gltf.scene, root, sceneConfig]);
-  const selector = useSyncExternalStore(exhibitSelector.subscribe, exhibitSelector.getSnapshot, exhibitSelector.getSnapshot);
-  useRegisterExhibitInteractionTarget(placed.object, isSelectorExhibitActive(exhibit.exhibitId, selector));
+  const selectable = useSyncExternalStore(exhibitSelector.subscribe, () =>
+    isSelectorExhibitActive(exhibit.exhibitId, exhibitSelector.getSnapshot()),
+  );
+  useRegisterExhibitInteractionTarget(placed.object, selectable);
   useSightlines(slot < 0 ? placed.object : null);
   const applied = useRef<{ object?: THREE.Object3D; pose?: SelectorFrame }>({});
   useFrame(({ camera }) => {

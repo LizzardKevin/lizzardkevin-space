@@ -1,9 +1,8 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
-import { buildExhibitTarget, isExhibitWithinRange, type ExhibitTarget, type WorkExhibitTarget } from "../../exhibits/exhibitTarget";
+import { resolveAimTarget, type ExhibitTarget, type WorkExhibitTarget } from "../../exhibits/exhibitTarget";
 import { isPendingEscapePointerLockRecovery } from "../../space/requestSpacePointerLock";
-import { findSceneExhibitRoot } from "./exhibitPlacement.ts";
 import { createExhibitOcclusion } from "./accelerateExhibitRaycasts.ts";
 import { useExhibitInteractionTargets } from "./exhibitInteractionRegistry";
 import { publishSpaceRaycastDebug } from "../debug/spaceMovementDebug";
@@ -27,7 +26,7 @@ export function ExhibitRaycast({
 }) {
   const { camera, gl, scene } = useThree();
   const interactionTargets = useExhibitInteractionTargets();
-  const lastActiveKey = useRef<string | null>(null);
+  const hitsRef = useRef<THREE.Intersection[]>([]);
   const lastTarget = useRef<ExhibitTarget | null>(null);
   const occlusionRef = useRef<ReturnType<typeof createExhibitOcclusion> | null>(null);
   const onTargetChangeRef = useRef(onTargetChange);
@@ -62,7 +61,6 @@ export function ExhibitRaycast({
 
   useEffect(() => {
     if (enabled) return;
-    lastActiveKey.current = null;
     lastTarget.current = null;
     focusSampleRef.current = null;
     onTargetChangeRef.current(null);
@@ -72,26 +70,19 @@ export function ExhibitRaycast({
 
   useFrame(() => {
     if (!enabled) return;
-    if (interactionTargets.length === 0) {
-      focusSampleRef.current = null;
-      if (lastActiveKey.current !== null) {
-        lastActiveKey.current = null;
-        lastTarget.current = null;
-        onTargetChangeRef.current(null);
-      }
-      return;
-    }
     raycaster.setFromCamera(center, camera);
-
-    const hits = raycaster.intersectObjects(interactionTargets, true);
-    let frontHit = hits[0]?.object as THREE.Object3D | undefined;
-
-    // 遮挡判定：射线必须先命中场景碰撞网格（COL_）才算被阻挡——
-    // 隔墙/隔物时即使准星对着展品（含投影仪）也不触发提示与交互。
-    if (frontHit && occlusionRef.current?.isBlocked(raycaster, hits[0].distance)) frontHit = undefined;
+    const hits = hitsRef.current;
+    const [hit] = raycaster.intersectObjects(interactionTargets, true, hits);
+    hits.length = 0;
+    const previous = lastTarget.current;
+    let target = resolveAimTarget(hit, previous);
+    // The inspector also reports distant meshes. In the public build, only
+    // reachable targets need a second ray against the building.
+    const blocked = hit && (target || import.meta.env.DEV) && occlusionRef.current?.isBlocked(raycaster, hit.distance);
+    if (blocked) target = null;
 
     if (import.meta.env.DEV) {
-      const debugHit = frontHit;
+      const debugHit = blocked ? undefined : hit?.object;
       const hitMeshName = debugHit ? debugHit.name || debugHit.parent?.name || debugHit.uuid : null;
       if (hitMeshName !== lastDebugHitMeshName.current) {
         lastDebugHitMeshName.current = hitMeshName;
@@ -101,37 +92,9 @@ export function ExhibitRaycast({
         });
       }
     }
-    // A hit may be a child mesh. Walk up to its screen or exhibit root.
-    let hitObject: THREE.Object3D | null = frontHit ?? null;
-    let target: ExhibitTarget | null = null;
-    while (hitObject) {
-      if (hitObject.userData?.interactionKind === "selector") {
-        if (isExhibitWithinRange(hits[0].distance, hitObject)) target = { interactionKind: "selector", object: hitObject };
-        break;
-      }
-      if (hitObject.userData?.interactionKind === "projector") {
-        if (isExhibitWithinRange(hits[0].distance, hitObject)) {
-          target = { interactionKind: "projector", object: hitObject };
-        }
-        break;
-      }
-      if (hitObject.userData?.exhibitId != null) {
-        const exhibitId = String(hitObject.userData.exhibitId);
-        const root = findSceneExhibitRoot(hitObject, exhibitId);
-        if (isExhibitWithinRange(hits[0].distance, root)) target = buildExhibitTarget(root, exhibitId);
-        break;
-      }
-      hitObject = hitObject.parent;
-    }
-
-    updateExhibitFocusSample(focusSampleRef, target, frontHit ? (hits[0]?.point ?? null) : null);
-    lastTarget.current = target;
-    const activeKey = target
-      ? target.interactionKind + ":" + target.object.uuid +
-        (target.interactionKind === "exhibit" ? ":" + target.exhibitId : "")
-      : null;
-    if (activeKey !== lastActiveKey.current) {
-      lastActiveKey.current = activeKey;
+    updateExhibitFocusSample(focusSampleRef, target, hit?.point ?? null);
+    if (target !== previous) {
+      lastTarget.current = target;
       if (target?.interactionKind === "exhibit" && target.object.userData.archiveScreen) {
         spaceExplorationStore.dispatch({ type: "gallery-screen-viewed", zoneId: target.exhibitId }, Date.now());
       }

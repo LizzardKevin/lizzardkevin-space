@@ -51,7 +51,7 @@ function FocusLabel({
   const label = caption && [caption[language], caption.date].filter(Boolean).join(" · ");
   const title = selectorHint ? label : work?.title;
   return (
-    <div className="space-exhibit-hint" key={work?.exhibitId ?? label}
+    <div className="space-exhibit-hint"
       data-photo={(projectorHintVisible && !selectorHint) || work?.exhibitId === "music_peekaboo_live" || undefined}
       data-openable={Boolean(work) || undefined} aria-live="polite" aria-atomic="true">
       {title && <span className="space-exhibit-hint__title">{title}</span>}

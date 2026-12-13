@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { importSourceModule } from "../helpers/projectPaths.mjs";
+import { readFileSync } from "node:fs";
+import { importSourceModule, publicPath } from "../helpers/projectPaths.mjs";
 
 test("image-only exhibits load without a focus model", async () => {
   const oldFetch = globalThis.fetch;
@@ -209,4 +210,18 @@ test("isExhibitWithinRange honors projector-specific interaction distance", asyn
   screen.userData.exhibitMaxDistance = 25;
   assert.equal(isExhibitWithinRange(24, screen), true);
   assert.equal(isExhibitWithinRange(26, screen), false);
+});
+
+test("all reticle labels match the bilingual project pages immediately, without fetching", async () => {
+  const { exhibitSummary } = await importSourceModule("space/exhibitContentSummary.ts");
+  const { exhibits } = JSON.parse(readFileSync(publicPath("exhibits", "manifest.json"), "utf8"));
+  for (const { exhibitId } of exhibits) {
+    const work = JSON.parse(readFileSync(publicPath("exhibits", exhibitId, "content.json"), "utf8"));
+    for (const language of ["en", "zh"]) {
+      const hint = exhibitSummary(exhibitId, language);
+      assert.deepEqual(hint, { exhibitId, title: work.title[language], subtitle: work.subtitle[language] });
+      assert.equal(exhibitSummary(exhibitId, language === "zh" ? "zh-CN" : "en-US"), hint);
+    }
+  }
+  assert.equal(exhibitSummary("unknown", "zh"), null);
 });

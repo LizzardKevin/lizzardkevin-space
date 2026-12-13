@@ -14,25 +14,25 @@ assert(
   "targeting an exhibit must not render a floating name over the scene",
 );
 assert(
-  files.exhibitRaycast.includes("lastActiveKey") &&
-    files.exhibitRaycast.includes("target.object.uuid") &&
-    files.exhibitRaycast.includes("target.interactionKind"),
+  files.exhibitRaycast.includes("resolveAimTarget(hit, previous)") &&
+    files.exhibitRaycast.includes("if (target !== previous)") &&
+    files.exhibitRaycast.includes("updateExhibitFocusSample(focusSampleRef, target, hit?.point"),
   "exhibit raycast target change detection must distinguish projector and exhibit targets",
 );
 const hudSource = readProjectFile("apps/web/src/space/SpaceHud.tsx");
 const desktopSource = readProjectFile("apps/web/src/pages/SpaceDesktopExperience.tsx");
 const summarySource = readProjectFile("apps/web/src/space/exhibitContentSummary.ts");
 assert(
-  desktopSource.includes("fetchExhibitContentSummary") && desktopSource.includes("exhibitHintForTarget"),
-  "hover exhibit hint should load content.json on demand and filter by current target",
+  desktopSource.includes("exhibitSummary(exhibitTarget.exhibitId,") && !desktopSource.includes("setExhibitHint"),
+  "Read the current work's hint in the same render as the target change",
 );
 assert(
   hudSource.includes("space-exhibit-hint__title") && hudSource.includes("space-exhibit-hint__subtitle"),
   "crosshair exhibit hint should render target title and subtitle",
 );
 assert(
-  summarySource.includes("content.json") && summarySource.includes("summaryCache"),
-  "exhibit content summary must be fetched per-exhibit with an in-session cache",
+  summarySource.includes("generatedStartLobbyExhibitText") && !summarySource.includes("fetch("),
+  "Use the existing bilingual lobby data and avoid fetching details while aiming",
 );
 assert(
   desktopSource.includes('interactionKind === "exhibit"'),
@@ -53,7 +53,7 @@ assert(
 );
 assert(
   files.exhibitRaycast.includes("useExhibitInteractionTargets") &&
-    files.exhibitRaycast.includes("raycaster.intersectObjects(interactionTargets, true)") &&
+    files.exhibitRaycast.includes("raycaster.intersectObjects(interactionTargets, true, hits)") &&
     !files.exhibitRaycast.includes("scene.children"),
   "ExhibitRaycast should test registered real exhibit meshes, not every object in the scene",
 );
@@ -73,6 +73,12 @@ assert(
   files.hud.includes("projector-controls-hint") && files.css.includes(".projector-controls-hint"),
   "projector hover must expose a small crosshair Q/E hint outside the 3D mesh",
 );
+assert.match(desktopSource, /const selectorHintVisible = [^;]*&& selectorTargeted;/,
+  "A moving platform cannot take the label away from the work under the reticle");
+assert.match(desktopSource, /if \(!selectorHintVisible\) return;\s*const onKeyDown/,
+  "Only the highlighted platform owns Q/E");
+assert.doesNotMatch(hudSource, /className="space-exhibit-hint"[^>]*key=/,
+  "Do not replay the fade-in between two exhibits");
 assert.match(hudSource, /className="space-exhibit-hint"[\s\S]*?className="projector-controls-hint"/);
 assert.match(hudSource, /const title = selectorHint \? label : work\?\.title/, "Announce the turntable work only once");
 for (const name of ["space-toast", "space-exhibit-hint", "projector-readout", "projector-controls-hint",

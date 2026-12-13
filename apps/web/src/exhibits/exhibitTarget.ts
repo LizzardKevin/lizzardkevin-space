@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { findSceneExhibitRoot } from "../scenes/exhibits/exhibitPlacement.ts";
 import { EXHIBIT_TARGET } from "../scenes/gallery/galleryConfig.ts";
 
 export type WorkExhibitTarget = {
@@ -60,4 +61,29 @@ export function buildExhibitTarget(object: THREE.Object3D, exhibitId: string): W
     interactionKind: "exhibit",
     suppressHoverHighlight: suppressesHoverHighlight(object),
   };
+}
+
+/** Keep focus while crossing parts of a model, but distinguish a print of the same work. */
+export function resolveAimTarget(
+  hit: Pick<THREE.Intersection, "object" | "distance"> | undefined,
+  previous: ExhibitTarget | null,
+): ExhibitTarget | null {
+  if (!hit) return null;
+  for (let object: THREE.Object3D | null = hit.object; object; object = object.parent) {
+    const { interactionKind, exhibitId } = object.userData;
+    if (interactionKind === "selector" || interactionKind === "projector") {
+      if (!isExhibitWithinRange(hit.distance, object)) return null;
+      if (previous?.object === object && previous.interactionKind === interactionKind) return previous;
+      return { interactionKind, object };
+    }
+    if (exhibitId == null) continue;
+    const id = String(exhibitId);
+    const root = findSceneExhibitRoot(object, id);
+    if (!isExhibitWithinRange(hit.distance, root)) return null;
+    if (previous?.interactionKind === "exhibit" && previous.object === root && previous.exhibitId === id) {
+      return previous;
+    }
+    return buildExhibitTarget(root, id);
+  }
+  return null;
 }
