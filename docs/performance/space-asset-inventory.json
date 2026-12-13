@@ -12,11 +12,11 @@
   "totals": {
     "assets": {
       "files": 429,
-      "bytes": 310024071
+      "bytes": 309989386
     },
     "publicShipping": {
       "files": 371,
-      "bytes": 208639926
+      "bytes": 208605241
     },
     "sourceOnly": {
       "files": 58,
@@ -154,7 +154,7 @@
       },
       "shared/other": {
         "files": 88,
-        "bytes": 45108005
+        "bytes": 45073320
       },
       "source-only": {
         "files": 58,
@@ -196,7 +196,7 @@
       },
       "texture/image": {
         "files": 324,
-        "bytes": 77248049
+        "bytes": 77213364
       },
       "video": {
         "files": 6,
@@ -6778,8 +6778,8 @@
       "path": "apps/web/public/share/game_shenzhen_waters.jpg",
       "type": "texture/image",
       "phase": "shared/other",
-      "bytes": 104900,
-      "sha256": "c7b60da11bcbdcde776cb3af748075afdfcee1458069c061c21408cf2f3db5a1",
+      "bytes": 70215,
+      "sha256": "06b0004c77b5db82e7fe754d5b6edc1b27e4029bcb3f4b843d405fe9898755b6",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
