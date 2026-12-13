@@ -356,6 +356,7 @@ export function SpaceDesktopExperience({
   const selectorTargeted = targetsTurntable(exhibitTarget);
   const slotExhibitId = SELECTOR_EXHIBIT_IDS[selector.slot];
   const slotLabel = generatedExhibitLabels[slotExhibitId];
+  const slotTitle = exhibitHintForTarget?.exhibitId === slotExhibitId ? exhibitHintForTarget.title : undefined;
   const selectorHintVisible = pointerLocked && controlsEnabled && !onboardingEnabled && (selector.busy || selectorTargeted);
   const [storybookPage, setStorybookPage] = useState(STORYBOOK_INITIAL_PAGE);
   useEffect(() => {
@@ -459,7 +460,10 @@ export function SpaceDesktopExperience({
               projectorReadout={selectorHintVisible ? {
                 caption: selector.busy
                   ? { en: `${SELECTOR_SLOT_NAMES[selector.slot]} → ${SELECTOR_SLOT_NAMES[selector.target]}`, zh: `${SELECTOR_SLOT_NAMES[selector.slot]} → ${SELECTOR_SLOT_NAMES[selector.target]}` }
-                  : { en: `${SELECTOR_SLOT_NAMES[selector.slot]} · ${slotLabel.en}`, zh: `${SELECTOR_SLOT_NAMES[selector.slot]} · ${slotLabel.zh}` },
+                  : {
+                      en: `${SELECTOR_SLOT_NAMES[selector.slot]} · ${slotTitle ?? slotLabel.en}`,
+                      zh: `${SELECTOR_SLOT_NAMES[selector.slot]} · ${slotTitle ?? slotLabel.zh}`,
+                    },
               } : storybookHintVisible ? { caption: { en: `${storybookPage + 1} / ${STORYBOOK_PAGE_COUNT}`, zh: `${storybookPage + 1} / ${STORYBOOK_PAGE_COUNT}` } } : projectorReadout}
               selectorHint={selectorHintVisible}
               selectorBusy={selector.busy}

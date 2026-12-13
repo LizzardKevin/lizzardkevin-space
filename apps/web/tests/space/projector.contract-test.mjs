@@ -87,7 +87,7 @@ assert(
   "projector slide commands must be one-shot and must not replay on projector remount",
 );
 assert(
-  hud.includes("ProjectorControlsHint") &&
+  hud.includes("<FocusLabel") && hud.includes('className="projector-controls-hint"') &&
     desktop.includes('event.code === "KeyE"') &&
     desktop.includes('event.code === "KeyQ"') &&
     desktop.includes('exhibitTarget?.interactionKind === "projector"') &&

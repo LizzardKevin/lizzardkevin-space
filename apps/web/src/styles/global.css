@@ -1605,81 +1605,44 @@ button {
   transform: scale(1.65);
 }
 
-.projector-readout {
-  position: fixed;
-  left: 50%;
-  top: calc(50% + clamp(84px, 14vh, 134px));
-  z-index: 21;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  max-inline-size: min(76vw, 42rem);
-  text-align: center;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.projector-controls-hint,
-.projector-readout__caption {
-  color: var(--space-paper);
-  text-shadow: none;
-}
-
-.projector-readout__caption {
-  position: relative;
-  isolation: isolate;
-  margin: 0;
-  padding: 5px 10px;
-  font: 500 14px/1.5 "Segoe UI", "Microsoft YaHei", sans-serif;
-  background: var(--space-hud-panel);
-  overflow-wrap: anywhere;
-}
-
+.projector-readout,
 .projector-controls-hint {
   display: flex;
-  gap: 18px;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 14px;
-  border: 0;
-  border-radius: 2px;
-  background: var(--space-hud-surface);
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 1;
-  letter-spacing: 0;
-  white-space: nowrap;
-  pointer-events: none;
-  user-select: none;
+  align-items: baseline;
+  gap: 1.2em;
+  flex-wrap: wrap;
 }
-
-.projector-controls-hint[data-selector-hint="true"] {
-  transition: opacity 180ms ease;
+.projector-readout {
+  margin-top: 3px;
+  font-size: clamp(12px, .83vw, 16px);
+  font-weight: 600;
 }
-
-.projector-controls-hint[data-selector-hint="true"][data-disabled="true"] {
-  opacity: .28;
-  text-shadow: none;
-}
+.projector-readout__caption { overflow-wrap: anywhere; }
+.projector-controls-hint { transition: opacity 160ms ease; }
+.projector-controls-hint[data-disabled] { opacity: .5; }
 
 .space-toast {
   position: fixed;
   left: 50%;
   bottom: 74px;
   z-index: 90;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 0;
-  background: var(--space-hud-panel);
-  color: var(--space-paper);
-  font-size: 13px;
-  font-weight: 550;
-  letter-spacing: .03em;
+  font-size: 14px;
+  font-weight: 600;
   user-select: none;
   pointer-events: none;
-  opacity: 1;
   transform: translateX(-50%);
   transition: opacity 160ms ease;
+}
+
+.space-exhibit-hint,
+.space-toast,
+.space-onboarding-sign {
+  color: #17232c;
+  background: transparent;
+  border: 0;
+  text-shadow: 0 0 2px #fff, 0 0 5px rgb(255 255 255 / 68%);
+  -webkit-text-stroke: 2px rgb(248 250 252 / 72%);
+  paint-order: stroke fill;
 }
 
 .space-movement-debug {
@@ -1751,12 +1714,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  padding: 9px 16px;
-  color: #2d2a25;
-  background: rgb(248 249 250 / 0.94);
-  border: 1px solid rgb(59 53 46 / .19);
-  border-radius: 3px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.4;
   letter-spacing: 0.01em;
   text-align: center;
@@ -1783,12 +1741,8 @@ button {
 }
 
 .space-onboarding-sign__keycap {
-  min-width: 20px;
-  padding: 1px 5px 2px;
-  border: 1px solid rgb(48 43 35 / .36);
-  border-radius: 3px;
-  background: #fff;
-  color: #282621;
+  min-width: 1.3em;
+  font-family: ui-monospace, monospace;
   font-size: clamp(13px, 0.83vw, 18px);
   font-weight: 700;
   line-height: 1.3;
@@ -2415,55 +2369,41 @@ button {
 
 .space-exhibit-hint {
   position: fixed;
-  left: 50%;
-  bottom: max(26px,4vh);
+  left: calc(50% + clamp(18px, 1.3vw, 32px));
+  top: calc(50% + clamp(14px, 1.2vh, 22px));
   z-index: 22;
   display: grid;
-  grid-template-columns: minmax(0, auto) auto;
-  gap: 3px 19px;
+  gap: 2px;
   width: max-content;
-  max-width: min(530px, 75vw);
-  padding: 11px 16px;
-  border-radius: 3px;
-  background: var(--space-hud-panel);
-  box-shadow: 0 3px 14px rgb(15 23 31 / .12);
+  max-width: min(26rem, 45vw);
   pointer-events: none;
   text-align: left;
-  transform: translateX(-50%);
-  animation: spaceExhibitHintEnter 180ms ease both;
+  line-height: 1.45;
+  text-wrap: pretty;
+  animation: spaceExhibitHintEnter 140ms ease both;
 }
-.space-exhibit-hint::after {
-  content: "↵";
-  grid-area: 1 / 2 / 3 / 3;
-  align-self: center;
-  color: #e7edf1;
-  border: 1px solid rgb(226 234 240 / .41);
-  border-radius: 3px;
-  padding: 1px 5px;
-  font: 500 16px/1.15 "Segoe UI Symbol", sans-serif;
+.space-exhibit-hint[data-photo] {
+  color: #fafbf9;
+  text-shadow: 0 1px 2px #111920, 0 0 5px rgb(12 19 27 / .74);
+  -webkit-text-stroke-color: rgb(8 18 23 / .65);
 }
 .space-exhibit-hint__title {
-  color: var(--space-paper);
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: .005em;
 }
-.space-exhibit-hint__subtitle {
-  grid-column: 1;
-  color: #d4dce2;
-  font-size: 13px;
-  line-height: 1.5;
+.space-exhibit-hint[data-openable] .space-exhibit-hint__title::after {
+  content: "↵";
+  margin-left: .6em;
+  font: 600 .88em "Segoe UI Symbol", sans-serif;
 }
-
+.space-exhibit-hint__subtitle {
+  font-size: 13px;
+  font-weight: 550;
+}
 @keyframes spaceExhibitHintEnter {
-  0% {
-    opacity: 0;
-    transform: translateX(-50%) translateY(4px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {

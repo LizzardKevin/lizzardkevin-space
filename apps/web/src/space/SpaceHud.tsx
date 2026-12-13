@@ -37,22 +37,35 @@ type SpaceHudProps = {
   exhibitHint: { exhibitId: string; title: string; subtitle: string } | null;
 };
 
-function ProjectorControlsHint({ visible, readout, selector, disabled }: { visible: boolean; readout: ProjectorReadout | null; selector: boolean; disabled: boolean }) {
+function FocusLabel({
+  exhibitHint, projectorHintVisible, projectorReadout, selectorHint, selectorBusy,
+}: Pick<SpaceHudProps, "exhibitHint" | "projectorHintVisible" | "projectorReadout" | "selectorHint" | "selectorBusy">) {
   const { t, i18n } = useTranslation();
   const language = normalizeSupportedLanguage(i18n.resolvedLanguage);
-  const caption = readout?.caption;
-  if (!visible) return null;
+  const caption = projectorHintVisible ? projectorReadout?.caption : undefined;
+  const turning = selectorHint && selectorBusy;
+  const work = turning ? null : exhibitHint;
+  if (!work && !projectorHintVisible) return null;
+
+  // The turntable caption already contains the station letter and work title.
+  const label = caption && [caption[language], caption.date].filter(Boolean).join(" · ");
+  const title = selectorHint ? label : work?.title;
   return (
-    <div className="projector-readout">
-      {caption ? (
-        <p className="projector-readout__caption" aria-live="polite">
-          {[caption[language], caption.date].filter(Boolean).join(" · ")}
-        </p>
-      ) : null}
-      <div className="projector-controls-hint" data-disabled={disabled || undefined} data-selector-hint={selector || undefined} aria-hidden>
-        <span>{t(selector ? "space.selector.previous" : "space.projector.previous")}</span>
-        <span>{t(selector ? "space.selector.next" : "space.projector.next")}</span>
-      </div>
+    <div className="space-exhibit-hint" key={work?.exhibitId ?? label}
+      data-photo={(projectorHintVisible && !selectorHint) || work?.exhibitId === "music_peekaboo_live" || undefined}
+      data-openable={Boolean(work) || undefined} aria-live="polite" aria-atomic="true">
+      {title && <span className="space-exhibit-hint__title">{title}</span>}
+      {work?.subtitle && <span className="space-exhibit-hint__subtitle">{work.subtitle}</span>}
+      {projectorHintVisible && (
+        <div className="projector-readout">
+          {!selectorHint && label && <span className="projector-readout__caption">{label}</span>}
+          <div className="projector-controls-hint" data-disabled={turning || undefined}
+            data-selector-hint={selectorHint || undefined}>
+            <span>{t(selectorHint ? "space.selector.previous" : "space.projector.previous")}</span>
+            <span>{t(selectorHint ? "space.selector.next" : "space.projector.next")}</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -105,20 +118,14 @@ export function SpaceHud({
       />
       <SpaceMovementDebugOverlay />
       <Toast message={toastMessage} durationMs={toastDurationMs} onDone={onToastDone} />
-      <ProjectorControlsHint visible={projectorHintVisible} readout={projectorReadout} selector={selectorHint} disabled={selectorHint && selectorBusy} />
       <SpaceQuestHud visible={widgetsVisible} />
       <SpaceMinimap poseRef={poseRef} visible={widgetsVisible} />
       {pointerLocked ? (
         <Crosshair isHovering={isHovering} pulseNonce={crosshairPulseNonce} />
       ) : null}
-      {pointerLocked && exhibitHint ? (
-        <div className="space-exhibit-hint" key={exhibitHint.exhibitId}>
-          <span className="space-exhibit-hint__title">{exhibitHint.title}</span>
-          {exhibitHint.subtitle ? (
-            <span className="space-exhibit-hint__subtitle">{exhibitHint.subtitle}</span>
-          ) : null}
-        </div>
-      ) : null}
+      {pointerLocked && widgetsVisible && (
+        <FocusLabel {...{ exhibitHint, projectorHintVisible, projectorReadout, selectorHint, selectorBusy }} />
+      )}
       <PlaybackBar />
       {rendererFailed ? <WebGPUUnavailable /> : null}
       {rendererLoading ? (

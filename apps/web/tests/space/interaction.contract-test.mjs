@@ -1,5 +1,5 @@
-import assert from "node:assert/strict";
 import { cssRule, declarationValue } from "../helpers/cssAssertions.mjs";
+import assert from "node:assert/strict";
 import { files } from "../helpers/spaceContractFixture.mjs";
 import { readProjectFile } from "../helpers/projectPaths.mjs";
 
@@ -28,7 +28,7 @@ assert(
 );
 assert(
   hudSource.includes("space-exhibit-hint__title") && hudSource.includes("space-exhibit-hint__subtitle"),
-  "bottom-of-screen exhibit hint should render target title and subtitle",
+  "crosshair exhibit hint should render target title and subtitle",
 );
 assert(
   summarySource.includes("content.json") && summarySource.includes("summaryCache"),
@@ -41,8 +41,8 @@ assert(
 assert(
   files.css.includes(".space-exhibit-hint__title") &&
     files.css.includes(".space-exhibit-hint__subtitle") &&
-    /\.space-exhibit-hint\s*\{[^}]*left: 50%;[^}]*bottom: max\(26px,\s*4vh\);[^}]*translateX\(-50%\)/.test(files.css),
-  "exhibit hint should be styled bottom-center in the HUD language",
+    /\.space-exhibit-hint\s*\{[^}]*left: calc\(50% \+[^}]*top: calc\(50% \+/.test(files.css),
+  "Keep the exhibit title next to the crosshair and clear of the point of focus",
 );
 
 assert(
@@ -71,31 +71,20 @@ assert(
 );
 assert(
   files.hud.includes("projector-controls-hint") && files.css.includes(".projector-controls-hint"),
-  "projector hover must expose a small center-bottom Q/E hint outside the 3D mesh",
+  "projector hover must expose a small crosshair Q/E hint outside the 3D mesh",
 );
-const projectorHintRule = cssRule(files.css, ".projector-controls-hint");
-const projectorLabelRule = cssRule(files.css, ".projector-controls-hint,\n.projector-readout__caption");
-assert.equal(
-  declarationValue(projectorHintRule, "background"),
-  "var(--space-hud-surface)",
-  "projector controls need legible contrast on light walls and dark slides",
-);
-assert.equal(
-  declarationValue(projectorHintRule, "border"),
-  "0",
-  "projector Q/E hint should not draw a border",
-);
-assert.equal(
-  declarationValue(projectorLabelRule, "text-shadow"),
-  "none",
-  "keep projected photographs free of luminous caption outlines",
-);
+assert.match(hudSource, /className="space-exhibit-hint"[\s\S]*?className="projector-controls-hint"/);
+assert.match(hudSource, /const title = selectorHint \? label : work\?\.title/, "Announce the turntable work only once");
+for (const name of ["space-toast", "space-exhibit-hint", "projector-readout", "projector-controls-hint",
+  "projector-readout__caption", "space-onboarding-sign", "space-onboarding-sign__keycap"]) {
+  for (const rule of files.css.matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
+    if (!rule[1].split(",").some(selector => selector.trim() === "." + name)) continue;
+    assert.doesNotMatch(rule[2], /(?:background(?:-color)?|border|box-shadow):\s*(?!transparent\b|0\b|none\b)\S/,
+      name + " must stay unboxed over the gallery.");
+  }
+}
 assert(!files.css.includes(".jump-hint"), "the retired jump notice must not leave CSS behind");
 assert(!files.hud.includes("JumpHint"), "the retired jump notice must not remain mounted in the HUD");
-const toastRule = cssRule(files.css, ".space-toast");
-assert.equal(declarationValue(toastRule, "background"), "var(--space-hud-panel)");
-assert.equal(declarationValue(toastRule, "border"), "0");
-assert.doesNotMatch(toastRule,/text-shadow|text-stroke/);
 assert.match(files.toast, /className=["']space-toast["']/);
 assert(
   files.desktop.includes("event.repeat"),
