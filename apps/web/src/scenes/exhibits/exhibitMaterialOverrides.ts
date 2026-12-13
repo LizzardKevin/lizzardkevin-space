@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { architecturalGlass } from "../gallery/galleryReflections.ts";
+import { MeshBasicNodeMaterial } from "three/webgpu";
+import { texture } from "three/tsl";
 import palette from "./homeAliveFinishes.json" with { type: "json" };
 
 type Finish = Readonly<{
@@ -88,6 +90,19 @@ export function mountExhibitMaterials(root: THREE.Object3D, exhibitId: string, r
     }
     const existing = byFinish.get(finish);
     if (existing) return existing;
+
+    if (exhibitId === "arch_uabb_exhibit" && source.name === "UABB_Plan" && standard.map) {
+      // Read the original line coverage at grazing angles. The ink stays
+      // dark in sun and shade, including when the display above is selected.
+      standard.map.anisotropy = 8;
+      const ink = new MeshBasicNodeMaterial({
+        name: source.name, color: "#162d3b", transparent: true,
+        depthWrite: false, toneMapped: false, side: THREE.FrontSide,
+      });
+      ink.opacityNode = texture(standard.map).a.pow(.64);
+      byFinish.set(finish, ink);
+      return ink;
+    }
 
     const clone = source.clone();
     if (finish) {

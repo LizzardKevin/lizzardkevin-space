@@ -282,6 +282,14 @@ test("UABB retains its ten neutral supports, glyph fronts and renders the floor 
 
   assert.equal(plan.geometry.index.count / 3, 2);
   assert.ok(plan.material.transparent && plan.material.map, "the diagram must use a transparent image");
+  const { mountExhibitMaterials } = await importSourceModule("scenes/exhibits/exhibitMaterialOverrides.ts");
+  const sourceMap = plan.material.map;
+  const restore = mountExhibitMaterials(plan, id);
+  assert.ok(plan.material.opacityNode && plan.material.transparent && !plan.material.depthWrite);
+  assert.ok(plan.material.color.getHex() === 0x162d3b && !plan.material.emissive,
+    "Keep plan ink dark during selection");
+  assert.ok(sourceMap.anisotropy >= 4, "Retain lines when looking across the plan");
+  restore();
   assert.equal(plan.material.depthWrite, false, "transparent margins must let the gallery show through");
   const glb = readGlbJson(assetPath);
   const overlay = glb.materials.find(material => material.name === "UABB_Plan");
@@ -443,7 +451,10 @@ test("Lunar Station fits its plinth, preserves glazing, and meets the SPACE tria
   }
   assert.ok(Math.abs(bounds.min.y - base.max.y) < 0.001, "station base should sit on the plinth");
   // The 10 mm reverse shell crossed the front skin at display scale.
-  const outer = station.getObjectByName("LunarStation_other");
+  const outer = station.getObjectByName("LunarStation_glass");
+  assert.ok(outer.material.transparent, "Keep the ECO enclosure in the glass batch");
+  assert.equal(station.getObjectByName("LunarStation_ecology").material.transparent, false,
+    "The planted decks must remain visible through the ECO enclosure");
   const skin = new THREE.Mesh(outer.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
   for (let angle = 10; angle < 85; angle += 5) {
     const a = angle * Math.PI / 180;

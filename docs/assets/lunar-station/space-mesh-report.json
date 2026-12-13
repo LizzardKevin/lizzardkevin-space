@@ -238,11 +238,11 @@
       "sRGB": "#dcddde",
       "alpha": 0.19,
       "roughness": 0.22,
-      "sourceObjectsRetained": 470,
-      "trianglesInRetainedObjects": 120924,
+      "sourceObjectsRetained": 471,
+      "trianglesInRetainedObjects": 122627,
       "removedCoincidentTriangles": 2078,
-      "triangles": 8853,
-      "vertices": 11706,
+      "triangles": 10556,
+      "vertices": 12654,
       "worstObjectQemErrorMetres": 0.048
     },
     "Lunar_Decks": {
@@ -277,11 +277,11 @@
       "sRGB": "#a6c7f4",
       "alpha": 1,
       "roughness": 0.66,
-      "sourceObjectsRetained": 14,
-      "trianglesInRetainedObjects": 36764,
+      "sourceObjectsRetained": 13,
+      "trianglesInRetainedObjects": 35061,
       "removedCoincidentTriangles": 1,
-      "triangles": 7741,
-      "vertices": 6778,
+      "triangles": 6038,
+      "vertices": 5830,
       "worstObjectQemErrorMetres": 0.0549
     },
     "Lunar_Connector": {
@@ -351,6 +351,6 @@
     }
   },
   "triangleCount": 97172,
-  "bytes": 2907520,
-  "sha256": "fa0dfa8cd7ecac8b30d5d52fa0153390c6fd84c6bf92ff0560b1f07bc0dcf0eb"
+  "bytes": 2907516,
+  "sha256": "6c121a36fb1af01ddd95493b7823cfc546fb39a6ab0748e49ab3bf314a3ed7c2"
 }

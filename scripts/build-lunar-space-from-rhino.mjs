@@ -250,7 +250,9 @@ for (const [group, counts] of Object.entries(source.groups)) {
     if (span.id === "b035d064-cfdd-4de3-9960-daf65d762482") {
       if (span.count !== 4504 || key !== "other") throw new Error("Review the Rhino quarter-shell faces");
       const outer = indices.subarray(0, 1703 * 3);
-      appendObject(key, verts, outer, 1703);
+      // The ECO enclosure was authored on the default layer. Keep the
+      // programme plates and ribs solid behind the continuous glass skin.
+      appendObject("glass", verts, outer, 1703);
       detail.quarterShellFaces = 23;
     } else if (Object.hasOwn(berths, key)) collectBerthPart(key, span, verts, indices);
     else if (key) appendObject(key, verts, indices, target);
