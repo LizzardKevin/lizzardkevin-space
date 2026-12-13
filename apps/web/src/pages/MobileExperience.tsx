@@ -27,6 +27,7 @@ import { leadingDrawing, workCover } from "../content/workCover";
 import { WorkLoop } from "./works/WorkLoop";
 import { MobileCloudArt } from "../mobile/MobileCloudArt";
 import { PocketCloud } from "../mobile/PocketCloud";
+import { WorkTitleText } from "./works/WorkTitleText";
 import { ConcertPlayer } from "./works/ConcertPlayer";
 import { useFilmSound } from "./works/useFilmSound";
 import { RecordingLink } from "./works/RecordingLink";
@@ -809,7 +810,7 @@ function ProjectDetailView({
       <div className="mobile-terminal-loadLayer mobile-terminal-document--loading mobile-project-detail__loadLayer">
         <header className="mobile-project-detail__header">
           <span>{project.indexLabel[language]}</span>
-          <h1>{title}</h1>
+          <h1><WorkTitleText title={title} /></h1>
           {subtitle ? <p className="mobile-project-detail__subtitle">{subtitle}</p> : null}
           {drawing ? (
             <button type="button" className="mobile-project-detail__zoom mobile-project-detail__drawing"

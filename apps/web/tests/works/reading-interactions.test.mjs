@@ -59,12 +59,27 @@ function component(file, name) {
   }).outputText + `; ${name};`;
 }
 
+const WorkTitleText = vm.runInNewContext(component("pages/works/WorkTitleText.tsx", "WorkTitleText"), { React });
+
+test("mixed titles keep the Latin text intact and adjust only Han runs", () => {
+  for (const title of ["PeeKaBoo Live", "PeeKaBoo", "月面空间站", "3D Printing Architecture"]) {
+    assert.equal(WorkTitleText({ title }), title);
+  }
+  for (const [prefix, han] of [["PeeKaBoo ", "现场"], ["3D ", "打印建筑"], ["UABB · ", "华强北档口研究"]]) {
+    const [latin, part, tail] = WorkTitleText({ title: prefix + han });
+    assert.equal(latin, prefix);
+    assert.equal(part.props.className, "title-han");
+    assert.equal(part.props.children, han);
+    assert.equal(tail, "");
+  }
+});
+
 test("particle failure keeps one video player in the work media section", () => {
   const exhibit={exhibitId:"video",type:"model3d",media:{videoUrl:"/media/demo.mp4",imageUrls:[]}};
   const states=[];
   let stateCursor=0;
   const render=vm.runInNewContext(component("pages/works/WorkDetailPage.tsx","WorkDetailPage"), {
-    React, leadingDrawing:()=>undefined, usePageTitle(){}, useGallerySelection:()=>({selection:null}), useFilmSound:()=>({current:null}), STORYBOOK_EXHIBIT_ID:"photo_nyc_storybook", useParams:()=>({exhibitId:exhibit.exhibitId}), usePageLanguage:()=>"en",
+    React, WorkTitleText, leadingDrawing:()=>undefined, usePageTitle(){}, useGallerySelection:()=>({selection:null}), useFilmSound:()=>({current:null}), STORYBOOK_EXHIBIT_ID:"photo_nyc_storybook", useParams:()=>({exhibitId:exhibit.exhibitId}), usePageLanguage:()=>"en",
     getScrollPagesCopy:()=>({work:{},scrollHint:"Scroll"}),
     useWorkDetail:()=>({status:"ready",exhibit,content:{title:"Video work"},works:[exhibit],index:0}),
     useRef:()=>({current:null}), useState:initial=>{

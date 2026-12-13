@@ -157,7 +157,7 @@ export function GalleryDirections({ root }: { root: Object3D }) {
   const openings = useMemo(() => doorOpenings(root), [root]);
   const frames = useMemo(() => aluminium(openings), [openings]);
   const signs = useMemo(() => stairBoards(), []);
-  const family = useCanvasFamily("text", hallNumbers.main + hallTitle("main", language));
+  const family = useCanvasFamily("sign", hallNumbers.main + hallTitle("main", language));
   const { geometry, canvas } = useMemo(() => typeset(language, openings, family), [language, openings, family]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => frames.dispose(), [frames]);

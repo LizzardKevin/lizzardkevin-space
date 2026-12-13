@@ -15,7 +15,15 @@ assert.match(type, /--type-han: "Space Han".*"PingFang SC".*"Microsoft YaHei"/,
 assert.match(terminalCss, /--terminal-ui-font: var\(--type-index\)/);
 assert.match(terminalCss, /--terminal-body-font: var\(--type-text\)/);
 assert.match(terminalCss, /font-family: var\(--terminal-body-font\)/);
-for (const family of ["SpaceSans", "SpaceHan", "SpaceDisplay", "SpaceSong"]) {
+assert.match(type, /--type-display: "Space Display", Georgia, serif;/, "Keep the Latin display face and serif fallback.");
+assert.match(type, /:root:lang\(zh\)\s*\{[^}]*--type-display: "Space Display", "Space Round", var\(--type-han\);/,
+  "Keep the existing Latin title font and use a rounded sans face for Chinese titles.");
+assert.match(type, /--type-sign: "Space Sans", "Space Round", var\(--type-han\);/,
+  "Numbered signs keep the Latin sans and use the same Chinese title face.");
+assert.doesNotMatch(type, /Space Song|Songti|SimSun|Noto Serif/);
+assert.match(type, /font-family: "Space Round";[^}]*unicode-range: U\+3000-9FFF, U\+FF00-FFEF;/,
+  "Chinese title glyphs must not replace Latin letters, numbers or punctuation.");
+for (const family of ["SpaceSans", "SpaceHan", "SpaceDisplay", "SpaceRound"]) {
   const url = "/fonts/space/" + family;
   assert.ok(type.includes(url + ".woff2"), "Missing local CSS source for " + family);
   const font = readFileSync(projectPath("apps/web/public" + url + ".woff2"));

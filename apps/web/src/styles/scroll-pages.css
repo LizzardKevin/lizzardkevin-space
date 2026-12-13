@@ -1316,6 +1316,11 @@ video.ark-wvideo__player {
   mask-image: linear-gradient(transparent, black 12%, black 87%, transparent);
 }
 
+/* At the side-navigation breakpoint, keep paired titles on one line
+   without condensing the Latin wordmark or shrinking the player. */
+@media (min-width: 1001px) and (max-width: 1110px) {
+  #work-hero:has(.work-reel):has(.title-han) { --work-rail: min(13.4vw, 148px); }
+}
 @media (min-width: 1001px) {
   .ark-page:has(.work-navigation--edge) {
     --work-rail: clamp(148px, 7.9vw, 184px);

@@ -21,6 +21,7 @@ import { DataStrip, SectionHeader } from "../../scroll/primitives";
 import { gsap } from "../../scroll/scrollGsap";
 import { useFilmSound } from "./useFilmSound";
 import { ConcertPlayer } from "./ConcertPlayer";
+import { WorkTitleText } from "./WorkTitleText";
 import { WorkReel } from "./WorkReel";
 import { RecordingLink } from "./RecordingLink";
 import { usePageTitle } from "../../app/usePageTitle";
@@ -179,7 +180,7 @@ export default function WorkDetailPage({
         <section className="ark-hero">
           <p className="ark-hero__eyebrow">{copy.work.eyebrow}</p>
           <h1 className="ark-hero__title">
-            {resolveWorkTitle(exhibitId, null, language)}
+            <WorkTitleText title={resolveWorkTitle(exhibitId, null, language)} />
           </h1>
         </section>
       </ScrollPageShell>
@@ -251,7 +252,7 @@ export default function WorkDetailPage({
             {copy.work.eyebrow}
           </p>
           <div ref={heroTitleRef}>
-            <h1 key={exhibitId} className="ark-hero__title">{title}</h1>
+            <h1 key={exhibitId} className="ark-hero__title"><WorkTitleText title={title} /></h1>
           </div>
           {subtitle ? <p className="ark-hero__subtitle">{subtitle}</p> : null}
           {heroMetadata.length || content?.overview ? (

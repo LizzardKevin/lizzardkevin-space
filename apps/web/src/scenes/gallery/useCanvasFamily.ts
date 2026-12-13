@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 
 // Canvas lettering must be redrawn when its actual font arrives. Keep
 // the gallery usable while the first download is still in flight.
-export function useCanvasFamily(style: "display" | "text", sample: string) {
-  const fallback = style === "display" ? "Georgia, serif" : "sans-serif";
+export function useCanvasFamily(style: "display" | "sign", sample: string) {
+  const fallback = style === "display" && !/\p{Script=Han}/u.test(sample) ? "Georgia, serif" : "sans-serif";
   const [face, setFace] = useState({ sample: "", family: fallback });
   useEffect(() => {
     let active = true;

@@ -23,17 +23,19 @@
 }
 
 @font-face {
-  font-family: "Space Song";
-  src: url("/fonts/space/SpaceSong.woff2") format("woff2");
+  font-family: "Space Round";
+  src: url("/fonts/space/SpaceRound.woff2") format("woff2");
   unicode-range: U+3000-9FFF, U+FF00-FFEF;
-  font-weight: 550;
+  font-weight: 500;
+  size-adjust: 94%;
   font-display: swap;
 }
 
 :root {
   --type-han: "Space Han", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --type-text: "Space Sans", var(--type-han);
-  --type-display: "Space Display", "Space Song", "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+  --type-display: "Space Display", Georgia, serif;
+  --type-sign: "Space Sans", "Space Round", var(--type-han);
   --type-index: "Ubuntu Mono Web", "Ubuntu Mono", "Space Han", ui-monospace, Menlo, monospace;
   --type-display-weight: 485;
   --type-display-track: -.035em;
@@ -42,10 +44,19 @@
 }
 
 :root:lang(zh) {
+  --type-display: "Space Display", "Space Round", var(--type-han);
   --type-display-weight: 535;
   --type-display-track: .005em;
   --type-label-track: .075em;
   --type-reading-leading: 1.86;
+}
+
+/* Align the Han face to the Latin cap height, keeping Latin kerning intact. */
+.title-han {
+  font-size: .885em;
+  vertical-align: .035em;
+  letter-spacing: .018em;
+  word-break: keep-all;
 }
 
 body {

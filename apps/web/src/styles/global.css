@@ -1053,7 +1053,7 @@ button {
   gap: 9px;
 }
 
-.mobile-project-detail__header span {
+.mobile-project-detail__header > span {
   color: var(--terminal-muted);
   font-size: 12px;
   line-height: 1.45;
@@ -2329,6 +2329,9 @@ button {
 .space-public-route__empty h1 {
   font: 700 clamp(36px, 5vw, 78px)/1.12 Didot, "Bodoni MT", Georgia, serif;
   margin: 12px 0 28px;
+}
+.space-public-route__empty h1:lang(zh) {
+  font-family: Didot, "Bodoni MT", Georgia, "Space Round", var(--type-han);
 }
 .space-public-route__actions {
   display: flex;
