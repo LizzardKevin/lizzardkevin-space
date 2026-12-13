@@ -124,7 +124,7 @@ assert.match(
 );
 assert.match(
   sceneExhibitPlacement,
-  /const releaseMaterials = mountExhibitMaterials\(placed\.object, exhibit\.exhibitId\)/,
+  /const releaseMaterials = mountExhibitMaterials\(placed\.object, exhibit\.exhibitId, reflections\)[\s\S]*?releaseMaterials\(\)/,
   "scene exhibit clones should dispose owned material clones on unmount",
 );
 assert.match(

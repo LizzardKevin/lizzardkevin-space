@@ -12,6 +12,7 @@ import {
 } from "../gallery/galleryConfig";
 import { addExhibitInkOutline, disposeExhibitInkOutline } from "../gallery/galleryInkOutline.ts";
 import { refreshStaticShadowMap } from "../gallery/galleryShadow.ts";
+import { useGalleryReflections } from "../gallery/useGalleryReflections";
 import { mountExhibitMaterials, sceneExhibitHoverIntensity } from "./exhibitMaterialOverrides.ts";
 import { mountExhibitLight, readExhibitLight } from "./exhibitLight";
 import lightUrl from "./exhibitLight.bin?url";
@@ -98,6 +99,7 @@ function SceneExhibitModel({
   const applySelectorFrame = slot < 0 ? undefined : selectorTransforms[slot];
   const url = sceneConfig.modelUrl;
   const gltf = useGLTF(url, GLTF_DRACO_DECODER_PATH);
+  const reflections = useGalleryReflections();
   const bytes = useLoader(lightLoader, lightUrl);
   const lighting = useMemo(() => readExhibitLight(bytes as ArrayBuffer), [bytes]);
   const placed = useMemo(() => {
@@ -169,7 +171,7 @@ function SceneExhibitModel({
   }, [exhibit.exhibitId, onReady, placed.floorName]);
 
   useLayoutEffect(() => {
-    const releaseMaterials = mountExhibitMaterials(placed.object, exhibit.exhibitId);
+    const releaseMaterials = mountExhibitMaterials(placed.object, exhibit.exhibitId, reflections);
     const releaseLight = mountExhibitLight(placed.object, exhibit.exhibitId, lighting);
     configureSceneExhibitShadows(placed.object);
     const releaseRaycasts = accelerateExhibitRaycasts(placed.object);
@@ -187,7 +189,7 @@ function SceneExhibitModel({
       releaseMaterials();
       refreshStaticShadowMap(scene);
     };
-  }, [exhibit.exhibitId, gltf.scene, lighting, placed.object, scene]);
+  }, [exhibit.exhibitId, gltf.scene, lighting, placed.object, scene, reflections]);
 
   return <primitive object={placed.object} />;
 }

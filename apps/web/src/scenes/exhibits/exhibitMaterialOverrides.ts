@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { architecturalGlass } from "../gallery/galleryReflections.ts";
 import palette from "./homeAliveFinishes.json" with { type: "json" };
 
 type Finish = Readonly<{
@@ -66,7 +67,7 @@ export function sceneExhibitHoverIntensity(exhibitId: string) {
 }
 
 /** Give each mounted exhibit its own hover state. Geometry and textures stay in useGLTF's cache. */
-export function mountExhibitMaterials(root: THREE.Object3D, exhibitId: string) {
+export function mountExhibitMaterials(root: THREE.Object3D, exhibitId: string, reflections?: THREE.Texture) {
   const originals = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
   const variants = new Map<THREE.Material, Map<Finish | undefined, THREE.Material>>();
   const palette = Object.hasOwn(palettes, exhibitId) ? palettes[exhibitId] : undefined;
@@ -99,8 +100,10 @@ export function mountExhibitMaterials(root: THREE.Object3D, exhibitId: string) {
         material.depthWrite = false;
       }
     }
-    byFinish.set(finish, clone);
-    return clone;
+    const mounted = reflections && clone instanceof THREE.MeshStandardMaterial &&
+      /glass|glaz|windows/i.test(clone.name) ? architecturalGlass(clone, reflections) : clone;
+    byFinish.set(finish, mounted);
+    return mounted;
   }
 
   root.traverse((object) => {

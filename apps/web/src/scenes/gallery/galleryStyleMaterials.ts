@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { architecturalGlass } from "./galleryReflections.ts";
 import { ARCHIVE_SHELL } from "./archiveRoom.ts";
 import { isPlinth, markPlinth } from "./plinth.ts";
 import { galleryFinish, PLINTH_GRAY } from "./galleryFinishes.ts";
@@ -89,7 +90,7 @@ function colorForGalleryMesh(name: string) {
 
 const stylizedMaterialCache = new Map<string, ReturnType<typeof galleryFinish>>();
 
-export function getGalleryStylizedMaterial(meshName: string, daylight?: THREE.Texture) {
+export function getGalleryStylizedMaterial(meshName: string, daylight?: THREE.Texture, reflections?: THREE.Texture) {
   const color = isPlinth(meshName) ? PLINTH_GRAY : colorForGalleryMesh(meshName);
   const kind =
     meshName === ARCHIVE_SHELL
@@ -103,22 +104,23 @@ export function getGalleryStylizedMaterial(meshName: string, daylight?: THREE.Te
             : isPlinth(meshName)
               ? "plinth"
               : "wall";
-  const key = kind + color + (daylight?.uuid ?? "");
+  const key = kind + color + (daylight?.uuid ?? "") + (reflections?.uuid ?? "");
   const cached = stylizedMaterialCache.get(key);
   if (cached) return cached;
 
-  const material = galleryFinish(color, kind, daylight);
+  const material = galleryFinish(color, kind, daylight, undefined, reflections);
   material.name = `space_stylized_${color.slice(1)}`;
   stylizedMaterialCache.set(key, material);
   return material;
 }
 
-export function applyGalleryStylizedMaterial(mesh: THREE.Mesh, daylight?: THREE.Texture) {
+export function applyGalleryStylizedMaterial(mesh: THREE.Mesh, daylight?: THREE.Texture, reflections?: THREE.Texture) {
   if (getGalleryMaterialStyleAction(mesh.name) !== "stylize") return false;
   if (isPlinth(mesh.name)) markPlinth(mesh.geometry, mesh.name, mesh.matrixWorld);
   mesh.material = getGalleryStylizedMaterial(
     mesh.name,
     mesh.geometry.hasAttribute("daylightUV") ? daylight : undefined,
+    reflections,
   );
   return true;
 }
@@ -229,11 +231,34 @@ export function applyGalleryPreservedMaterialStyle(mesh: THREE.Mesh) {
   return false;
 }
 
-export function applyGallerySceneMaterialStyle(mesh: THREE.Mesh, daylight?: THREE.Texture) {
+const panes = new WeakMap<THREE.Texture, WeakMap<THREE.Material, ReturnType<typeof architecturalGlass>>>();
+
+function reflectPane(original: THREE.Material, map: THREE.Texture) {
+  if (!(original instanceof THREE.MeshStandardMaterial) || !original.transparent) return original;
+  let atlas = panes.get(map);
+  if (!atlas) {
+    atlas = new WeakMap();
+    panes.set(map, atlas);
+  }
+  let reflected = atlas.get(original);
+  if (!reflected) {
+    reflected = architecturalGlass(original, map);
+    atlas.set(original, reflected);
+  }
+  return reflected;
+}
+
+export function applyGallerySceneMaterialStyle(mesh: THREE.Mesh, daylight?: THREE.Texture, reflections?: THREE.Texture) {
   if (isGalleryLightMesh(mesh.name)) return applyGalleryLightMaterial(mesh);
   if (getGalleryMaterialStyleAction(mesh.name) === "stylize")
-    return applyGalleryStylizedMaterial(mesh, daylight);
-  return applyGalleryPreservedMaterialStyle(mesh);
+    return applyGalleryStylizedMaterial(mesh, daylight, reflections);
+  const styled = applyGalleryPreservedMaterialStyle(mesh);
+  if (reflections && styled && mesh.name.startsWith("GLASS_")) {
+    mesh.material = Array.isArray(mesh.material)
+      ? mesh.material.map((material) => reflectPane(material, reflections))
+      : reflectPane(mesh.material, reflections);
+  }
+  return styled;
 }
 
 export function applyGalleryLightEmissiveIntensity(root: THREE.Object3D, intensity: number) {

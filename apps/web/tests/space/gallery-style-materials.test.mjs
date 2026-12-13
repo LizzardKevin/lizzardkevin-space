@@ -99,8 +99,8 @@ test("stairs align to floor tone and white plaster aligns to wall tone", async (
   const stair = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
   stair.name = "ARCH_STAIR_001";
 
-  assert.equal(style.getGalleryStylizedMaterial(plaster.name).color.getHexString(), "e7e8e8");
-  assert.equal(style.getGalleryStylizedMaterial(stair.name).color.getHexString(), "a2a6a9");
+  assert.equal(style.getGalleryStylizedMaterial(plaster.name).color.getHexString(), "dad9d5");
+  assert.equal(style.getGalleryStylizedMaterial(stair.name).color.getHexString(), "787e84");
 });
 
 test("metal aluminum is darker than walls and ceiling with a matte metallic finish", async () => {
@@ -118,7 +118,7 @@ test("metal aluminum is darker than walls and ceiling with a matte metallic fini
 
   const material = metal.material;
   assert.equal(`#${material.color.getHexString()}`, GALLERY_ALUMINUM_MATERIAL.color);
-  assert.equal(GALLERY_ALUMINUM_MATERIAL.color, "#777c81");
+  assert.equal(GALLERY_ALUMINUM_MATERIAL.color, "#545b61");
   const metalRgb = hexToRgb(GALLERY_ALUMINUM_MATERIAL.color);
   const wallRgb = hexToRgb(GALLERY_TOON.stylizedMaterials.wall);
   const ceilingRgb = hexToRgb(GALLERY_TOON.stylizedMaterials.ceiling);

@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef } from "react";
 import { GamePlinth } from "./GamePlinth";
 import { gamePlinths, inArchiveView, vesselPose } from "./archiveRoom";
 import { accelerateExhibitRaycasts } from "../exhibits/accelerateExhibitRaycasts";
-import { DoubleSide, type Group, type Mesh } from "three";
+import { roomReflection } from "./galleryReflections";
+import { useGalleryReflections } from "./useGalleryReflections";
+import { DoubleSide, type Group, type Mesh, type Texture } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import {
   abs,
@@ -27,7 +29,7 @@ const { width, height, depth, scale } = gamePlinths.game_shenzhen_waters;
 const deckX = vesselPose.offset * scale;
 const waterline = height + vesselPose.rise;
 
-function harbourLight() {
+function harbourLight(reflections: Texture) {
   const hull = new MeshBasicNodeMaterial({ side: DoubleSide, vertexColors: true, toneMapped: false });
   const lamp = new MeshBasicNodeMaterial({ side: DoubleSide, toneMapped: false });
   const sea = new MeshBasicNodeMaterial({ toneMapped: false });
@@ -38,7 +40,8 @@ function harbourLight() {
   hull.colorNode = vec3(0.71, 0.71, 0.7)
     .add(vec3(1.12, 0.92, 0.74).mul(key))
     .add(vec3(0.13, 0.15, 0.17).mul(bounce));
-  lamp.colorNode = vec3(1.22, 0.9, 0.51);
+  const { sharp, grazing } = roomReflection(reflections);
+  lamp.colorNode = vec3(1.12, .77, .38).add(vec3(.75, .88, 1).mul(sharp).mul(grazing.add(.26)));
   const clock = uniform(0);
   const x = uv().x,
     y = uv().y;
@@ -95,7 +98,8 @@ export function HarbourModel() {
   const lamps = (scene.children[1] as Mesh).geometry;
   const boat = useRef<Group>(null);
   useEffect(() => (boat.current ? accelerateExhibitRaycasts(boat.current) : undefined), []);
-  const light = useMemo(() => harbourLight(), []);
+  const reflections = useGalleryReflections();
+  const light = useMemo(() => harbourLight(reflections), [reflections]);
   const motion = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)"), []);
   useFrame(({ camera }, dt) => {
     if (!boat.current || motion.matches || document.hidden || !inArchiveView(camera.position)) return;

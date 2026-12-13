@@ -1,4 +1,6 @@
 import { useGLTF } from "@react-three/drei";
+import { mountFloorReflection } from "./floorReflection";
+import { useGalleryReflections } from "./useGalleryReflections";
 import { GalleryMapLoader } from "./galleryImageLoader";
 import { applyDaylightCharts } from "./galleryDaylight";
 import { publicAssetUrl } from "../../platform/publicAssets";
@@ -107,11 +109,12 @@ export function GalleryModel({
   const gltf = useGLTF(GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH);
   const { spawn, setSpawn, setSafetyGroundY, setSafetyCenter } = useGallerySpawn();
   const charts = useLoader(chartLoader, chartUrl) as ArrayBuffer;
+  const reflections = useGalleryReflections();
   const light = useLoader(GalleryMapLoader, lightUrl);
   const { bulbs } = useMemo(() => {
     applyDaylightCharts(gltf.scene, charts);
-    return prepareGalleryScene(gltf.scene, light);
-  }, [gltf.scene, charts, light]);
+    return prepareGalleryScene(gltf.scene, light, reflections);
+  }, [gltf.scene, charts, light, reflections]);
 
   useEffect(() => {
     onEnvironmentReady();
@@ -133,6 +136,15 @@ export function GalleryModel({
 
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
+  useLayoutEffect(() => {
+    if (!profile.shadows) return;
+    const releaseHall = mountFloorReflection(gltf.scene, camera);
+    const releaseEntrance = mountFloorReflection(gltf.scene, camera, true);
+    return () => {
+      releaseEntrance();
+      releaseHall();
+    };
+  }, [profile.shadows, gltf.scene, camera]);
   const visibility = useRef<ReturnType<typeof mountSightlines> | null>(null);
   useLayoutEffect(() => {
     const restoreLayers = mountGalleryViewLayers(scene, gltf.scene, camera);
@@ -196,7 +208,7 @@ export function GalleryModel({
   );
 }
 
-// All three files are required for the first architectural frame. Start
+// These files are required for the first architectural frame. Start
 // them together when the gallery module is requested, after entering SPACE.
 const chartUrl = publicAssetUrl("/models/light-charts.bin");
 const chartLoader = new THREE.FileLoader().setResponseType("arraybuffer");

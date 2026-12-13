@@ -51,7 +51,7 @@ def read_building(src, *, caster=False):
         c = {"SCALAR": 1, "VEC3": 3}[a["type"]]
         return np.frombuffer(
             raw,
-            {5126: "<f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}[a["componentType"]],
+            {5126: "<f4", 5125: "<u4", 5123: "<u2", 5122: "<i2", 5121: "u1"}[a["componentType"]],
             c * a["count"],
             start,
         ).reshape(a["count"], c)

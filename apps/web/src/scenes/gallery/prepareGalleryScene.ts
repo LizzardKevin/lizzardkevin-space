@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { architecturalGlass } from "./galleryReflections.ts";
 import { bindExhibitIds } from "./bindExhibitIds.ts";
 import {
   ENABLE_GALLERY_INK_OUTLINES,
@@ -46,13 +47,14 @@ function applyGallerySurfaceMaterial(mesh: THREE.Mesh, color: string) {
     : new THREE.MeshBasicMaterial({ color });
 }
 
-export function prepareGalleryScene(root: THREE.Object3D, daylight?: THREE.Texture) {
+export function prepareGalleryScene(root: THREE.Object3D, daylight?: THREE.Texture, reflections?: THREE.Texture) {
   bindExhibitIds(root);
 
   const bulbs: BulbLightSpec[] = [];
   const seen = new Map<string, THREE.Mesh>();
   // Existing blocker meshes still close the stair openings and keep their colliders.
-  const frostedDoor = new THREE.MeshStandardMaterial({
+  const doorFinish = new THREE.MeshStandardMaterial({
+    name: "Frosted construction glass",
     color: 0xc1c7ca,
     side: THREE.DoubleSide,
     transparent: true,
@@ -61,6 +63,7 @@ export function prepareGalleryScene(root: THREE.Object3D, daylight?: THREE.Textu
     roughness: 0.86,
     metalness: 0.07,
   });
+  const frostedDoor = reflections ? architecturalGlass(doorFinish, reflections) : doorFinish;
   frostedDoor.forceSinglePass = true;
   const worldPosition = new THREE.Vector3();
   const inkSources: GalleryInkShellSource[] = [];
@@ -108,7 +111,7 @@ export function prepareGalleryScene(root: THREE.Object3D, daylight?: THREE.Textu
     if (ENABLE_GALLERY_OVERRIDE_MATERIALS) {
       applyGallerySurfaceMaterial(obj, GALLERY_SURFACE_COLOR);
     } else if (ENABLE_GALLERY_SELECTIVE_STYLIZATION) {
-      applyGallerySceneMaterialStyle(obj, daylight);
+      applyGallerySceneMaterialStyle(obj, daylight, reflections);
     }
 
     if (

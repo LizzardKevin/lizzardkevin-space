@@ -1,5 +1,7 @@
 import { useEffect, useMemo } from "react";
-import { BoxGeometry, CylinderGeometry, Quaternion, Vector3, type BufferGeometry } from "three";
+import { architecturalGlass } from "./galleryReflections";
+import { useGalleryReflections } from "./useGalleryReflections";
+import { MeshStandardMaterial, BoxGeometry, CylinderGeometry, Quaternion, Vector3, type BufferGeometry } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { archiveRails, lightPanels, lightTracks, printLights } from "./archiveFixtureLayout";
 
@@ -48,6 +50,9 @@ function fittings() {
 }
 
 export function ArchiveFittings() {
+  const reflections = useGalleryReflections();
+  const glass = useMemo(() => architecturalGlass(new MeshStandardMaterial({ name: "Archive glazing", opacity: .125, roughness: .25 }), reflections), [reflections]);
+  useEffect(() => () => glass.dispose(), [glass]);
   const { metal, bulbs, panes } = useMemo(() => fittings(), []);
   useEffect(
     () => () => {
@@ -66,7 +71,7 @@ export function ArchiveFittings() {
         <meshBasicMaterial color="#fbfaf7" toneMapped={false} />
       </mesh>
       <mesh geometry={panes} raycast={() => null}>
-        <meshBasicMaterial color="#7793a1" transparent opacity={0.085} depthWrite={false} />
+        <primitive object={glass} attach="material" />
       </mesh>
     </group>
   );

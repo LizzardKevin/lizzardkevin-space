@@ -22,9 +22,10 @@ import {
 } from "three/tsl";
 
 import { SPACE_VISUAL_TOKENS } from "../../space/spaceVisualTokens.ts";
+import { roomReflection } from "./galleryReflections.ts";
 import { mulberry32 } from "../../particles/seededRandom.ts";
 
-// Only the vertical plaster uses fine grain. Floors are a single matte colour.
+// Only the vertical plaster uses fine grain. The floor has a continuous satin finish.
 function materialSample() {
   const n = 256;
   const rng = mulberry32(75184);
@@ -42,10 +43,10 @@ export const PLINTH_GRAY = "#94989d";
 
 export type Surface = "floor" | "wall" | "archive" | "ceiling" | "stair" | "plinth";
 
-export function galleryFinish(base: string, kind: Surface, map?: Texture, contact?: Texture) {
+export function galleryFinish(base: string, kind: Surface, map?: Texture, contact?: Texture, reflections?: Texture) {
   const finish = new MeshStandardNodeMaterial({
     color: base,
-    roughness: kind === "floor" ? 0.56 : 0.87,
+    roughness: kind === "floor" ? 0.39 : kind === "plinth" ? 0.52 : 0.86,
     metalness: 0,
   });
   const p = positionWorld;
@@ -78,11 +79,16 @@ export function galleryFinish(base: string, kind: Surface, map?: Texture, contac
     // R is local visibility, G combines room-scale occlusion with two diffuse
     // returns. B holds the square root of area and spot illumination.
     const near = irradiance.r.mul(0.84).add(0.16);
-    const bounce = irradiance.g.mul(0.84).add(0.28);
+    const bounce = irradiance.g.mul(.88).add(.15);
     const sky = irradiance.b.mul(0.98);
-    const daylight = vec3(1.052, 1.018, 0.962);
-    const indirect = vec3(0.968, 0.986, 1.032);
+    const daylight = vec3(1.19, 1.09, .94);
+    const indirect = vec3(.90, .955, 1.055);
     surface = surface.mul(near).mul(indirect.mul(bounce).add(daylight.mul(sky)));
+  }
+  if (reflections && (kind === "floor" || kind === "archive" || kind === "plinth")) {
+    const { satin, grazing } = roomReflection(reflections);
+    const polish = kind === "plinth" ? grazing.mul(.05).add(.016) : grazing.mul(.18).add(.036).mul(up);
+    finish.emissiveNode = vec3(.9, .965, 1.03).mul(satin).mul(polish);
   }
   finish.colorNode = surface;
   return finish;

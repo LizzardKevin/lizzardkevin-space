@@ -2,7 +2,11 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { DoubleSide, TextureLoader, type Group, type Mesh } from "three";
+import { DoubleSide, TextureLoader, type Group, type Mesh, type Texture } from "three";
+import { MeshStandardNodeMaterial } from "three/webgpu";
+import { attribute, smoothstep, vec3 } from "three/tsl";
+import { roomReflection } from "./galleryReflections";
+import { useGalleryReflections } from "./useGalleryReflections";
 import { publicAssetUrl } from "../../platform/publicAssets";
 import { accelerateExhibitRaycasts } from "../exhibits/accelerateExhibitRaycasts";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
@@ -15,13 +19,32 @@ import { refreshStaticShadowMap } from "./galleryShadow";
 const shadowsUrl = publicAssetUrl("/models/case-shadows.webp");
 const modelsUrl = publicAssetUrl("/models/atrium-studies.glb");
 
+// Both studies use a single vertex-coloured primitive. Baked diffuse light
+// scales all three channels equally, so chromaticity still identifies the
+// original glazing, water and grey aluminium without splitting any draws.
+function studyFinish(reflections: Texture) {
+  const model = new MeshStandardNodeMaterial({ vertexColors: true, side: DoubleSide, roughness: .75, flatShading: true });
+  const paint = attribute<"vec4">("color", "vec4");
+  const blueRatio = paint.b.div(paint.r.max(.01));
+  const glaze = smoothstep(1.39, 1.55, blueRatio);
+  const metal = smoothstep(1.11, 1.19, blueRatio).mul(glaze.oneMinus());
+  const { sharp, satin, grazing, light } = roomReflection(reflections);
+  const specular = sharp.mul(.38).add(light.mul(.18)).mul(glaze).add(satin.mul(metal).mul(.14));
+  model.emissiveNode = vec3(.8, .935, 1).mul(specular).mul(grazing.add(.34));
+  model.roughnessNode = glaze.mul(-.56).add(.79).sub(metal.mul(.35));
+  return model;
+}
+
 function Study({ spec }: { spec: ArchiveModel }) {
   const [target, setTarget] = useState<Group | null>(null);
   const { scene } = useGLTF(modelsUrl);
   const source = scene.getObjectByName(spec.id) as Mesh;
   const shadows = useLoader(TextureLoader, shadowsUrl);
+  const reflections = useGalleryReflections();
+  const model = useMemo(() => studyFinish(reflections), [reflections]);
+  useEffect(() => () => model.dispose(), [model]);
   const base = useMemo(() => caseSurface(spec), [spec]);
-  const finish = useMemo(() => galleryFinish(PLINTH_GRAY, "plinth", undefined, shadows), [shadows]);
+  const finish = useMemo(() => galleryFinish(PLINTH_GRAY, "plinth", undefined, shadows, reflections), [shadows, reflections]);
   useEffect(() => () => base.dispose(), [base]);
   useEffect(() => () => finish.dispose(), [finish]);
   const height = spec.size[1];
@@ -54,7 +77,7 @@ function Study({ spec }: { spec: ArchiveModel }) {
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial vertexColors side={DoubleSide} roughness={0.78} flatShading />
+        <primitive object={model} attach="material" />
       </mesh>
     </group>
   );

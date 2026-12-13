@@ -12,7 +12,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { generatedExhibitLabels } from "../../generated/exhibitLabels.generated";
 import type { SupportedLanguage } from "../../i18n/resolveInitialLanguage";
 import { hallTitle, hallNumbers } from "../../space/minimap/galleryWayfinding";
-import { doorOpenings, hallGuides } from "./galleryGuides";
+import { doorOpenings, hallGuides, mainHallReveal } from "./galleryGuides";
 import { games, gamePlinths } from "./archiveRoom";
 import { LIVE_SCREEN } from "./galleryScreenLayout";
 
@@ -153,6 +153,8 @@ function typeset(language: SupportedLanguage, openings: Openings) {
 export function GalleryDirections({ root }: { root: Object3D }) {
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage === "zh" ? "zh" : "en";
+  const reveal = useMemo(() => mainHallReveal(), []);
+  useEffect(() => () => reveal.dispose(), [reveal]);
   const openings = useMemo(() => doorOpenings(root), [root]);
   const frames = useMemo(() => aluminium(openings), [openings]);
   const signs = useMemo(() => stairBoards(), []);
@@ -162,6 +164,9 @@ export function GalleryDirections({ root }: { root: Object3D }) {
   useEffect(() => () => signs.dispose(), [signs]);
   return (
     <>
+      <mesh geometry={reveal} name="Main Hall reveal" receiveShadow raycast={() => null}>
+        <meshStandardMaterial color="#90999f" vertexColors roughness={.44} metalness={.23} />
+      </mesh>
       <mesh geometry={frames} name="Door frames" raycast={() => null}>
         <meshStandardMaterial color="#868d90" roughness={0.68} metalness={0.14} />
       </mesh>
