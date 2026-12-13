@@ -13,7 +13,15 @@ assert.match(startMenu, /onEnter\s*:\s*\(\)\s*=>\s*void/);
 assert.equal((startMenu.match(/<button\b/g) ?? []).length, 1, "MobileStartMenu must render exactly one native button");
 assert.match(startMenu, /<button[\s\S]*?type=["']button["'][\s\S]*?>\s*\{t\("route\.browseWorks"\)\}\s*<\/button>/);
 assert.doesNotMatch(startMenu, /role\s*=\s*["']button["']/);
-assert.match(startMenu, /<PocketCloud id="arch_sky_village" interactive/);
+assert.match(startMenu, /<MobileCloudArt \/>/);
+assert.doesNotMatch(startMenu, /<PocketCloud|data-rotate/);
+assert.match(mobileExperience, /<MobileCloudArt profile/);
+const concert = readProjectFile("apps/web/src/pages/works/ConcertPlayer.tsx");
+assert.match(concert, /mobile && track[\s\S]*?scrollIntoView\(\{ block: "start" \}\)/,
+  "On mobile the embedded controls must sit just below the header after track selection.");
+assert.equal((concert.match(/<iframe\b/g) ?? []).length, 1);
+for (const id of ["BV1TLCzzmEH1", "BV1s3CdzsEFC", "BV12HEz6KESZ"]) assert.ok(concert.includes(id));
+assert.match(concert, /useState\(-1\)/, "Do not load external players on first paint.");
 assert.match(startMenu, /to="\/profile">\{t\("route.viewProfile"\)\}/, "keep a direct profile entry next to the works button");
 assert.match(startMenuCss, /--mobile-start-accent:\s*#94baff/);
 

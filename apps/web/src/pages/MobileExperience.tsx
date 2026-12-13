@@ -25,7 +25,9 @@ import { usePageTitle } from "../app/usePageTitle";
 import { profileContactLinks } from "../content/profileContacts";
 import { leadingDrawing, workCover } from "../content/workCover";
 import { WorkLoop } from "./works/WorkLoop";
+import { MobileCloudArt } from "../mobile/MobileCloudArt";
 import { PocketCloud } from "../mobile/PocketCloud";
+import { ConcertPlayer } from "./works/ConcertPlayer";
 import { useFilmSound } from "./works/useFilmSound";
 import { RecordingLink } from "./works/RecordingLink";
 import { ProfileWorks } from "./profile/ProfileWorks";
@@ -42,12 +44,7 @@ const BOOT_MIN_DURATION_MS = 0;
 const BOOT_MAX_DURATION_MS = 10000;
 const FONT_LOAD_MAX_RETRIES = 3;
 const FONT_LOAD_RETRY_DELAY_MS = 360;
-const HEADER_COLLAPSE_DISTANCE_PX = 36;
-const SPACE_INLINE_OFFSET_X_PX = 90;
-const SPACE_INLINE_OFFSET_Y_PX = -16;
 const THEME_REVEAL_DURATION_MS = 620;
-const PROJECT_SNAP_DURATION_MS = 360;
-const terminalExpandedHeaderHeights = new WeakMap<HTMLElement, number>();
 const DOC_SWIPE_EXIT_RATIO = 0.42;
 const DOC_SWIPE_EXIT_MS = 180;
 const DOC_SWIPE_ENTER_PX = 56;
@@ -163,33 +160,14 @@ async function loadTerminalFonts(language: MobileTerminalLanguage): Promise<Term
   return "fallback";
 }
 
-function applyTerminalScrollState(root: HTMLElement | null, scrollTop: number) {
-  if (!root) return;
-  const progress = Math.min(1, Math.max(0, scrollTop / HEADER_COLLAPSE_DISTANCE_PX));
-
-  root.style.setProperty("--terminal-collapse", progress.toFixed(3));
-  root.style.setProperty("--terminal-header-height", `${82 - 34 * progress}px`);
-  root.style.setProperty("--terminal-brand-height", `${58 - 36 * progress}px`);
-  root.style.setProperty("--terminal-space-size", `${36 - 24 * progress}px`);
-  root.style.setProperty("--terminal-space-x", `${SPACE_INLINE_OFFSET_X_PX * progress}px`);
-  root.style.setProperty("--terminal-space-y", `${SPACE_INLINE_OFFSET_Y_PX * progress}px`);
-  root.style.setProperty("--terminal-space-line-height", `${0.96 + 0.24 * progress}`);
+function measureTerminalHeader(root: HTMLElement) {
   const header = root.querySelector<HTMLElement>(".mobile-terminal-header");
   const nav = root.querySelector<HTMLElement>(".mobile-terminal-nav");
   if (!header) return;
   const headerHeight = header.getBoundingClientRect().height;
   const navHeight = nav?.getBoundingClientRect().height ?? 0;
-  if (progress === 0 || !terminalExpandedHeaderHeights.has(root)) {
-    terminalExpandedHeaderHeights.set(root, headerHeight);
-  }
-  const expandedHeaderHeight = terminalExpandedHeaderHeights.get(root) ?? headerHeight;
-  const contentScrollY = Math.max(0, expandedHeaderHeight - headerHeight);
-  // Follow the measured border boxes: font metrics and safe-area padding may
-  // make either chrome section taller than its nominal collapse dimensions.
   root.style.setProperty("--terminal-nav-top", `${headerHeight}px`);
   root.style.setProperty("--terminal-shell-top", `${headerHeight + navHeight}px`);
-  root.style.setProperty("--terminal-content-scroll-y", `${contentScrollY}px`);
-  root.style.setProperty("--terminal-nav-scroll-y", "0px");
 }
 
 function getFoldExpanded(foldState: TerminalFoldState, foldId: string) {
@@ -214,8 +192,6 @@ export function MobileExperience({
   const { i18n, t } = useTranslation();
   const terminalRootRef = useRef<HTMLDivElement | null>(null);
   const terminalShellRef = useRef<HTMLElement | null>(null);
-  const terminalCollapseRef = useRef(0);
-  const terminalSnapFrameRef = useRef<number | null>(null);
   const tabSwipeRef = useRef(createMobileTabSwipeState());
   const docSwipeFrameRef = useRef<number | null>(null);
   const suppressSwipeClickRef = useRef(false);
@@ -290,9 +266,6 @@ export function MobileExperience({
       if (themeRevealTimeoutRef.current !== null) {
         window.clearTimeout(themeRevealTimeoutRef.current);
       }
-      if (terminalSnapFrameRef.current !== null) {
-        window.cancelAnimationFrame(terminalSnapFrameRef.current);
-      }
       if (docSwipeFrameRef.current !== null) {
         window.cancelAnimationFrame(docSwipeFrameRef.current);
       }
@@ -303,7 +276,7 @@ export function MobileExperience({
     const root = terminalRootRef.current;
     const shell = terminalShellRef.current;
     if (booting || !root || !shell) return;
-    const updateLayout = () => applyTerminalScrollState(root, shell.scrollTop);
+    const updateLayout = () => measureTerminalHeader(root);
     updateLayout();
     const observer = new ResizeObserver(updateLayout);
     const header = root.querySelector(".mobile-terminal-header");
@@ -378,74 +351,17 @@ export function MobileExperience({
     if (!shell || booting) return;
     const saved = readingPositions.current.get(pageId);
     let restore = selectedProject ? 0 : saved ?? 0;
-    // The detail page has a shorter header and no tab bar. Measure the
-    // newly mounted chrome before assigning a near-bottom scroll position.
-    applyTerminalScrollState(terminalRootRef.current, 0);
     if (saved === undefined && chapter) {
       const target = shell.querySelector<HTMLElement>(`[data-profile-anchor="${chapter}"]`);
       if (target) {
-        applyTerminalScrollState(terminalRootRef.current, HEADER_COLLAPSE_DISTANCE_PX);
         restore = Math.max(0, target.getBoundingClientRect().top - shell.getBoundingClientRect().top + shell.scrollTop - 12);
       }
     }
-    if (restore) applyTerminalScrollState(terminalRootRef.current, restore);
     shell.scrollTop = restore;
-    terminalCollapseRef.current = Math.min(1, shell.scrollTop / HEADER_COLLAPSE_DISTANCE_PX);
-    if (shell.scrollTop !== restore) applyTerminalScrollState(terminalRootRef.current, shell.scrollTop);
-    return () => {
-      if (terminalSnapFrameRef.current !== null) cancelAnimationFrame(terminalSnapFrameRef.current);
-    };
   }, [pageId, booting, selectedProject, chapter]);
 
   const handleDocumentScroll = (event: UIEvent<HTMLElement>) => {
     if (!selectedProject) readingPositions.current.set(pageId, event.currentTarget.scrollTop);
-    const progress = Math.min(1, Math.max(0, event.currentTarget.scrollTop / HEADER_COLLAPSE_DISTANCE_PX));
-    terminalCollapseRef.current = progress;
-    applyTerminalScrollState(terminalRootRef.current, event.currentTarget.scrollTop);
-  };
-
-  const animateTerminalCollapseTo = (targetProgress: number) => {
-    const shell = terminalShellRef.current;
-    const root = terminalRootRef.current;
-    if (!shell || !root) return;
-
-    if (terminalSnapFrameRef.current !== null) {
-      window.cancelAnimationFrame(terminalSnapFrameRef.current);
-    }
-
-    const startProgress = terminalCollapseRef.current;
-    const startTime = window.performance.now();
-    const targetScrollTop = targetProgress * HEADER_COLLAPSE_DISTANCE_PX;
-
-    const tick = (now: number) => {
-      const raw = Math.min(1, (now - startTime) / PROJECT_SNAP_DURATION_MS);
-      const eased = 1 - (1 - raw) ** 3;
-      const progress = startProgress + (targetProgress - startProgress) * eased;
-
-      terminalCollapseRef.current = progress;
-      shell.scrollTop = progress * HEADER_COLLAPSE_DISTANCE_PX;
-      applyTerminalScrollState(root, shell.scrollTop);
-
-      if (raw < 1) {
-        terminalSnapFrameRef.current = window.requestAnimationFrame(tick);
-        return;
-      }
-
-      terminalCollapseRef.current = targetProgress;
-      shell.scrollTop = targetScrollTop;
-      applyTerminalScrollState(root, targetScrollTop);
-      terminalSnapFrameRef.current = null;
-    };
-
-    terminalSnapFrameRef.current = window.requestAnimationFrame(tick);
-  };
-
-  const snapTerminalCollapseToNearest = () => {
-    const targetProgress = terminalCollapseRef.current >= 0.5 ? 1 : 0;
-    window.requestAnimationFrame(() => {
-      const shell = terminalShellRef.current;
-      if (shell && shell.scrollTop < HEADER_COLLAPSE_DISTANCE_PX) animateTerminalCollapseTo(targetProgress);
-    });
   };
 
   const setDocSwipeOffset = (value: number) => {
@@ -578,7 +494,6 @@ export function MobileExperience({
     setSettingsOpen(false);
     setViewLoadKey((key) => key + 1);
     onNavigateTab(tabId);
-    snapTerminalCollapseToNearest();
   };
 
   const closeProject = () => {
@@ -604,15 +519,14 @@ export function MobileExperience({
       ) : (
         <>
           <header key={selectedProject ? "detail" : "index"} className="mobile-terminal-header mobile-terminal-chromeLoad">
-            {selectedProject ? (
+            <div className="mobile-terminal-brand">
+              <p>LizzardKevin's</p>
+              <strong>Space</strong>
+            </div>
+            {selectedProject && (
               <button type="button" className="mobile-terminal-detailBack" onClick={closeProject}>
                 <span aria-hidden="true">←</span> {returnToProfile ? t("route.viewProfile") : language === "zh" ? "作品" : "Works"}
               </button>
-            ) : (
-              <div className="mobile-terminal-brand">
-                <p>LizzardKevin's</p>
-                <strong>Space</strong>
-              </div>
             )}
             <button
               type="button"
@@ -677,7 +591,7 @@ export function MobileExperience({
 
           <main
             ref={terminalShellRef}
-            className={`mobile-terminal-shell${activeTab === "contact" ? " mobile-terminal-shell--contact" : ""}`}
+            className="mobile-terminal-shell"
             aria-label={copy.aria.museum}
             onScroll={handleDocumentScroll}
             onPointerDown={handleShellPointerDown}
@@ -715,7 +629,7 @@ export function MobileExperience({
             ) : (
               <section
                 key={documentKey}
-                className={`mobile-terminal-document${activeTab === "contact" ? " mobile-terminal-document--contact" : ""}`}
+                className="mobile-terminal-document"
                 aria-label={documentLabel}
               >
                 <div className="mobile-terminal-loadLayer mobile-terminal-document--loading">
@@ -917,8 +831,10 @@ function ProjectDetailView({
           ) : null}
           <p>{project.summary[language]}</p>
         </header>
-        {project.videoUrl ? (
-          <video ref={film} className="mobile-project-detail__video" key={project.videoUrl} data-wide={project.id==="music_peekaboo_live"||undefined}
+        {project.videoUrl && project.id === "music_peekaboo_live" ? (
+          <ConcertPlayer mobile source={publicAssetUrl(project.videoUrl)} title={title} language={language} poster={workVideoPoster(project.id)} />
+        ) : project.videoUrl ? (
+          <video ref={film} className="mobile-project-detail__video" key={project.videoUrl}
             src={publicAssetUrl(project.videoUrl)} poster={workVideoPoster(project.id)}
             controls playsInline preload="none" aria-label={title} />
         ) : null}
@@ -1083,7 +999,7 @@ function SoulDocument({
   return (
     <div className="mobile-terminal-section">
       <div className="mobile-terminal-command">{copy.command}</div>
-      <PocketCloud id="scene" />
+      <MobileCloudArt profile />
       <p className="mobile-terminal-lede mobile-soul-intro">{copy.bio}</p>
       <div className="mobile-resume-list">
         {copy.sections.map((section, index) => (

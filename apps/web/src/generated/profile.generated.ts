@@ -11,7 +11,7 @@ export const generatedProfileByLanguage = {
       ],
       "location": "Shenzhen / 深圳",
       "status": "Aedas · Architectural Designer / AIGC Lead · since September 2023",
-      "bio": "I design buildings at Aedas in Shenzhen and lead our AI visualization work. I studied architecture at Pratt and Columbia. Here you can walk through my models, turn the pages of my photographs and visit the games I build after hours."
+      "bio": "I studied architecture at Pratt and Columbia. Now I design buildings at Aedas in Shenzhen and lead the team’s AI visualization work. After hours I play bass, take photographs and make games."
     },
     "links": [
       {
@@ -110,10 +110,10 @@ export const generatedProfileByLanguage = {
         "number": "04",
         "title": "Music / Band",
         "subtitle": "PeeKaBoo · Bass",
-        "summary": "I play bass in PeeKaBoo. In these live cuts, the view shifts from the hands on the strings to the whole band and the crowd.",
+        "summary": "I play bass in PeeKaBoo. When I edit our shows, I like to see what the rest of the band was doing while I was looking down at the strings.",
         "details": [],
         "fill": [],
-        "spaceUse": "I play bass in PeeKaBoo. When I cut our live footage, I follow the hand on the strings, then pull back to the whole band as the chorus hits.",
+        "spaceUse": "For Repaint, I put all five camera angles on screen together. You can watch the whole band come in on the same beat.",
         "tags": [
           "Bass",
           "Band",
@@ -126,10 +126,10 @@ export const generatedProfileByLanguage = {
         "number": "05",
         "title": "Visual culture",
         "subtitle": "Light and gesture",
-        "summary": "Penguins glide past the glass. A bassist leans into the light. I split six photographs into points and gave them depth so the outlines shift as you move.",
+        "summary": "I took six photographs apart, point by point. As the view turns, a penguin slips past the glass and stage lights come into view.",
         "details": [],
         "fill": [],
-        "spaceUse": "Penguins glide past the glass. A bassist leans into the light. I split six photographs into points and gave them depth so the outlines shift as you move.",
+        "spaceUse": "I gave the points in each photograph a different depth. From the side, you can see the distance between the glass, the water and the penguin.",
         "tags": [
           "Anime",
           "Culture",
@@ -164,7 +164,7 @@ export const generatedProfileByLanguage = {
       ],
       "location": "Shenzhen / 深圳",
       "status": "Aedas · 建筑设计师 / AIGC 负责人 · 2023 年 9 月起",
-      "bio": "我在深圳 Aedas 做建筑设计，负责团队的 AI 视觉创作。曾就读于普瑞特艺术学院和哥伦比亚大学。这里收录了我的建筑模型、摄影书和工作之余做的游戏。"
+      "bio": "我在普瑞特和哥伦比亚大学学建筑，现在在深圳 Aedas 做建筑设计，负责团队的 AI 视觉创作。下班后弹贝斯、拍照，也做游戏。"
     },
     "links": [
       {
@@ -263,10 +263,10 @@ export const generatedProfileByLanguage = {
         "number": "04",
         "title": "音乐 / 乐队",
         "subtitle": "PeeKaBoo · 贝斯",
-        "summary": "我在 PeeKaBoo 乐队弹贝斯。剪现场时，我把拨弦的手、舞台全景和台下的人群放在同一段节奏里。",
+        "summary": "我在 PeeKaBoo 弹贝斯。剪演出录像的时候，才看清自己低头看琴那几秒，队友都在干什么。",
         "details": [],
         "fill": [],
-        "spaceUse": "我在 PeeKaBoo 乐队弹贝斯。剪现场录像时，我喜欢从拨弦的手切到舞台全景，让副歌落下的那一拍带出整支乐队。",
+        "spaceUse": "剪《Repaint》时，我把五个人的画面并排放在一起。副歌进来的那一拍，能同时看到每个人的动作。",
         "tags": [
           "Bass",
           "Band",
@@ -279,10 +279,10 @@ export const generatedProfileByLanguage = {
         "number": "05",
         "title": "视觉文化",
         "subtitle": "动作与光",
-        "summary": "企鹅从水面下游过，贝斯手的肩膀迎着舞台的光。我把六张照片拆成点，拉开它们的前后距离。换个角度，轮廓也跟着动。",
+        "summary": "我把六张照片拆成点，试着让它们在空间里错开。转过去，能看见玻璃后面的企鹅和舞台边的贝斯手。",
         "details": [],
         "fill": [],
-        "spaceUse": "企鹅从水面下游过，贝斯手的肩膀迎着舞台的光。我把六张照片拆成点，拉开它们的前后距离。换个角度，轮廓也跟着动。",
+        "spaceUse": "我给照片里的点分了远近。从侧面看，玻璃、水和企鹅之间就有了距离。",
         "tags": [
           "Anime",
           "Culture",

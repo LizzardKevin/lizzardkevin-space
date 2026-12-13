@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import test from "node:test";
 import * as THREE from "three";
 import { isRuntimePublicAsset } from "../../vite.public-assets.ts";
@@ -35,6 +35,24 @@ test("every wall guide shares its localized number and title with the live map",
   }
 });
 
+test("PeeKaBoo streams the four-song edit within the published size and time limits", () => {
+  const file = publicPath("exhibits/music_peekaboo_live/video/reel.mp4");
+  assert.ok(statSync(file).size < 100_000_000, "Re-encode the live edit below 100 MB before publishing.");
+  const header = Buffer.alloc(1024);
+  const fd = openSync(file, "r");
+  try { readSync(fd, header); } finally { closeSync(fd); }
+  const k = header.indexOf("mvhd");
+  assert.ok(k >= 0 && k < header.length - 36, "Export a fast-start MP4 so playback can begin before download.");
+  const v1 = header[k+4] === 1;
+  const seconds = (v1 ? Number(header.readBigUInt64BE(k+28)) : header.readUInt32BE(k+20))
+    / header.readUInt32BE(k+(v1 ? 24 : 16));
+  assert.ok(seconds >= 60 && seconds <= 80, "Keep only highlights from the four songs, between 60 and 80 seconds.");
+  const content = JSON.parse(readFileSync(publicPath("exhibits/music_peekaboo_live/content.json"), "utf8"));
+  for (const title of ["Just Awake", "Repaint", "HELL or HELL", "R.I.O.T"]) {
+    for (const lang of ["zh", "en"]) assert.ok(content.storyHtml[lang].includes(title));
+  }
+});
+
 test("the three upper openings remain doors and hold no artwork or film", () => {
   assert.deepEqual(workInProgressDoors, ["TEMP_BLOCKER_004", "TEMP_BLOCKER_005", "TEMP_BLOCKER_006"]);
   assert.equal(LIVE_SCREEN.id, "music_peekaboo_live");
@@ -63,7 +81,7 @@ test("films face their audience, separate from the original door planes", () => 
   assert.equal(doors.length, 3);
   assert.ok(doors.every(({ x, y, w, h }) => x > 3 && y > 20 && w >= 1.99 && h >= 2.99));
   assert.ok(LIVE_SCREEN.position.x < -34.4 && LIVE_SCREEN.position.z > 11);
-  assert.ok(Math.abs(LIVE_SCREEN.width / LIVE_SCREEN.height - 1296 / 544) < 1e-6);
+  assert.ok(Math.abs(LIVE_SCREEN.width / LIVE_SCREEN.height - 1920 / 804) < 1e-6);
   for (const s of [LIVE_SCREEN, PRINTING_SCREEN]) {
     const surface = new THREE.Mesh(new THREE.PlaneGeometry(s.width, s.height));
     surface.position.copy(s.position);

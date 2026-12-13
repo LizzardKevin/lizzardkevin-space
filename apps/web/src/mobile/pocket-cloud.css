@@ -34,13 +34,13 @@
 .mobile-project-detail .mobile-project-detail__header h1 { line-height: 1.2; overflow-wrap: anywhere; }
 .mobile-project-detail .pocket-cloud { height: clamp(236px, 38svh, 480px); }
 .mobile-project-detail .mobile-project-detail__video { margin-block: 0; }
-.mobile-project-detail__video[data-wide] { aspect-ratio: 1296/544; }
 .mobile-project-detail .work-recording { color: var(--terminal-accent); font-size: 14px; padding-block: 8px; }
 .mobile-project-detail .pocket-cloud[data-cloud="music_peekaboo_live"],
 .mobile-resume-block .pocket-cloud[data-cloud="music_peekaboo_live"] {
   height: clamp(150px, 51vw, 33svh);
 }
 .mobile-terminal-section > .pocket-cloud { height: clamp(140px, 24svh, 300px); }
+.mobile-terminal-section > .pocket-cloud[data-art="profile"] { height: clamp(196px, 32svh, 344px); }
 .mobile-resume-block .pocket-cloud { height: clamp(180px, 33svh, 340px); }
 .mobile-portraits {
   appearance: none;

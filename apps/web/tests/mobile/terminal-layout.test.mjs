@@ -12,14 +12,12 @@ import { createProjection } from "../../src/mobile/cloudProjection.ts";
 const source = readSourceFile("pages/MobileExperience.tsx");
 const parsed = ts.createSourceFile("MobileExperience.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const selected = parsed.statements.filter((statement) =>
-  ts.isVariableStatement(statement)
-    ? statement.declarationList.declarations.every((declaration) => ts.isIdentifier(declaration.name) && /^(?:HEADER_COLLAPSE|SPACE_INLINE|SHELL_COLLAPSE|NAV_COLLAPSE|terminalExpanded)/.test(declaration.name.text))
-    : ts.isFunctionDeclaration(statement) && statement.name?.text === "applyTerminalScrollState",
+  ts.isFunctionDeclaration(statement) && statement.name?.text === "measureTerminalHeader",
 );
 const javascript = ts.transpileModule(selected.map((statement) => statement.getText(parsed)).join("\n"), {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
 }).outputText;
-const apply = vm.runInNewContext(`${javascript}; applyTerminalScrollState;`);
+const apply = vm.runInNewContext(`${javascript}; measureTerminalHeader;`);
 
 function createTerminal({ navHeight = 147.2, safeTop = 16, settingsHeight = 16 } = {}) {
   const properties = new Map();
@@ -36,7 +34,7 @@ function createTerminal({ navHeight = 147.2, safeTop = 16, settingsHeight = 16 }
 
 for (const language of ["en", "zh"]) {
   for (const theme of ["light", "dark"]) {
-    test(`terminal shell clears measured navigation in ${language}/${theme} at every collapse state`, () => {
+    test(`terminal shell clears measured navigation in ${language}/${theme} at every scroll position`, () => {
       const fixture = createTerminal({ navHeight: language === "zh" ? 156.8 : 147.2 });
       for (const scrollTop of [0, 9, 18, 27, 36, 120, 18, 0]) {
         apply(fixture.root, scrollTop);
@@ -61,7 +59,7 @@ test("safe-area and font/row reflow change the shell boundary without changing t
   }
 });
 
-test("collapse compensates the actual header shrink while document scroll remains one-to-one", () => {
+test("the header remains fully expanded and the content scrolls one-to-one", () => {
   const fixture = createTerminal();
   apply(fixture.root, 0);
   const expandedTop = fixture.number("--terminal-shell-top");
@@ -117,7 +115,34 @@ test("layout ownership measures before paint, tracks chrome reflow, and disconne
 test("switching from a detail to an index remeasures the new header before restoring near-bottom scroll", () => {
   assert.match(source, /<header key=\{selectedProject \? "detail" : "index"\}/);
   assert.match(source, /\[booting, language, fontStatus, selectedProject\]/);
-  assert.match(source, /applyTerminalScrollState\(terminalRootRef\.current, restore\);\s*shell\.scrollTop = restore;/);
+  assert.match(source, /shell\.scrollTop = restore;/);
+  assert.doesNotMatch(source, /HEADER_COLLAPSE|terminalCollapse|--terminal-space-size/);
+});
+
+test("the home cycle visits each project, and scatter preserves its endpoints", async () => {
+  const { shuffledCycle, fly, turn, flightMs, holdMs, makeWake, strands, samples, weave } =
+    await import("../../src/mobile/pointChoreography.ts");
+  const { generatedExhibitLabels } = await import("../../src/generated/exhibitLabels.generated.ts");
+  const keys = Object.keys(generatedExhibitLabels);
+  const deck = shuffledCycle(keys, keys[0], () => .999);
+  assert.notEqual(deck[0], keys[0]);
+  assert.deepEqual([...deck].sort(), keys.sort());
+  assert.equal(holdMs, 5000);
+  assert.equal(flightMs, 1500);
+  assert.equal(turn, Math.PI/6);
+  const a = new Float32Array(strands*samples*4), b = a.slice(), output = a.slice();
+  weave(a, 0, 0, 1.3); weave(b, 1, 2, 1.3);
+  assert.notDeepEqual(a,b);
+  fly(output,a,b,0); assert.deepEqual(output,a);
+  fly(output,a,b,.5); assert.ok(output.every(Number.isFinite)); assert.notDeepEqual(output,b);
+  fly(output,a,b,1); assert.deepEqual(output,b);
+  const brush = makeWake(1);
+  brush.push(100,80,42);
+  brush.step(.03).velocity[0] = 150;
+  brush.release();
+  assert.ok(brush.step(.03).offset[0]>1);
+  for(let i=0;i<40;i++) brush.step(.03);
+  assert.ok(Math.abs(brush.step(.03).offset[0])<.02);
 });
 
 test("rotating Sky Village, the Moyu koi or the city keeps every point inside narrow and landscape canvases", () => {

@@ -1,0 +1,54 @@
+.concert {
+  min-width: 0;
+  font: 500 clamp(14px, 1vw, 17px)/1.35 var(--type-text);
+  color: var(--terminal-text, var(--ark-text));
+  --cue: var(--terminal-accent, var(--ark-accent));
+}
+.concert > video, .concert > iframe {
+  position: relative;
+  display: block;
+  width: 100%;
+  background: #101113;
+  border: 0;
+}
+.concert > video { aspect-ratio: 1920/804; }
+.concert > iframe { aspect-ratio: 16/9; }
+@media (min-width: 850px) and (min-aspect-ratio: 6/5) {
+  .concert.work-reel { width: min(calc(54vw - var(--work-rail, 84px)), 1020px, calc((100svh - 310px) * 1.778)); }
+}
+.concert__program, .concert__track {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--terminal-line, var(--ark-line-strong));
+  gap: 8px;
+}
+.concert__program { padding-block: 6px; }
+.concert__program > span, .concert time, .concert__track button span {
+  font: 13px/1.2 var(--type-index);
+  color: var(--terminal-muted, var(--ark-dim));
+}
+.concert button, .concert a {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  text-align: left;
+  color: inherit;
+  border: none;
+  padding: 5px 0;
+  background: transparent;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  gap: 12px;
+}
+.concert__track button { flex: 1; }
+.concert a { min-width: 42px; justify-content: center; font-size: 18px; }
+.concert button[aria-pressed="true"], .concert button[aria-pressed="true"] span,
+.concert button:hover, .concert a:hover { color: var(--cue); }
+.mobile-terminal-site .concert :is(button, a) { min-height: 44px; }
+@media (max-height: 660px) and (min-width: 961px) {
+  .concert.work-reel { top: 50%; width: min(calc(54vw - var(--work-rail, 84px)), 97vh); }
+  .concert.work-reel iframe { max-height: 46vh; }
+}

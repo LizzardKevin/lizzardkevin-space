@@ -83,15 +83,12 @@ assert(
 );
 assert(files.mobileExperience.includes('DEFAULT_TERMINAL_THEME: MobileTerminalTheme = "light"'), "mobile terminal theme must default to light mode");
 assert(files.mobileExperience.includes("terminalRootRef"), "mobile experience must keep a root ref for scroll-driven CSS variables");
-assert(files.mobileExperience.includes("--terminal-collapse"), "mobile scroll must write the terminal collapse CSS variable");
-assert(files.mobileExperience.includes("applyTerminalScrollState"), "mobile scroll must share the measured chrome layout helper");
-assert(files.mobileExperience.includes("--terminal-content-scroll-y"), "mobile scroll must let document content move one-to-one while the header collapses");
-assert(files.mobileExperience.includes("--terminal-nav-scroll-y"), "mobile scroll must keep navigation transform ownership explicit during collapse");
-assert(files.mobileExperience.includes("HEADER_COLLAPSE_DISTANCE_PX = 36"), "mobile Space title must collapse over a shorter 36px scroll distance");
+assert.match(files.mobileExperience, /measureTerminalHeader\(root\)/);
+assert.doesNotMatch(files.mobileExperience, /--terminal-collapse|HEADER_COLLAPSE|terminalSnapFrameRef/);
+assert.match(files.mobileExperience, /<header[^>]*>\s*<div className="mobile-terminal-brand">/);
 assert(files.mobileExperience.includes("header.getBoundingClientRect().height"), "terminal layout must measure the actual header including safe-area padding");
 assert(/nav\??\.getBoundingClientRect\(\)\.height/.test(files.mobileExperience), "terminal layout must measure navigation after font and row reflow");
 assert(files.mobileExperience.includes('"--terminal-shell-top", `${headerHeight + navHeight}px`'), "the sole scroll shell must start below both measured chrome sections");
-assert(files.mobileExperience.includes("const contentScrollY = Math.max(0, expandedHeaderHeight - headerHeight)"), "document movement must compensate actual header shrink without a fixed shell offset");
 assert(files.mobileExperience.includes("useLayoutEffect"), "terminal chrome geometry must be initialized before paint");
 assert(files.mobileExperience.includes("new ResizeObserver(updateLayout)"), "terminal layout must react to chrome size changes");
 for (const element of ["header", "nav"]) {
@@ -104,15 +101,8 @@ assert(files.mobileExperience.includes("className=\"mobile-terminal-loadLayer mo
 assert(!files.mobileExperience.includes("className={`mobile-terminal-document mobile-terminal-document--loading"), "terminal document scroll compensation element must not carry the text-load animation class");
 assert(!files.mobileExperience.includes("className=\"mobile-project-detail mobile-terminal-document--loading\""), "project detail scroll compensation element must not carry the text-load animation class");
 assert(!files.mobileExperience.includes("pinnedScroll"), "mobile scroll must not keep the document visually pinned during header collapse");
-assert(files.mobileExperience.includes("SPACE_INLINE_OFFSET_X_PX = 90"), "collapsed Space x-offset must sit closer to the small brand label");
-assert(files.mobileExperience.includes("SPACE_INLINE_OFFSET_Y_PX = -16"), "collapsed Space y-offset must align with the small brand label");
 assert(!files.mobileExperience.includes("Preparing mobile SPACE"), "mobile entry must skip the preparing placeholder and show the terminal boot view instead");
 assert(!files.mobileExperience.includes("<i aria-hidden=\"true\" />"), "mobile terminal boot view must not render the vertical cursor");
-assert(files.mobileExperience.includes("animateTerminalCollapseTo"), "project navigation must animate to the nearest header collapse state");
-assert(files.mobileExperience.includes("snapTerminalCollapseToNearest"), "all mobile view switches must share the nearest collapse snap helper");
-assert(files.mobileExperience.includes("terminalCollapseRef"), "project navigation must remember the current header collapse progress");
-assert(files.mobileExperience.includes("targetProgress = terminalCollapseRef.current >= 0.5 ? 1 : 0"), "project navigation must snap midway progress to the nearest state");
-assert(!files.mobileExperience.includes("terminalCollapseRef.current = 0;\n    terminalShellRef.current?.scrollTo({ top: 0 });\n    applyTerminalCollapse"), "tab switching must not force the header open");
 assert(!files.mobileExperience.includes("headerCompact"), "mobile header collapse must not be a boolean threshold state");
 assert(!files.mobileExperience.includes("mobile-terminal-header--compact"), "mobile header collapse must not use the old compact class");
 assert(files.mobileExperience.includes("SKILL_CATEGORY_META"), "Skills.md must wrap categories with terminal-style metadata");

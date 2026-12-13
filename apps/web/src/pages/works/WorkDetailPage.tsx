@@ -20,6 +20,7 @@ import { useGallerySelection } from "../../scroll/useGallerySelection";
 import { DataStrip, SectionHeader } from "../../scroll/primitives";
 import { gsap } from "../../scroll/scrollGsap";
 import { useFilmSound } from "./useFilmSound";
+import { ConcertPlayer } from "./ConcertPlayer";
 import { WorkReel } from "./WorkReel";
 import { RecordingLink } from "./RecordingLink";
 import { usePageTitle } from "../../app/usePageTitle";
@@ -242,7 +243,9 @@ export default function WorkDetailPage({
             <img src={drawing.url} alt={galleryAlt(drawing.index)} draggable={false} />
           </button>
         )}
-        {reel && <WorkReel key={exhibitId} source={reel} poster={videoPoster} title={title} />}
+        {reel && (exhibitId === "music_peekaboo_live" ?
+          <ConcertPlayer key={exhibitId} source={reel} poster={videoPoster} title={title} language={language} /> :
+          <div className="work-reel"><WorkReel key={exhibitId} source={reel} poster={videoPoster} title={title} /></div>)}
         <div className="ark-work-reading">
           <p className="ark-hero__eyebrow">
             {copy.work.eyebrow}

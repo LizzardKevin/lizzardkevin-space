@@ -8,7 +8,7 @@ export const LIVE_SCREEN = {
   direction: new Vector3(1, 0, 0),
   angle: Math.PI / 2,
   width: 7.29,
-  height: (7.29 * 544) / 1296,
+  height: (7.29 * 804) / 1920,
 } as const;
 
 export const PRINTING_SCREEN = {

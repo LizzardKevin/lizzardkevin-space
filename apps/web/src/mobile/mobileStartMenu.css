@@ -43,6 +43,8 @@
   --mobile-start-on-accent: #101215;
 }
 .mobile-start-menu > .pocket-cloud {
+  pointer-events: auto;
+  touch-action: none;
   width: min(99vw, 620px);
   height: 100%;
   --cloud-ink: var(--mobile-start-ink);

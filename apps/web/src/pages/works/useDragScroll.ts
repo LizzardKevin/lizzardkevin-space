@@ -14,7 +14,7 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
   onEdgesChange: (edges: { left: boolean; right: boolean }) => void;
 }) {
   let period = 0, position = 0, written = 0, velocity = looping ? WORK_GALLERY_FLOW_SPEED_PX_S : 0;
-  let pointer: number | null = null, startX = 0, lastX = 0, lastMove = 0, moved = false;
+  let pointer: number | null = null, startX = 0, startY = 0, lastX = 0, lastMove = 0, moved = false;
   let suppressClickUntil = 0, raf = 0, lastAt = 0, visible = true;
   let paused = false;
   let lastLeft: boolean | null = null, lastRight: boolean | null = null;
@@ -63,12 +63,16 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
   };
   const onDown = (event: PointerEvent) => {
     if (pointer !== null || (event.pointerType === "mouse" && event.button !== 0)) return;
+    suppressClickUntil = 0; // A new tap is independent of the preceding swipe.
     pointer = event.pointerId;
+    startY = event.clientY;
     startX = lastX = event.clientX; lastMove = event.timeStamp; moved = false;
     position = track.scrollLeft;
   };
   const onMove = (event: PointerEvent) => {
     if (event.pointerId !== pointer) return;
+    if (!moved && event.pointerType === "touch" &&
+        Math.abs(event.clientY - startY) > Math.abs(event.clientX - startX)) return;
     if (!moved && Math.abs(event.clientX - startX) > 4) {
       moved = true; velocity = 0; track.dataset.dragging = "true"; track.setPointerCapture(event.pointerId);
     }
@@ -80,6 +84,7 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
   };
   const end = (event: PointerEvent) => {
     if (event.pointerId !== pointer) return;
+    if (event.type === "lostpointercapture" && event.target !== track) return;
     pointer = null; delete track.dataset.dragging;
     if (track.hasPointerCapture(event.pointerId)) track.releasePointerCapture(event.pointerId);
     if (moved) {
@@ -92,6 +97,7 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
     if (Date.now() >= suppressClickUntil) return;
     suppressClickUntil = 0; event.preventDefault(); event.stopPropagation();
   };
+  track.addEventListener("lostpointercapture", end);
   const resize = new ResizeObserver(measure);
   resize.observe(track);
   if (track.firstElementChild) resize.observe(track.firstElementChild);
@@ -109,6 +115,7 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
   const dispose = () => {
     cancelAnimationFrame(raf); resize.disconnect(); stopObserving();
     motion.removeEventListener("change", motionChanged);
+    track.removeEventListener("lostpointercapture", end);
     track.removeEventListener("pointerdown", onDown); track.removeEventListener("pointermove", onMove);
     track.removeEventListener("scroll", reportEdges);
     window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end);

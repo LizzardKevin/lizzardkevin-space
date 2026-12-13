@@ -21,7 +21,7 @@ const films = {
   stage: {
     id: "music_peekaboo_live",
     width: 1.46,
-    aspect: 1296 / 544,
+    aspect: 1920 / 804,
     world: new Matrix4().makeTranslation(-0.02, 0.428, -1.16),
   },
   water: { ...gameView, id: "game_shenzhen_waters" },

@@ -59,7 +59,7 @@ export const generatedMobileTerminalCopy = {
     },
     "soul": {
       "command": "$ cat Soul.md",
-      "bio": "I design buildings at Aedas in Shenzhen and lead our AI visualization work. I studied architecture at Pratt and Columbia. Here you can walk through my models, turn the pages of my photographs and visit the games I build after hours.",
+      "bio": "I studied architecture at Pratt and Columbia. Now I design buildings at Aedas in Shenzhen and lead the team’s AI visualization work. After hours I play bass, take photographs and make games.",
       "sections": [
         {
           "id": "profile-education",
@@ -101,14 +101,14 @@ export const generatedMobileTerminalCopy = {
           "id": "profile-music",
           "title": "Music / Band",
           "meta": "PeeKaBoo · Bass",
-          "summary": "I play bass in PeeKaBoo. In these live cuts, the view shifts from the hands on the strings to the whole band and the crowd.",
+          "summary": "I play bass in PeeKaBoo. When I edit our shows, I like to see what the rest of the band was doing while I was looking down at the strings.",
           "details": []
         },
         {
           "id": "profile-culture",
           "title": "Visual culture",
           "meta": "Light and gesture",
-          "summary": "Penguins glide past the glass. A bassist leans into the light. I split six photographs into points and gave them depth so the outlines shift as you move.",
+          "summary": "I took six photographs apart, point by point. As the view turns, a penguin slips past the glass and stage lights come into view.",
           "details": []
         },
         {
@@ -211,7 +211,7 @@ export const generatedMobileTerminalCopy = {
     },
     "soul": {
       "command": "$ cat Soul.md",
-      "bio": "我在深圳 Aedas 做建筑设计，负责团队的 AI 视觉创作。曾就读于普瑞特艺术学院和哥伦比亚大学。这里收录了我的建筑模型、摄影书和工作之余做的游戏。",
+      "bio": "我在普瑞特和哥伦比亚大学学建筑，现在在深圳 Aedas 做建筑设计，负责团队的 AI 视觉创作。下班后弹贝斯、拍照，也做游戏。",
       "sections": [
         {
           "id": "profile-education",
@@ -253,14 +253,14 @@ export const generatedMobileTerminalCopy = {
           "id": "profile-music",
           "title": "音乐 / 乐队",
           "meta": "PeeKaBoo · 贝斯",
-          "summary": "我在 PeeKaBoo 乐队弹贝斯。剪现场时，我把拨弦的手、舞台全景和台下的人群放在同一段节奏里。",
+          "summary": "我在 PeeKaBoo 弹贝斯。剪演出录像的时候，才看清自己低头看琴那几秒，队友都在干什么。",
           "details": []
         },
         {
           "id": "profile-culture",
           "title": "视觉文化",
           "meta": "动作与光",
-          "summary": "企鹅从水面下游过，贝斯手的肩膀迎着舞台的光。我把六张照片拆成点，拉开它们的前后距离。换个角度，轮廓也跟着动。",
+          "summary": "我把六张照片拆成点，试着让它们在空间里错开。转过去，能看见玻璃后面的企鹅和舞台边的贝斯手。",
           "details": []
         },
         {
@@ -1389,16 +1389,16 @@ export const generatedMobileProjectItems = [
     "stageId": "stage-music",
     "stageLabel": "Personal Archive",
     "summary": {
-      "en": "A bass line holds the band together across three live performances. The edit follows the exchange between the players and the crowd.",
-      "zh": "三段现场，从舞台侧面的贝斯手切到观众席。灯光亮起时，台上台下的人一起打着拍子。"
+      "en": "I play bass in PeeKaBoo. I cut four live covers into this reel, starting with the five of us side by side in Repaint and ending with the crowd in R.I.O.T.",
+      "zh": "我在 PeeKaBoo 弹贝斯。开场是《Repaint》的五人分屏，最后把镜头留给《R.I.O.T》台下举起的手。"
     },
     "signal": {
       "en": "Bass · PeeKaBoo",
       "zh": "PeeKaBoo 乐队 · 贝斯"
     },
     "spaceLayer": {
-      "en": "Bass and stage rhythm",
-      "zh": "贝斯与舞台节奏"
+      "en": "Four songs live",
+      "zh": "四首歌的现场混剪"
     },
     "archiveNote": {
       "en": "Live performance",
@@ -1410,12 +1410,12 @@ export const generatedMobileProjectItems = [
       "zh": "短片与剧照"
     },
     "subtitle": {
-      "en": "Bass and stage rhythm",
-      "zh": "贝斯与舞台节奏"
+      "en": "Four songs live",
+      "zh": "四首歌的现场混剪"
     },
     "story": {
-      "en": "The footage comes from our performances of HELL or HELL, R.I.O.T and Repaint.",
-      "zh": "画面取自乐队翻演的《HELL or HELL》《R.I.O.T》和《Repaint》。"
+      "en": "Repaint / Just Awake / HELL or HELL / R.I.O.T",
+      "zh": "Repaint / Just Awake / HELL or HELL / R.I.O.T"
     },
     "videoUrl": "/exhibits/music_peekaboo_live/video/reel.mp4",
     "tags": {

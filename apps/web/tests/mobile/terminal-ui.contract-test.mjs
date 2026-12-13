@@ -1,18 +1,16 @@
 import assert from "node:assert/strict";
 import { files, terminalCss } from "../helpers/mobileContractFixture.mjs";
 
-assert(terminalCss.includes("--terminal-collapse"), "terminal CSS must expose scroll-driven collapse variables");
-assert(terminalCss.includes("--terminal-content-scroll-y"), "terminal CSS must expose document scroll-follow offset");
-assert(terminalCss.includes("--terminal-nav-scroll-y"), "terminal CSS must expose main tab scroll-follow offset");
-assert(terminalCss.includes("transform: translate3d(0, var(--terminal-nav-scroll-y), 0)"), "main tabs must move with the user's scroll during header collapse");
-assert(terminalCss.includes("transform: translate3d(var(--terminal-doc-swipe-x, 0px), var(--terminal-content-scroll-y), 0)"), "terminal documents must move one-to-one with the user's scroll during header collapse and follow the horizontal tab swipe");
+assert.doesNotMatch(terminalCss, /--terminal-collapse|--terminal-space-size|--terminal-nav-scroll-y/);
+assert.match(terminalCss, /\.mobile-terminal-brand strong\s*\{[^}]*font-size: 36px/);
+assert.match(terminalCss, /\.mobile-project-detail__imageRail\s*\{[^}]*touch-action: pan-y pinch-zoom;[^}]*scroll-snap-type: none;/,
+  "Reserve horizontal movement for the drag handler, including when reduced motion is enabled.");
+assert.ok(terminalCss.includes("translate3d(var(--terminal-doc-swipe-x, 0px), 0, 0)"));
 assert(
   terminalCss.match(/\.mobile-terminal-shell\s*\{[\s\S]*?touch-action:\s*pan-y;/),
   "the terminal shell must reserve horizontal touch gestures for tab swipes while preserving vertical scroll",
 );
 assert(terminalCss.includes(".mobile-terminal-loadLayer"), "terminal CSS must include a separate inner text-load animation layer");
-assert(terminalCss.includes("color-mix(in srgb, var(--terminal-text)"), "collapsed Space color must interpolate toward the muted small-label color");
-assert(terminalCss.includes("var(--terminal-muted) calc(var(--terminal-collapse) * 100%)"), "collapsed Space final color must match the small-label muted color");
 assert(terminalCss.includes(".mobile-terminal-fold"), "terminal CSS must include markdown-style fold sections");
 assert(terminalCss.includes(".mobile-terminal-fold summary"), "terminal CSS must style fold summaries");
 assert(terminalCss.includes(".mobile-terminal-fold__body"), "terminal CSS must include fold body animation wrappers");
@@ -59,11 +57,6 @@ assert(terminalCss.includes("@keyframes mobile-terminal-text-load"), "terminal C
 assert(terminalCss.includes(".mobile-terminal-loadLayer.mobile-terminal-document--loading"), "terminal changed text animation must be scoped to the inner load layer");
 assert(terminalCss.includes("animation: mobile-terminal-text-load 250ms"), "terminal changed text must animate for 250ms");
 assert(!terminalCss.includes(".mobile-terminal-boot i"), "mobile terminal boot CSS must not keep the vertical cursor rule");
-assert(terminalCss.includes("--terminal-project-scroll-room"), "project detail must reserve scroll room for header collapse");
-assert(terminalCss.includes("min-height: calc(100% + var(--terminal-project-scroll-room))"), "project detail must stay scrollable enough to fully collapse the header");
-assert(terminalCss.includes("--terminal-view-scroll-room"), "regular terminal documents must reserve scroll room for header collapse");
-assert(terminalCss.includes("min-height: calc(100% + var(--terminal-view-scroll-room))"), "all terminal documents must stay scrollable enough to fully collapse the header");
-assert(!terminalCss.includes(".mobile-terminal-shell--contact {\n  overflow: hidden;"), "Contact.md shell must remain scrollable so Space can collapse");
 assert(!terminalCss.includes("ui-sans-serif"), "terminal CSS must not use sans-serif font stacks");
 assert(!terminalCss.includes(".mobile-terminal-header--compact"), "terminal CSS must remove the old compact class");
 assert(!files.mobileExperience.includes("Sarasa"), "mobile experience must not reference Sarasa fonts");
@@ -77,7 +70,6 @@ for (const requiredClass of [
   ".mobile-terminal-nav",
   ".mobile-terminal-row",
   ".mobile-terminal-document",
-  ".mobile-terminal-document--contact",
   ".mobile-project-detail",
 ]) {
   assert(terminalCss.includes(requiredClass), `terminal CSS must include ${requiredClass}`);

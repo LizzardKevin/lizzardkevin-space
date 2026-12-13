@@ -1150,7 +1150,7 @@
   object-fit: contain;
   background: black;
 }
-[data-work-id="music_peekaboo_live"] .work-reel video { aspect-ratio: 1296/544; }
+[data-work-id="music_peekaboo_live"] .work-reel video { aspect-ratio: 1920/804; }
 #work-hero:has(.work-drawing, .work-reel) .ark-work-reading {
   width: min(calc(44vw - var(--work-rail, 84px)), 640px);
 }

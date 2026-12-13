@@ -1,7 +1,7 @@
 import { useRef, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { PocketCloud } from "./PocketCloud";
+import { MobileCloudArt } from "./MobileCloudArt";
 import "./mobileStartMenu.css";
 
 type MobileStartMenuProps = {
@@ -57,7 +57,7 @@ export function MobileStartMenu({ onEnter }: MobileStartMenuProps) {
         <span>LizzardKevin's</span>
         <strong>SPACE</strong>
       </h1>
-      <PocketCloud id="arch_sky_village" interactive />
+      <MobileCloudArt />
       <div className="mobile-start-menu__choices">
         <button type="button" className="mobile-start-menu__enter" onClick={onEnter}>
           {t("route.browseWorks")}

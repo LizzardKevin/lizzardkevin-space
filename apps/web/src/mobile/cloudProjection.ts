@@ -1,3 +1,5 @@
+import type { Wake } from "./pointChoreography.ts";
+
 type Mode = "model" | "portrait" | "photograph" | "morph";
 const cap = (x: number, low: number, high: number) => Math.max(low, Math.min(high, x));
 
@@ -88,6 +90,7 @@ export function createProjection(
     ink: number,
     accent: number,
     flat = 0,
+    wake?: Wake,
   ) {
     const c = Math.cos(angle),
       s = Math.sin(angle);
@@ -122,8 +125,21 @@ export function createProjection(
     if (model) depthGrid.fill(-2);
     for (let i = 0; i < projected.length; i += 4) {
       const scatter = projected[i + 3] ** 2;
-      const x = cx + projected[i] * scale + (drift ? scatter * (((i * 79) % 181) - 90) : 0);
-      const y = cy + projected[i + 1] * scale + scatter * h * 0.42;
+      let x = cx + projected[i] * scale + (drift ? scatter * (((i * 79) % 181) - 90) : 0);
+      let y = cy + projected[i + 1] * scale + scatter * h * 0.42;
+      if (wake) {
+        const j = i / 2;
+        const dx = x + wake.offset[j] - wake.x, dy = y + wake.offset[j + 1] - wake.y;
+        const d2 = dx*dx + dy*dy;
+        if (d2 < wake.radius * wake.radius) {
+          const d = Math.sqrt(d2);
+          const impulse = (wake.radius - d) ** 2 * 520 * wake.dt / (wake.radius * (d + 1));
+          wake.velocity[j] += (dx - dy * .35) * impulse;
+          wake.velocity[j + 1] += (dy + dx * .35) * impulse;
+        }
+        x += wake.offset[j];
+        y += wake.offset[j + 1];
+      }
       projected[i] = x;
       projected[i + 1] = y;
       if (model && x >= 0 && x < w && y >= 0 && y < h) {

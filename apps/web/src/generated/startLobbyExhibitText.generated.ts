@@ -130,7 +130,7 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "music_peekaboo_live",
       "kind": "subtitle",
-      "text": "Bass and stage rhythm"
+      "text": "Four songs live"
     },
     {
       "exhibitId": "game_shenzhen_waters",
@@ -282,7 +282,7 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "music_peekaboo_live",
       "kind": "subtitle",
-      "text": "贝斯与舞台节奏"
+      "text": "四首歌的现场混剪"
     },
     {
       "exhibitId": "game_shenzhen_waters",

@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 import { useFilmSound } from "./useFilmSound";
-import { prefersReducedMotion } from "../../scroll/useLenisScroll";
+import { prefersReducedMotion } from "../../scroll/prefersReducedMotion";
 
 /** A reel can be its own cover, with playback tied to its visibility. */
-export function WorkReel({ source, poster, title }: { source: string; poster?: string; title: string }) {
+export function WorkReel({ source, poster, title, mobile = false }: { source: string; poster?: string; title: string; mobile?: boolean }) {
   const ref = useFilmSound(source);
   useEffect(() => {
     const reel = ref.current;
-    if (!reel) return;
+    if (!reel || mobile) return;
     let visible = false,
       resume = !prefersReducedMotion();
     const sync = () => {
@@ -37,20 +37,18 @@ export function WorkReel({ source, poster, title }: { source: string; poster?: s
       document.removeEventListener("visibilitychange", sync);
       reel.pause();
     };
-  }, [source, ref]);
+  }, [source, ref, mobile]);
   return (
-    <div className="work-reel">
       <video
         ref={ref}
         controls
-        loop
-        muted
+        loop={!mobile}
+        muted={!mobile}
         playsInline
         preload="none"
         aria-label={title}
         src={source}
         poster={poster}
       />
-    </div>
   );
 }
