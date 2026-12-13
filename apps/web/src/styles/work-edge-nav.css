@@ -17,7 +17,8 @@
 .work-navigation-link:focus-visible { outline: 2px solid var(--ark-accent); outline-offset: 4px; }
 .work-navigation-link__direction { font: 600 12px/1.35 var(--ark-mono); color: var(--ark-accent); }
 .work-navigation-link__name {
-  font: 700 14px/1.35 var(--ark-mono);
+  font: 520 14px/1.42 var(--ark-sans);
+  text-wrap: balance;
   overflow-wrap: anywhere;
   word-break: normal;
   hyphens: none;
@@ -33,6 +34,12 @@
   transform: translateY(-50%);
   background: color-mix(in srgb, var(--ark-bg) 94%, transparent);
 }
+
+.ark-page:has(.ark-hub) .work-navigation--edge .work-navigation-link {
+  width: min(96px, calc(var(--ark-gutter) - 20px));
+  background: transparent;
+}
+.work-navigation-link:hover .work-navigation-link__name { color: var(--ark-accent); }
 
 .work-navigation--edge .work-navigation-link--left { left: 8px; }
 .work-navigation--edge .work-navigation-link--right { right: 8px; text-align: right; }

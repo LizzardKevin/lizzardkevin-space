@@ -39,7 +39,7 @@ assert(!files.mobileExperience.includes("content/devStories"), "the journal must
 assert(files.mobileExperience.includes('lazy(() => import("../mobile/BuildJournal"))'), "shared journal links load their own phone view");
 assert(!mobileData.includes("DevStories"), "mobile archive data must not reference DevStories");
 assert(files.mobileExperience.includes("mobileTabs"), "mobile experience must use the four mobile tab data");
-assert(files.mobileExperience.includes("mobileProjectItems"), "mobile experience must render project data");
+assert(files.mobileExperience.includes("open={onNavigateToProject}"), "mobile experience must render project data");
 assert(files.mobileExperience.includes("mobileSkillEntries"), "mobile experience must render skill data");
 assert(!files.mobileExperience.includes("lizzardKevinSections"), "mobile Soul.md view must use mobile-localized copy");
 assert(files.mobileExperience.includes("LizzardKevin's"), "mobile header must include LizzardKevin's");

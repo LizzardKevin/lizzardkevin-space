@@ -1,4 +1,4 @@
-type Mode = "model" | "portrait" | "photograph";
+type Mode = "model" | "portrait" | "photograph" | "morph";
 const cap = (x: number, low: number, high: number) => Math.max(low, Math.min(high, x));
 
 // Fractional point positions keep small bright dots from flickering as the
@@ -29,7 +29,7 @@ function dotBrush(radius: number, width: number) {
 }
 
 export function createProjection(
-  points: Int16Array,
+  points: Int16Array | Float32Array,
   w: number,
   h: number,
   azimuth: number,
@@ -38,7 +38,7 @@ export function createProjection(
 ) {
   const projected = new Float32Array(points.length);
   const photo = mode === "photograph",
-    model = mode === "model";
+    model = mode === "model" || mode === "morph";
   const columns = Math.ceil(w / 5);
   const depthGrid = new Float32Array(columns * Math.ceil(h / 5));
   const u = Math.cos(pitch),
@@ -47,7 +47,14 @@ export function createProjection(
     right = -Infinity,
     top = Infinity,
     bottom = -Infinity;
-  for (const delta of [-0.185, 0, 0.185]) {
+  // The catalogue interpolates in camera space. Keep its frame fixed so
+  // the image cannot zoom in on itself while points cross paths.
+  if (mode === "morph") {
+    bottom = 32767;
+    right = bottom * w / h;
+    top = -bottom;
+    left = -right;
+  } else for (const delta of [-0.185, 0, 0.185]) {
     const a = azimuth + delta,
       c = Math.cos(a),
       s = Math.sin(a);
@@ -80,6 +87,7 @@ export function createProjection(
     progress: number,
     ink: number,
     accent: number,
+    flat = 0,
   ) {
     const c = Math.cos(angle),
       s = Math.sin(angle);
@@ -138,13 +146,14 @@ export function createProjection(
         const surface = Math.max(0.055, 1 - gap * 4.45);
         const light = onDark ? 0.42 + 0.65 * tone : 1.35 - 0.66 * tone;
         strength = light * surface * (0.91 + front * 0.37);
+        if (flat) strength += ((onDark ? tone : 1 - tone) * 1.15 - strength) * flat;
       } else if (photo) {
         strength = (onDark ? tone : 1 - tone) * 1.16;
       } else {
         strength = tone * 1.1;
       }
       // Colour belongs to the sample, so the marked points turn with the model.
-      const marking = model && i % 19 === 0;
+      const marking = model && flat < 0.5 && i % 19 === 0;
       const color = marking ? accent : ink;
       const alpha = Math.min(255, (1 - projected[i + 3]) * strength * (marking ? 338 : 287));
       if (alpha <= 6) continue;

@@ -93,9 +93,10 @@ function createBarrageRuntime(
   const glyphSprites = new Map<string, GlyphSprite>();
   const pointer = { x: 0, y: 0, active: false };
   const streamEntries = repeatLobbyEntries(entries);
+  const family = getComputedStyle(document.documentElement).getPropertyValue("--type-text").trim();
 
   function getGlyphSprite(glyph: string, kind: "title" | "subtitle", fontSize: number) {
-    const weight = kind === "title" ? 700 : 500;
+    const weight = kind === "title" ? 560 : 425;
     const key = `${dpr}:${weight}:${fontSize.toFixed(2)}:${glyph}`;
     const cached = glyphSprites.get(key);
     if (cached) return cached;
@@ -107,7 +108,7 @@ function createBarrageRuntime(
       glyphSprites.set(key, fallback);
       return fallback;
     }
-    const font = `${weight} ${fontSize}px "Ubuntu Mono Web", "Ubuntu Mono", "SFMono-Regular", Consolas, monospace`;
+    const font = `${weight} ${fontSize}px ${family}`;
     measurementContext.font = font;
     const metrics = measurementContext.measureText(glyph);
     const advance = Math.max(1, metrics.width);
@@ -134,7 +135,7 @@ function createBarrageRuntime(
   function createStream(entry: StartLobbyExhibitTextEntry, index: number, initial: boolean) {
     const title = entry.kind === "title";
     const fontSize =
-      ((title ? 8.7 : 7.1) + seededUnit(index * 3.1) * (title ? 1.6 : 1.2)) *
+      ((title ? 9.5 : 8.2) + seededUnit(index * 3.1) * (title ? 1.6 : 1.2)) *
       START_LOBBY_FONT_SCALE;
     const speed = 19 + seededUnit(index * 9.4) * 18;
     const glyphs: BarrageGlyph[] = [];
@@ -155,7 +156,7 @@ function createBarrageRuntime(
         detached: false,
         alive: true,
       });
-      offsetX += sprite.advance;
+      offsetX += sprite.advance + fontSize * .026;
     }
 
     return {

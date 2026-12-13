@@ -7,6 +7,36 @@ import { readSourceFile } from "../helpers/projectPaths.mjs";
 import { importSourceModule } from "../helpers/projectPaths.mjs";
 import { canonicalWorkId } from "../../src/app/routeConfig.ts";
 
+test("catalogue wraps in both directions and morphs the same points from an interrupted frame", async () => {
+  const { wrap, distance, arrange, interpolate, count } = await importSourceModule("pages/works/catalogueMotion.ts");
+  const { generatedExhibitLabels } = await importSourceModule("generated/exhibitLabels.generated.ts");
+  const { views } = await importSourceModule("mobile/cloudSource.ts");
+  const ids = Object.keys(generatedExhibitLabels);
+  const size = ids.length;
+  assert.deepEqual(ids.filter(id => !views[id]), ["photo_nyc_storybook", "arch_storyline_studio", "music_peekaboo_live"],
+    "Every new model needs a catalogue view. Only stills and films should use their covers.");
+  for (let i = -size * 3; i < size * 3; i++) {
+    assert.equal(distance(wrap(i + 1, size), i, size), 1);
+    assert.equal(distance(wrap(i - 1, size), i, size), -1);
+  }
+  const sample = new Int16Array([-6, 9, 3, 12000, 5, -12, 4, 15000, 1, -3, -12, 26000]);
+  const a = arrange(sample, views[ids[0]], 1.45);
+  const b = arrange(sample, views[ids[1]], 1.45);
+  const points = a.slice();
+  const buffer = points.buffer;
+  interpolate(points, a, b, .47);
+  assert.equal(points.length, count * 4);
+  assert.ok(points.every(Number.isFinite));
+  assert.notDeepEqual(points, a);
+  assert.notDeepEqual(points, b);
+  const interrupted = points.slice();
+  interpolate(points, interrupted, a, 0);
+  assert.deepEqual(points, interrupted);
+  interpolate(points, interrupted, a, 1);
+  assert.deepEqual(points, a);
+  assert.equal(points.buffer, buffer);
+});
+
 test("scroll bus refreshes stale loading dimensions before restoring a ready work", async () => {
   const bus = await importSourceModule("scroll/scrollBus.ts");
   let limit=0, actual=0;

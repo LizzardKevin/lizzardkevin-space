@@ -10,7 +10,7 @@ import { importSourceModule, publicPath } from "../helpers/projectPaths.mjs";
 const { games, gamePlinths, ARCHIVE_FLOOR_Y, inArchiveView } = await importSourceModule(
   "scenes/gallery/archiveRoom.ts",
 );
-const { hallNumbers, galleryLocationName } = await importSourceModule("space/minimap/galleryWayfinding.ts");
+const { hallNumbers, galleryLocationName, hallTitle, galleryLettering } = await importSourceModule("space/minimap/galleryWayfinding.ts");
 const { doorOpenings, hallGuides } = await importSourceModule("scenes/gallery/galleryGuides.ts");
 const { LIVE_SCREEN, PRINTING_SCREEN, workInProgressDoors } = await importSourceModule(
   "scenes/gallery/galleryScreenLayout.ts",
@@ -18,6 +18,22 @@ const { LIVE_SCREEN, PRINTING_SCREEN, workInProgressDoors } = await importSource
 const gallery = readGlbJson(publicPath("models/space_main.glb"));
 const openings = gallery.nodes.filter((node) => node.name?.startsWith("TEMP_BLOCKER_"));
 const { exhibits } = JSON.parse(readFileSync(publicPath("exhibits/manifest.json"), "utf8"));
+
+test("every wall guide shares its localized number and title with the live map", () => {
+  const legends = { main: ["01 主厅", "01 Main Hall"], screening: ["02 放映厅", "02 Screening Hall"],
+    archive: ["03 档案馆", "03 Archive"] };
+  for (const [hall] of hallGuides) {
+    for (const [i, lang] of ["zh", "en"].entries()) {
+      const legend = hallNumbers[hall] + " " + hallTitle(hall, lang);
+      assert.equal(legend, legends[hall][i]);
+      assert.equal(galleryLocationName(hall, lang).split(" · ")[0].replace(/\s+/g, " "), legend);
+    }
+  }
+  for (const key of ["city", "construction", "signature"]) {
+    assert.match(galleryLettering.zh[key], /\p{Script=Han}/u);
+    assert.match(galleryLettering.en[key], /^[a-z ]+$/i);
+  }
+});
 
 test("the three upper openings remain doors and hold no artwork or film", () => {
   assert.deepEqual(workInProgressDoors, ["TEMP_BLOCKER_004", "TEMP_BLOCKER_005", "TEMP_BLOCKER_006"]);

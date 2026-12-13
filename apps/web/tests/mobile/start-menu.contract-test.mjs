@@ -11,7 +11,7 @@ assert.match(startMenu, /import\s+["']\.\/mobileStartMenu\.css["']/);
 assert.match(startMenu, /export function MobileStartMenu/);
 assert.match(startMenu, /onEnter\s*:\s*\(\)\s*=>\s*void/);
 assert.equal((startMenu.match(/<button\b/g) ?? []).length, 1, "MobileStartMenu must render exactly one native button");
-assert.match(startMenu, /<button[\s\S]*?type=["']button["'][\s\S]*?>[\s\S]*?Enter[\s\S]*?<\/button>/);
+assert.match(startMenu, /<button[\s\S]*?type=["']button["'][\s\S]*?>\s*\{t\("route\.browseWorks"\)\}\s*<\/button>/);
 assert.doesNotMatch(startMenu, /role\s*=\s*["']button["']/);
 assert.match(startMenu, /<PocketCloud id="arch_sky_village" interactive/);
 assert.match(startMenu, /to="\/profile">\{t\("route.viewProfile"\)\}/, "keep a direct profile entry next to the works button");

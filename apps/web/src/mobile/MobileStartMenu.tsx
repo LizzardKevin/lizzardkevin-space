@@ -60,7 +60,7 @@ export function MobileStartMenu({ onEnter }: MobileStartMenuProps) {
       <PocketCloud id="arch_sky_village" interactive />
       <div className="mobile-start-menu__choices">
         <button type="button" className="mobile-start-menu__enter" onClick={onEnter}>
-          Enter
+          {t("route.browseWorks")}
         </button>
         <Link className="mobile-start-menu__browse" to="/profile">{t("route.viewProfile")} <span aria-hidden="true">↗</span></Link>
       </div>

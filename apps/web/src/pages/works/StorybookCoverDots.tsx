@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { usePageLanguage } from "../../scroll/usePageLanguage";
 import { storybookPageUrl } from "../../storybook/storybookAssets";
 
 /** Translate the real cover into a static photographic dot field. */
 export function StorybookCoverDots() {
+  const language = usePageLanguage();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
 
@@ -44,7 +46,7 @@ export function StorybookCoverDots() {
   }, []);
 
   return (
-    <div className="storybook-cover-dots" role="img" aria-label="Memory Capsule — photographic cover in dots">
+    <div className="storybook-cover-dots" role="img" aria-label={language === "zh" ? "Memory Capsule · 点云封面" : "Memory Capsule — photographic cover in dots"}>
       {failed ? <img src={storybookPageUrl(0)} alt="" /> : <canvas ref={canvasRef} width={1200} height={1200} />}
     </div>
   );

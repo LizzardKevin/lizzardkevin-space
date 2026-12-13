@@ -46,8 +46,8 @@
   gap: 14px;
   margin-bottom: clamp(28px, 5svh, 56px);
   color: var(--ark-accent);
-  font: 12px/1.5 var(--ark-mono);
-  letter-spacing: .14em;
+  font: 13px/1.5 var(--ark-mono);
+  letter-spacing: var(--type-label-track);
   text-transform: uppercase;
 }
 
@@ -68,18 +68,16 @@
   color: var(--ark-bright);
   font-family: var(--ark-serif);
   font-size: clamp(48px, 6.1vw, 112px);
-  font-weight: 900;
-  line-height: 1.04;
-  letter-spacing: .01em;
+  font-weight: var(--type-display-weight);
+  line-height: 1.08;
+  letter-spacing: var(--type-display-track);
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
 .profile-narrative[lang="zh"] .profile-narrative__title,
 .profile-narrative[lang="zh"] .profile-narrative__name {
-  font-family: var(--ark-sans);
-  font-weight: 500;
-  letter-spacing: -.045em;
+  letter-spacing: .012em;
   font-size: clamp(44px, 5.1vw, 88px);
   line-height: 1.2;
 }
@@ -101,7 +99,7 @@
   color: var(--ark-text);
   font-size: clamp(16px, 1.25vw, 21px);
   font-weight: 400;
-  line-height: 1.85;
+  line-height: var(--type-reading-leading);
   text-wrap: pretty;
 }
 
@@ -151,16 +149,16 @@
 }
 
 .profile-narrative[lang="zh"] .profile-narrative__name {
-  letter-spacing: .08em;
+  letter-spacing: .06em;
 }
 
 .profile-narrative__name > span {
   display: block;
   margin-top: 10px;
   font-family: var(--ark-serif);
-  font-size: .55em;
-  font-weight: 900;
-  letter-spacing: .01em;
+  font-size: .56em;
+  font-weight: 440;
+  letter-spacing: -.022em;
   color: var(--ark-dim);
 }
 
@@ -174,9 +172,9 @@
 .profile-narrative .profile-narrative__bio {
   max-width: 58ch;
   margin-top: 18px;
-  font-size: clamp(14px, 1.1vw, 18px);
+  font-size: clamp(16px, 1.15vw, 19px);
   color: var(--ark-dim);
-  line-height: 1.85;
+  line-height: var(--type-reading-leading);
   text-wrap: pretty;
 }
 
@@ -185,7 +183,7 @@
   flex-wrap: wrap;
   gap: 12px 32px;
   margin-top: 28px;
-  font: 12px/1.6 var(--ark-mono);
+  font: 14px/1.6 var(--ark-mono);
   color: var(--ark-dim);
 }
 

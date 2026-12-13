@@ -571,7 +571,7 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed, repl
           onTrustedEnter();
         }}
       >
-        Enter
+        {t("route.enterSpace")}
       </button>
       {!disposing && <Link className="start-lobby__browse" to="/works">
         {t("route.browseWorks")} <span aria-hidden="true">↗</span>

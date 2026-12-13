@@ -116,12 +116,12 @@
   color: #59554c;
   text-decoration: none;
   padding: 10px 16px;
-  font: 500 14px/1.4 "Ubuntu Mono Web","Microsoft YaHei",monospace;
-  letter-spacing: .07em;
+  font: 500 14px/1.45 var(--type-text);
+  letter-spacing: .055em;
   transition: color .18s ease-out, opacity .32s ease-out;
   z-index: 1;
 }
-.start-lobby__browse:hover, .start-lobby__browse:focus-visible { color: #734627; }
+.start-lobby__browse:hover, .start-lobby__browse:focus-visible { color: #40556b; }
 .start-lobby[data-intro="active"]:not(:has(.start-lobby__intro[data-font-delayed])) .start-lobby__browse { opacity: 0; }
 .start-lobby__enter {
   position: absolute;
@@ -134,8 +134,8 @@
   background: transparent;
   color: #242420;
   font-size: clamp(17px, 1.3vw, 20px);
-  font-weight: 720;
-  letter-spacing: 0.16em;
+  font-weight: 620;
+  letter-spacing: .2em;
   line-height: 1;
   text-transform: uppercase;
   cursor: pointer;
@@ -233,7 +233,7 @@
   display: inline-flex;
   align-items: center;
   gap: 14px;
-  font-family: "Ubuntu Mono Web", "SFMono-Regular", Consolas, "Microsoft YaHei", monospace;
+  font-family: var(--type-text);
   font-size: clamp(15px, 1.25vw, 18px);
   font-weight: 600;
   letter-spacing: 0.06em;

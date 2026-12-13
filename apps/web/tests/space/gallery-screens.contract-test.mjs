@@ -12,7 +12,10 @@ assert.doesNotMatch(
   screens,
   /TEMP_BLOCKER|game_shenzhen_waters|game_detective_study|createElement\("canvas"\)/,
 );
-assert.match(readSourceFile("scenes/gallery/GalleryDirections.tsx"), /后面空间还在施工中/);
+const directions = readSourceFile("scenes/gallery/GalleryDirections.tsx");
+for (const text of ["city", "construction"]) assert.ok(directions.includes("galleryLettering[language]." + text));
+assert.match(directions, /hallTitle\(stop, language\)/);
+assert.match(readSourceFile("scenes/gallery/Arrival.tsx"), /galleryLettering\[usePageLanguage\(\)\]\.signature/);
 assert.doesNotMatch(screens, /image\.onload\s*=/);
 assert.match(screens, /clip\.pause\(\)/);
 assert.doesNotMatch(

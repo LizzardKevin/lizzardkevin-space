@@ -31,7 +31,7 @@
     ),
     var(--mobile-start-paper);
   color: var(--mobile-start-ink);
-  font-family: "SFMono-Regular", "Cascadia Mono", "Roboto Mono", "Ubuntu Mono", Menlo, Consolas, monospace;
+  font-family: var(--type-index);
   isolation: isolate;
   touch-action: manipulation;
 }
@@ -96,7 +96,7 @@
   color: var(--mobile-start-on-accent);
   cursor: pointer;
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.14em;
   line-height: 1;

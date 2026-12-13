@@ -10,6 +10,9 @@ import {
   type BufferGeometry,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { usePageLanguage } from "../../scroll/usePageLanguage";
+import { galleryLettering } from "../../space/minimap/galleryWayfinding";
+import { useCanvasFamily } from "./useCanvasFamily";
 import { ENTRY_MASK } from "./galleryViewLayers";
 
 function handrail() {
@@ -73,21 +76,23 @@ function reveals() {
   return geometry;
 }
 
-function signature() {
+function signature(family: string, name: string) {
   const plate = document.createElement("canvas");
   plate.width = 1536;
   plate.height = 240;
   const ink = plate.getContext("2d")!;
   ink.textAlign = "center";
   ink.textBaseline = "middle";
-  ink.font = '500 180px "Bodoni MT", Didot, Georgia, serif';
+  ink.font = "485 180px " + family;
   ink.fillStyle = "#50555b";
-  ink.fillText("Tianyi Wang", 768, 115);
+  ink.fillText(name, 768, 132);
   return plate;
 }
 
 export function Arrival() {
-  const print = useMemo(() => signature(), []);
+  const name = galleryLettering[usePageLanguage()].signature;
+  const family = useCanvasFamily("display", name);
+  const print = useMemo(() => signature(family, name), [family, name]);
   const trim = useMemo(() => reveals(), []);
   const { tubes, metal } = useMemo(() => handrail(), []);
   useEffect(

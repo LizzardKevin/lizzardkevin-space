@@ -18,7 +18,7 @@ test("StartLobby is a demand-rendered raw R3F canvas with one native Enter", () 
   assert.match(source, /dpr:\s*\[?1(?:\.0)?,\s*1\.25\]?|dpr:\s*1\.25/);
   assert.match(source, /<canvas[\s\S]*aria-hidden=["']true["']/);
   assert.equal((source.match(/<button\b/g) ?? []).length, 1);
-  assert.match(source, /<button[\s\S]*type=["']button["'][\s\S]*>\s*Enter\s*<\/button>/);
+  assert.match(source, /<button[\s\S]*type=["']button["'][\s\S]*>\s*\{t\("route\.enterSpace"\)\}\s*<\/button>/);
   assert.doesNotMatch(source, /<Canvas\b|requestAnimationFrame|setInterval\s*\(/);
 });
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { files, terminalCss } from "../helpers/mobileContractFixture.mjs";
 import { projectPath } from "../helpers/projectPaths.mjs";
 
@@ -8,13 +8,20 @@ assert(files.css.includes("Ubuntu Mono Web"), "mobile CSS must define the Ubuntu
 assert(files.css.includes("/fonts/ubuntu-mono/"), "Ubuntu Mono must load from local public font assets");
 assert(!files.css.includes("Sarasa"), "mobile CSS must not reference Sarasa fonts");
 assert(!files.css.includes("/fonts/sarasa-mono-sc/"), "Sarasa font assets must not be loaded");
-assert(terminalCss.includes('--terminal-font-en: "Ubuntu Mono Web"'), "English mode must use Ubuntu Mono Web first");
-assert(terminalCss.includes('--terminal-font-zh: "PingFang SC"'), "Chinese mode must use system Chinese fonts first");
-assert(terminalCss.includes("--terminal-ui-font"), "terminal CSS must separate UI font from body copy font");
-assert(terminalCss.includes("--terminal-body-font"), "terminal CSS must expose a body copy font variable");
-assert(terminalCss.includes('font-family: var(--terminal-body-font)'), "Chinese body copy must be able to use system Chinese fonts");
-assert(!terminalCss.includes('--terminal-font: var(--terminal-font-zh)'), "Chinese mode must not switch every terminal title/control to system Chinese");
-assert(terminalCss.includes('"Microsoft YaHei"'), "Chinese mode must include common system Chinese fallbacks");
+const type = readFileSync(projectPath("apps/web/src/styles/type.css"), "utf8");
+assert.match(type, /--type-index: "Ubuntu Mono Web"/, "Keep the terminal's monospaced controls");
+assert.match(type, /--type-han: "Space Han".*"PingFang SC".*"Microsoft YaHei"/,
+  "Use the local Chinese face with fallback coverage on macOS and Windows");
+assert.match(terminalCss, /--terminal-ui-font: var\(--type-index\)/);
+assert.match(terminalCss, /--terminal-body-font: var\(--type-text\)/);
+assert.match(terminalCss, /font-family: var\(--terminal-body-font\)/);
+for (const family of ["SpaceSans", "SpaceHan", "SpaceDisplay", "SpaceSong"]) {
+  const url = "/fonts/space/" + family;
+  assert.ok(type.includes(url + ".woff2"), "Missing local CSS source for " + family);
+  const font = readFileSync(projectPath("apps/web/public" + url + ".woff2"));
+  assert.equal(font.toString("ascii", 0, 4), "wOF2");
+  assert.match(readFileSync(projectPath("apps/web/public" + url + "-OFL.txt"), "utf8"), /SIL OPEN FONT LICENSE/i);
+}
 
 for (const fontPath of [
   "apps/web/public/fonts/ubuntu-mono/UbuntuMono-Regular.woff2",

@@ -168,7 +168,7 @@ const selected = cssRule(css, '.topbar__settingsSegment button[aria-pressed="tru
 
 assert.equal(declarationValue(topbar, "top"), "8px");
 assert.equal(declarationValue(topbar, "height"), "36px");
-assert.equal(declarationValue(cssRule(css, ".desktop-app"), "--topbar-ink"), "rgb(34 37 40 / .94)");
+assert.equal(declarationValue(cssRule(css, ".desktop-app"), "--topbar-ink"), "rgb(28 32 35 / .93)");
 assert.equal(declarationValue(topbarSurface, "background"), "var(--topbar-ink)",
   "navigation needs stable contrast against bright skylights");
 assert.equal(declarationValue(topbarSurface, "border-radius"), "3px");

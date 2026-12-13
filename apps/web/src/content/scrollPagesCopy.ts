@@ -71,7 +71,7 @@ const zh: ScrollPagesCopy = {
   },
   devStories: {
     pageCode: "DEV STORIES / 开发日志",
-    eyebrow: "开发日志 DEV STORIES",
+    eyebrow: "DEV STORIES",
     entriesLabel: "篇目",
     spanLabel: "时间跨度",
   },
@@ -118,7 +118,7 @@ const en: ScrollPagesCopy = {
   },
   devStories: {
     pageCode: "DEV STORIES",
-    eyebrow: "DEV STORIES",
+    eyebrow: "LIZZARDKEVIN SPACE",
     entriesLabel: "ENTRIES",
     spanLabel: "SPAN",
   },

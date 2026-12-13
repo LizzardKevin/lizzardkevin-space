@@ -12,7 +12,12 @@ assert.deepEqual(
 
 for (const label of ["Projects", "Skills.md", "Soul.md", "Contact.md"]) {
   assert(mobileData.includes(label), `mobile tab data must include ${label}`);
-  assert(files.mobileExperience.includes(label), `mobile UI source must render ${label}`);
+}
+
+assert.match(files.mobileExperience, /language === "zh" \? chineseTabs\[mobileTabs\[index\].id\] : mobileTabs\[index\].label/);
+assert.match(files.mobileExperience, /<strong>\{tabName\(index\)\}<\/strong>/);
+for (const label of ["作品", "技能", "个人档案", "联系"]) {
+  assert.ok(files.mobileExperience.includes(label), "Missing mobile tab translation " + label);
 }
 
 assert(!files.mobileExperience.includes("<small>{getTabSummary"), "mobile tabs must not render descriptions");
@@ -143,7 +148,7 @@ assert(
   ),
   "project details must render localized project body copy and chrome",
 );
-assert(files.mobileExperience.includes("ProjectsView"), "mobile experience must include a Projects view");
+assert(files.mobileExperience.includes("<WorkLoop"), "mobile experience must include a Projects view");
 assert(files.mobileExperience.includes("SkillsDocument"), "mobile experience must include a Skills.md document view");
 assert(files.mobileExperience.includes("copy={copy.skills}"), "Skills.md must receive localized skill copy");
 assert(files.mobileExperience.includes("language={language}"), "Skills.md must render localized skill summaries");
@@ -157,7 +162,7 @@ assert(files.mobileExperience.includes("entry.summary[language]"), "Skills.md su
 assert(files.mobileExperience.includes("project.summary[language]"), "Project summaries must be selected by current language");
 assert(files.mobileExperience.includes("project.subtitle?.[language]"), "Project subtitles must be selected by current language when present");
 assert(files.mobileExperience.includes("project.tags?.[language].map"), "Project details must render the current language's tags");
-assert.equal(files.mobileExperience.match(/project\.indexLabel\[language\]/g)?.length, 2,
+assert.equal(files.mobileExperience.match(/(?:project|getProjectItem\(id\))\.indexLabel\[language\]/g)?.length, 2,
   "Localize the mobile year and location in both the list and detail page");
 assert(files.mobileExperience.includes("project.story?.[language]"), "Project details must render optional project story copy");
 assert(files.mobileExperience.includes("project.imageUrls?.map"), "Project details must render optional project images");
@@ -169,7 +174,7 @@ assert(files.mobileExperience.includes("<details open"), "mobile terminal docume
 assert(files.mobileExperience.includes("<summary"), "mobile terminal documents must render native summary controls");
 assert(files.mobileExperience.includes("function TerminalFold"), "foldable terminal subsections must use a controlled TerminalFold component");
 assert(files.mobileExperience.includes("type TerminalFoldState = Record<string, boolean>"), "fold expanded state must be tracked above individual fold components");
-assert(files.mobileExperience.includes("const [foldState, setFoldState] = useState<TerminalFoldState>({ \"projects:Education\": true })"), "fold expanded state must persist while switching between mobile tabs");
+assert(files.mobileExperience.includes("const [foldState, setFoldState] = useState<TerminalFoldState>({})"), "fold expanded state must persist while switching between mobile tabs");
 assert(files.mobileExperience.includes("function getFoldExpanded"), "folds must read remembered expanded state through a shared helper");
 assert(files.mobileExperience.includes("return foldState[foldId] ?? false"), "folds must default to collapsed when they have not been opened before");
 assert(files.mobileExperience.includes("onFoldExpandedChange"), "Projects, Skills.md, and Soul.md must receive a shared fold state updater");
@@ -177,11 +182,11 @@ assert(!files.mobileExperience.includes("const [expanded, setExpanded] = useStat
 assert(files.mobileExperience.includes("data-fold-state={expanded ? \"open\" : \"closed\"}"), "TerminalFold must keep closed content mounted for animation");
 assert(files.mobileExperience.includes("event.preventDefault();"), "TerminalFold summary clicks must prevent native details from skipping the animation");
 assert(files.mobileExperience.includes("onExpandedChange(!expanded)"), "TerminalFold must toggle shared React state for animated expand and collapse");
-assert(files.mobileExperience.includes("foldId={`projects:${stageLabel}`}"), "Projects fold state must be keyed by project group");
+
 assert(files.mobileExperience.includes("foldId={`skills:${category}`}"), "Skills.md fold state must be keyed by skill category");
 assert(files.mobileExperience.includes("foldId={`soul:${index}`}"), "Soul.md must keep the same chapter open after changing language");
 assert(files.mobileExperience.includes('className="mobile-terminal-fold__body"'), "folded body text must be wrapped for nonlinear expansion animation");
-assert(files.mobileExperience.includes("mobile-terminal-fold mobile-terminal-fold--projects"), "Projects must render markdown-style fold sections");
+
 assert(files.mobileExperience.includes("mobile-terminal-fold mobile-terminal-fold--skills"), "Skills.md must render markdown-style fold sections");
 assert(files.mobileExperience.includes("mobile-terminal-fold mobile-terminal-fold--soul"), "Soul.md must render markdown-style fold sections");
 assert(files.mobileExperience.includes("mobile-soul-intro"), "Soul.md intro must stay outside collapsible details");

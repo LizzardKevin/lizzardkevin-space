@@ -8,6 +8,7 @@ import { detectClientPlatform, type ClientPlatform } from "./platform/clientPlat
 import App from "./App";
 import { normalizeRouterBasename } from "./app/routeConfig";
 import "./i18n/i18n";
+import "./styles/type.css";
 import "./styles/global.css";
 import "./styles/scroll-pages.css";
 

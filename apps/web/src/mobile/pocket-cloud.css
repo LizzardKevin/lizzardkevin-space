@@ -12,6 +12,7 @@
 .pocket-cloud[data-rotate]:active { cursor: grabbing; }
 
 .mobile-terminal-site .mobile-terminal-nav {
+  font-variant-numeric: tabular-nums;
   grid-template-columns: .98fr 1.1fr .9fr 1.12fr;
   border-bottom: 1px solid var(--terminal-line);
 }
@@ -25,12 +26,12 @@
   grid-template-columns: 1fr;
   white-space: nowrap;
 }
-.mobile-terminal-nav .mobile-terminal-row span { font-size: 10px; }
-.mobile-terminal-nav .mobile-terminal-row strong { font-size: clamp(10px, 3.15vw, 14px); }
+.mobile-terminal-nav .mobile-terminal-row span { font-size: 11px; }
+.mobile-terminal-nav .mobile-terminal-row strong { font-size: clamp(11px, 3.35vw, 15px); }
 .mobile-terminal-nav .mobile-terminal-row--active { box-shadow: inset 0 -2px var(--terminal-accent); }
 .mobile-terminal-nav .mobile-terminal-row--active span { color: var(--terminal-accent); }
 .mobile-terminal-site .mobile-terminal-command { margin-top: 12px; }
-.mobile-project-detail .mobile-project-detail__header h1 { line-height: 1.12; overflow-wrap: anywhere; }
+.mobile-project-detail .mobile-project-detail__header h1 { line-height: 1.2; overflow-wrap: anywhere; }
 .mobile-project-detail .pocket-cloud { height: clamp(236px, 38svh, 480px); }
 .mobile-project-detail .mobile-project-detail__video { margin-block: 0; }
 .mobile-project-detail__video[data-wide] { aspect-ratio: 1296/544; }
@@ -96,20 +97,6 @@
   }
 }
 
-.mobile-feature {
-  display: grid;
-  position: relative;
-  width: 100%;
-  border: 0;
-  background: transparent;
-  color: var(--terminal-accent);
-  font: 600 13px/1.5 var(--terminal-ui-font);
-  padding: 0;
-  cursor: pointer;
-}
-.mobile-feature .pocket-cloud { height: clamp(165px, 27svh, 350px); }
-.mobile-feature span { justify-self: end; }
-.mobile-feature:focus-visible { outline: 2px solid var(--terminal-accent); }
 .mobile-journal-link {
   display: flex;
   justify-content: space-between;
@@ -120,11 +107,11 @@
   font: 600 14px/1.45 var(--terminal-ui-font);
   text-underline-offset: 4px;
 }
-.mobile-journal { padding: 24px 0; font: 15px/1.8 var(--terminal-body-font); }
-.mobile-journal h1 { font-size: 32px; line-height: 1.1; margin: 0; }
+.mobile-journal { padding: 24px 0; font: 15px/var(--type-reading-leading) var(--terminal-body-font); --ark-accent: var(--terminal-accent); }
+.mobile-journal h1 { font: var(--type-display-weight) clamp(34px, 9vw, 46px)/1.24 var(--type-display); letter-spacing: var(--type-display-track); margin: 0; }
 .mobile-journal details { border-top: 1px solid var(--terminal-line); }
 .mobile-journal summary { padding-top: 16px; cursor: pointer; }
 .mobile-journal summary span { font: 13px/1.4 var(--terminal-ui-font); color: var(--terminal-accent); }
-.mobile-journal summary strong { display:block; margin-top: 4px; font-size: 19px; }
+.mobile-journal summary strong { display: block; margin-top: 8px; font: 550 22px/1.4 var(--type-display); }
 .mobile-journal .journal-plate, .mobile-journal .journal-frame { margin-block: 18px; }
 .mobile-journal p { overflow-wrap: anywhere; margin-block: .8em; }

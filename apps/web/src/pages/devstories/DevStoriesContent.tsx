@@ -26,7 +26,7 @@ export function DevStoriesContent() {
       <section className="ark-hero" id="devstories-hero">
         <div className="ark-journal-intro">
           <p className="ark-hero__eyebrow">{copy.devStories.eyebrow}</p>
-          <h1 className="ark-hero__title">Dev Stories</h1>
+          <h1 className="ark-hero__title">{language === "zh" ? "开发日志" : "Dev Stories"}</h1>
           <p className="ark-hero__subtitle">
             {language === "zh"
               ? "我在浏览器里建了一座展厅。这些手记从第一面墙写到天窗下的光。"

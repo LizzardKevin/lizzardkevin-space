@@ -88,7 +88,7 @@ assert.match(files.topbar, /SPACE_ONBOARDING_REPLAY_EVENT/);
 assert.doesNotMatch(desktop, /setToast\(t\("space\.resume|setToast\("resume/);
 
 assert.match(startLobby, /<StartLobbyBarrage/);
-assert.match(startLobby, />\s*Enter\s*</);
+assert.match(startLobby, />\s*\{t\("route\.enterSpace"\)\}\s*</);
 assert.match(desktopApp, /start-lobby-handoff__cover/);
 assert.match(desktopApp, /startLobbyExposureOut/);
 

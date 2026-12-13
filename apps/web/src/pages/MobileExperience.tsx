@@ -1,11 +1,10 @@
 import { visualStudies } from "../content/visualStudies.ts";
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type UIEvent } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type UIEvent } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { normalizeSupportedLanguage, readInitialLanguage } from "../i18n/resolveInitialLanguage";
 import {
   getProjectItem,
-  mobileProjectItems,
   mobileSkillEntries,
   mobileTabs,
   mobileTerminalCopy,
@@ -25,6 +24,7 @@ import {
 import { usePageTitle } from "../app/usePageTitle";
 import { profileContactLinks } from "../content/profileContacts";
 import { leadingDrawing, workCover } from "../content/workCover";
+import { WorkLoop } from "./works/WorkLoop";
 import { PocketCloud } from "../mobile/PocketCloud";
 import { useFilmSound } from "./works/useFilmSound";
 import { RecordingLink } from "./works/RecordingLink";
@@ -59,7 +59,7 @@ const THEME_STORAGE_KEY = "mobileTerminalThemeV2";
 const FALLBACK_BOOT_COMMAND = "$ space-cli boot --mode mobile";
 const FALLBACK_BOOT_STATUS = "loading terminal session...";
 
-const TERMINAL_LABELS = ["Projects", "Skills.md", "Soul.md", "Contact.md"] as const;
+const chineseTabs = { projects: "作品", skills: "技能", soul: "个人档案", contact: "联系" };
 const TAB_ORDER: MobileTabId[] = ["projects", "skills", "soul", "contact"];
 const SKILL_CATEGORY_META: Record<MobileSkillCategory, { command: string; path: string }> = {
   ai: {
@@ -220,7 +220,7 @@ export function MobileExperience({
   const docSwipeFrameRef = useRef<number | null>(null);
   const suppressSwipeClickRef = useRef(false);
   const [bootLanguage] = useState<MobileTerminalLanguage>(() => readStoredLanguage());
-  const [foldState, setFoldState] = useState<TerminalFoldState>({ "projects:Education": true });
+  const [foldState, setFoldState] = useState<TerminalFoldState>({});
   const [viewLoadKey, setViewLoadKey] = useState(0);
   const [language, setLanguageState] = useState<MobileTerminalLanguage>(() => readStoredLanguage());
   const [theme, setThemeState] = useState<MobileTerminalTheme>(() => readStoredTheme());
@@ -236,20 +236,22 @@ export function MobileExperience({
     : routeView.kind === "skills" || routeView.kind === "contact" ? routeView.kind : null;
   const chapter = routeView.kind === "profile" ? routeView.chapter : undefined;
   const selectedProjectId = routeView.kind === "work" ? routeView.projectId : null;
+  const [lastWork, rememberWork] = useState(selectedProjectId ?? undefined);
   const selectedProject = selectedProjectId ? getProjectItem(selectedProjectId) : null;
   usePageTitle(selectedProject
     ? (language === "zh" ? selectedProject.titleZh ?? selectedProject.title : selectedProject.title)
     : routeView.kind === "journal" ? (language === "zh" ? "开发日志" : "Dev Stories")
     : routeView.kind === "not-found" ? t("route.notFound")
     : activeTab ? (language === "zh"
-        ? { projects: "作品", skills: "技能", soul: "个人档案", contact: "联系" }
+        ? chineseTabs
         : { projects: "Projects", skills: "Skills", soul: "Profile", contact: "Contact" })[activeTab]
       : undefined,
     selectedProject ? { id: selectedProject.id, description: selectedProject.summary[language] } : undefined);
   const documentKey = selectedProject
     ? `project-${selectedProject.id}-${language}-${viewLoadKey}`
-    : `${chapter ?? activeTab ?? "idle"}-${language}-${viewLoadKey}`;
-  const documentLabel = activeTab ? TERMINAL_LABELS[TAB_ORDER.indexOf(activeTab)] : copy.aria.idle;
+    : activeTab === "projects" ? "projects" : `${chapter ?? activeTab ?? "idle"}-${language}-${viewLoadKey}`;
+  const tabName = (index: number) => language === "zh" ? chineseTabs[mobileTabs[index].id] : mobileTabs[index].label;
+  const documentLabel = activeTab ? tabName(TAB_ORDER.indexOf(activeTab)) : copy.aria.idle;
 
   useEffect(() => {
     let cancelled = false;
@@ -655,7 +657,7 @@ export function MobileExperience({
                 }}
               >
                 <span>{String(index + 1).padStart(2, "0")}</span>
-                <strong>{tab.label}</strong>
+                <strong>{tabName(index)}</strong>
               </button>
             ))}
           </nav> : null}
@@ -719,13 +721,9 @@ export function MobileExperience({
                 <div className="mobile-terminal-loadLayer mobile-terminal-document--loading">
                   {activeTab === null ? <MobileTerminalIdle /> : null}
                   {activeTab === "projects" ? (
-                    <ProjectsView
-                      copy={copy.projects}
-                      language={language}
-                      foldState={foldState}
-                      onFoldExpandedChange={handleFoldExpandedChange}
-                      onSelectProject={onNavigateToProject}
-                    />
+                    <WorkLoop language={language} initial={lastWork}
+                      caption={id => getProjectItem(id).indexLabel[language]}
+                      remember={rememberWork} open={onNavigateToProject} />
                   ) : null}
                   {activeTab === "skills" ? (
                     <SkillsDocument
@@ -866,69 +864,6 @@ function TerminalFold({
         {children}
       </div>
     </details>
-  );
-}
-
-const mobileStageTitle: Record<string, string> = {
-  Education: "建筑学习", "Professional Practice": "职业实践", "Personal Archive": "个人创作",
-  "Portfolio Archive": "城市设计", Explore: "交互实验",
-};
-
-function ProjectsView({
-  copy,
-  language,
-  foldState,
-  onFoldExpandedChange,
-  onSelectProject,
-}: {
-  copy: typeof mobileTerminalCopy.en.projects;
-  language: MobileTerminalLanguage;
-  foldState: TerminalFoldState;
-  onFoldExpandedChange: (foldId: string, expanded: boolean) => void;
-  onSelectProject: (id: string) => void;
-}) {
-  const groupedProjects = useMemo(() => {
-    return mobileProjectItems.reduce<Record<string, MobileProjectItem[]>>((groups, item) => {
-      const group = groups[item.stageLabel] ?? [];
-      groups[item.stageLabel] = [...group, item];
-      return groups;
-    }, {});
-  }, []);
-
-  return (
-    <div className="mobile-terminal-section">
-      <div className="mobile-terminal-command">{copy.command}</div>
-      <button type="button" className="mobile-feature" onClick={() => onSelectProject("arch_lunar_station")}>
-        <PocketCloud id="arch_lunar_station" />
-        <span>{language === "zh" ? "月面空间站" : "Lunar Station"} ↗</span>
-      </button>
-      {Object.entries(groupedProjects).map(([stageLabel, projects]) => (
-        <TerminalFold
-          key={stageLabel}
-          className="mobile-terminal-fold mobile-terminal-fold--projects"
-          expanded={getFoldExpanded(foldState, `projects:${stageLabel}`)}
-          foldId={`projects:${stageLabel}`}
-          onExpandedChange={(expanded) => onFoldExpandedChange(`projects:${stageLabel}`, expanded)}
-          summary={<span>{language === "zh" ? mobileStageTitle[stageLabel] ?? stageLabel : stageLabel}</span>}
-        >
-          <div className="mobile-project-list">
-            {projects.map((project) => (
-              <button
-                key={project.id}
-                type="button"
-                className="mobile-project-line"
-                onClick={() => onSelectProject(project.id)}
-              >
-                <span aria-hidden="true">{getFoldExpanded(foldState,`projects:${stageLabel}`) &&
-                  <img alt="" draggable={false} loading="lazy" decoding="async" src={workCover(project.id)} />}</span>
-                <strong>{language === "zh" ? project.titleZh ?? project.title : project.title}</strong>
-                <small>{project.indexLabel[language]}</small>
-              </button>
-            ))}
-          </div>
-        </TerminalFold>
-      ))}
-    </div>
   );
 }
 

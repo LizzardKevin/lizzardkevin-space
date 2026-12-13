@@ -1,0 +1,76 @@
+/* Latin and Han are separate so an English-only visit does not need both sets.
+   The local fonts are subsets of the originals listed under /fonts/space. */
+@font-face {
+  font-family: "Space Sans";
+  src: url("/fonts/space/SpaceSans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Space Han";
+  src: url("/fonts/space/SpaceHan.woff2") format("woff2");
+  unicode-range: U+3000-9FFF, U+FF00-FFEF;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Space Display";
+  src: url("/fonts/space/SpaceDisplay.woff2") format("woff2");
+  font-weight: 400 650;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Space Song";
+  src: url("/fonts/space/SpaceSong.woff2") format("woff2");
+  unicode-range: U+3000-9FFF, U+FF00-FFEF;
+  font-weight: 550;
+  font-display: swap;
+}
+
+:root {
+  --type-han: "Space Han", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --type-text: "Space Sans", var(--type-han);
+  --type-display: "Space Display", "Space Song", "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+  --type-index: "Ubuntu Mono Web", "Ubuntu Mono", "Space Han", ui-monospace, Menlo, monospace;
+  --type-display-weight: 485;
+  --type-display-track: -.035em;
+  --type-label-track: .095em;
+  --type-reading-leading: 1.68;
+}
+
+:root:lang(zh) {
+  --type-display-weight: 535;
+  --type-display-track: .005em;
+  --type-label-track: .075em;
+  --type-reading-leading: 1.86;
+}
+
+body {
+  font-synthesis: none;
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+:where(p, li, dd, figcaption) {
+  line-break: strict;
+  overflow-wrap: break-word;
+}
+
+:where(button, input, textarea, select) {
+  font-family: inherit;
+}
+
+:where(button, a, summary):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+:where(.ark-page, .mobile-terminal-site, .start-lobby) ::selection {
+  background: #bfd3ee;
+  color: #14253a;
+}

@@ -15,16 +15,7 @@ body,
 body {
   background: #050505;
   color: rgba(255, 255, 255, 0.9);
-  font-family:
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    "PingFang SC",
-    "Hiragino Sans GB",
-    "Microsoft YaHei",
-    "Noto Sans CJK SC",
-    system-ui,
-    sans-serif;
+  font-family: var(--type-text);
 }
 
 button {
@@ -95,7 +86,7 @@ button {
   padding: 24px;
   background: var(--space-ink);
   color: var(--space-paper);
-  font-family: system-ui, sans-serif;
+  font-family: var(--type-text);
   text-align: center;
 }
 
@@ -470,19 +461,15 @@ button {
   --terminal-doc-swipe-x: 0px;
   --terminal-view-scroll-room: 192px;
   --terminal-project-scroll-room: 192px;
-  --terminal-font-en: "Ubuntu Mono Web", "Ubuntu Mono", "SFMono-Regular", "Menlo", monospace;
-  --terminal-font-zh: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
-  --terminal-ui-font: var(--terminal-font-en);
-  --terminal-body-font: var(--terminal-font-en);
+  --terminal-ui-font: var(--type-index);
+  --terminal-body-font: var(--type-text);
   --terminal-bg: #fbfbf8;
   --terminal-surface: #efefea;
   --terminal-text: #101010;
   --terminal-muted: #555c65;
-  --terminal-soft: #8a8a82;
+  --terminal-soft: #686d70;
   --terminal-line: rgba(16, 16, 16, 0.14);
   --terminal-accent: #2054d9;
-  --terminal-accent-fill: #2054d9;
-  --terminal-accent-ink: #ffffff;
   --terminal-inverse-bg: #101010;
   --terminal-inverse-text: #fbfbf8;
   background: var(--terminal-bg);
@@ -492,20 +479,14 @@ button {
   touch-action: manipulation;
 }
 
-.mobile-terminal-site[data-language="zh"] {
-  --terminal-body-font: var(--terminal-font-zh);
-}
-
 .mobile-terminal-site--light {
   --terminal-bg: #fafaf7;
   --terminal-surface: #efefea;
   --terminal-text: #101010;
-  --terminal-muted: #6d6d68;
-  --terminal-soft: #8a8a82;
+  --terminal-muted: #60615e;
+  --terminal-soft: #686d70;
   --terminal-line: rgba(16, 16, 16, 0.14);
   --terminal-accent: #2054d9;
-  --terminal-accent-fill: #2054d9;
-  --terminal-accent-ink: #ffffff;
   --terminal-inverse-bg: #101010;
   --terminal-inverse-text: #fbfbf8;
 }
@@ -515,11 +496,9 @@ button {
   --terminal-surface: #1d1d1a;
   --terminal-text: #f4f4ef;
   --terminal-muted: #a5a59c;
-  --terminal-soft: #828278;
+  --terminal-soft: #9c9e9f;
   --terminal-line: rgba(244, 244, 239, 0.18);
   --terminal-accent: #94baff;
-  --terminal-accent-fill: #94baff;
-  --terminal-accent-ink: #101010;
   --terminal-inverse-bg: #f4f4ef;
   --terminal-inverse-text: #101010;
 }
@@ -831,8 +810,7 @@ button {
   line-height: 1.35;
 }
 
-.mobile-terminal-row::after,
-.mobile-project-line::after {
+.mobile-terminal-row::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -845,20 +823,17 @@ button {
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.mobile-terminal-row:active::after,
-.mobile-project-line:active::after {
+.mobile-terminal-row:active::after {
   transform: scaleX(1);
   transition-duration: 120ms;
 }
 
-.mobile-terminal-row > *,
-.mobile-project-line > * {
+.mobile-terminal-row > * {
   position: relative;
   z-index: 1;
 }
 
 .mobile-terminal-row:focus-visible,
-.mobile-project-line:focus-visible,
 .mobile-terminal-back:focus-visible,
 .mobile-terminal-fold summary:focus-visible {
   outline: 2px solid var(--terminal-accent);
@@ -873,8 +848,7 @@ button {
 .mobile-terminal-row--active strong,
 .mobile-terminal-row:active strong,
 .mobile-terminal-row:focus-visible strong {
-  background: var(--terminal-accent-fill);
-  color: var(--terminal-accent-ink);
+  color: var(--terminal-accent);
 }
 
 .mobile-terminal-row:active {
@@ -936,8 +910,9 @@ button {
   margin: 0;
   color: var(--terminal-text);
   font-family: var(--terminal-body-font);
-  font-size: 14px;
-  line-height: 1.62;
+  font-size: clamp(15px, 3.9vw, 17px);
+  line-height: var(--type-reading-leading);
+  text-wrap: pretty;
 }
 
 .mobile-contact-document .mobile-terminal-lede {
@@ -1054,7 +1029,6 @@ button {
   font-weight: 500;
 }
 
-.mobile-project-list,
 .mobile-skill-list,
 .mobile-resume-list,
 .mobile-contact-lines {
@@ -1064,64 +1038,6 @@ button {
 
 .mobile-contact-lines {
   gap: 9px;
-}
-
-.mobile-project-line {
-  all: unset;
-  position: relative;
-  display: grid;
-  grid-template-columns: 82px minmax(0, 1fr);
-  column-gap: 10px;
-  row-gap: 2px;
-  width: 100%;
-  border-top: 1px solid var(--terminal-line);
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  padding: 9px 0;
-  text-align: left;
-}
-
-.mobile-project-line img {
-  display: block;
-  width: 100%;
-  height: 52px;
-  object-fit: cover;
-}
-
-.mobile-project-line span {
-  grid-row: span 2;
-  min-width: 0;
-  color: var(--terminal-soft);
-  font-size: 12px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.mobile-project-line strong {
-  min-width: 0;
-  width: fit-content;
-  color: var(--terminal-text);
-  font-size: 15px;
-  font-weight: 650;
-  line-height: 1.3;
-}
-
-.mobile-project-line small {
-  min-width: 0;
-  color: var(--terminal-muted);
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.mobile-project-line:active strong,
-.mobile-project-line:focus-visible strong {
-  background: var(--terminal-inverse-bg);
-  color: var(--terminal-inverse-text);
-}
-
-.mobile-project-line:active {
-  transform: translateY(1px);
 }
 
 .mobile-project-detail {
@@ -1173,9 +1089,9 @@ button {
 .mobile-project-detail__header h1 {
   margin: 0;
   color: var(--terminal-text);
-  font-size: clamp(30px, 10vw, 44px);
-  font-weight: 650;
-  line-height: 0.98;
+  font: var(--type-display-weight) clamp(31px, 9.65vw, 46px)/1.16 var(--type-display);
+  letter-spacing: var(--type-display-track);
+  text-wrap: balance;
 }
 
 .mobile-project-detail__header p,
@@ -1192,8 +1108,10 @@ button {
   line-height: 1.62;
 }
 
-.mobile-project-detail__subtitle {
+.mobile-project-detail__header .mobile-project-detail__subtitle {
   color: var(--terminal-muted);
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .mobile-project-detail__tags {
@@ -1203,11 +1121,14 @@ button {
 }
 
 .mobile-project-detail__tags span {
-  border: 1px solid var(--terminal-line);
-  color: var(--terminal-text);
-  font-size: 11px;
-  line-height: 1.3;
-  padding: 5px 7px;
+  color: var(--terminal-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.mobile-project-detail__tags span + span::before {
+  content: "/";
+  margin-inline: 3px 9px;
+  opacity: .6;
 }
 
 .mobile-project-detail__video {
@@ -1454,33 +1375,27 @@ button {
   color: var(--terminal-inverse-text);
 }
 
-.mobile-terminal-fold[data-fold-state="open"] .mobile-skill-list li,
-.mobile-terminal-fold[data-fold-state="open"] .mobile-project-line {
+.mobile-terminal-fold[data-fold-state="open"] .mobile-skill-list li {
   animation: mobile-terminal-item-in 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-.mobile-terminal-fold[data-fold-state="open"] .mobile-skill-list li:nth-child(2),
-.mobile-terminal-fold[data-fold-state="open"] .mobile-project-line:nth-child(2) {
+.mobile-terminal-fold[data-fold-state="open"] .mobile-skill-list li:nth-child(2) {
   animation-delay: 40ms;
 }
 
-.mobile-terminal-fold[data-fold-state="open"] .mobile-skill-list li:nth-child(3),
-.mobile-terminal-fold[data-fold-state="open"] .mobile-project-line:nth-child(3) {
+.mobile-terminal-fold[data-fold-state="open"] .mobile-skill-list li:nth-child(3) {
   animation-delay: 80ms;
 }
 
-.mobile-terminal-fold[data-fold-state="open"] .mobile-skill-list li:nth-child(4),
-.mobile-terminal-fold[data-fold-state="open"] .mobile-project-line:nth-child(4) {
+.mobile-terminal-fold[data-fold-state="open"] .mobile-skill-list li:nth-child(4) {
   animation-delay: 120ms;
 }
 
-.mobile-terminal-fold[data-fold-state="open"] .mobile-skill-list li:nth-child(5),
-.mobile-terminal-fold[data-fold-state="open"] .mobile-project-line:nth-child(5) {
+.mobile-terminal-fold[data-fold-state="open"] .mobile-skill-list li:nth-child(5) {
   animation-delay: 160ms;
 }
 
-.mobile-terminal-fold[data-fold-state="open"] .mobile-skill-list li:nth-child(n + 6),
-.mobile-terminal-fold[data-fold-state="open"] .mobile-project-line:nth-child(n + 6) {
+.mobile-terminal-fold[data-fold-state="open"] .mobile-skill-list li:nth-child(n + 6) {
   animation-delay: 200ms;
 }
 
@@ -1499,8 +1414,6 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .mobile-terminal-row,
   .mobile-terminal-row::after,
-  .mobile-project-line,
-  .mobile-project-line::after,
   .mobile-terminal-back,
   .mobile-contact-lines a,
   .mobile-terminal-chromeLoad,
@@ -1512,8 +1425,7 @@ button {
     animation-duration: 1ms !important;
   }
 
-  .mobile-terminal-fold[data-fold-state="open"] .mobile-skill-list li,
-  .mobile-terminal-fold[data-fold-state="open"] .mobile-project-line {
+  .mobile-terminal-fold[data-fold-state="open"] .mobile-skill-list li {
     animation: none !important;
   }
 }
@@ -1525,7 +1437,7 @@ button {
   transform: translateX(-50%);
   width: min(680px, 86vw);
   z-index: 80;
-  font-family: system-ui, sans-serif;
+  font-family: var(--type-text);
   padding: 8px 10px;
   border: 1px solid var(--space-hud-border);
   border-radius: 0;
@@ -1656,7 +1568,7 @@ button {
   border-radius: 6px;
   background: rgba(4, 6, 8, 0.72);
   color: rgba(245, 248, 250, 0.9);
-  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: var(--type-index);
   font-size: 11px;
   line-height: 1.35;
   pointer-events: none;
@@ -1742,7 +1654,7 @@ button {
 
 .space-onboarding-sign__keycap {
   min-width: 1.3em;
-  font-family: ui-monospace, monospace;
+  font-family: var(--type-index);
   font-size: clamp(13px, 0.83vw, 18px);
   font-weight: 700;
   line-height: 1.3;
@@ -1768,7 +1680,7 @@ button {
 }
 
 .desktop-app {
-  --topbar-ink: rgb(34 37 40 / .94);
+  --topbar-ink: rgb(28 32 35 / .93);
 }
 
 .topbar {
@@ -1833,8 +1745,7 @@ button {
 
 .topbar__buttonLabel {
   position: relative;
-  /* Center the uppercase letterforms with the settings icon. */
-  top: -1px;
+  line-height: 1.35;
   text-shadow: none;
   transition: transform var(--topbar-motion), text-shadow var(--topbar-motion);
 }
@@ -2235,6 +2146,8 @@ button {
 }
 
 .space-quests__count {
+  font-family: var(--type-index);
+  letter-spacing: .03em;
   color: #28333e;
   font-variant-numeric: tabular-nums;
 }
@@ -2251,7 +2164,7 @@ button {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-weight: 540;
+  font-weight: 500;
   color: var(--space-ink);
   font-size: 15px;
   line-height: 1.35;
@@ -2338,8 +2251,9 @@ button {
   text-shadow: 0 0 2px rgb(255 255 255 / .75);
   -webkit-text-stroke: 2px rgb(250 250 250 / .46);
   paint-order: stroke fill;
-  font-weight: 550;
-  font-size: clamp(13px, .75vw, 17px);
+  font-weight: 570;
+  letter-spacing: .025em;
+  font-size: clamp(13px, .8vw, 17px);
   padding: 6px 14px;
   text-align: center;
   transition: top 180ms ease-out;
@@ -2365,7 +2279,7 @@ button {
   .space-minimap__location { font-size: 12px; padding-inline: 0; }
 }
 
-/* --- 悬停展品提示:画面正下方,title + subtitle,与 HUD 同语言 --- */
+/* A single caption sits beside the reticle. */
 
 .space-exhibit-hint {
   position: fixed;
@@ -2389,8 +2303,8 @@ button {
 }
 .space-exhibit-hint__title {
   font-size: 16px;
-  font-weight: 700;
-  letter-spacing: .005em;
+  font-weight: 640;
+  letter-spacing: .015em;
 }
 .space-exhibit-hint[data-openable] .space-exhibit-hint__title::after {
   content: "↵";
@@ -2398,8 +2312,9 @@ button {
   font: 600 .88em "Segoe UI Symbol", sans-serif;
 }
 .space-exhibit-hint__subtitle {
-  font-size: 13px;
-  font-weight: 550;
+  font-size: 14px;
+  font-weight: 480;
+  line-height: 1.55;
 }
 @keyframes spaceExhibitHintEnter {
   from { opacity: 0; transform: translateY(3px); }
@@ -2507,6 +2422,6 @@ button {
     right: clamp(40px, 2.0833vw, 50px);
     width: min(24vw, clamp(320px, 16.667vw, 400px), 55vh);
   }
-  .space-exhibit-hint__title { font-size: clamp(15px, 0.7813vw, 18.75px); }
-  .space-exhibit-hint__subtitle { font-size: clamp(12px, 0.625vw, 15px); }
+  .space-exhibit-hint__title { font-size: clamp(16px, .84vw, 20px); }
+  .space-exhibit-hint__subtitle { font-size: clamp(14px, .73vw, 17px); }
 }

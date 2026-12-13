@@ -38,10 +38,10 @@ assert(terminalCss.includes(".mobile-terminal-themeReveal"), "terminal CSS must 
 assert(terminalCss.includes(".mobile-terminal-site--light"), "terminal CSS must include an explicit light theme class for white background and black text");
 assert(terminalCss.includes("--terminal-accent: #2054d9"), "light terminal theme must expose a readable blue accent");
 assert(terminalCss.includes("--terminal-accent: #94baff"), "dark terminal theme must expose the soft blue accent");
-assert(terminalCss.includes("--terminal-accent-fill: #94baff"), "selected controls must use the dark theme soft blue fill");
-assert(terminalCss.includes("--terminal-accent-ink: #101010"), "accent fills must keep dark readable ink");
+assert.match(terminalCss, /\.mobile-terminal-site--dark\s*\{[^}]*--terminal-accent: #94baff;/, "Keep the dark theme soft blue accent");
 assert(terminalCss.includes(".mobile-terminal-row--active strong"), "active terminal navigation must keep its dedicated rule");
-assert(terminalCss.includes("background: var(--terminal-accent-fill)"), "active terminal navigation must use the theme accent");
+assert.match(terminalCss, /\.mobile-terminal-row--active strong,[^{]+\{\s*color: var\(--terminal-accent\);/,
+  "Keep the active tab legible without a selection rectangle");
 assert(terminalCss.includes(".mobile-terminal-command"), "terminal command must keep its dedicated rule");
 assert(terminalCss.includes("color: var(--terminal-accent)"), "terminal commands and key interactive labels must use the theme accent");
 assert(terminalCss.includes(".mobile-terminal-fold summary::before"), "fold markers must keep their dedicated rule");

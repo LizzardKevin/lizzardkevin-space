@@ -1,9 +1,4 @@
-/* ==========================================================================
-   舟味工业平面 · 垂直滚动流三页（/profile /devstories /works/:id）
-   依据 docs/design/arknights-industrial-flat-design-research.md §3/§7/§10：
-   黑白灰大色块分层 · 线条/斜纹/网点底图 · 编号化 · 衬线标题×无衬线正文×等宽数据
-   亮色配额极低（仅 CTA / 状态 / 关键数字）
-   ========================================================================== */
+/* Shared reading surfaces for the portfolio, profile and studio journal. */
 
 .ark-page {
   --ark-bg: var(--space-archive-surface);
@@ -12,16 +7,14 @@
   --ark-panel-2: #2a2a2f;
   --ark-line: rgba(213, 214, 216, 0.14);
   --ark-line-strong: rgba(213, 214, 216, 0.32);
-  --ark-text: #d5d6d8;
-  --ark-bright: #ececed;
-  --ark-dim: #a8a9ad;
-  --ark-faint: rgba(168, 169, 173, 0.55);
-  --ark-accent: #e8d44d;
-  /* 纯拉丁衬线栈：中文字形不存在于这些字体，中文标题自动回落 sans（英文衬线/中文无衬线） */
-  --ark-serif: Didot, "Bodoni MT", "Times New Roman", serif;
-  --ark-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
-  --ark-mono: "Ubuntu Mono Web", "Ubuntu Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ark-text: #d9dbdb;
+  --ark-bright: #f3f2ed;
+  --ark-dim: #b5babb;
+  --ark-faint: #9ca4a9;
+  --ark-accent: #b4cce3;
+  --ark-serif: var(--type-display);
+  --ark-sans: var(--type-text);
+  --ark-mono: var(--type-index);
   --ark-topbar-h: 56px;
   /* 1080p 基准：正文列宽顶满 1700；外框 = 1700 + 双侧 gutter，避免 padding 吃进版心 */
   --ark-content-max: 1700px;
@@ -47,7 +40,7 @@
 
 .ark-page[data-accent="teal"] { --ark-accent: #c9bca4; }
 .ark-page[data-accent="slate"] { --ark-accent: #a6bdd1; }
-.ark-page[data-accent="yellow"] { --ark-accent: #e8d44d; }
+.ark-page[data-accent="yellow"] { --ark-accent: #b4cce3; }
 
 .ark-page *,
 .ark-page *::before,
@@ -64,13 +57,7 @@
   cursor: pointer;
 }
 
-.ark-page h1,
-.ark-page h2,
-.ark-page h3,
-.ark-page p,
-.ark-page dl,
-.ark-page dd,
-.ark-page figure {
+:where(.ark-page) :where(h1, h2, h3, p, dl, dd, figure) {
   margin: 0;
 }
 
@@ -133,9 +120,11 @@
   background: rgba(27, 27, 30, 0.88);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  font-family: var(--ark-mono);
+  font-family: var(--ark-sans);
+  font-weight: 500;
   font-size: 13px;
-  letter-spacing: 0.08em;
+  letter-spacing: .045em;
+  font-variant-numeric: tabular-nums;
   text-transform: uppercase;
 }
 
@@ -145,7 +134,7 @@
   align-items: center;
   gap: var(--ark-gap-1);
   padding: 0 var(--ark-gap-3);
-  border-right: 1px solid var(--ark-line);
+  letter-spacing: .105em;
   white-space: nowrap;
 }
 
@@ -166,8 +155,10 @@
   display: flex;
   align-items: center;
   padding: 0 var(--ark-gap-3);
-  color: var(--ark-faint);
-  border-right: 1px solid var(--ark-line);
+  color: var(--ark-dim);
+  border-left: 1px solid var(--ark-line);
+  font-family: var(--ark-mono);
+  letter-spacing: var(--type-label-track);
   white-space: nowrap;
 }
 
@@ -239,9 +230,9 @@
   border-left: 1px solid var(--ark-line);
   color: var(--ark-bright);
   background: var(--ark-panel);
-  font-family: var(--ark-mono);
+  font-family: var(--ark-sans);
   font-size: inherit;
-  font-weight: 700;
+  font-weight: 550;
   transition: background 160ms ease, color 160ms ease;
   white-space: nowrap;
 }
@@ -311,17 +302,17 @@
   align-items: center;
   gap: var(--ark-gap-2);
   font-family: var(--ark-mono);
-  font-size: 12px;
-  letter-spacing: 0.18em;
+  font-size: 13px;
+  letter-spacing: var(--type-label-track);
   text-transform: uppercase;
   color: var(--ark-dim);
-  margin-bottom: 3.5vh;
+  margin-bottom: clamp(18px, 3.2vh, 40px);
 }
 
 .ark-hero__eyebrow::before {
   content: "";
-  width: 10px;
-  height: 10px;
+  width: 22px;
+  height: 2px;
   background: var(--ark-accent);
   flex: 0 0 auto;
 }
@@ -335,10 +326,10 @@
 
 .ark-hero__title {
   font-family: var(--ark-serif);
-  font-weight: 900;
+  font-weight: var(--type-display-weight);
+  letter-spacing: var(--type-display-track);
   font-size: clamp(44px, 7.5vw, 160px);
-  line-height: 1.02;
-  letter-spacing: 0.01em;
+  line-height: 1.08;
   color: var(--ark-bright);
   max-width: 14em;
   text-wrap: balance;
@@ -346,8 +337,9 @@
 
 .ark-hero__subtitle {
   margin-top: 2.2vh;
-  font-size: clamp(15px, 1.4vw, 19px);
-  line-height: 1.85;
+  font-size: clamp(16px, 1.25vw, 21px);
+  line-height: 1.64;
+  text-wrap: pretty;
   color: var(--ark-dim);
   max-width: 62ch;
 }
@@ -405,7 +397,8 @@
 
 .ark-section-head__title {
   font-family: var(--ark-serif);
-  font-weight: 900;
+  font-weight: var(--type-display-weight);
+  letter-spacing: var(--type-display-track);
   font-size: clamp(30px, 4.2vw, 56px);
   line-height: 1.1;
   color: var(--ark-bright);
@@ -453,10 +446,10 @@
 
 .ark-datastrip__item dt {
   font-family: var(--ark-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
+  font-size: 13px;
+  letter-spacing: var(--type-label-track);
   text-transform: uppercase;
-  color: var(--ark-faint);
+  color: var(--ark-dim);
   margin-bottom: var(--ark-gap-1);
 }
 
@@ -505,7 +498,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--ark-gap-2);
-  padding-left: 22px;
+  padding-left: 0;
 }
 
 /* 数字 sticky 堆叠：滚动时顶上阻拦，下一节数字接近后自然挤走 */
@@ -690,11 +683,14 @@
 }
 .ark-journal-intro { min-width: 0; }
 .ark-journal-intro .ark-hero__title {
-  font-size: clamp(48px, 6.6vw, 156px);
-  max-width: 6ch;
-  line-height: .99;
+  font-size: clamp(48px, 6.3vw, 138px);
+  max-width: 100%;
+  line-height: 1.08;
 }
-.ark-journal-intro .ark-hero__meta { max-width: 480px; }
+.ark-journal-intro:lang(zh) .ark-hero__title { line-height: 1.25; }
+.ark-journal-intro .ark-hero__meta { max-width: 480px; margin-top: clamp(28px, 5vh, 60px); border-left: 0; }
+.ark-journal-intro .ark-datastrip__item { border: 0; padding: 16px 0 0; }
+.ark-journal-intro .ark-datastrip__item dd { font: 15px/1.45 var(--ark-mono); }
 .ark-journal-intro .ark-hero__subtitle { max-width: 37ch; text-wrap: pretty; }
 @media (min-width: 950px) {
   .ark-journal-intro .ark-datastrip { grid-template-columns: 1fr 2fr; }
@@ -745,16 +741,16 @@
 
 .ark-dentry__number {
   font-family: var(--ark-mono);
-  font-weight: 700;
+  font-weight: 400;
   font-size: clamp(34px, 4vw, 60px);
+  letter-spacing: -.045em;
   line-height: 1;
-  color: transparent;
-  -webkit-text-stroke: 1px var(--ark-line-strong);
+  color: var(--ark-dim);
 }
 
 .ark-dentry__period {
   font-family: var(--ark-mono);
-  font-size: 12px;
+  font-size: 14px;
   letter-spacing: 0.12em;
   color: var(--ark-accent);
   text-transform: uppercase;
@@ -771,9 +767,11 @@
 
 .ark-dentry__title {
   font-family: var(--ark-serif);
-  font-weight: 900;
-  font-size: clamp(28px, 3.6vw, 52px);
-  line-height: 1.15;
+  font-weight: var(--type-display-weight);
+  letter-spacing: var(--type-display-track);
+  font-size: clamp(30px, 3.25vw, 52px);
+  line-height: 1.3;
+  text-wrap: balance;
   color: var(--ark-bright);
   max-width: 22em;
 }
@@ -1016,8 +1014,9 @@
 }
 
 .ark-dentry__panel p {
-  font-size: 16px;
-  line-height: 1.75;
+  font-size: clamp(16px, 1.12vw, 19px);
+  line-height: var(--type-reading-leading);
+  text-wrap: pretty;
   color: var(--ark-text);
 }
 
@@ -1134,7 +1133,7 @@
 .work-reel::before {
   content: "";
   position: absolute;
-  inset: -35% -12%;
+  inset: -35% max(-12%, calc(6px - var(--ark-gutter)));
   pointer-events: none;
   background: radial-gradient(ellipse, #286f7370, transparent 68%);
 }
@@ -1269,7 +1268,7 @@ video.ark-wvideo__player {
 }
 
 #work-hero[data-work-id="arch_uabb_exhibit"] {
-  --work-display-size: clamp(34px, 3.7vw, 60px);
+  --work-display-size: clamp(32px, 3.32vw, 57px);
 }
 
 #work-hero[data-work-id="arch_uabb_exhibit"][lang="zh"] .ark-hero__title {
@@ -1280,11 +1279,9 @@ video.ark-wvideo__player {
   --work-display-size: clamp(38px, 4.55vw, 74px);
 }
 
-#work-hero[lang="zh"] .ark-hero__title {
-  font-family: var(--ark-sans);
-  font-weight: 650;
-  line-height: 1.16;
-}
+#work-hero[lang="zh"] .ark-hero__title { line-height: 1.23; }
+#work-hero:lang(en) .ark-hero__title { hyphens: manual; }
+#work-hero .ark-hero__eyebrow { margin-bottom: clamp(18px, 3vh, 38px); }
 
 .ark-reading-zone {
   position: relative;
@@ -1295,7 +1292,7 @@ video.ark-wvideo__player {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -22px -60px -32px -30px;
+  inset: -22px max(-60px, calc(6px - var(--ark-gutter))) -32px max(-30px, calc(6px - var(--ark-gutter)));
   background: color-mix(in srgb, var(--ark-bg) 96%, transparent);
   mask-image: linear-gradient(to right, transparent, black 26px, black calc(100% - 54px), transparent),
     linear-gradient(to bottom, transparent, black 21px, black calc(100% - 28px), transparent);
@@ -1314,7 +1311,7 @@ video.ark-wvideo__player {
 .ark-work-reading::before {
   content: "";
   position: absolute;
-  inset: -32px -52px -38px -22px;
+  inset: -32px max(-52px, calc(6px - var(--ark-gutter))) -38px -22px;
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(90deg, transparent, var(--ark-bg) 6%, var(--ark-bg) 78%, transparent);
@@ -1343,10 +1340,17 @@ video.ark-wvideo__player {
 
 .ark-work-details .ark-hero__meta {
   margin-top: 0;
+  margin-bottom: clamp(10px, 1.65vh, 22px);
 }
 
+.ark-work-details .ark-datastrip:has(.ark-datastrip__item:nth-child(2):last-child) {
+  grid-template-columns: minmax(70px, .38fr) minmax(0, 1fr);
+}
+
+.ark-work-details .ark-datastrip__item:last-child { padding-right: 0; }
+
 .ark-work-page .ark-hero__subtitle {
-  max-width: min(40vw, 62ch);
+  max-width: min(100%, 58ch);
 }
 
 .ark-work-page .ark-hero__meta {
@@ -1407,11 +1411,12 @@ video.ark-wvideo__player {
   .ark-minititle { transition: none; }
 }
 .ark-work-summary {
-  max-width: min(42vw, 62ch);
-  font-size: 16px;
+  max-width: min(100%, 58ch);
+  font-size: clamp(16px, 1.15vw, 19px);
   font-weight: 400;
-  line-height: 1.8;
-  color: #d1d2d4;
+  line-height: var(--type-reading-leading);
+  text-wrap: pretty;
+  color: var(--ark-text);
 }
 
 #profile-hero { min-height: 76vh; }
@@ -1421,7 +1426,7 @@ video.ark-wvideo__player {
 .work-edge-nav__edge[data-phase="idle"] .work-edge-nav__title { visibility: hidden; }
 
 @media (min-width: 850px) {
-  .ark-page:has(.ark-hub) { --ark-gutter: max(112px, 4.5vw); }
+  .ark-page:has(.ark-hub) { --ark-gutter: max(112px, 6vw); }
 }
 @media (max-width: 849px) {
   .ark-wgallery-zone { padding-inline: var(--ark-gutter); }
@@ -1430,6 +1435,10 @@ video.ark-wvideo__player {
 @media (max-width: 900px) {
   .ark-work-page .ark-hero { padding-inline: var(--ark-gutter); padding-top: clamp(28px, 5svh, 65px); }
   .ark-work-reading { width: min(100%, 630px); }
+  #work-hero[data-work-id="arch_uabb_exhibit"][lang="zh"] .ark-hero__title {
+    max-width: 100%;
+    font-size: clamp(25px, 6.85vw, 42px);
+  }
   .ark-work-summary { max-width: 64ch; }
   .ark-work-page .ark-hero__title, .ark-work-page .ark-hero__subtitle { max-width: 78vw; }
 }
@@ -1630,14 +1639,14 @@ video.ark-wvideo__player {
   .ark-section-head__title { font-size: clamp(56px, 2.9167vw, 70px); }
   .ark-dentry__index { flex-basis: clamp(280px, 14.5833vw, 350px); }
   .ark-dentry__number { font-size: clamp(60px, 3.125vw, 75px); }
-  .ark-dentry__period { font-size: clamp(12px, 0.625vw, 15px); }
+  .ark-dentry__period { font-size: clamp(14px, .73vw, 17px); }
   .ark-dentry__title { font-size: clamp(52px, 2.7083vw, 65px); }
   .ark-dentry__summary { font-size: clamp(17px, 0.8854vw, 21.25px); }
-  .ark-dentry__panel p { font-size: clamp(14px, 0.7292vw, 17.5px); }
+  .ark-dentry__panel p { font-size: clamp(18px, .94vw, 22px); }
   .ark-linelist li, .ark-work-summary { font-size: clamp(16px, 0.8333vw, 20px); }
   .ark-work-reading { width: min(100%, 37vw, clamp(650px, 33.8542vw, 812.5px)); }
   .ark-work-page .ark-hero__title { font-size: var(--work-display-size, clamp(88px, 4.5833vw, 110px)); }
-  #work-hero[data-work-id="arch_uabb_exhibit"] { --work-display-size: clamp(60px, 3.125vw, 75px); }
+  #work-hero[data-work-id="arch_uabb_exhibit"] { --work-display-size: clamp(57px, 3vw, 73px); }
   #work-hero[data-work-id="arch_3d_printing_architecture"] { --work-display-size: clamp(74px, 3.8542vw, 92.5px); }
   .ark-work-page .ark-hero__meta { max-width: clamp(640px, 33.3333vw, 800px); }
   .ark-wgallery__item {

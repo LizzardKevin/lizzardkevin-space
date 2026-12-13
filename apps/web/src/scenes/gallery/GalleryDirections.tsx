@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
-import { useTranslation } from "react-i18next";
+import { useCanvasFamily } from "./useCanvasFamily";
+import { usePageLanguage } from "../../scroll/usePageLanguage";
 import {
   BoxGeometry,
   BufferGeometry,
@@ -11,7 +12,7 @@ import {
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { generatedExhibitLabels } from "../../generated/exhibitLabels.generated";
 import type { SupportedLanguage } from "../../i18n/resolveInitialLanguage";
-import { hallTitle, hallNumbers } from "../../space/minimap/galleryWayfinding";
+import { galleryLettering, hallTitle, hallNumbers } from "../../space/minimap/galleryWayfinding";
 import { doorOpenings, hallGuides, mainHallReveal } from "./galleryGuides";
 import { games, gamePlinths } from "./archiveRoom";
 import { LIVE_SCREEN } from "./galleryScreenLayout";
@@ -48,7 +49,7 @@ function stairBoards() {
   return geometry;
 }
 
-function typeset(language: SupportedLanguage, openings: Openings) {
+function typeset(language: SupportedLanguage, openings: Openings, family: string) {
   const w = 768,
     h = 224;
   const count = hallGuides.length + openings.length + games.length + 1;
@@ -72,17 +73,16 @@ function typeset(language: SupportedLanguage, openings: Openings) {
   }
 
   const ink = "#363a3d";
-  const family = language === "zh" ? '"Microsoft YaHei", Arial, sans-serif' : "Arial, sans-serif";
   hallGuides.forEach(([stop, x, y, z, angle, width, direction], i) => {
     const label = hallTitle(stop, language);
     ctx.save();
     ctx.translate(0, i * h);
     ctx.fillStyle = ink;
     ctx.globalAlpha = 0.89;
-    ctx.font = "900 212px Arial, sans-serif";
+    ctx.font = "680 212px " + family;
     ctx.fillText(hallNumbers[stop], 8, 189, 262);
     ctx.fillRect(294, 36, 3, 152);
-    ctx.font = "700 " + (language === "zh" ? 56 : 46) + "px " + family;
+    ctx.font = "600 " + (language === "zh" ? 58 : 47) + "px " + family;
     ctx.textBaseline = "middle";
     if (ctx.measureText(label).width > 345 && label.includes(" ")) {
       const split = label.indexOf(" ");
@@ -114,7 +114,7 @@ function typeset(language: SupportedLanguage, openings: Openings) {
   for (const door of openings) {
     ctx.font = "500 59px " + family;
     ctx.fillText(
-      language === "zh" ? "后面空间还在施工中" : "Work in progress beyond this door",
+      galleryLettering[language].construction,
       w / 2,
       row * h + h / 2,
       w * 0.91,
@@ -125,8 +125,8 @@ function typeset(language: SupportedLanguage, openings: Openings) {
     const { x, y, z, width, height, depth } = gamePlinths[id];
     ctx.font = "600 68px " + family;
     ctx.fillText(generatedExhibitLabels[id][language], w / 2, row * h + 85, 710);
-    ctx.font = "500 37px Arial, sans-serif";
-    ctx.fillText(id === "game_detective_study" ? "CiGA 2026 Game Jam" : "Shenzhen", w / 2, row * h + 158);
+    ctx.font = "500 38px " + family;
+    ctx.fillText(id === "game_detective_study" ? "CiGA 2026 Game Jam" : galleryLettering[language].city, w / 2, row * h + 158);
     for (const side of [-1, 1]) {
       face(row, x, y + height * 0.6, z + side * (depth / 2 + 0.004), side > 0 ? 0 : Math.PI, width * 0.51);
     }
@@ -151,14 +151,14 @@ function typeset(language: SupportedLanguage, openings: Openings) {
 }
 
 export function GalleryDirections({ root }: { root: Object3D }) {
-  const { i18n } = useTranslation();
-  const language = i18n.resolvedLanguage === "zh" ? "zh" : "en";
+  const language = usePageLanguage();
   const reveal = useMemo(() => mainHallReveal(), []);
   useEffect(() => () => reveal.dispose(), [reveal]);
   const openings = useMemo(() => doorOpenings(root), [root]);
   const frames = useMemo(() => aluminium(openings), [openings]);
   const signs = useMemo(() => stairBoards(), []);
-  const { geometry, canvas } = useMemo(() => typeset(language, openings), [language, openings]);
+  const family = useCanvasFamily("text", hallNumbers.main + hallTitle("main", language));
+  const { geometry, canvas } = useMemo(() => typeset(language, openings, family), [language, openings, family]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => frames.dispose(), [frames]);
   useEffect(() => () => signs.dispose(), [signs]);

@@ -73,7 +73,7 @@ function LanguageSwitch() {
   );
 
   return (
-    <div className="ark-top__lang" role="group" aria-label="Language">
+    <div className="ark-top__lang" role="group" aria-label={language === "zh" ? "语言" : "Language"}>
       <button
         type="button"
         aria-pressed={language === "en"}
