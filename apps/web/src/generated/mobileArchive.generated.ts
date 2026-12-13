@@ -1453,8 +1453,8 @@ export const generatedMobileProjectItems = [
   },
   {
     "id": "game_shenzhen_waters",
-    "title": "Waterside Letters",
-    "titleZh": "一方水边 · 漂邮记",
+    "title": "Moyu",
+    "titleZh": "摸鱼",
     "indexLabel": {
       "en": "2026 · Game",
       "zh": "2026 · 游戏"
@@ -1463,16 +1463,16 @@ export const generatedMobileProjectItems = [
     "stageId": "stage-explore",
     "stageLabel": "Explore",
     "summary": {
-      "en": "I built three fishing spots in Shenzhen. Follow the steps down to the Dasha River, cast at Meilin Reservoir or ride along Shenzhen Bay. At sea, walk the deck and watch for a ripple around the float.",
-      "zh": "我把深圳的三段水岸做成了游戏里的钓点。沿大沙河的石阶下到水边，在梅林水库抛竿，或骑车穿过深圳湾的树影。出海以后，可以走到船头，看浮漂旁边的水纹。"
+      "en": "The last stroke of the title is a Tancho koi. Tap its tail for a clue, follow it to Meilin Reservoir and wait for the float to dip.",
+      "zh": "我把「鱼」字的最后一横画成了一尾丹顶锦鲤。点一下鱼尾，沿着线索来到梅林水库，等浮漂沉下去。"
     },
     "signal": {
       "en": "Game design and real-time environments",
       "zh": "游戏设计与实时场景"
     },
     "spaceLayer": {
-      "en": "From the urban shore to the open sea",
-      "zh": "从深圳水岸到海上垂钓"
+      "en": "A fishing game hidden in the title",
+      "zh": "从「鱼」字里钓出一尾锦鲤"
     },
     "archiveNote": {
       "en": "Game prototype",
@@ -1480,16 +1480,16 @@ export const generatedMobileProjectItems = [
     },
     "mediaKind": "video",
     "mediaStatus": {
-      "en": "Boat, gameplay and stills",
-      "zh": "船模、实机片段与剧照"
+      "en": "Tancho koi, gameplay and stills",
+      "zh": "丹顶锦鲤、实机片段与剧照"
     },
     "subtitle": {
-      "en": "From the urban shore to the open sea",
-      "zh": "从深圳水岸到海上垂钓"
+      "en": "A fishing game hidden in the title",
+      "zh": "从「鱼」字里钓出一尾锦鲤"
     },
     "story": {
-      "en": "A lamp marks the bend in the river. At sea the camera drops to deck height, where the boat and the horizon move against each other.",
-      "zh": "河岸转弯处亮着路灯。船离岸后，镜头降到甲板的高度，船身和远处的海平线开始上下错动。"
+      "en": "Land the koi and return to the title. Tap the fish again to turn your catch in the light. For a longer trip, board a boat with four other anglers and fish the waters off Shenzhen.",
+      "zh": "钓到锦鲤，再回到题字前。点一下，就能转动刚刚捧在手里的那条鱼。想去更远的地方，可以和另外四位钓友一起出海。"
     },
     "videoUrl": "/exhibits/game_shenzhen_waters/video/reel.mp4",
     "tags": {
@@ -1507,27 +1507,27 @@ export const generatedMobileProjectItems = [
     "imageUrls": [
       "/exhibits/game_shenzhen_waters/img/01-river.webp",
       "/exhibits/game_shenzhen_waters/img/02-reservoir.webp",
-      "/exhibits/game_shenzhen_waters/img/03-bay.webp",
-      "/exhibits/game_shenzhen_waters/img/04-promenade.webp",
+      "/exhibits/game_shenzhen_waters/img/03-catch.webp",
+      "/exhibits/game_shenzhen_waters/img/04-koi.webp",
       "/exhibits/game_shenzhen_waters/img/05-deck.webp",
-      "/exhibits/game_shenzhen_waters/img/06-current.webp"
+      "/exhibits/game_shenzhen_waters/img/06-night.webp"
     ],
     "imageCaptions": {
       "en": [
-        "Dasha River steps",
-        "Meilin Reservoir",
-        "Shenzhen Bay Park",
-        "Cycling the waterfront",
-        "Leaving the harbour",
-        "Casting in a luminous current"
+        "Dasha River at dusk",
+        "A bite at Meilin Reservoir",
+        "Landing a Tancho koi",
+        "The koi in the collection",
+        "Five anglers at sea",
+        "Night fishing off Dongchong"
       ],
       "zh": [
-        "大沙河石阶",
-        "梅林水库",
-        "深圳湾公园",
-        "滨海骑行",
-        "离港",
-        "流光中的浮漂"
+        "大沙河暮色",
+        "梅林水库的鱼讯",
+        "捧起丹顶锦鲤",
+        "图鉴里的锦鲤",
+        "五人海钓",
+        "东涌夜钓"
       ]
     }
   },

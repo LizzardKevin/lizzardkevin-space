@@ -117,7 +117,7 @@ export function HarbourModel() {
     [light],
   );
   return (
-    <group name="Waterside Letters">
+    <group name="Moyu">
       <group ref={boat} position={[0, waterline, 0]} rotation={[0, vesselPose.yaw, 0]} dispose={null}>
         <group position={[deckX, 0, 0]} scale={vesselPose.scale * scale}>
           <mesh geometry={hull} material={light.hull} />

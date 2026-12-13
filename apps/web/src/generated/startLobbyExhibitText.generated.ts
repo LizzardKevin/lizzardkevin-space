@@ -135,12 +135,12 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "game_shenzhen_waters",
       "kind": "title",
-      "text": "Waterside Letters"
+      "text": "Moyu"
     },
     {
       "exhibitId": "game_shenzhen_waters",
       "kind": "subtitle",
-      "text": "From the urban shore to the open sea"
+      "text": "A fishing game hidden in the title"
     },
     {
       "exhibitId": "game_detective_study",
@@ -287,12 +287,12 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "game_shenzhen_waters",
       "kind": "title",
-      "text": "一方水边 · 漂邮记"
+      "text": "摸鱼"
     },
     {
       "exhibitId": "game_shenzhen_waters",
       "kind": "subtitle",
-      "text": "从深圳水岸到海上垂钓"
+      "text": "从「鱼」字里钓出一尾锦鲤"
     },
     {
       "exhibitId": "game_detective_study",

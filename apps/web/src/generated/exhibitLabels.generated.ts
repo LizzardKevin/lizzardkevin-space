@@ -54,8 +54,8 @@ export const generatedExhibitLabels = {
     "zh": "PeeKaBoo 现场"
   },
   "game_shenzhen_waters": {
-    "en": "Waterside Letters",
-    "zh": "一方水边 · 漂邮记"
+    "en": "Moyu",
+    "zh": "摸鱼"
   },
   "game_detective_study": {
     "en": "Something Anchored Wrong",

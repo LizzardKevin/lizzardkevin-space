@@ -13,7 +13,7 @@ export const views: Record<string, [number, number]> = {
   arch_sky_village: [0.44, 0.61],
   arch_waterfront_complex: [-0.57, 0.58],
   game_detective_study: [0.2, 0.42],
-  game_shenzhen_waters: [-0.54, 0.34],
+  game_shenzhen_waters: [-0.32, 0.16],
   scene: [0.63, 0.54],
   dumbo: [0.32, 0.18],
 };

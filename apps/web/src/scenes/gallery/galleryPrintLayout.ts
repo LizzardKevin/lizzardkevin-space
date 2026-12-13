@@ -101,5 +101,5 @@ export const archivePrints = [
   archivePrint(water, "02-reservoir", -18.14, 14.901, Math.PI, 2.46, 10),
   archivePrint(water, "05-deck", -14.89, 14.901, Math.PI, 2.46, 11),
   archivePrint(room, "03-shelf", -28.301, 13.57, Math.PI / 2, 1.91, 12),
-  archivePrint(water, "04-promenade", -11.226, 13.57, -Math.PI / 2, 1.91, 13),
+  archivePrint(water, "03-catch", -11.226, 13.57, -Math.PI / 2, 1.91, 13),
 ];

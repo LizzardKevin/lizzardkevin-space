@@ -120,8 +120,8 @@ test("switching from a detail to an index remeasures the new header before resto
   assert.match(source, /applyTerminalScrollState\(terminalRootRef\.current, restore\);\s*shell\.scrollTop = restore;/);
 });
 
-test("rotating Sky Village, the boat or the city keeps every point inside narrow and landscape canvases", () => {
-  for(const [id,yaw,pitch] of [["arch_sky_village",.44,.61],["game_shenzhen_waters",-.54,.34],["arch_mongolia_new_city",-.52,.48]]) {
+test("rotating Sky Village, the Moyu koi or the city keeps every point inside narrow and landscape canvases", () => {
+  for(const [id,yaw,pitch] of [["arch_sky_village",.44,.61],["game_shenzhen_waters",-.32,.16],["arch_mongolia_new_city",-.52,.48]]) {
     const bytes=packCloud(readFileSync(publicPath("particles",id+".particles.bin")),"work");
     const samples=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2);
     for(const [w,h] of [[288,254],[650,192]]) {

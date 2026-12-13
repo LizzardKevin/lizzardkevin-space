@@ -684,7 +684,7 @@ test("water troughs stay over the entire plinth and both ends of the boat follow
   }
 });
 
-test("the actual boat, cabin lamps and game point cloud have the same physical proportions", async () => {
+test("Moyu keeps the sailing display and uses its Tancho koi for the catalogue", async () => {
   const boat = readGlbJson(publicPath("exhibits/game_shenzhen_waters/vessel.glb"));
   const work = exhibits.find((item) => item.exhibitId === "game_shenzhen_waters");
   assert.equal(work.type, "model3d");
@@ -699,7 +699,12 @@ test("the actual boat, cabin lamps and game point cloud have the same physical p
     }
   const bytes = readFileSync(publicPath("particles/game_shenzhen_waters.particles.bin"));
   assert.equal(bytes.toString("ascii", 0, 4), "PVB1");
-  const extents = [...bounds.min.toArray(), ...bounds.max.toArray()];
+  const project = generatedMobileProjectItems.find(item => item.id === work.exhibitId);
+  assert.equal(project.titleZh, "摸鱼");
+  assert.equal(project.title, "Moyu");
+  assert.ok(project.imageUrls.some(url => url.endsWith("/04-koi.webp")));
+  // Display mesh bounds of fresh-l-koi from the game's collection.
+  const extents = [-.5, -.2541, -.2541, .5, .2541, .2541];
   for (const [i, n] of extents.entries()) assert.ok(Math.abs(bytes.readFloatLE(12 + 4 * i) - n) < 0.02);
   const { vesselPose } = await importSourceModule("scenes/gallery/archiveRoom.ts");
   const caseSize = gamePlinths.game_shenzhen_waters;
