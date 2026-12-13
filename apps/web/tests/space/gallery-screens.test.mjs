@@ -564,10 +564,40 @@ test("the gallery floor has a continuous colour and receives actual shadows", as
   const finish = readSourceFile("scenes/gallery/galleryFinishes.ts");
   assert.doesNotMatch(
     finish,
-    /grout|fract\(p\.xz|texture\(grain, p\.xz/,
-    "Do not stamp a tile grid or repeating grain onto gallery floors",
+    /grout|fract\(p\.xz|mountFloorReflection/,
+    "Keep gallery floors free of tile lines and mirror passes",
   );
   assert.match(finish, /daylightUV/);
+  assert.match(finish, /texture\(grain, p\.xz/, "Floor grain must stay fixed in world coordinates");
+});
+
+test("both atrium stair landings continue the floor lighting through the threshold", async () => {
+  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+  const { applyDaylightCharts } = await importSourceModule("scenes/gallery/galleryDaylight.ts");
+  const load = name => {
+    const b = readFileSync(publicPath("models", name));
+    return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+  };
+  const { scene } = await new GLTFLoader().parseAsync(load("space_main.glb"), "");
+  applyDaylightCharts(scene, load("light-charts.bin"));
+  scene.updateMatrixWorld(true);
+  const surfaces = ["FLOOR_PLASTER_WHITE_001", "STAIR_PLASTER_WHITE_003"]
+    .map(id => scene.getObjectByName("ARCH_" + id));
+  const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, .5);
+  for (const x of [-33.28, -32.52, -6.98, -6.24]) {
+    const samples = surfaces.map((object, side) => {
+      ray.ray.origin.set(x, 22.13, -16.04726 + (side ? -.002 : .002));
+      const hit = ray.intersectObject(object, false)[0];
+      assert.ok(hit, "Expected a walkable surface on both sides of the doorway at " + x);
+      const uv = object.geometry.getAttribute("daylightUV");
+      const out = new THREE.Vector2();
+      for (const [i, id] of [hit.face.a, hit.face.b, hit.face.c].entries()) {
+        out.addScaledVector(new THREE.Vector2().fromBufferAttribute(uv, id), hit.barycoord.getComponent(i));
+      }
+      return out;
+    });
+    assert.ok(samples[0].distanceTo(samples[1]) < .0001, "Rebake adjacent horizontal surfaces in one chart");
+  }
 });
 
 test("enclosed views skip the far hall without changing picking, shadows or objects on the way back", async () => {

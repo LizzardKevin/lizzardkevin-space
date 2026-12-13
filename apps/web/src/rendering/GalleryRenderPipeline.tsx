@@ -102,47 +102,37 @@ function applyExhibitDepthOfField(
   const camera = ctx.camera as THREE.PerspectiveCamera;
   const viewDepth = (point: Node<"vec2">) =>
     perspectiveDepthToViewZ(ctx.sceneDepth.sample(point).r, float(camera.near), float(camera.far)).negate();
-  const sampleAt = (point: Node<"vec2">) => {
-    const shade = (p: Node<"vec2">) => {
-      const c = ctx.sceneColor.sample(p).rgb;
-      if (!occlusion) return c;
-      // The blur already averages these visibility values across its disc.
-      const visibility = mix(float(1), occlusion.texture.sample(p).r, float(occlusion.strength));
-      return c.mul(visibility);
-    };
-    const sample = vec3(0).toVar();
-    If(ctx.motionBlur, () => {
-      const near = ctx.motionVelocity.mul(1 / 6);
-      const far = ctx.motionVelocity.mul(0.5);
-      sample.assign(shade(point.sub(far)).add(shade(point.sub(near)))
-        .add(shade(point.add(near))).add(shade(point.add(far))).mul(0.25));
-    }).Else(() => { sample.assign(shade(point)); });
-    return sample;
-  };
-  // Symmetric spiral taps distribute the blur across a disk without a visible cross.
+  // Share the aperture samples with the shutter. Opposite pairs have
+  // opposite exposure times, so even a pan stays centred without a second
+  // four-tap motion kernel inside every depth-of-field tap.
   const directions = Array.from({ length: 8 }, (_, i) => {
     const radius = Math.sqrt((i + 0.5) / 8);
     const angle = i * 2.399963229728653;
-    return [radius * Math.cos(angle), radius * Math.sin(angle)] as const;
-  }).flatMap(([x, y]) => [[x, y], [-x, -y]] as const);
-  // Keep one loop in the shader instead of duplicating motion and depth sampling 16 times.
-  const disk = uniformArray<"vec2">(directions.map(([x, y]) => new THREE.Vector2(x, y)));
+    const shutter = (((i * 5) % 8) + .5) / 16;
+    const offset = new THREE.Vector3(radius * Math.cos(angle), radius * Math.sin(angle), shutter);
+    return [offset, offset.clone().negate()];
+  }).flat();
+  const disk = uniformArray<"vec3">(directions);
   return Fn(() => {
     const result = source.toVar();
-    If(ctx.focusStrength.greaterThan(0.001), () => {
+    const radius = ctx.focusStrength.mul(ctx.focusResolution.y).mul(ctx.maxFocusBlur / 1080);
+    If(radius.greaterThan(.35), () => {
       const distance = viewDepth(uv());
       const range = max(float(2.5), ctx.focusFar.mul(0.5));
       const blur = smoothstep(ctx.focusFar, ctx.focusFar.add(range), distance).mul(ctx.focusStrength);
-      If(blur.greaterThan(0.001), () => {
+      const scale = float(ctx.maxFocusBlur).mul(ctx.focusResolution.y.div(1080)).mul(blur);
+      If(scale.greaterThan(.35), () => {
         const sum = source.rgb.toVar();
         const weight = float(1).toVar();
-        const scale = float(ctx.maxFocusBlur).mul(ctx.focusResolution.y.div(1080)).mul(blur);
         Loop(directions.length, ({ i }) => {
-          const p = uv().add(disk.element(i).div(ctx.focusResolution).mul(scale));
+          const tap = disk.element(i);
+          const p = uv().add(tap.xy.div(ctx.focusResolution).mul(scale)).add(ctx.motionVelocity.mul(tap.z));
           const sampleDistance = viewDepth(p);
           // Do not pull foreground exhibit colors across its silhouette.
           const w = smoothstep(ctx.focusFar.sub(0.2), ctx.focusFar.add(0.5), sampleDistance);
-          sum.addAssign(sampleAt(p).mul(w));
+          const c = ctx.sceneColor.sample(p).rgb;
+          const shade = occlusion ? mix(float(1), occlusion.texture.sample(p).r, float(occlusion.strength)) : float(1);
+          sum.addAssign(c.mul(w).mul(shade));
           weight.addAssign(w);
         });
         result.assign(vec4(mix(source.rgb, sum.div(weight), blur), source.a));
@@ -437,10 +427,6 @@ export function GalleryRenderPipeline({
 
   useLayoutEffect(() => () => scenePass.dispose(), [scenePass]);
 
-  useLayoutEffect(() => {
-    uniformsRef.current.motionBlur.value = motionBlurEnabled;
-  }, [motionBlurEnabled]);
-
   useFrame((_, delta) => {
     if (!postFxEnabled || suspended) return;
     if (fullPostProcessing && !atriumLight) {
@@ -531,6 +517,10 @@ export function GalleryRenderPipeline({
         previousMotion.pitch = pitch;
       }
     }
+    // Subpixel velocities only gather nearly identical texels.
+    const dx = motionVelocity.value.x * drawingBufferSize.x;
+    const dy = motionVelocity.value.y * drawingBufferSize.y;
+    uniformsRef.current.motionBlur.value = motionBlurEnabled && dx * dx + dy * dy > .16;
     const pipeline = pipelineRef.current;
     if (!pipeline) return;
     if (prepared.current) {

@@ -111,6 +111,15 @@ assert.match(spaceCanvasHost, /onExhibitReady={handleExhibitReady}/);
 assert.match(sceneExhibitPlacement, /onExhibitDeferred/);
 assert.match(spaceScene, /loadExhibits/);
 assert.match(galleryModel, /loadExhibits/);
+assert.match(galleryModel, /memo\(function GalleryModel\b/, "Pointer changes should not reconcile the entire gallery");
+const staticPhysics = readProjectFile("apps/web/src/scenes/collision/colColliders.tsx");
+assert.match(staticPhysics, /memo\(function ColColliders\b/, "Retain the fixed collision tree while switching exhibits");
+assert.match(staticPhysics, /<RigidBody[^>]+type="fixed"[^>]*>\s*\{trimeshes\.map\(/,
+  "Use one fixed body for the static gallery, keeping individual named collider shapes");
+const pipeline = readProjectFile("apps/web/src/rendering/GalleryRenderPipeline.tsx");
+const focus = pipeline.slice(pipeline.indexOf("function applyExhibitDepthOfField"), pipeline.indexOf("function buildPostFxOutput"));
+assert.equal(focus.match(/ctx\.sceneColor\.sample\(/g)?.length, 1,
+  "A focus tap should sample scene color once, even with motion blur enabled");
 assert.match(galleryModel, /GalleryScreens/);
 assert.doesNotMatch(
   sceneExhibitPlacement,

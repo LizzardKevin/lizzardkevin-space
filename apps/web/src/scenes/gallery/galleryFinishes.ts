@@ -25,7 +25,7 @@ import { SPACE_VISUAL_TOKENS } from "../../space/spaceVisualTokens.ts";
 import { roomReflection } from "./galleryReflections.ts";
 import { mulberry32 } from "../../particles/seededRandom.ts";
 
-// Only the vertical plaster uses fine grain. The floor has a continuous satin finish.
+// Shared, non-directional grain for plaster and honed mineral floors.
 function materialSample() {
   const n = 256;
   const rng = mulberry32(75184);
@@ -46,7 +46,7 @@ export type Surface = "floor" | "wall" | "archive" | "ceiling" | "stair" | "plin
 export function galleryFinish(base: string, kind: Surface, map?: Texture, contact?: Texture, reflections?: Texture) {
   const finish = new MeshStandardNodeMaterial({
     color: base,
-    roughness: kind === "floor" ? 0.39 : kind === "plinth" ? 0.52 : 0.86,
+    roughness: kind === "floor" || kind === "archive" || kind === "stair" ? .94 : kind === "plinth" ? .52 : .86,
     metalness: 0,
   });
   const p = positionWorld;
@@ -73,6 +73,11 @@ export function galleryFinish(base: string, kind: Surface, map?: Texture, contac
     }
   }
   if (kind === "stair") surface = albedo.mul(up.mul(0.18).add(0.82));
+  if (kind === "floor" || kind === "archive" || kind === "stair") {
+    // World-space sampling keeps the finish continuous across slab boundaries.
+    const frost = texture(grain, p.xz.mul(1.6)).r.sub(.5);
+    surface = surface.mul(frost.mul(.085).mul(up).add(1));
+  }
   if (map) {
     const uv = attribute<"vec2">("daylightUV", "vec2");
     const irradiance = texture(map, vec2(uv.x, uv.y.oneMinus()));
@@ -85,9 +90,9 @@ export function galleryFinish(base: string, kind: Surface, map?: Texture, contac
     const indirect = vec3(.90, .955, 1.055);
     surface = surface.mul(near).mul(indirect.mul(bounce).add(daylight.mul(sky)));
   }
-  if (reflections && (kind === "floor" || kind === "archive" || kind === "plinth")) {
+  if (reflections && kind === "plinth") {
     const { satin, grazing } = roomReflection(reflections);
-    const polish = kind === "plinth" ? grazing.mul(.05).add(.016) : grazing.mul(.18).add(.036).mul(up);
+    const polish = grazing.mul(.05).add(.016);
     finish.emissiveNode = vec3(.9, .965, 1.03).mul(satin).mul(polish);
   }
   finish.colorNode = surface;

@@ -1,6 +1,6 @@
 import { RigidBody, TrimeshCollider, type RapierCollider } from "@react-three/rapier";
 import type * as THREE from "three";
-import { useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { registerSpaceCollisionDebugCollider } from "../debug/spaceMovementDebug";
 import { bakeMeshTrimesh } from "./trimeshColliderUtils";
 
@@ -52,16 +52,16 @@ function RegisteredTrimeshCollider({ spec }: { spec: TrimeshSpec }) {
   return <TrimeshCollider ref={colliderRef} name={spec.debugName} args={[spec.vertices, spec.indices]} />;
 }
 
-export function ColColliders({ root }: { root: THREE.Object3D }) {
+// All static colliders share the same root transform. Keep each named shape
+// for contact reporting without allocating one fixed body per shape.
+export const ColColliders = memo(function ColColliders({ root }: { root: THREE.Object3D }) {
   const trimeshes = useMemo(() => collectColSpecs(root), [root]);
 
   return (
-    <>
-      {trimeshes.map((c) => (
-        <RigidBody key={c.key} type="fixed" colliders={false}>
-          <RegisteredTrimeshCollider spec={c} />
-        </RigidBody>
+    <RigidBody type="fixed" colliders={false}>
+      {trimeshes.map((spec) => (
+        <RegisteredTrimeshCollider key={spec.key} spec={spec} />
       ))}
-    </>
+    </RigidBody>
   );
-}
+});

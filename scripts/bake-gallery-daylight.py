@@ -141,6 +141,66 @@ def chart(coords, tri):
     return np.round(uv[f] * 65535).astype("<u2"), a.width, a.height
 
 
+def continuous_charts(coords, tri, normals, names, ends, archive):
+    """Use one planar light chart where slabs meet a coplanar stair landing.
+
+    Pack temporary rectangles, then project the original corners into them.
+    The scene's geometry, triangle order and picking indices never change.
+    """
+    owner = np.repeat(np.arange(len(names)), np.diff(ends))
+    floors = np.array([n.startswith("ARCH_FLOOR_") or n == archive for n in names])
+    eligible = floors | np.array([n.startswith("ARCH_STAIR_") for n in names])
+    points = coords[tri]
+    flat = eligible[owner] & (normals[tri, 1].min(axis=1) > .9999)
+    flat &= np.ptp(points[:, :, 1], axis=1) < .0001
+    levels = np.rint(points[:, 0, 1] * 1000).astype(int)
+    groups = []
+    for level in np.unique(levels[flat & floors[owner]]):
+        ids = np.flatnonzero(flat & (levels == level))
+        # Join adjacent bounds only, never distant stair treads at the same level.
+        parts = []
+        for obj in np.unique(owner[ids]):
+            faces = ids[owner[ids] == obj]
+            xz = points[faces][:, :, [0, 2]].reshape(-1, 2)
+            lo, hi = xz.min(0), xz.max(0)
+            for j in reversed(range(len(parts))):
+                start, end, other = parts[j]
+                if np.all(start <= hi + .0002) and np.all(end >= lo - .0002):
+                    lo, hi = np.minimum(lo, start), np.maximum(hi, end)
+                    faces = np.concatenate((faces, other))
+                    parts.pop(j)
+            parts.append((lo, hi, faces))
+        for lo, hi, faces in parts:
+            if len(np.unique(owner[faces])) < 2 or not np.any(floors[owner[faces]]):
+                continue
+            if np.min(hi - lo) > .01:
+                groups.append((lo, hi, faces))
+
+    independent = np.ones(len(tri), dtype=bool)
+    quads = []
+    for lo, hi, ids in groups:
+        independent[ids] = False
+        w, h = hi - lo
+        # Separate packing islands so unrelated rectangles cannot be welded.
+        y = 100 + len(quads)
+        quads.append([[0, y, 0], [w, y, 0], [w, y, h], [0, y, h]])
+    planes = np.arange(len(groups), dtype=np.uint32)[:, None, None] * 4 + len(coords)
+    rects = planes + np.array([[0, 1, 2], [0, 2, 3]], dtype=np.uint32)
+    packed, width, height = chart(
+        np.vstack([coords, np.asarray(quads, dtype="f").reshape(-1, 3)]),
+        np.vstack([tri[independent], rects.reshape(-1, 3)]),
+    )
+    uv = np.empty((len(tri), 3, 2), dtype="<u2")
+    base = int(independent.sum())
+    uv[independent] = packed[:base]
+    for i, (lo, hi, ids) in enumerate(groups):
+        a, b, c = packed[base + 2*i].astype(float)
+        xz = (points[ids][:, :, [0, 2]] - lo) / (hi - lo)
+        uv[ids] = np.rint(a + xz[:, :, :1] * (b - a) + xz[:, :, 1:] * (c - b))
+    note("Shared horizontal charts", len(groups), "faces", int((~independent).sum()))
+    return uv, width, height
+
+
 def layout():
     reference = subprocess.check_output(
         [
@@ -332,6 +392,32 @@ def raster(xy, width, height):
                     ids[k] = idx
                     bary[k, 0] = u
                     bary[k, 1] = v
+    # Packed 16-bit UVs can move both edges of a one-texel reveal just
+    # inside adjacent texel centres. Recover those samples on the nearest
+    # triangle edge before dilation, without overwriting any interior hit.
+    tolerance = max(width, height) / 65535 + 1e-4
+    for idx in range(len(xy)):
+        for j in range(3):
+            k = (j + 1) % 3
+            ax, ay = xy[idx, j]
+            bx, by = xy[idx, k]
+            dx, dy = bx - ax, by - ay
+            length2 = dx * dx + dy * dy
+            if length2 < 1e-12:
+                continue
+            for y in range(max(0, math.ceil(min(ay, by) - tolerance)),
+                           min(height, math.floor(max(ay, by) + tolerance) + 1)):
+                for x in range(max(0, math.ceil(min(ax, bx) - tolerance)),
+                               min(width, math.floor(max(ax, bx) + tolerance) + 1)):
+                    pixel = y * width + x
+                    if ids[pixel] != -1:
+                        continue
+                    t = min(1., max(0., ((x - ax) * dx + (y - ay) * dy) / length2))
+                    if (x - ax - t * dx)**2 + (y - ay - t * dy)**2 > tolerance**2:
+                        continue
+                    ids[pixel] = idx
+                    bary[pixel, 0] = (1 - t if j == 1 else t if k == 1 else 0.)
+                    bary[pixel, 1] = (1 - t if j == 2 else t if k == 2 else 0.)
     return ids, bary
 
 
@@ -500,13 +586,11 @@ def illuminate(
     uv_pixels = (uv.astype(np.float32) / 65535 * [width, height]).astype(np.float32)
     reflectance = np.empty(len(tri), dtype="f")
     for i, (name, *_) in enumerate(active):
-        reflectance[ends[i] : ends[i + 1]] = (
-            0.53
-            if name.startswith("ARCH_FLOOR_")
-            else 0.43
-            if name.startswith("ARCH_STAIR_")
-            else 0.78
-        )
+        section = slice(ends[i], ends[i + 1])
+        if name.startswith("ARCH_STAIR_"):
+            reflectance[section] = np.where(normals[tri[section], 1].mean(axis=1) > .92, .53, .43)
+        else:
+            reflectance[section] = .53 if name.startswith("ARCH_FLOOR_") else .78
 
     # The archive landing and its walls are one authored mesh. The upper
     # faces use the same darker reflector as the rest of the matte flooring.
@@ -698,7 +782,7 @@ def bake(out_dir, samples):
     names, coords, tri, normals, ends = group(active)
     state = layout()
     fixtures, cases = extras(state)
-    uv, width, height = chart(coords, tri)
+    uv, width, height = continuous_charts(coords, tri, normals, names, ends, state["ARCHIVE_SHELL"])
     note("Light atlas", width, height, "for", len(active), "surfaces")
     faces, bary = raster(
         uv.astype(np.float64) / 65535 * [width, height] - 0.5, width, height

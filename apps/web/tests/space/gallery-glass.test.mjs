@@ -70,27 +70,17 @@ test("glass reflects the gallery without reflecting decals or perforated panels"
   assert.equal(window.material[2].transparent, false);
 });
 
-test("the atrium floor uses a hall camera even when the visitor starts in the entrance", async () => {
-  const { mountFloorReflection } = await importSourceModule("scenes/gallery/floorReflection.ts");
-  const { MeshStandardNodeMaterial } = await import("three/webgpu");
-  const { vec3 } = await import("three/tsl");
-  const camera = new THREE.PerspectiveCamera();
-  camera.layers.set(2);
-  const concrete = new MeshStandardNodeMaterial();
-  concrete.colorNode = vec3(.2);
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(), concrete);
-  slab.name = "ARCH_FLOOR_PLASTER_WHITE_001";
-  const restore = mountFloorReflection(slab, camera);
-  let found = false;
-  slab.material.emissiveNode.traverse(node => {
-    if (!node.reflector?.getVirtualCamera) return;
-    found = true;
-    assert.equal(node.reflector.getVirtualCamera(camera).layers.mask, 1);
-  });
-  assert.ok(found, "Use the live atrium reflection on the ground floor");
-  restore();
-  assert.equal(slab.material, concrete);
-  assert.equal(camera.layers.mask, 4);
+test("all floors and landings share a matte finish without any view-dependent floor image", async () => {
+  const { galleryFinish } = await importSourceModule("scenes/gallery/galleryFinishes.ts");
+  const light = new THREE.Texture(), reflection = new THREE.Texture();
+  for (const kind of ["floor", "stair", "archive"]) {
+    const finish = galleryFinish("#787e84", kind, light, undefined, reflection);
+    assert.ok(finish.roughness >= .9, "Use frosted mineral roughness on " + kind);
+    assert.equal(finish.metalness, 0);
+    assert.equal(finish.emissiveNode, null);
+    assert.equal(finish.envMap, null);
+    finish.dispose();
+  }
 });
 
 test("the main hall reveal runs continuously through the junction of both walls", async () => {

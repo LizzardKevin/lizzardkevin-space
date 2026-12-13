@@ -1,11 +1,10 @@
 import { useGLTF } from "@react-three/drei";
-import { mountFloorReflection } from "./floorReflection";
 import { useGalleryReflections } from "./useGalleryReflections";
 import { GalleryMapLoader } from "./galleryImageLoader";
 import { applyDaylightCharts } from "./galleryDaylight";
 import { publicAssetUrl } from "../../platform/publicAssets";
 import { useLoader, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { ColColliders } from "../collision/colColliders";
 import { ExhibitPlacement } from "../exhibits/SceneExhibitPlacement";
@@ -78,7 +77,8 @@ function GalleryBulbLights({
   );
 }
 
-export function GalleryModel({
+// Selection updates the reticle and focus independently of the fixed gallery.
+export const GalleryModel = memo(function GalleryModel({
   loadExhibits,
   exhibits,
   onEnvironmentReady,
@@ -136,15 +136,6 @@ export function GalleryModel({
 
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
-  useLayoutEffect(() => {
-    if (!profile.shadows) return;
-    const releaseHall = mountFloorReflection(gltf.scene, camera);
-    const releaseEntrance = mountFloorReflection(gltf.scene, camera, true);
-    return () => {
-      releaseEntrance();
-      releaseHall();
-    };
-  }, [profile.shadows, gltf.scene, camera]);
   const visibility = useRef<ReturnType<typeof mountSightlines> | null>(null);
   useLayoutEffect(() => {
     const restoreLayers = mountGalleryViewLayers(scene, gltf.scene, camera);
@@ -206,7 +197,7 @@ export function GalleryModel({
       ) : null}
     </group>
   );
-}
+});
 
 // These files are required for the first architectural frame. Start
 // them together when the gallery module is requested, after entering SPACE.

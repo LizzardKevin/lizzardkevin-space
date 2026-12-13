@@ -249,11 +249,13 @@ export function SpaceDesktopExperience({
     const language = i18n.resolvedLanguage ?? i18n.language;
     fetchExhibitContentSummary(target.exhibitId).then((summary) => {
       if (cancelled || !summary) return;
-      setExhibitHint({
-        exhibitId: target.exhibitId,
-        title: pickExhibitLocalizedText(summary.title, language),
-        subtitle: pickExhibitLocalizedText(summary.subtitle, language),
-      });
+      const title = pickExhibitLocalizedText(summary.title, language);
+      const subtitle = pickExhibitLocalizedText(summary.subtitle, language);
+      setExhibitHint(current =>
+        current?.exhibitId === target.exhibitId && current.title === title && current.subtitle === subtitle
+          ? current
+          : { exhibitId: target.exhibitId, title, subtitle },
+      );
     });
     return () => {
       cancelled = true;
