@@ -51,7 +51,7 @@ function mount(reduced=false) {
     useEffect:effect, useLayoutEffect:effect,
     ParticlePointsRenderer: class {
       init() { events.push("init"); return init.promise; }
-      whenSettled() { return Promise.resolve(); }
+      commitTransition() { events.push("transfer"); }
       prepareTransition(data) { events.push("data:"+data); return Promise.resolve(); }
       cancelPreparedTransition() {}
       startIntro() { events.push("intro"); }
@@ -128,7 +128,7 @@ test("reduced motion idles when settled and resumes for reflow and model changes
   host.notifyTextResize();assert.equal(host.frames.size,1);
   host.tick();assert.equal(host.frames.size,0);
   host.render("uabb");host.tick();
-  assert.equal(host.frames.size,1,"a replacement needs a draw to retire the outgoing field");
+  assert.equal(host.frames.size,0,"reduced motion holds its last frame while waiting for data");
   host.caches.get("uabb").resolve("uabb");await flush();await flush();
   host.tick();assert.equal(host.frames.size,0);
   assert.ok(host.events.includes("ready:uabb"));
@@ -142,30 +142,31 @@ test("failed and cancelled initialization cannot announce readiness", async () =
   assert.ok(!cancelled.events.includes("ready:tree"));assert.ok(!cancelled.events.includes("data:tree"));
 });
 
-test("a failed replacement removes the previous work and can recover on navigation", async () => {
+test("a failed replacement hides stale geometry and retains the working canvas for navigation", async () => {
   const host=mount();
   host.init.resolve(); host.caches.get("tree").resolve("tree"); await flush(); await flush();
   const previous=host.canvas;
   assert.equal(previous.dataset.workParticleState,"ready");
 
   host.render("uabb"); host.caches.get("uabb").reject(new Error("cache unavailable")); await flush();
-  assert.equal(previous.removed,true,"the failed work must not display the previous work's particles");
-  assert.equal(host.events.filter(e=>e==="dispose").length,1);
+  assert.equal(previous.style.visibility,"hidden","do not show the preceding geometry under a different title");
+  assert.equal(host.events.filter(e=>e==="dispose").length,0);
   assert.ok(host.events.includes("error:cache unavailable"));
   assert.ok(!host.events.includes("ready:uabb"));
 
   host.render("printing"); host.caches.get("printing").resolve("printing"); await flush(); await flush();
-  assert.notEqual(host.canvas,previous,"navigation after failure acquires a fresh renderer/canvas");
+  assert.equal(host.canvas,previous);
+  assert.equal(host.canvas.style.visibility,"");
   assert.equal(host.canvas.dataset.workParticleState,"ready");
   assert.equal(host.canvas.dataset.workParticleExhibit,"printing");
-  assert.equal(host.events.filter(e=>e==="init").length,2);
+  assert.equal(host.events.filter(e=>e==="init").length,1);
 
   const recovered=host.canvas;
   host.render("uabb"); host.caches.get("uabb").resolve("uabb"); await flush(); await flush();
   assert.equal(host.canvas,recovered,"successful retry reuses the recovered renderer");
   assert.equal(host.canvas.dataset.workParticleExhibit,"uabb");
   assert.ok(host.events.includes("ready:uabb"));
-  host.cleanup(); assert.equal(host.events.filter(e=>e==="dispose").length,2);
+  host.cleanup(); assert.equal(host.events.filter(e=>e==="dispose").length,1);
 });
 
 test("an obsolete cache failure cannot remove the current work's canvas", async () => {

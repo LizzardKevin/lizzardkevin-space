@@ -3,12 +3,12 @@ import { loadParticleCache, particleCacheUrlFor } from "../../particles/particle
 import { ParticlePointsRenderer } from "../../particles/ParticlePointsRenderer.ts";
 import { ScrollTrigger } from "../../scroll/scrollGsap";
 import { prefersReducedMotion } from "../../scroll/useLenisScroll";
-import { WorkParticleSession } from "./WorkParticleSession";
+import { WorkParticleSession, warmNeighbours } from "./WorkParticleSession";
 import { particleDeadline } from "../../particles/particleDeadline";
 
 /** A persistent canvas/renderer. Only the latest generation may commit a compiled layer. */
-export function WorkParticleHost({ exhibitId, onReady, onError }: {
-  exhibitId: string; onReady?: () => void; onError?: (message: string) => void;
+export function WorkParticleHost({ exhibitId, nextId, prevId, onReady, onError }: {
+  exhibitId?: string; nextId?: string; prevId?: string; onReady?: () => void; onError?: (message: string) => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<WorkParticleSession | null>(null);
@@ -18,7 +18,7 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+    if (!host || !callbacks.current.exhibitId) return;
     // StrictMode may retire an async init after its replacement has started.
     // Separate DOM canvases prevent the retired WebGL context from losing the live one.
     const canvas = document.createElement("canvas");
@@ -37,6 +37,7 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
     let morphTrigger: ScrollTrigger | null = null;
     const frame = (now: number) => {
       if (disposed) return;
+      if (!callbacks.current.exhibitId) { running = false; lastAt = 0; return; }
       if (perf && lastAt) {
         perfFrames++; perfMs += now - lastAt;
         if (perfMs >= 2000) {
@@ -47,8 +48,7 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
       renderer.update(lastAt ? Math.min((now - lastAt) / 1000, .05) : 0);
       if (trace) canvas.dataset.workParticleFrame = JSON.stringify({ at: now, ...renderer.getTransitionState() });
       lastAt = now;
-      // A pending replacement needs one more draw to retire the outgoing model.
-      if (renderer.reducedMotion && canvas.dataset.workParticleState === "ready") {
+      if (renderer.reducedMotion) {
         running = false;
         lastAt = 0;
       } else {
@@ -56,7 +56,7 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
       }
     };
     const resume = () => {
-      if (document.hidden || !hasFrame || disposed) {
+      if (document.hidden || !hasFrame || disposed || !callbacks.current.exhibitId) {
         cancelAnimationFrame(raf); running = false; lastAt = 0;
         perfFrames = 0; perfMs = 0;
         if (document.hidden) renderer.resetWake();
@@ -78,6 +78,7 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
       measure();
     };
     const pointer = (event: PointerEvent) => {
+      if (!callbacks.current.exhibitId) return;
       const x = event.clientX / window.innerWidth * 2 - 1;
       const y = 1 - event.clientY / window.innerHeight * 2;
       renderer.setCursor(x, y);
@@ -113,13 +114,14 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
     const forcedProfile = import.meta.env.DEV && new URLSearchParams(location.search).get("wpBackend") === "webgl2" ? "simplified" : undefined;
     const initialized = particleDeadline(renderer.init(canvas, undefined, forcedProfile).then(() => { if (!disposed) resize(); }));
     const session = new WorkParticleSession(
-      renderer, (id, signal) => loadParticleCache(particleCacheUrlFor(id), signal), initialized,
+      renderer, (id, signal, priority) => loadParticleCache(particleCacheUrlFor(id), signal, priority), initialized,
       (id, state, message) => {
         if (disposed || callbacks.current.exhibitId !== id) return;
         canvas.dataset.workParticleState = state;
         canvas.dataset.workParticleExhibit = id;
-        if (state === "pending") { morphTrigger?.kill(); morphTrigger = null; resume(); }
+        if (state === "pending") { layout.disconnect(); morphTrigger?.kill(); morphTrigger = null; resume(); }
         if (state === "ready") {
+          canvas.style.visibility = "";
           hasFrame = true;
           layout.disconnect();
           const copy = document.querySelector<HTMLElement>("#work-hero .ark-work-reading");
@@ -146,8 +148,14 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
           resume();
           callbacks.current.onReady?.();
         } else if (state === "failed") {
-          // A failed replacement must not leave another work's geometry behind.
-          teardown();
+          // An unavailable file uses its own cover. Keep the last working
+          // batch for Back; only a broken renderer needs a new canvas.
+          if (!hasFrame || renderer.unavailable) teardown();
+          else {
+            canvas.style.visibility = "hidden";
+            hasFrame = false;
+            resume();
+          }
           callbacks.current.onError?.(message ?? "Particle field unavailable");
         }
       },
@@ -178,12 +186,17 @@ export function WorkParticleHost({ exhibitId, onReady, onError }: {
   }, [bootEpoch]);
 
   useEffect(() => {
-    if (sessionRef.current) sessionRef.current.request(exhibitId);
+    if (!exhibitId) {
+      sessionRef.current?.pause();
+      return warmNeighbours([nextId, prevId], (id, signal, priority) =>
+        loadParticleCache(particleCacheUrlFor(id), signal, priority));
+    }
+    if (sessionRef.current) sessionRef.current.request(exhibitId, [nextId, prevId]);
     else setBootEpoch(epoch => epoch + 1);
-  }, [exhibitId, bootEpoch]);
+  }, [exhibitId, nextId, prevId, bootEpoch]);
 
   return <div ref={hostRef} aria-hidden="true" style={{
     position: "fixed", inset: 0, zIndex: -1, width: "100%", height: "100%",
-    display: "block", pointerEvents: "none",
+    display: exhibitId ? "block" : "none", pointerEvents: "none",
   }} />;
 }

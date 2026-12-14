@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useParams } from "react-router-dom";
 import { generatedExhibitLabels } from "../../generated/exhibitLabels.generated";
 import { formatExhibitIdFallback, type ExhibitContent } from "../../exhibits/exhibitContent";
-import { leadingDrawing } from "../../content/workCover";
+import { leadingDrawing, workCover } from "../../content/workCover";
 import { getScrollPagesCopy } from "../../content/scrollPagesCopy";
 import { NotFound } from "../../app/appRoutes";
 import { workVideoPoster } from "./workVideoPoster";
@@ -225,9 +225,10 @@ export default function WorkDetailPage({
       blankDoubleClickToSpace
       onNavigateToSpace={onNavigateToSpace}
     >
-      {showParticles ? (
-        <WorkParticleHost exhibitId={exhibitId} onReady={handleParticleReady} onError={handleParticleError} />
-      ) : null}
+      <WorkParticleHost exhibitId={showParticles ? exhibitId : undefined}
+        nextId={nextWork?.type === "model3d" ? nextWork.exhibitId : undefined}
+        prevId={prevWork?.type === "model3d" ? prevWork.exhibitId : undefined}
+        onReady={handleParticleReady} onError={handleParticleError} />
       {exhibitId !== "arch_lunar_station" ? <WorkEdgeNav prev={prevTarget} next={nextTarget} /> : null}
       {/* 粒子背景下的去框体样式作用域(display:contents 不改变布局) */}
 
@@ -238,6 +239,11 @@ export default function WorkDetailPage({
       <section className="ark-hero" id="work-hero" data-work-id={exhibitId} lang={language}>
 
         {isStorybook ? <StorybookCoverDots /> : null}
+        {particleFailed && (
+          <div className="work-drawing" data-work-particle-state="failed" role="status">
+            <img src={workCover(exhibitId)} alt={copy.work.modelFailed} />
+          </div>
+        )}
         {drawing && (
           <button className="work-drawing" type="button" onClick={event => openImage(event.currentTarget)}
             aria-label={`${language === "zh" ? "放大" : "Enlarge"} ${galleryAlt(drawing.index)}`}>
@@ -265,19 +271,6 @@ export default function WorkDetailPage({
         <span className="ark-hero__scrollHint">{copy.scrollHint}</span>
 
       </section>
-
-      {particleFailed ? (
-        <section className="ark-section" data-work-particle-state="failed">
-          <p className="ark-wgallery__hint" style={{ marginBottom: "2vh" }}>
-            {copy.work.modelFailed}
-          </p>
-          {!videoUrl && images.length > 0 ? (
-            <div className="ark-wvideo">
-              <img className="ark-wvideo__player" src={images[0]} alt={title} />
-            </div>
-          ) : null}
-        </section>
-      ) : null}
 
       {/* b 段:项目多媒体材料(视频 + 图集合并为一个 #work-media 分节);
           无多媒体数据的作品隐藏该段,粒子宿主的解构 morph 锚点退化为页尾。 */}

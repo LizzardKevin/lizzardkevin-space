@@ -49,8 +49,12 @@ assert.match(host, /getElementById\("work-media"\)/, "morph must anchor to #work
 assert.match(host, /\.ark-footer/, "morph anchor must degrade to the page footer when media is absent");
 assert.doesNotMatch(host, /work-overview/, "morph must no longer anchor to #work-overview");
 
-// Every current failure releases the renderer/canvas, including failed replacements.
-assert.match(host, /else if \(state === "failed"\)\s*\{\s*(?:\/\/[^\n]*\n\s*)?teardown\(\)/);
+// Missing files hide the stale cloud; initialization and fatal GPU failures retire it.
+assert.match(host, /if \(!hasFrame \|\| renderer\.unavailable\) teardown\(\)/);
+assert.match(host, /canvas\.style\.visibility = "hidden"/);
+assert.match(page, /data-work-particle-state="failed"[\s\S]*?workCover\(exhibitId\)/);
+assert.match(page, /nextId=\{nextWork\?\.type === "model3d"/);
+assert.match(page, /prevId=\{prevWork\?\.type === "model3d"/);
 assert.match(host, /return \(\) => teardown\(\)/);
 assert.doesNotMatch(page, /key=\{`particles-/);
 const session = readProjectFile("apps/web/src/pages/works/WorkParticleSession.ts");

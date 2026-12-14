@@ -70,24 +70,12 @@ assert.deepEqual(
 );
 assert.doesNotMatch(desktop, /\/particles\//, "eager shell must not reference the particle bin");
 
-// 实例属性必须包成 InstancedBufferAttribute 再交给 instancedBufferAttribute():
-// r184 BufferAttributeNode 的 instanced 标记取自 value.isInstancedBufferAttribute,
-// 裸 TypedArray 会退化为逐顶点读取(所有实例挤在前 4 个点,曾表现为全黑+白三角)。
-assert.match(
-  material,
-  /new\s+InstancedBufferAttribute\(arrays\.positions,\s*3\)/,
-  "particle positions must be wrapped in InstancedBufferAttribute",
-);
-assert.match(
-  material,
-  /new\s+InstancedBufferAttribute\(arrays\.normals,\s*3\)/,
-  "particle normals must be wrapped in InstancedBufferAttribute",
-);
-assert.match(
-  material,
-  /new\s+InstancedBufferAttribute\(arrays\.rands,\s*1\)/,
-  "particle rands must be wrapped in InstancedBufferAttribute",
-);
+// The WebGPU path must still use instanced attributes, never raw arrays.
+const flight = readSource("particles/ParticleFlight.ts");
+assert.match(flight, /native \? BufferAttribute : InstancedBufferAttribute/);
+for (const key of ["position", "surveyNormal", "origin", "originNormal", "style", "scatter"]) {
+  assert.ok(material.includes(`(arrays.${key}, "vec`), "Unbound instanced attribute: " + key);
+}
 // 圆点依赖 alphaToCoverage,three 默认 false,必须显式开启。
 assert.match(material, /alphaToCoverage\s*=\s*true/, "material must enable alphaToCoverage");
 

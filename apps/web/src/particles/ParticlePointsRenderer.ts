@@ -4,7 +4,6 @@ import { createWebGPURenderer } from "../rendering/createWebGPURenderer.ts";
 import type { RendererProfileId, RendererResolution } from "../rendering/rendererProfile.ts";
 import type { ParticleCacheData } from "./particleCacheLoader.ts";
 import {
-  createNativePointGeometry,
   createParticlePointsMaterial,
   createParticleUniforms,
   type ParticleUniforms,
@@ -16,6 +15,7 @@ import { INTRO_DURATION_SEC } from "./introReveal.ts";
 import type { PointsNodeMaterial } from "three/webgpu";
 import { particleDeadline } from "./particleDeadline.ts";
 import { groundFrameTransform, GROUND_STYLE } from "./groundPointField.ts";
+import { FLIGHT_SECONDS, ParticleFlight } from "./ParticleFlight.ts";
 import { ParticleWake } from "./ParticleWake.ts";
 import { workView, type WorkCopyBounds } from "./workView.ts";
 import { ParticleSurfacePass } from "./ParticleSurfacePass.ts";
@@ -39,25 +39,22 @@ function createFieldWorker() {
 /**
  * 普通 canvas 上的点云渲染闭环(SpaceMinimap 先例,不经 R3F)。
  * 无自转:点云按包围盒中心(体积中心)归零后静止悬浮,微动全在 shader 内。
- * 每帧只写 uniform `.value`;缓冲初始化后永不再写。
+ * 切换作品时写入起点与终点，逐帧只更新进度和取景。
  */
 export class ParticlePointsRenderer {
   private static fields = new WeakMap<ParticleCacheData, { key: string; field: ParticleField }>();
-  private cancelSampling: (() => void) | null = null;
+  private sampling?: { data: ParticleCacheData; key: string; field: Promise<ParticleField | null>; cancel: () => void };
+  private prepared?: { request: ParticleFieldRequest; field: ParticleField };
+  private flight?: ParticleFlight;
+  private builds = 0;
+  private flightStart?: { x: number; y: number; zoom: number; elevation: number };
+  private targetView?: ReturnType<typeof workView>;
+  private targetElevation = DEFAULT_PARTICLE_ELEVATION;
   /** 标定参数集中在这里;外部只改 `.value`。 */
   uniforms: ParticleUniforms = createParticleUniforms();
 
-  private outgoing: {
-    scene: Scene; camera: PerspectiveCamera; points: Sprite | Points;
-    material: PointsNodeMaterial; uniforms: ParticleUniforms;
-    radius: number; modelRadius: number; distance: number;
-    groundY: number; groundReferenceDistance: number;
-    wake: ParticleWake | null;
-  } | null = null;
-  private preparing = false;
-  private transitionSec = 0;
+  private transitionSec = FLIGHT_SECONDS;
   reducedMotion = false;
-  private settled: Array<() => void> = [];
 
   private renderer: WebGPURenderer | null = null;
   private resolution: RendererResolution | null = null;
@@ -115,10 +112,9 @@ export class ParticlePointsRenderer {
   }
   set viewOffsetFactor(value: number) {
     if (value === this._viewOffsetFactor) return;
-    const previousOffset = this._viewOffsetFactor;
     this._viewOffsetFactor = value;
     this.cameraPoseDirty = true;
-    if (this.baseDistance > 0) this.reframeViews(previousOffset);
+    if (this.baseDistance > 0) this.reframeViews();
   }
 
   async init(
@@ -173,75 +169,81 @@ export class ParticlePointsRenderer {
     };
   }
 
-  private async sampleField(request: ParticleFieldRequest) {
+  private sampleField(request: ParticleFieldRequest): Promise<ParticleField | null> {
     const { data, presentation, distance, offset } = request;
     const key = [presentation.scale, presentation.rotationY, presentation.elevation, distance, offset].join(":");
     const cached = ParticlePointsRenderer.fields.get(data);
-    if (cached?.key === key) return cached.field;
-
+    if (cached?.key === key) return Promise.resolve(cached.field);
+    if (this.sampling?.data === data && this.sampling.key === key) return this.sampling.field;
+    this.sampling?.cancel();
     const worker = createFieldWorker();
-    try {
-      const field = await new Promise<ParticleField | null>((resolve, reject) => {
-        this.cancelSampling = () => resolve(null);
-        worker.onmessage = (event: MessageEvent<ParticleField>) => resolve(event.data);
-        worker.onerror = (event) => reject(new Error(event.message));
-        // Other pages still own the cache buffers. Transfer only the worker's result.
-        worker.postMessage(request);
-      });
-      if (field) ParticlePointsRenderer.fields.set(data, { key, field });
-      return field;
-    } finally {
+    this.builds++;
+    let cancel!: () => void;
+    const field = particleDeadline(new Promise<ParticleField | null>((resolve, reject) => {
+      cancel = () => resolve(null);
+      worker.onmessage = (event: MessageEvent<ParticleField>) => resolve(event.data);
+      worker.onerror = event => reject(new Error(event.message));
+      worker.postMessage(request);
+    })).then(result => {
+      if (result && !this.disposed) ParticlePointsRenderer.fields.set(data, { key, field: result });
+      return result;
+    }).finally(() => {
       worker.terminate();
-      this.cancelSampling = null;
-    }
+      if (this.sampling?.field === field) this.sampling = undefined;
+    });
+    this.sampling = { data, key, field, cancel };
+    return field;
   }
 
-  private installField(request: ParticleFieldRequest, field: ParticleField) {
+  async preloadField(data: ParticleCacheData, presentation: ParticlePresentation) {
+    if (!this.disposed) await this.sampleField(this.fieldRequest(data, presentation));
+  }
+
+  private setPointCount(count: number) {
+    if (this.points instanceof Sprite) this.points.count = count;
+    else this.points?.geometry.setDrawRange(0, count);
+  }
+
+  private installField(request: ParticleFieldRequest, field: ParticleField, animate = false) {
     const { data, radius, presentation, groundY } = request;
     const { merged, modelCount, pointSize } = field;
     this.wake?.reset(true);
-    if (this.points) {
-      this.scene.remove(this.points);
-      this.points.geometry.dispose();
-      this.material?.dispose();
-      this.points = null;
-      this.material = null;
-    }
+    const moving = animate && !this.reducedMotion;
+    this.flightStart = moving ? {
+      x: this.camera.view?.offsetX ?? 0, y: this.camera.view?.offsetY ?? 0,
+      zoom: this.camera.zoom, elevation: this.baseElevation,
+    } : undefined;
+    this.flight ??= new ParticleFlight(this.nativePoints);
+    this.flight.bind(field, radius, this.uniforms.transfer.value, !moving);
+    this.transitionSec = moving ? 0 : FLIGHT_SECONDS;
+    this.uniforms.transfer.value = moving ? 0 : 1;
+    this.uniforms.transferRadius.value = radius;
 
     const min = data.boundsMin, max = data.boundsMax;
     const cy = (min[1] + max[1]) / 2;
     const elevation = presentation.elevation ?? DEFAULT_PARTICLE_ELEVATION;
-    this.parallaxElevation += elevation - this.baseElevation;
-    this.baseElevation = elevation;
+    this.targetElevation = elevation;
+    if (!moving) {
+      this.parallaxElevation += elevation - this.baseElevation;
+      this.baseElevation = elevation;
+    }
     const modelRadius = radius * presentation.scale;
     // The viewport can change while the worker builds the field.
     const distance = this.distanceForAspect(radius, this.camera.aspect);
     this.groundY = groundY;
     this.groundReferenceDistance = request.distance;
     this.reframeGround(this.uniforms, groundY, request.distance, distance, this._viewOffsetFactor * radius);
-    const totalCount = merged.totalCount;
-
-    const native = this.nativePoints ? createNativePointGeometry(merged) : undefined;
-    const material = createParticlePointsMaterial(this.uniforms, {
-      positions: merged.positions,
-      normals: merged.normals,
-      rands: merged.rands,
-      fades: merged.fades,
-      alts: merged.alts,
-      groundWeights: merged.groundWeights,
-    }, this.wake?.uniforms, native);
-    const points = native ? new Points(native, material) : new Sprite(material);
-    // Three associates node attribute buffer cleanup with geometry disposal.
-    // Each live layer owns a small quad clone; never dispose the shared Sprite quad.
-    if (points instanceof Sprite) {
-      points.geometry = points.geometry.clone();
-      points.count = totalCount;
+    if (!this.points) {
+      const native = this.nativePoints ? this.flight.geometry() : undefined;
+      const material = createParticlePointsMaterial(this.uniforms, this.flight, this.wake?.uniforms, native);
+      const points = native ? new Points(native, material) : new Sprite(material);
+      if (points instanceof Sprite) points.geometry = points.geometry.clone();
+      points.frustumCulled = false;
+      this.scene.add(points);
+      this.points = points;
+      this.material = material;
     }
-    // 实例位置在着色器里注入,sprite 自身包围球覆盖不到整片点云。
-    points.frustumCulled = false;
-    this.scene.add(points);
-    this.points = points;
-    this.material = material;
+    this.setPointCount(moving ? this.flight.flightCount : this.flight.restCount);
 
     // 取景参数落地:视距驱动相机与深度明暗区间。
     this.baseDistance = distance;
@@ -276,77 +278,58 @@ export class ParticlePointsRenderer {
     this.uniforms.morphProgress.value = 0;
   }
 
-  whenSettled(): Promise<void> {
-    if (!this.outgoing || this.disposed) return Promise.resolve();
-    return new Promise(resolve => this.settled.push(resolve));
-  }
-
-  /** Read-only diagnostics used by the development host's opt-in frame trace. */
+  /** Development frame trace: these IDs must stay fixed across work links. */
   getTransitionState() {
     return {
-      outgoingOpacity: this.outgoing?.uniforms.layerOpacity.value ?? 0,
-      incomingProgress: !this.outgoing && !this.preparing ? this.uniforms.introProgress.value : 0,
-      preparing: this.preparing,
-      points: this.points instanceof Points ? this.points.geometry.getAttribute("position").count : this.points?.count ?? 0,
+      incomingProgress: this.uniforms.introProgress.value,
+      transfer: this.uniforms.transfer.value,
+      builds: this.builds,
+      object: this.points?.id,
+      geometry: this.points?.geometry.id,
+      material: this.material?.uuid,
+      points: this.points instanceof Points ? this.points.geometry.drawRange.count : this.points?.count ?? 0,
       morphProgress: this.uniforms.morphProgress.value,
       backend: this.resolution?.backend,
       wake: this.wake?.getState(),
     };
   }
 
-  /** Keep rendering the old layer while the new material compiles on either backend. */
-  async prepareTransition(data: ParticleCacheData, presentation: ParticlePresentation = DEFAULT_PARTICLE_PRESENTATION): Promise<void> {
+  /** Sampling never touches the visible field. The session validates its
+   * generation before committing either the first frame or a transfer. */
+  async prepareTransition(data: ParticleCacheData, presentation: ParticlePresentation = DEFAULT_PARTICLE_PRESENTATION) {
     if (this.disposed) return;
-    this.preparing = true;
-    this.introElapsedSec = -1;
-    this.transitionSec = 0;
-    if (this.points && this.material) {
-      const scene = new Scene();
-      scene.add(this.points);
-      this.wake?.leave();
-      this.outgoing = { scene, camera: this.camera.clone(), points: this.points, material: this.material, uniforms: this.uniforms, radius: this.baseRadius, modelRadius: this.modelRadius, distance: this.baseDistance, groundY: this.groundY, groundReferenceDistance: this.groundReferenceDistance, wake: this.wake };
-      if (this.wake) this.wake = new ParticleWake();
-      this.points = null; this.material = null;
-      this.uniforms = createParticleUniforms();
-    }
-    this.uniforms.introProgress.value = 0;
     const request = this.fieldRequest(data, presentation);
     const field = await this.sampleField(request);
-    if (!field || this.disposed || !this.preparing) return;
+    if (!field || this.disposed) return;
+    if (this.points) {
+      this.prepared = { request, field };
+      return;
+    }
     this.installField(request, field);
     try {
       await particleDeadline(this.renderer?.compileAsync(this.scene, this.camera) ?? Promise.resolve());
     } catch (error) {
-      // Retire this session before a late compiler can touch a subsequent layer.
       this.dispose();
       throw error;
     }
   }
 
-  cancelPreparedTransition(): void {
-    if (!this.preparing || this.disposed) return;
-    this.cancelSampling?.();
-    if (this.points) {
-      this.scene.remove(this.points);
-      this.points.geometry.dispose();
+  commitTransition() {
+    const next = this.prepared;
+    this.prepared = undefined;
+    if (!next || this.disposed) return;
+    this.installField(next.request, next.field, true);
+    // A very early click can overlap the first reveal. Finish it in-place.
+    if (this.introElapsedSec >= 0) {
+      this.introDurationSec = .32;
+      this.introElapsedSec = this.uniforms.introProgress.value * this.introDurationSec;
     }
-    this.material?.dispose();
-    this.points = null; this.material = null;
-    // An exit is irreversible: cancelled/failed incoming work must never flash
-    // the old model back to full opacity. Its existing fade may finish normally.
-    this.preparing = false;
-    if (!this.outgoing) this.settled.splice(0).forEach(resolve => resolve());
   }
 
-  private releaseOutgoing(): void {
-    if (this.outgoing) {
-      this.outgoing.wake?.reset();
-      this.outgoing.scene.remove(this.outgoing.points);
-      this.outgoing.points.geometry.dispose();
-      this.outgoing.material.dispose();
-      this.outgoing = null;
-    }
-    this.settled.splice(0).forEach(resolve => resolve());
+  cancelPreparedTransition() {
+    this.prepared = undefined;
+    this.sampling?.cancel();
+    this.sampling = undefined;
   }
 
   setCopyBounds(copy: WorkCopyBounds): void {
@@ -356,10 +339,34 @@ export class ParticlePointsRenderer {
 
   private frameModel() {
     if (!this.copyBounds || !this.modelAnchors || !this.baseDistance) return;
-    const frame=workView(this.modelAnchors,this.baseDistance,this._viewOffsetFactor*this.baseRadius,
-      this.baseElevation,CAMERA_FOV,this.width,this.height,this.copyBounds);
-    this.camera.zoom=frame.zoom;
-    this.camera.setViewOffset(this.width,this.height,frame.x,frame.y,this.width,this.height);
+    this.targetView = workView(this.modelAnchors, this.baseDistance, this._viewOffsetFactor*this.baseRadius,
+      this.targetElevation, CAMERA_FOV, this.width, this.height, this.copyBounds);
+    this.applyView(this.uniforms.transfer.value);
+  }
+
+  private applyView(t: number) {
+    const to = this.targetView;
+    if (!to) return;
+    const from = this.flightStart ?? to;
+    this.camera.zoom = MathUtils.lerp(from.zoom, to.zoom, t);
+    this.camera.setViewOffset(this.width, this.height,
+      MathUtils.lerp(from.x, to.x, t), MathUtils.lerp(from.y, to.y, t), this.width, this.height);
+  }
+
+  private advanceTransfer(dt: number) {
+    if (!this.flightStart || !this.flight) return;
+    this.transitionSec += dt;
+    const t = this.reducedMotion ? 1 : MathUtils.smoothstep(this.transitionSec, 0, FLIGHT_SECONDS);
+    this.uniforms.transfer.value = t;
+    const elevation = MathUtils.lerp(this.flightStart.elevation, this.targetElevation, t);
+    this.parallaxElevation += elevation - this.baseElevation;
+    this.baseElevation = elevation;
+    this.cameraPoseDirty = true;
+    this.applyView(t);
+    if (t === 1) {
+      this.flightStart = undefined;
+      this.setPointCount(this.flight.restCount);
+    }
   }
 
   private distanceForAspect(radius: number, aspect: number): number {
@@ -418,6 +425,7 @@ export class ParticlePointsRenderer {
   update(dt: number): void {
     if (!this.reducedMotion) this.elapsedSec += dt;
     this.uniforms.time.value = this.elapsedSec;
+    this.advanceTransfer(dt);
 
     const cursor = this.uniforms.cursorNdc.value;
     const lerp = this.reducedMotion ? 1 : Math.min(dt * CURSOR_LERP_PER_SEC, 1);
@@ -463,20 +471,7 @@ export class ParticlePointsRenderer {
 
     const renderer = this.renderer;
     if (!renderer) return;
-    if (this.outgoing) {
-      const old = this.outgoing;
-      old.uniforms.time.value = this.elapsedSec;
-      this.transitionSec += dt;
-      const t = this.reducedMotion ? 1 : MathUtils.clamp(this.transitionSec / .8, 0, 1);
-      old.uniforms.layerOpacity.value = 1 - t * t * (3 - 2 * t);
-      renderer.autoClear = true;
-      old.wake?.advance(dt);
-      if (this.surfacePass) this.surfacePass.render(old.scene, old.camera);
-      else renderer.render(old.scene, old.camera);
-      // This is the only draw for this frame, including the zero-opacity final
-      // frame. The incoming layer cannot render until this layer is released.
-      if (t === 1) this.releaseOutgoing();
-    } else if (!this.preparing) {
+    if (this.points) {
       this.wake?.advance(dt);
       if (this.surfacePass && this.wake) {
         this.surfacePass.render(this.scene, this.camera);
@@ -505,9 +500,12 @@ export class ParticlePointsRenderer {
    * 播完自动停止写入;重复调用即重播。宿主在 setParticleData 成功后调用。
    */
   startIntro(durationSec: number = INTRO_DURATION_SEC): void {
-    if (this.outgoing || this.disposed) return;
-    this.preparing = false;
-    this.transitionSec = 0;
+    if (this.disposed) return;
+    // A superseded initial compile can leave an unshown, reusable batch.
+    if (this.prepared) {
+      this.installField(this.prepared.request, this.prepared.field);
+      this.prepared = undefined;
+    }
     this.introDurationSec = Math.max(durationSec, 0.01);
     this.introElapsedSec = 0;
     this.uniforms.introProgress.value = 0;
@@ -515,7 +513,7 @@ export class ParticlePointsRenderer {
 
   /** 跳过入场揭示(测试钩子 ?wpIntro=0:无头截图需要稳定终态)。 */
   skipIntro(): void {
-    this.releaseOutgoing();
+    if (this.reducedMotion) this.advanceTransfer(0);
     this.introElapsedSec = -1;
     this.uniforms.introProgress.value = 1;
   }
@@ -533,14 +531,13 @@ export class ParticlePointsRenderer {
   }
 
   moveWake(nx: number, ny: number, at: number): void {
-    if (!this.reducedMotion && !this.preparing && !this.outgoing) this.wake?.move(nx, ny, at, this.camera.aspect);
+    if (!this.reducedMotion && !this.flightStart) this.wake?.move(nx, ny, at, this.camera.aspect);
   }
 
   leaveWake(): void { this.wake?.leave(); }
 
   resetWake(): void {
     this.wake?.reset();
-    this.outgoing?.wake?.reset();
   }
 
   /** 测试钩子:把光标增亮与视差直接快照到目标位,不经过平滑(供无头截图等单帧场景)。 */
@@ -565,10 +562,10 @@ export class ParticlePointsRenderer {
     this.renderer.setPixelRatio(Math.min(dpr || 1, maxDpr));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    this.reframeViews(this._viewOffsetFactor);
+    this.reframeViews();
   }
 
-  private reframeViews(previousOffset: number): void {
+  private reframeViews(): void {
     const aspect = this.camera.aspect;
     if (this.baseDistance > 0) {
       this.baseDistance = this.distanceForAspect(this.baseRadius, aspect);
@@ -581,30 +578,14 @@ export class ParticlePointsRenderer {
     }
     this.camera.updateProjectionMatrix();
     this.frameModel();
-    if (this.outgoing) {
-      const old = this.outgoing;
-      const distance = this.distanceForAspect(old.radius, aspect);
-      const offset = this._viewOffsetFactor * old.radius;
-      this.reframeGround(old.uniforms, old.groundY, old.groundReferenceDistance, distance, offset);
-      // Scale about the old look-at target without changing its particle buffers.
-      old.camera.position.x += previousOffset * old.radius;
-      old.camera.position.multiplyScalar(distance / old.distance);
-      old.camera.position.x -= offset;
-      old.distance = distance;
-      old.camera.aspect = aspect;
-      old.camera.near = Math.max(distance / 100, .05);
-      old.camera.far = distance * GROUND_STYLE.farClipFactor;
-      old.uniforms.depthFadeNear.value = Math.max(distance - old.modelRadius, .01);
-      old.uniforms.depthFadeFar.value = distance + old.modelRadius;
-      old.camera.updateProjectionMatrix();
-    }
+
   }
 
   dispose(): void {
     this.disposed = true;
     this.modelAnchors = undefined;
-    this.cancelSampling?.();
-    this.releaseOutgoing();
+    this.cancelPreparedTransition();
+    this.flight = undefined;
     if (this.points) {
       this.scene.remove(this.points);
       this.points.geometry.dispose();

@@ -1112,6 +1112,8 @@
   padding: 0;
 }
 
+.work-drawing[data-work-particle-state="failed"] { cursor: default; }
+
 .work-drawing img {
   display: block;
   width: auto;

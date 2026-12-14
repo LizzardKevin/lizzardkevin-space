@@ -1,4 +1,5 @@
-import { BufferAttribute, BufferGeometry, Color, InstancedBufferAttribute, Vector2, Vector3 } from "three";
+import { type BufferGeometry, Color, Vector2, Vector3 } from "three";
+import { CURL, PUSH, VARIATION, type ParticleFlight } from "./ParticleFlight.ts";
 import { PointsNodeMaterial } from "three/webgpu";
 import { INTRO_HEIGHT_WEIGHT, INTRO_RAND_JITTER, INTRO_REVEAL_WINDOW } from "./introReveal.ts";
 import { GROUND_STYLE } from "./groundPointField.ts";
@@ -43,7 +44,8 @@ export function createParticleUniforms() {
   return {
     /** 秒,由渲染闭环累加(暂停时冻结,恢复不跳变)。 */
     time: uniform(0),
-    layerOpacity: uniform(1),
+    transfer: uniform(1),
+    transferRadius: uniform(1),
     groundScale: uniform(1),
     groundShift: uniform(new Vector3()),
     groundScatterScale: uniform(1),
@@ -116,70 +118,32 @@ export function createParticleUniforms() {
 
 export type ParticleUniforms = ReturnType<typeof createParticleUniforms>;
 
-export type ParticleAttributeArrays = {
-  /** xyz 交错,3N。 */
-  positions: Float32Array;
-  /** xyz 交错,3N。 */
-  normals: Float32Array;
-  /** 每点 0..1,N。 */
-  rands: Float32Array;
-  /** 每点亮度衰减 0..1(模型点为 1),N。 */
-  fades: Float32Array;
-  /** 每点解构(ambient)目标位置 xyz 交错,3N;morphProgress=1 时的落点。 */
-  alts: Float32Array;
-  /** 0=model, 1=ground; styling only, both use exactly the same motion progress. */
-  groundWeights: Float32Array;
-};
-
-/** 复用采样数组，只有安装新模型时创建顶点缓冲。 */
-export function createNativePointGeometry(arrays: ParticleAttributeArrays) {
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new BufferAttribute(arrays.positions, 3));
-  geometry.setAttribute("surveyNormal", new BufferAttribute(arrays.normals, 3));
-  geometry.setAttribute("surveyRandom", new BufferAttribute(arrays.rands, 1));
-  geometry.setAttribute("surveyFade", new BufferAttribute(arrays.fades, 1));
-  geometry.setAttribute("scatter", new BufferAttribute(arrays.alts, 3));
-  geometry.setAttribute("floorWeight", new BufferAttribute(arrays.groundWeights, 1));
-  return geometry;
-}
-
-/**
- * 灰阶亮度合成:法线 lambert + 深度衰减 + 微闪 + 人浪 + 光标增亮,再按 morphProgress 压暗。
- * 位移来源:人浪的极小 y 起伏、光标圆域内的可逆抖动,以及 morphProgress 驱动的
- * 模型→ambient 解构 mix(光标 falloff 始终基于 morph 前位置)。
- */
+/** Bind a single set of attributes for the lifetime of the renderer. */
 export function createParticlePointsMaterial(
   uniforms: ParticleUniforms,
-  arrays: ParticleAttributeArrays,
+  flight: ParticleFlight,
   wake?: ParticleWakeUniforms,
   native?: BufferGeometry,
 ): PointsNodeMaterial {
-  // 必须包成 InstancedBufferAttribute:BufferAttributeNode 的 instanced 标记取自
-  // value.isInstancedBufferAttribute(BufferAttributeNode.js:153);直接传裸 TypedArray 时
-  // createBufferAttribute 的末态返回不会置 instanced,属性会退化成逐顶点读取(只有前 4 个点生效)。
-  const instancePosition = native ? attribute<"vec3">("position","vec3") : instancedBufferAttribute<"vec3">(
-    new InstancedBufferAttribute(arrays.positions, 3),
-    "vec3",
-  );
-  const instanceNormal = native ? attribute<"vec3">("surveyNormal","vec3") : instancedBufferAttribute<"vec3">(
-    new InstancedBufferAttribute(arrays.normals, 3),
-    "vec3",
-  );
-  const instanceRand = native ? attribute<"float">("surveyRandom","float") : instancedBufferAttribute<"float">(
-    new InstancedBufferAttribute(arrays.rands, 1),
-    "float",
-  );
-  const instanceFade = native ? attribute<"float">("surveyFade","float") : instancedBufferAttribute<"float">(
-    new InstancedBufferAttribute(arrays.fades, 1),
-    "float",
-  );
-  const positionAlt = native ? attribute<"vec3">("scatter","vec3") : instancedBufferAttribute<"vec3">(
-    new InstancedBufferAttribute(arrays.alts, 3),
-    "vec3",
-  );
-  const groundWeight = native ? attribute<"float">("floorWeight","float") : instancedBufferAttribute<"float">(
-    new InstancedBufferAttribute(arrays.groundWeights, 1), "float",
-  );
+  const arrays = flight.attributes;
+  const pos = native ? attribute<"vec3">("position", "vec3") : instancedBufferAttribute<"vec3">(arrays.position, "vec3");
+  const normal = native ? attribute<"vec4">("surveyNormal", "vec4") : instancedBufferAttribute<"vec4">(arrays.surveyNormal, "vec4");
+  const positionAlt = native ? attribute<"vec3">("scatter", "vec3") : instancedBufferAttribute<"vec3">(arrays.scatter, "vec3");
+  const origin = native ? attribute<"vec4">("origin", "vec4") : instancedBufferAttribute<"vec4">(arrays.origin, "vec4");
+  const oldNormal = native ? attribute<"vec4">("originNormal", "vec4") : instancedBufferAttribute<"vec4">(arrays.originNormal, "vec4");
+  const style = native ? attribute<"vec4">("style", "vec4") : instancedBufferAttribute<"vec4">(arrays.style, "vec4");
+
+  const t = uniforms.transfer;
+  const groundWeight = style.z;
+  const presence = mix(origin.w, style.w, t);
+  const instanceFade = mix(style.x, style.y, t);
+  const instanceNormal = mix(oldNormal.xyz, normal.xyz, t);
+  const instanceRand = mix(oldNormal.w, normal.w, t);
+  const anchor = mix(origin.xyz, pos, t);
+  const arc = t.mul(t.oneMinus()).mul(4).mul(groundWeight.oneMinus());
+  const push = normal.w.mul(VARIATION).add(PUSH).mul(uniforms.transferRadius);
+  const curl = vec3(anchor.y.negate(), anchor.x, 0).mul(CURL);
+  const instancePosition = anchor.add(instanceNormal.mul(push).add(curl).mul(arc));
 
   // 世界系基准位置(人浪相位用它,自转时波形在空间稳定;不能用 positionWorld —
   // 那条链取的是 sprite 面片角点 attribute,不是实例位置)。
@@ -207,7 +171,7 @@ export function createParticlePointsMaterial(
 
   // 法线光照:实例法线经 modelWorldMatrix 方向变换,固定灯方向 lambert。
   const lightDirection = vec3(0.35, 0.75, 0.55).normalize();
-  const worldNormal = transformDirection(instanceNormal, modelWorldMatrix).normalize();
+  const worldNormal = transformDirection(instanceNormal.add(vec3(0, .00001, 0)), modelWorldMatrix).normalize();
   const lambert = clamp(worldNormal.dot(lightDirection), 0.0, 1.0);
 
   // 深度明暗:按模型自身近/远区间归一化,越远越暗。
@@ -320,11 +284,11 @@ export function createParticlePointsMaterial(
     smoothstep(float(0.25), float(1.0), introT).oneMinus(),
   );
   // A single-sample point has no fractional area. A stable rank per particle
-  // preserves layer transitions, the floor gradient and the 50% scatter fade.
+  // preserves split/join coverage, the floor gradient and the 50% scatter fade.
   const opacity = mix(float(1.0), float(0.5), uniforms.morphProgress)
     .mul(mix(float(1.0), instanceFade, groundWeight))
     .mul(smoothstep(float(0.0), float(0.4), introT))
-    .mul(uniforms.layerOpacity);
+    .mul(presence);
   if (native) {
     const rank = varying(instanceRand.mul(61.69).fract());
     material.opacityNode = opacity.greaterThan(rank).select(float(1), float(0));

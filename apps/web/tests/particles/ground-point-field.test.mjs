@@ -148,5 +148,7 @@ test("renderer includes morphing ground in the existing particle layer", () => {
   const sampler = readFileSync(resolve(particlesDir, "projectedParticleDensity.ts"), "utf8");
   assert.match(sampler, /createGroundPointField/);
   assert.match(renderer, /new Worker\(new URL\("\.\/projectedParticleDensity\.worker\.ts"/);
-  assert.match(renderer, /groundWeights: merged.groundWeights/);
+  assert.match(renderer, /this\.flight\.bind\(field/);
+  const flight = readFileSync(resolve(particlesDir, "ParticleFlight.ts"), "utf8");
+  assert.match(flight, /pair\(this\.modelSlots,[\s\S]*?dest\.totalCount-modelCount, 1\)/);
 });

@@ -41,18 +41,72 @@ export type ParticleCacheData = Readonly<{
   rands: Float32Array;
 }>;
 
-// Only completed caches are shared. An aborted request cannot poison a retry.
+// The current model plus its two neighbours. Touching a warm entry renews
+// its place, even when the previous request came from the other direction.
 const completedCaches = new Map<string, ParticleCacheData>();
+const maxBytes = 8 * 1024 * 1024;
+let cachedBytes = 0;
+type Transfer = {
+  controller: AbortController;
+  readers: number;
+  result: Promise<ParticleCacheData>;
+};
+const pending = new Map<string, Transfer>();
 
-export async function loadParticleCache(url: string, signal?: AbortSignal): Promise<ParticleCacheData> {
+function retain(url: string, data: ParticleCacheData) {
+  const bytes = data.pointCount * FLOATS_PER_POINT * 4;
+  if (bytes > maxBytes) return;
+  completedCaches.set(url, data);
+  cachedBytes += bytes;
+  while (completedCaches.size > 3 || cachedBytes > maxBytes) {
+    const [oldest, entry] = completedCaches.entries().next().value!;
+    completedCaches.delete(oldest);
+    cachedBytes -= entry.pointCount * FLOATS_PER_POINT * 4;
+  }
+}
+
+export async function loadParticleCache(
+  url: string, signal?: AbortSignal, priority: RequestPriority = "high",
+): Promise<ParticleCacheData> {
   signal?.throwIfAborted();
   const cached = completedCaches.get(url);
-  if (cached) return cached;
-  const timeout = AbortSignal.timeout(15_000);
-  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  if (cached) {
+    completedCaches.delete(url);
+    completedCaches.set(url, cached);
+    return cached;
+  }
+  let transfer = pending.get(url);
+  if (!transfer || transfer.controller.signal.aborted) {
+    const controller = new AbortController();
+    const result = fetchParticleCache(url, controller.signal, priority).finally(() => {
+      if (pending.get(url)?.controller === controller) pending.delete(url);
+    });
+    transfer = { controller, result, readers: 0 };
+    pending.set(url, transfer);
+  }
+  const shared = transfer;
+  shared.readers++;
+  let abort: (() => void) | undefined;
+  try {
+    if (!signal) return await shared.result;
+    return await new Promise<ParticleCacheData>((resolve, reject) => {
+      abort = () => reject(signal.reason);
+      signal.addEventListener("abort", abort, { once: true });
+      shared.result.then(resolve, reject);
+    });
+  } finally {
+    if (abort) signal?.removeEventListener("abort", abort);
+    // React's development remount and promotion from idle can rejoin the
+    // same transfer before the last consumer's cleanup reaches this point.
+    if (--shared.readers === 0 && pending.get(url) === shared) shared.controller.abort();
+  }
+}
+
+async function fetchParticleCache(url: string, signal: AbortSignal, priority: RequestPriority) {
+  const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(15_000)]);
   let response: Response;
   try {
-    response = await fetch(url, { signal: requestSignal });
+    response = await fetch(url, { signal: requestSignal, priority });
   } catch (error) {
     throw new Error(`Particle cache request failed: ${url}`, { cause: error });
   }
@@ -61,6 +115,13 @@ export async function loadParticleCache(url: string, signal?: AbortSignal): Prom
   }
 
   const buffer = await response.arrayBuffer();
+  requestSignal.throwIfAborted();
+  const data = parseParticleCache(buffer, url);
+  retain(url, data);
+  return data;
+}
+
+export function parseParticleCache(buffer: ArrayBuffer, url: string): ParticleCacheData {
   if (buffer.byteLength < HEADER_BYTES) {
     throw new Error(`Particle cache too small (${buffer.byteLength}B < ${HEADER_BYTES}B header): ${url}`);
   }
@@ -77,7 +138,7 @@ export async function loadParticleCache(url: string, signal?: AbortSignal): Prom
 
   const pointCount = view.getUint32(8, true);
   const expectedBytes = HEADER_BYTES + pointCount * FLOATS_PER_POINT * 4;
-  if (buffer.byteLength !== expectedBytes) {
+  if (!pointCount || buffer.byteLength !== expectedBytes) {
     throw new Error(
       `Particle cache size mismatch (${buffer.byteLength}B != ${expectedBytes}B for ${pointCount} points): ${url}`,
     );
@@ -104,9 +165,5 @@ export async function loadParticleCache(url: string, signal?: AbortSignal): Prom
     rands[i] = interleaved[src + 6];
   }
 
-  requestSignal.throwIfAborted();
-  const data = { pointCount, boundsMin, boundsMax, positions, normals, rands };
-  completedCaches.set(url, data);
-  if (completedCaches.size > 3) completedCaches.delete(completedCaches.keys().next().value!);
-  return data;
+  return { pointCount, boundsMin, boundsMax, positions, normals, rands };
 }

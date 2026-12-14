@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { canonicalWorkId } from "../../app/routeConfig";
 import {
   loadManifest,
@@ -44,6 +44,7 @@ export function useWorkDetail(
   const canonicalId = exhibitId && canonicalWorkId(exhibitId);
   const validId = canonicalId && isKnownExhibitId(canonicalId) ? canonicalId : null;
   const key = `${validId}|${language}`;
+  const catalogue = useRef<ExhibitManifestItem[] | null>(null);
   const [loaded, setLoaded] = useState<LoadedWorkDetail | null>(null);
 
   useEffect(() => {
@@ -52,15 +53,14 @@ export function useWorkDetail(
     let cancelled = false;
     void (async () => {
       try {
-        const [manifest, content] = await Promise.all([
-          loadManifest(),
+        const [works, content] = await Promise.all([
+          catalogue.current ?? loadManifest().then(manifest =>
+            manifest.exhibits.filter(item => isKnownExhibitId(item.exhibitId)),
+          ),
           loadExhibitContentPartial(validId, language),
         ]);
         if (cancelled) return;
-
-        const works = manifest.exhibits.filter((item) =>
-          isKnownExhibitId(item.exhibitId),
-        );
+        catalogue.current = works;
         const index = works.findIndex((item) => item.exhibitId === validId);
         const value: WorkDetailState =
           index === -1
@@ -83,6 +83,13 @@ export function useWorkDetail(
   if (loaded?.key === key) return loaded.value;
   // Keep the same work mounted during a language fetch to preserve reading position.
   if (loaded?.key.split("|")[0] === validId) return loaded.value;
-  if (loaded?.value.status === "ready") return { ...loaded.value, pending: true };
+  if (loaded?.value.status === "ready") {
+    // Resolve both arrows and the particle request from the route immediately.
+    // A slow description must not keep pointing repeated clicks at the same ID.
+    const { works } = loaded.value;
+    const index = works.findIndex(item => item.exhibitId === validId);
+    if (index >= 0) return { status: "ready", pending: true, exhibit: works[index], works, index, content: null };
+    return { ...loaded.value, pending: true };
+  }
   return { status: "loading" };
 }

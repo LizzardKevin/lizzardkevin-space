@@ -79,7 +79,7 @@ test("particle failure keeps one video player in the work media section", () => 
   const states=[];
   let stateCursor=0;
   const render=vm.runInNewContext(component("pages/works/WorkDetailPage.tsx","WorkDetailPage"), {
-    React, WorkTitleText, leadingDrawing:()=>undefined, usePageTitle(){}, useGallerySelection:()=>({selection:null}), useFilmSound:()=>({current:null}), STORYBOOK_EXHIBIT_ID:"photo_nyc_storybook", useParams:()=>({exhibitId:exhibit.exhibitId}), usePageLanguage:()=>"en",
+    React, WorkTitleText, workCover:id=>"/covers/"+id+".webp", leadingDrawing:()=>undefined, usePageTitle(){}, useGallerySelection:()=>({selection:null}), useFilmSound:()=>({current:null}), STORYBOOK_EXHIBIT_ID:"photo_nyc_storybook", useParams:()=>({exhibitId:exhibit.exhibitId}), usePageLanguage:()=>"en",
     getScrollPagesCopy:()=>({work:{},scrollHint:"Scroll"}),
     useWorkDetail:()=>({status:"ready",exhibit,content:{title:"Video work"},works:[exhibit],index:0}),
     useRef:()=>({current:null}), useState:initial=>{
@@ -113,13 +113,19 @@ test("particle failure keeps one video player in the work media section", () => 
 test("a requested work preserves the last ready content while loading its replacement", () => {
   const previous = { status: "ready", exhibit: { exhibitId: "tree" }, content: { title: "Tree" }, works: [], index: 0 };
   const hook = vm.runInNewContext(component("pages/works/useWorkDetail.ts", "useWorkDetail"), {
-    isKnownExhibitId: () => true, canonicalWorkId, useEffect: () => {},
+    isKnownExhibitId: () => true, canonicalWorkId, useEffect: () => {}, useRef: () => ({ current: null }),
     useState: () => [{ key: "tree|en", value: previous }, () => {}],
   });
   const next = hook("uabb", "en");
   assert.equal(next.status, "ready", "a loading-only hero would unmount the live canvas");
   assert.equal(next.exhibit.exhibitId, "tree");
   assert.equal(next.pending, true);
+  previous.works = [previous.exhibit, { exhibitId: "uabb" }, { exhibitId: "printing" }];
+  const pending = hook("uabb", "en");
+  assert.equal(pending.index, 1, "a second arrow press must advance from the requested work");
+  assert.equal(pending.exhibit.exhibitId, "uabb");
+  assert.equal(pending.content, null, "do not attribute Tree copy to UABB");
+  assert.equal(hook("printing", "en").index, 2);
   assert.equal(hook("tree", "zh").exhibit.exhibitId, "tree");
 });
 

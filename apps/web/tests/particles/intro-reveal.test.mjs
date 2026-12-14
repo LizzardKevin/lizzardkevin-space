@@ -208,14 +208,14 @@ test("intro wiring: uniforms in material, reveal driven by morph-后 depth+heigh
 
   const host = readSource(hostPath);
   const session = readSource(resolve(particlesDir, "../pages/works/WorkParticleSession.ts"));
-  assert.match(session, /await this\.renderer\.prepareTransition\(data,\s*presentationForWork\(id\)\)[\s\S]*?this\.renderer\.startIntro\(\)/, "session starts intro after material compilation and generation validation");
+  assert.match(session, /await this\.renderer\.prepareTransition\(loaded,\s*presentationForWork\(id\)\)[\s\S]*?if \(this\.displayed\) this\.renderer\.commitTransition\(\);\s*else this\.renderer\.startIntro\(\)/, "session starts intro after material compilation and generation validation");
   assert.match(host, /renderer\.setIntroProgress\(/, "host must keep the wpIntro freeze-frame hook");
   assert.match(host, /wpPerf/, "host must keep the dev-only frame-time logging hook");
 });
 
-test("scatter-state opacity and layer fades reach both multisampled and native points", async () => {
+test("scatter-state opacity and split/join weights reach both multisampled and native points", async () => {
   const {
-    createNativePointGeometry, createParticlePointsMaterial, createParticleUniforms,
+    createParticlePointsMaterial, createParticleUniforms,
   } = await import("../../src/particles/particlePointsMaterial.ts");
   const arrays = {
     positions: new Float32Array([0, 1, 2, 3, 4, 5]), alts: new Float32Array(6), normals: new Float32Array(6),
@@ -224,25 +224,27 @@ test("scatter-state opacity and layer fades reach both multisampled and native p
   const source = readSource(resolve(particlesDir, "particlePointsMaterial.ts"));
   assert.match(source, /const opacity\s*=\s*mix\(float\(1\.0\),\s*float\(0\.5\),\s*uniforms\.morphProgress\)/);
   assert.match(source, /opacityNode\s*=\s*smoothstep\(float\(0\.32\),\s*float\(0\.5\)[\s\S]*?\.oneMinus\(\)\.mul\(opacity\)/);
-  const geometry = createNativePointGeometry(arrays);
-  assert.equal(geometry.getAttribute("position").array, arrays.positions, "use the original immutable buffer");
-  for (const attr of Object.values(geometry.attributes)) {
-    assert.equal(attr.count, 2);
-    assert.ok(!attr.isInstancedBufferAttribute);
-  }
-  for (const native of [geometry, undefined]) {
+  const { ParticleFlight } = await import("../../src/particles/ParticleFlight.ts");
+  for (const native of [true, false]) {
+    const flight = new ParticleFlight(native, 2);
+    flight.bind({merged:{...arrays,totalCount:2},modelCount:1,pointSize:.01},1,1,true);
+    const geometry = native ? flight.geometry() : undefined;
+    for (const attr of Object.values(flight.attributes)) {
+      assert.equal(attr.count, 2);
+      assert.equal(!!attr.isInstancedBufferAttribute, !native);
+    }
     const u = createParticleUniforms();
-    const m = createParticlePointsMaterial(u, arrays, undefined, native);
+    const m = createParticlePointsMaterial(u, flight, undefined, geometry);
     const nodes = new Set();
     m.opacityNode.traverse(node => nodes.add(node));
-    for (const key of ["introProgress", "morphProgress", "layerOpacity"]) {
+    for (const key of ["introProgress", "morphProgress", "transfer"]) {
       assert.ok(nodes.has(u[key]), key + " must affect opacity on both backends");
     }
     assert.equal(m.alphaToCoverage, !native, "reserve alpha-to-coverage for multisampled circles");
     if (native) assert.ok(m.alphaTest > 0, "discard hidden native points before depth writes");
     m.dispose();
+    geometry?.dispose();
   }
-  geometry.dispose();
 });
 
 console.log("intro reveal tests passed");

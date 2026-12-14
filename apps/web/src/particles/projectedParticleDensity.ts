@@ -49,9 +49,22 @@ function meanSpacing(
   return sum / indices.length;
 }
 
+// Work transitions match local neighbourhoods in projection. Sorting only
+// the retained samples leaves density selection and tie-breaking untouched.
+function spatialRanks(selected: Uint32Array, x: Float64Array, y: Float64Array) {
+  selected.sort((i, j) => y[i] - y[j]);
+  const band = Math.max(1, Math.ceil(selected.length / 32));
+  for (let i = 0; i < selected.length; i += band) {
+    selected.subarray(i, i + band).sort((a, b) => x[a] - x[b]);
+  }
+}
+
 /** Calibrate against the previous 4px/two-sample field. A 66% distance request
  * is not a 1.5x point-count request; finite source coverage is measured directly. */
-export function sampleProjectedDensity(model: ModelParticleArrays, distance: number, spacingRatio: number = PARTICLE_DENSITY.spacingRatio, elevation = DEFAULT_PARTICLE_ELEVATION) {
+export function sampleProjectedDensity(model: ModelParticleArrays, distance: number,
+  spacingRatio: number = PARTICLE_DENSITY.spacingRatio, elevation = DEFAULT_PARTICLE_ELEVATION,
+  order?: typeof spatialRanks,
+) {
   const { referenceHeight, samplesPerCell, diameterPixels } = PARTICLE_DENSITY;
   const focal = referenceHeight / (2 * Math.tan(Math.PI / 8));
   const c = Math.cos(elevation), s = Math.sin(elevation);
@@ -125,6 +138,7 @@ export function sampleProjectedDensity(model: ModelParticleArrays, distance: num
     }
   }
   const selected = best.indices, pointCount = selected.length;
+  order?.(selected, x, y);
   const positions = new Float32Array(pointCount * 3), normals = new Float32Array(pointCount * 3), rands = new Float32Array(pointCount);
   for (let i = 0; i < pointCount; i++) {
     const source = selected[i];
@@ -155,7 +169,7 @@ export function prepareParticleField(request: ParticleFieldRequest) {
   const { data, presentation, radius, calibrationDistance, distance, offset, groundY } = request;
   const transformed = centerAndTransformParticles(data, presentation);
   const sampled = sampleProjectedDensity(
-    { ...transformed, rands: data.rands }, calibrationDistance, undefined, presentation.elevation,
+    { ...transformed, rands: data.rands }, calibrationDistance, undefined, presentation.elevation, spatialRanks,
   );
   const ambient = createAmbientPointField(sampled.pointCount);
   const ground = createGroundPointField(groundY, distance, offset, {
