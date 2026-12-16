@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { localPointerLock } from "../helpers/localPointerLock.mjs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
@@ -47,11 +48,13 @@ async function wallBandContrast(page) {
 }
 
 try {
+  const failures = [];
   for (const pose of [
     { label: "central stair landing", position: [-0.13, 29.92, -5.93], yaw: Math.PI - 0.101, pitch: 0.082 },
     { label: "entrance corridor", position: [-0.55, 36.89, -36.4], yaw: Math.PI + 0.014, pitch: 0.12 },
   ]) {
     const page = await browser.newPage({ viewport: { width: 2560, height: 1271 }, deviceScaleFactor: 1 });
+    await page.addInitScript(localPointerLock);
     await page.addInitScript(pose => {
       sessionStorage.setItem("spaceSessionPoseV1", JSON.stringify({ version: 1, ...pose }));
       localStorage.setItem("spaceVisualSettings", JSON.stringify({ qualityPreset: "full", motionBlur: false }));
@@ -67,7 +70,7 @@ try {
     }, pose);
     try {
       await page.goto(url.href);
-      await page.getByRole("button", { name: "Enter", exact: true }).click();
+      await page.locator(".start-lobby__enter").click();
       await page.locator(".topbar").waitFor({ timeout: 90_000 });
       await page.locator(".start-lobby-handoff__cover").waitFor({ state: "hidden" });
       await page.waitForFunction(() => window.skylightRenderer?.backend?.isWebGPUBackend &&
@@ -92,12 +95,13 @@ try {
       }
       samples.push(await wallBandContrast(page));
       console.log(pose.label, samples);
-      // The dense (256 samples/ray) reference stays below 0.3 display code values here.
-      assert.ok(samples.every(v => v < 0.38), pose.label + ": inspect the volumetric shadow sampling and depth-aware reconstruction");
+      if (!samples.every(v => v < 0.38)) failures.push(pose.label);
     } finally {
       await page.close();
     }
   }
+  assert.equal(failures.length, 0,
+    failures.join(", ") + ": inspect wall contrast, volumetric shadow sampling and depth-aware reconstruction");
 } finally {
   await browser.close();
 }

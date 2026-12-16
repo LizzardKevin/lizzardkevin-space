@@ -55,7 +55,7 @@ try {
     }));
   }, score);
   await page.goto(url.href);
-  const enter = page.getByRole("button", { name: "Enter", exact: true });
+  const enter = page.locator(".start-lobby__enter");
   await enter.waitFor();
   assert.deepEqual(requests, [], "the lobby must not request the score");
   assert.equal(await page.evaluate(() => window.readGallery()), null, "unlock the audio graph on Enter");
