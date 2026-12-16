@@ -104,8 +104,10 @@ function SpaceMinimapCanvas({
   const galleryGltf = useGLTF(GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH);
   const holoGltf = useGLTF(SPACE_MINIMAP_GLB_URL, false);
   const activeRef = useRef(active);
+  const syncMap = useRef<(() => void) | null>(null);
   useEffect(() => {
     activeRef.current = active;
+    syncMap.current?.();
   }, [active]);
 
   const mountMap = useCallback(() => {
@@ -258,20 +260,22 @@ function SpaceMinimapCanvas({
     let nextFloorSample = 0;
     const dotTarget = new THREE.Vector3();
     const previousPoint = new THREE.Vector3(Infinity, Infinity, Infinity);
-    let viewportWidth = 1,
-      viewportHeight = 1;
-
-    const resizeObserver = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (!entry || !renderer) return;
-      const width = Math.max(Math.round(entry.contentRect.width), 1);
-      const height = Math.max(Math.round(entry.contentRect.height), 1);
+    let viewportWidth = 1, viewportHeight = 1, viewportDpr = 0;
+    const resize = (w: number, h: number) => {
+      if (!renderer) return;
+      const width = Math.max(Math.round(w), 1);
+      const height = Math.max(Math.round(h), 1);
+      const ratio = Math.min(window.devicePixelRatio || 1, SPACE_MINIMAP_MAX_DPR);
+      if (viewportWidth === width && viewportHeight === height && viewportDpr === ratio) return;
       viewportWidth = width;
       viewportHeight = height;
+      viewportDpr = ratio;
       viewportAspect = width / height;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, SPACE_MINIMAP_MAX_DPR));
-      renderer.setSize(width, height, false);
+      renderer.setDrawingBufferSize(width, height, ratio);
       viewportDirty = true;
+    };
+    const resizeObserver = new ResizeObserver(([entry]) => {
+      if (entry) resize(entry.contentRect.width, entry.contentRect.height);
     });
 
     createWebGPURenderer({ canvas, alpha: true })
@@ -282,14 +286,9 @@ function SpaceMinimapCanvas({
         }
         renderer = resolved;
         renderer.setClearColor(0x000000, 0);
-        const width = Math.max(canvas.clientWidth, 1);
-        const height = Math.max(canvas.clientHeight, 1);
-        viewportWidth = width;
-        viewportHeight = height;
-        viewportAspect = width / height;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, SPACE_MINIMAP_MAX_DPR));
-        renderer.setSize(width, height, false);
+        resize(canvas.clientWidth, canvas.clientHeight);
         resizeObserver.observe(canvas);
+        synchronize();
       })
       .catch((error: unknown) => {
         if (disposed) return;
@@ -298,11 +297,12 @@ function SpaceMinimapCanvas({
       });
 
     const renderFrame = (nowMs: number) => {
-      rafId = window.requestAnimationFrame(renderFrame);
+      rafId = 0;
       if (!activeRef.current || !renderer || document.hidden) {
         lastDampMs = null;
         return;
       }
+      rafId = window.requestAnimationFrame(renderFrame);
 
       const pose = poseRef.current;
       const targetAzimuth = spaceMinimapAzimuthForYaw(pose?.yawRad ?? 0);
@@ -414,16 +414,19 @@ function SpaceMinimapCanvas({
 
       if (redraw) renderer.render(scene, camera);
     };
-    // Hidden tabs may receive no animation callbacks before they become visible again.
-    const resetFrameTime = () => {
+    const synchronize = () => {
       lastDampMs = null;
+      window.cancelAnimationFrame(rafId);
+      rafId = renderer && activeRef.current && !document.hidden
+        ? window.requestAnimationFrame(renderFrame) : 0;
     };
-    document.addEventListener("visibilitychange", resetFrameTime);
-    rafId = window.requestAnimationFrame(renderFrame);
+    syncMap.current = synchronize;
+    document.addEventListener("visibilitychange", synchronize);
 
     return () => {
       disposed = true;
-      document.removeEventListener("visibilitychange", resetFrameTime);
+      syncMap.current = null;
+      document.removeEventListener("visibilitychange", synchronize);
       window.cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       renderer?.dispose();

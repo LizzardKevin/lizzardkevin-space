@@ -134,7 +134,7 @@ function rendererFixture(createWorker, fresh = false) {
     groundFrameTransform:()=>({scale:1,shift:[0,0,0],scatterScale:1,scatterShift:[0,0,0]}),
   });
   const renderer=new Renderer();
-  const renders=[],gpu={compileAsync:async()=>{},render:(scene)=>renders.push({scene, transfer:renderer.uniforms.transfer.value, intro:renderer.uniforms.introProgress.value}),clearDepth(){},dispose(){},setPixelRatio(){},setSize(){}};
+  const renders=[],gpu={compileAsync:async()=>{},render:(scene)=>renders.push({scene, transfer:renderer.uniforms.transfer.value, intro:renderer.uniforms.introProgress.value}),clearDepth(){},dispose(){},setDrawingBufferSize(){}};
   renderer.renderer=gpu;
   const data={pointCount:2,boundsMin:[-1,-1,-1],boundsMax:[1,1,1],positions:new Float32Array(6),normals:new Float32Array(6),rands:new Float32Array(2)};
   if (!fresh) renderer.setParticleData(data);
@@ -168,6 +168,19 @@ test("the canvas keeps one material and geometry; only the first field compiles"
   assert.equal(geometryDisposed+materialDisposed,0);
   renderer.dispose();
   assert.equal(geometryDisposed,1);assert.equal(materialDisposed,1);
+});
+
+test("work canvas resizes once per distinct logical size and effective pixel ratio", () => {
+  const { renderer, gpu } = rendererFixture();
+  const sizes = [];
+  gpu.setDrawingBufferSize = (...size) => sizes.push(size);
+  renderer.resize(1280, 800, 1);
+  renderer.resize(1280, 800, 1);
+  renderer.resize(1280, 800, 2);
+  renderer.resize(1280, 800, 3);
+  renderer.resize(800, 1280, 2);
+  assert.deepEqual(sizes, [[1280,800,1], [1280,800,2], [800,1280,2]]);
+  renderer.dispose();
 });
 
 test("aspect changes reframe the active flight without rebuilding particle membership",async()=>{

@@ -67,6 +67,7 @@ export class ParticlePointsRenderer {
   private surfacePass: ParticleSurfacePass | null = null;
   private width = 1;
   private height = 1;
+  private pixelRatio = 0;
   private points: Sprite | Points | null = null;
   private material: PointsNodeMaterial | null = null;
   private elapsedSec = 0;
@@ -555,12 +556,14 @@ export class ParticlePointsRenderer {
     if (!this.renderer) return;
     const w = Math.max(Math.round(width), 1);
     const h = Math.max(Math.round(height), 1);
+    const maxDpr = this.resolution?.profile === "simplified" ? 1 : 2;
+    const ratio = Math.min(dpr || 1, maxDpr);
+    if (w === this.width && h === this.height && ratio === this.pixelRatio) return;
     if (w !== this.width || h !== this.height) this.resetWake();
     this.width = w;
     this.height = h;
-    const maxDpr = this.resolution?.profile === "simplified" ? 1 : 2;
-    this.renderer.setPixelRatio(Math.min(dpr || 1, maxDpr));
-    this.renderer.setSize(w, h, false);
+    this.pixelRatio = ratio;
+    this.renderer.setDrawingBufferSize(w, h, ratio);
     this.camera.aspect = w / h;
     this.reframeViews();
   }

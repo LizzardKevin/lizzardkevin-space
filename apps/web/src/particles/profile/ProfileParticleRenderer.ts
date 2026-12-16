@@ -2,7 +2,7 @@ import { Box3, Matrix4, PerspectiveCamera, Scene, Vector3 } from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
 import { createWebGPURenderer } from '../../rendering/createWebGPURenderer.ts';
 import type { RendererProfileId, RendererResolution } from '../../rendering/rendererProfile.ts';
-import { type ProfileExteriorData, type ProfileModelData, type ProfileShot } from './profileCache.ts';
+import type { ProfileExteriorData, ProfileModelData, ProfileMotionGroup, ProfileShot } from './profileCache.ts';
 import { buildProfileParticleArrays } from './profileParticleArrays.ts';
 import { createProfileParticleMaterial, createProfileUniforms } from './profileParticleMaterial.ts';
 import { resolveProfileTimeline, type ProfileTimeline } from './profileTimeline.ts';
@@ -26,6 +26,7 @@ export class ProfileParticleRenderer {
   readonly camera=new PerspectiveCamera(50,1,.002,200);
   private readonly scene=new Scene();
   private renderer: WebGPURenderer | null=null;
+  private pixelRatio = 0;
   private points: ProfilePointLayer | null=null;
   private get nativePoints(){return this.resolution?.backend==='webgl2';}
   private data:ProfileModelData|undefined;
@@ -38,6 +39,8 @@ export class ProfileParticleRenderer {
   previewGame(id:string){this.game=id;}
   private diffusion:ProfileDiffusion|undefined;
   private columnBounds=new Map<number,Box3>();
+  private columns: ProfileMotionGroup[] = [];
+  private readonly corner = new Vector3();
   private state=resolveProfileTimeline(0,[]);
   private readonly pointer=createProfilePointer();
   private readonly wake=new ParticleWake();
@@ -73,18 +76,25 @@ export class ProfileParticleRenderer {
   }
   setScene(model?:ProfileModelData,exterior?:ProfileExteriorData){
     if(this.disposed)return;
-    this.data=model;this.shots=model?extendProfileShots(model.model.shots):[];
     this.exterior=exterior;
-    this.columnBounds.clear();
-    if(model){
-      const point=new Vector3();
-      for(let i=0;i<model.cache.groupIndices.length;i++){
-        const group=model.cache.groupIndices[i];
-        let bounds=this.columnBounds.get(group);
-        if(!bounds){bounds=new Box3();this.columnBounds.set(group,bounds);}
-        bounds.expandByPoint(point.fromArray(model.cache.positions,i*3));
+    // The exterior may arrive independently of the main scene. Only the
+    // latter owns the motion groups, camera path and label anchors.
+    if (this.data !== model) {
+      this.data = model;
+      this.shots = model ? extendProfileShots(model.model.shots) : [];
+      this.columns = model ? model.model.groups.filter(group => group.kind === 'height') : [];
+      this.columnBounds.clear();
+      if (model) {
+        const point = new Vector3();
+        for (let i = 0; i < model.cache.groupIndices.length; i++) {
+          const group = model.cache.groupIndices[i];
+          if (model.model.groups[group].kind !== 'height') continue;
+          let bounds = this.columnBounds.get(group);
+          if (!bounds) this.columnBounds.set(group, bounds = new Box3());
+          bounds.expandByPoint(point.fromArray(model.cache.positions, i * 3));
+        }
+        this.uniforms.jitterA.value=profileCursorJitter(model.model,model.cache.groupIndices.length);
       }
-      this.uniforms.jitterA.value=profileCursorJitter(model.model,model.cache.groupIndices.length);
     }
     if(exterior){const p=exterior.exterior.portal;this.uniforms.portalRect.value.set(p.xMin,p.xMax,p.yMin,p.yMax);this.uniforms.portalZ.value=p.z;}
     const boxes=exterior?.exterior.occluders;
@@ -122,13 +132,19 @@ export class ProfileParticleRenderer {
   }
   resize(width:number,height:number,dpr:number){
     const w=Math.max(1,width),h=Math.max(1,height);
-    if(w/h!==this.camera.aspect||h!==this.uniforms.height.value)this.wake.reset();
+    const maxDpr=this.resolution?.profile==='simplified'?1:2;
+    const ratio=this.nativePoints?profileNativeDpr(w,h):Math.min(dpr||1,maxDpr);
+    const changed = w/h!==this.camera.aspect || h!==this.uniforms.height.value;
+    if (!changed && ratio===this.pixelRatio) return;
+    if(changed)this.wake.reset();
     this.camera.aspect=w/h;this.camera.updateProjectionMatrix();
     this.uniforms.fixedProjection.value.set(this.camera.projectionMatrix.elements[0],this.camera.projectionMatrix.elements[5]);
     this.uniforms.aspect.value=w/h;this.uniforms.height.value=h;
-    const maxDpr=this.resolution?.profile==='simplified'?1:2;
-    this.renderer?.setPixelRatio(this.nativePoints?profileNativeDpr(w,h):Math.min(dpr||1,maxDpr));
-    this.renderer?.setSize(w,h,false);this.setTimeline(this.state);
+    if (this.renderer) {
+      this.renderer.setDrawingBufferSize(w, h, ratio);
+      this.pixelRatio = ratio;
+    }
+    this.setTimeline(this.state);
     this.card?.resize(w,h);
   }
   setCursor(x:number,y:number){this.pointer.targetX=x;this.pointer.targetY=y;}
@@ -155,23 +171,26 @@ export class ProfileParticleRenderer {
   getCulturalState(){return this.cultural?.getState();}
   getAtmosphereState(){return {card:profileCardMix(this.state),flight:1-profileCardMix(this.state),particles:this.uniforms.cloudVisibility.value,cursor:this.uniforms.cursor.value.toArray(),diffusion:PROFILE_DIFFUSION};}
   getColumnAnchors():ColumnAnchor[]{
-    const data=this.data;if(!data)return [];
     const time=this.uniforms.time.value,p=this.uniforms.projectionA.value;
     const [bx,by]=profileBreathingOffset(time);
-    return data.model.groups.filter(g=>g.kind==='height').map(g=>{
+    return this.columns.map(g=>{
       const height=profileColumnHeight(time,g),bounds=this.columnBounds.get(g.index);
       if(!bounds)return {index:g.index,x:0,y:0,height,growing:false};
       const top=g.pivot[1]+(bounds.max.y-g.pivot[1])*height;
       // The highest projected roof corner, rather than an interior point, keeps
       // text above the entire cap even in Career's oblique camera and parallax.
-      const corners=[bounds.min.x,bounds.max.x].flatMap(x=>[bounds.min.z,bounds.max.z].map(z=>{
-        const v=new Vector3(x,top,z).applyMatrix4(this.uniforms.viewA.value);
-        return {x:((v.x*p.x+v.z*p.z)/-v.z+this.state.viewOffset+bx+1)/2,
-          y:(1-((v.y*p.y+v.z*p.w)/-v.z+by))/2,front:v.z<-.002};
-      }));
-      const x=(Math.min(...corners.map(v=>v.x))+Math.max(...corners.map(v=>v.x)))/2;
-      const y=Math.min(...corners.map(v=>v.y))-18/this.uniforms.height.value;
-      return {index:g.index,x,y,height,growing:corners.every(v=>v.front)&&profileColumnGrowing(time,g)};
+      let left = Infinity, right = -Infinity, highest = Infinity, front = true;
+      for (let i = 0; i < 4; i++) {
+        const v = this.corner.set(i & 2 ? bounds.max.x : bounds.min.x, top, i & 1 ? bounds.max.z : bounds.min.z)
+          .applyMatrix4(this.uniforms.viewA.value);
+        const x = ((v.x*p.x+v.z*p.z)/-v.z+this.state.viewOffset+bx+1)/2;
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+        highest = Math.min(highest, (1-((v.y*p.y+v.z*p.w)/-v.z+by))/2);
+        front = front && v.z < -.002;
+      }
+      return {index:g.index, x:(left+right)/2, y:highest-18/this.uniforms.height.value,
+        height, growing:front && profileColumnGrowing(time,g)};
     });
   }
   pauseVideo(){this.stage?.pause();}
@@ -218,5 +237,6 @@ export class ProfileParticleRenderer {
     if(this.stage){this.scene.remove(this.stage.screen);this.stage.dispose();this.stage=undefined;}
     this.diffusion?.dispose();this.diffusion=undefined;
     this.renderer?.dispose();this.renderer=null;this.data=undefined;this.shots=[];this.exterior=undefined;
+    this.columns=[];this.columnBounds.clear();
   }
 }

@@ -15,30 +15,36 @@ export function profileProjectionParameters(shots:ProfileShot[],progress:number,
     lerp(a.projection[5],b.projection[5]),lerp(a.projection[2],b.projection[2]),lerp(a.projection[6],b.projection[6]));
 }
 
+const waypoints: Partial<Record<number, Vector3[]>> = {
+  // Travel around the exterior wall, then enter through the real window opening.
+  1: [new Vector3(2.05,1.22,2.72), new Vector3(.02,.72,2.65), new Vector3(.02,.50,1.96)],
+  3: [new Vector3(.02,.55,1.96), new Vector3(.02,.76,2.65), new Vector3(-8.8,.9,3.7)],
+  4: [new Vector3(-9.6,1.4,4.3), new Vector3(0,2.1,4.5)],
+};
+// getPointAt builds an arc-length table. Reuse it for each segment of the
+// same authored sequence, including when the reader scrolls backwards.
+const routes = new WeakMap<ProfileShot[], Map<number, CatmullRomCurve3>>();
+
 /** Saved poses are exact endpoints; the scroll timeline supplies easing. */
 export function profileSceneCamera(shots:ProfileShot[],progress:number,aspect:number){
   const t=Math.max(0,Math.min(shots.length-1,progress)),index=Math.min(shots.length-2,Math.floor(t)),blend=t-index;
   const pair=[shots[index],shots[index+1]];
   const distance=(shot:ProfileShot)=>Math.hypot(...shot.eye.map((n,i)=>n-shot.rawTarget[i]));
   const view=composeProfileView(pair,blend);
-  if(index===1&&blend>0&&blend<1){
-    // Travel around the exterior wall, then enter through the real window opening.
-    const route=new CatmullRomCurve3([new Vector3(...pair[0].eye),new Vector3(2.05,1.22,2.72),
-      new Vector3(.02,.72,2.65),new Vector3(.02,.50,1.96),new Vector3(...pair[1].eye)],false,'centripetal');
+  const via = waypoints[index];
+  if(via && blend>0 && blend<1){
+    let paths = routes.get(shots);
+    if (!paths) routes.set(shots, paths = new Map());
+    let route = paths.get(index);
+    if (!route) {
+      route = new CatmullRomCurve3([new Vector3(...pair[0].eye), ...via, new Vector3(...pair[1].eye)], false, 'centripetal');
+      paths.set(index, route);
+    }
     const pose=view.clone().invert();pose.setPosition(route.getPointAt(blend));view.copy(pose.invert());
   }
-  if(index===3&&blend>0&&blend<1){
-    const route=new CatmullRomCurve3([new Vector3(...pair[0].eye),new Vector3(.02,.55,1.96),
-      new Vector3(.02,.76,2.65),new Vector3(-8.8,.9,3.7),new Vector3(...pair[1].eye)],false,'centripetal');
-    const pose=view.clone().invert();pose.setPosition(route.getPointAt(blend));view.copy(pose.invert());
-  }
-  if(index===4&&blend>0&&blend<1){
-    const route=new CatmullRomCurve3([new Vector3(...pair[0].eye),new Vector3(-9.6,1.4,4.3),
-      new Vector3(0,2.1,4.5),new Vector3(...pair[1].eye)],false,'centripetal');
-    const pose=view.clone().invert();pose.setPosition(route.getPointAt(blend));view.copy(pose.invert());
-  }
+  const fromDistance = distance(pair[0]);
   return {view,projection:profileProjectionParameters(pair,blend,aspect),
-    distance:distance(pair[0])+(distance(pair[1])-distance(pair[0]))*blend};
+    distance:fromDistance+(distance(pair[1])-fromDistance)*blend};
 }
 
 /** User-approved continuation cameras; the four saved Rhino poses remain unchanged. */

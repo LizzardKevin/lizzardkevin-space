@@ -78,11 +78,17 @@ export function ProfileParticleHost({active}:{active:boolean}) {
         const current=labels.update(time,anchors,show?titlesRef.current[chapter]:[],show?`${chapter}|${languageRef.current}`:'');
         labelNodes.forEach((span,index)=>{
           const label=current[index],anchor=label&&anchors.find(a=>a.index===label.column);
-          if(!label||!anchor){span.style.opacity='0';span.textContent='';return;}
+          if(!label||!anchor){
+            if(span.style.opacity!=='0')span.style.opacity='0';
+            if(span.textContent)span.textContent='';
+            return;
+          }
           const frame=profileColumnLabelFrame(label,time);
-          span.textContent=frame.text;span.style.opacity=String(frame.opacity);
+          if(span.textContent!==frame.text)span.textContent=frame.text;
+          span.style.opacity=String(frame.opacity);
           span.style.left=`${anchor.x*100}%`;span.style.top=`${anchor.y*100}%`;
-          span.dataset.column=String(label.column);span.dataset.workTitle=label.title;
+          if(span.dataset.column!==String(label.column))span.dataset.column=String(label.column);
+          if(span.dataset.workTitle!==label.title)span.dataset.workTitle=label.title;
         });
         if(import.meta.env.DEV){
           canvas.dataset.profileFrames=String(frames);canvas.dataset.profileTime=String(renderer.uniforms.time.value);
