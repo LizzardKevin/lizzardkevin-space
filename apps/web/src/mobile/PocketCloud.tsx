@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { loadPoints, views } from "./cloudSource";
-import { createProjection } from "./cloudProjection";
+import { createProjection, resizeCloudImage } from "./cloudProjection";
 import "./pocket-cloud.css";
 
 export function PocketCloud({
@@ -52,14 +52,14 @@ export function PocketCloud({
       if (!canvas || !context || !points) return;
       const rect = canvas.getBoundingClientRect();
       const ratio = Math.min(2, devicePixelRatio || 1, 1024 / Math.max(1, rect.width));
-      const w = (canvas.width = Math.max(1, Math.round(rect.width * ratio)));
-      const h = (canvas.height = Math.max(1, Math.round(rect.height * ratio)));
-      image = context.createImageData(w, h);
+      const resized = resizeCloudImage(context, image, rect.width * ratio, rect.height * ratio);
+      if (resized === image) return;
+      image = resized;
       pixels = new Uint32Array(image.data.buffer);
       paint = createProjection(
         points,
-        w,
-        h,
+        image.width,
+        image.height,
         azimuth,
         pitch,
         photo ? "photograph" : relief ? "portrait" : "model",

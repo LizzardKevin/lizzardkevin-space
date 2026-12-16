@@ -5,7 +5,21 @@ import ts from "typescript";
 import { readFileSync } from "node:fs";
 import { publicPath, readSourceFile } from "../helpers/projectPaths.mjs";
 import { packCloud } from "../../vite.point-clouds.ts";
-import { createProjection } from "../../src/mobile/cloudProjection.ts";
+import { createProjection, resizeCloudImage } from "../../src/mobile/cloudProjection.ts";
+
+test("an unchanged physical cloud size preserves the existing canvas and pixel data", () => {
+  const writes = [];
+  const context = {
+    canvas: { set width(value) { writes.push(value); }, set height(value) { writes.push(value); } },
+    createImageData: (width, height) => ({ width, height }),
+  };
+  const image = resizeCloudImage(context, undefined, 715.8, 540);
+  assert.equal(resizeCloudImage(context, image, 716.2, 540.1), image);
+  assert.deepEqual(writes, [716,540]);
+  const rotated = resizeCloudImage(context, image, 540, 716);
+  assert.notEqual(rotated, image);
+  assert.deepEqual(writes, [716,540,540,716]);
+});
 
 // Execute the production layout policy with measured border-box fixtures.
 // These tests exercise real source calculations; browser geometry is verified separately.

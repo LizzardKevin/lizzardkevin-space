@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { workCover } from "../../content/workCover";
 import { loadPoints, views } from "../../mobile/cloudSource";
-import { createProjection } from "../../mobile/cloudProjection";
+import { createProjection, resizeCloudImage } from "../../mobile/cloudProjection";
 import { arrange, count, interpolate } from "./catalogueMotion";
 
 function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D) {
@@ -53,9 +53,9 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
     const scale = Math.min(devicePixelRatio, 2, 1260 / Math.max(w, h));
-    canvas.width = Math.round(w * scale);
-    canvas.height = Math.round(h * scale);
-    image = context.createImageData(canvas.width, canvas.height);
+    const resized = resizeCloudImage(context, image, w * scale, h * scale);
+    if (resized === image) return;
+    image = resized;
     pixels = new Uint32Array(image.data.buffer);
     paint = createProjection(points, image.width, image.height, 0, 0, "morph");
     if (id) aim(id, false);

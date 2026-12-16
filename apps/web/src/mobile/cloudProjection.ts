@@ -3,6 +3,18 @@ import type { Wake } from "./pointChoreography.ts";
 type Mode = "model" | "portrait" | "photograph" | "morph";
 const cap = (x: number, low: number, high: number) => Math.max(low, Math.min(high, x));
 
+// ResizeObserver also runs after the initial measurement. Assigning the
+// same canvas width again would clear the frame and rebuild the projection.
+export function resizeCloudImage(
+  context: CanvasRenderingContext2D, previous: ImageData | undefined, width: number, height: number,
+) {
+  const w = Math.max(1, Math.round(width)), h = Math.max(1, Math.round(height));
+  if (previous?.width === w && previous.height === h) return previous;
+  context.canvas.width = w;
+  context.canvas.height = h;
+  return context.createImageData(w, h);
+}
+
 // Fractional point positions keep small bright dots from flickering as the
 // model rotates. Only visit the pixels touched by a dot, at most 4 x 4.
 function dotBrush(radius: number, width: number) {
@@ -42,7 +54,7 @@ export function createProjection(
   const photo = mode === "photograph",
     model = mode === "model" || mode === "morph";
   const columns = Math.ceil(w / 5);
-  const depthGrid = new Float32Array(columns * Math.ceil(h / 5));
+  const depthGrid = model ? new Float32Array(columns * Math.ceil(h / 5)) : null;
   const u = Math.cos(pitch),
     v = Math.sin(pitch);
   let left = Infinity,
@@ -122,7 +134,7 @@ export function createProjection(
     const scale = Math.min(fit, (2 * padX) / (xmax - xmin), (2 * padY) / (ymax - ymin));
     const cx = w * 0.5 - cap(midX, xmax - padX / scale, xmin + padX / scale) * scale;
     const cy = h * 0.5 - cap(midY, ymax - padY / scale, ymin + padY / scale) * scale;
-    if (model) depthGrid.fill(-2);
+    depthGrid?.fill(-2);
     for (let i = 0; i < projected.length; i += 4) {
       const scatter = projected[i + 3] ** 2;
       let x = cx + projected[i] * scale + (drift ? scatter * (((i * 79) % 181) - 90) : 0);
@@ -142,7 +154,7 @@ export function createProjection(
       }
       projected[i] = x;
       projected[i + 1] = y;
-      if (model && x >= 0 && x < w && y >= 0 && y < h) {
+      if (depthGrid && x >= 0 && x < w && y >= 0 && y < h) {
         const cell = Math.floor(y / 5) * columns + Math.floor(x / 5);
         depthGrid[cell] = Math.max(depthGrid[cell], projected[i + 2]);
       }
@@ -157,7 +169,7 @@ export function createProjection(
       const front = projected[i + 2],
         tone = points[i + 3] / 32767;
       let strength: number;
-      if (model) {
+      if (depthGrid) {
         const gap = depthGrid[Math.floor(y / 5) * columns + Math.floor(x / 5)] - front;
         const surface = Math.max(0.055, 1 - gap * 4.45);
         const light = onDark ? 0.42 + 0.65 * tone : 1.35 - 0.66 * tone;
