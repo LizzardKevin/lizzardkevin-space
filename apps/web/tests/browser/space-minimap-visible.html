@@ -44,11 +44,11 @@
         current: { position: [-0.55, 29.89, 0], yawRad: 0.35, pitchRad: -0.12 },
       };
       const root = createRoot(host);
-      const renderVisibleMinimap = () => root.render(
+      const renderMinimap = (visible = true) => root.render(
         createElement(
           StrictMode,
           null,
-          createElement(SpaceMinimap, { poseRef, visible: true }),
+          createElement(SpaceMinimap, { poseRef, visible }),
         ),
       );
 
@@ -71,10 +71,11 @@
             if (document.querySelector(".space-minimap[data-visible] .space-minimap__location")?.textContent === expected) return;
             await wait(50);
           }
-          throw new Error(`Minimap location did not settle at ${expected}`);
+          const actual = host.querySelector(".space-minimap__location")?.textContent;
+          throw new Error(`Minimap location did not settle at ${expected}, last label was ${actual}`);
         };
         await i18n.changeLanguage("en");
-        renderVisibleMinimap();
+        renderMinimap();
         await waitForLocation("Central Landing · Level 3");
         const firstMount = readMountedMinimap();
         const canvas = host.querySelector("canvas");
@@ -104,8 +105,17 @@
         await waitForLocation("中央梯厅 · 三层");
         poseRef.current.position = [-0.55, 25.89, 8.5];
         await waitForLocation("中央梯厅 · 二层");
+        renderMinimap(false);
+        await wait(100);
+        if (host.querySelector(".space-minimap[data-visible]")) throw new Error("Minimap did not hide");
+        const hiddenDraws = mapDraws;
         poseRef.current.position = [-19.76, 33.63, 9];
-        await waitForLocation("档案馆 · 三层");
+        poseRef.current.yawRad += 0.45;
+        for (let frame = 0; frame < 10; frame++) await nextFrame();
+        if (mapDraws !== hiddenDraws) throw new Error("A hidden minimap must suspend rendering");
+        renderMinimap();
+        await waitForLocation("03  档案馆 · 三层");
+        if (mapDraws === hiddenDraws) throw new Error("A resumed minimap must redraw the current pose");
         poseRef.current.position = [-0.55, 25.89, 8.5];
         await waitForLocation("中央梯厅 · 二层");
         if (host.querySelector("canvas") !== canvas) throw new Error("Language or floor change replaced the canvas");
@@ -116,7 +126,7 @@
           throw new Error("Minimap canvas survived owner unmount");
         }
 
-        renderVisibleMinimap();
+        renderMinimap();
         await waitForLocation("中央梯厅 · 二层");
         const secondMount = readMountedMinimap();
         if (runtimeFailures.length > 0) {
