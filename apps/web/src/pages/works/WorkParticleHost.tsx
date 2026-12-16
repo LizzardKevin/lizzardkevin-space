@@ -5,13 +5,15 @@ import { prefersReducedMotion } from "../../scroll/useLenisScroll";
 import { WorkParticleSession, warmNeighbours } from "./WorkParticleSession";
 import { particleDeadline } from "../../particles/particleDeadline";
 
+const loadParticleEngine = () => import("../../particles/ParticlePointsRenderer.ts");
+
 /** A persistent canvas/renderer. Only the latest generation may commit a compiled layer. */
 export function WorkParticleHost({ exhibitId, nextId, prevId, onReady, onError }: {
   exhibitId?: string; nextId?: string; prevId?: string; onReady?: () => void; onError?: (message: string) => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<WorkParticleSession | null>(null);
-  const [engine, setEngine] = useState<typeof import("../../particles/ParticlePointsRenderer.ts")>();
+  const [engine, setEngine] = useState<Awaited<ReturnType<typeof loadParticleEngine>>>();
   const [bootEpoch, setBootEpoch] = useState(0);
   const callbacks = useRef({ exhibitId, onReady, onError });
   useLayoutEffect(() => { callbacks.current = { exhibitId, onReady, onError }; }, [exhibitId, onReady, onError]);
@@ -195,7 +197,7 @@ export function WorkParticleHost({ exhibitId, nextId, prevId, onReady, onError }
     // model has been opened, keep its renderer across all work transitions.
     if (!engine) {
       let current = true;
-      void import("../../particles/ParticlePointsRenderer.ts").then(
+      void loadParticleEngine().then(
         module => { if (current) setEngine(module); },
         error => { if (current) callbacks.current.onError?.(String(error)); },
       );
