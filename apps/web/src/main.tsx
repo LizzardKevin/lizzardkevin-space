@@ -10,7 +10,6 @@ import { normalizeRouterBasename } from "./app/routeConfig";
 import "./i18n/i18n";
 import "./styles/type.css";
 import "./styles/global.css";
-import "./styles/scroll-pages.css";
 
 const platform: ClientPlatform = detectClientPlatform();
 

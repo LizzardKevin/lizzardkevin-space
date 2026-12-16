@@ -130,6 +130,15 @@ assert.match(entryScriptMatch[1], /^\//,
 const entryAssetPath = assetPathFromHtmlPath(entryScriptMatch[1]);
 const entryJs = readText(join(distDir, entryAssetPath));
 
+const workEntry = assetFiles.find(file => /^WorkDetailPage-.*\.js$/.test(file));
+assert(workEntry, "Expected a work detail page chunk");
+const eagerRenderer = findStaticImportPath(workEntry, /^(?:ParticlePointsRenderer|three(?:-core)?-vendor)-/);
+assert(!eagerRenderer, `Photo and video links must load the 3D renderer only on a model visit: ${eagerRenderer?.join(" -> ")}`);
+for (const [, href] of indexHtml.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+\.css)"/g)) {
+  const css = readText(join(distDir, assetPathFromHtmlPath(href)));
+  assert(!css.includes(".ark-scroll"), "Load desktop reading styles with ScrollPageShell, outside the shared entry");
+}
+
 const staticRapierImport =
   /(?:^|[;\n])\s*import(?!\()\s*(?:[\w*{}\s,$]+from\s*)?["'][^"']*rapier-vendor-[^"']+\.js["']/m;
 assert(!staticRapierImport.test(entryJs), "main index-*.js must not statically import rapier-vendor");

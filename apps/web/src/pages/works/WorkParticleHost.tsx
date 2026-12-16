@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { loadParticleCache, particleCacheUrlFor } from "../../particles/particleCacheLoader.ts";
-import { ParticlePointsRenderer } from "../../particles/ParticlePointsRenderer.ts";
 import { ScrollTrigger } from "../../scroll/scrollGsap";
 import { prefersReducedMotion } from "../../scroll/useLenisScroll";
 import { WorkParticleSession, warmNeighbours } from "./WorkParticleSession";
@@ -12,13 +11,14 @@ export function WorkParticleHost({ exhibitId, nextId, prevId, onReady, onError }
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<WorkParticleSession | null>(null);
+  const [engine, setEngine] = useState<typeof import("../../particles/ParticlePointsRenderer.ts")>();
   const [bootEpoch, setBootEpoch] = useState(0);
   const callbacks = useRef({ exhibitId, onReady, onError });
   useLayoutEffect(() => { callbacks.current = { exhibitId, onReady, onError }; }, [exhibitId, onReady, onError]);
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host || !callbacks.current.exhibitId) return;
+    if (!host || !engine || !callbacks.current.exhibitId) return;
     // StrictMode may retire an async init after its replacement has started.
     // Separate DOM canvases prevent the retired WebGL context from losing the live one.
     const canvas = document.createElement("canvas");
@@ -26,7 +26,7 @@ export function WorkParticleHost({ exhibitId, nextId, prevId, onReady, onError }
     canvas.setAttribute("aria-hidden", "true");
     Object.assign(canvas.style, { width: "100%", height: "100%", display: "block" });
     host.appendChild(canvas);
-    const renderer = new ParticlePointsRenderer(true);
+    const renderer = new engine.ParticlePointsRenderer(true);
     renderer.viewOffsetFactor = .44;
     renderer.reducedMotion = prefersReducedMotion();
     let disposed = false, running = false, hasFrame = false;
@@ -183,7 +183,7 @@ export function WorkParticleHost({ exhibitId, nextId, prevId, onReady, onError }
       canvas.remove();
     };
     return () => teardown();
-  }, [bootEpoch]);
+  }, [bootEpoch, engine]);
 
   useEffect(() => {
     if (!exhibitId) {
@@ -191,9 +191,19 @@ export function WorkParticleHost({ exhibitId, nextId, prevId, onReady, onError }
       return warmNeighbours([nextId, prevId], (id, signal, priority) =>
         loadParticleCache(particleCacheUrlFor(id), signal, priority));
     }
+    // A direct visit to a photo or film only warms adjacent data. Once a
+    // model has been opened, keep its renderer across all work transitions.
+    if (!engine) {
+      let current = true;
+      void import("../../particles/ParticlePointsRenderer.ts").then(
+        module => { if (current) setEngine(module); },
+        error => { if (current) callbacks.current.onError?.(String(error)); },
+      );
+      return () => { current = false; };
+    }
     if (sessionRef.current) sessionRef.current.request(exhibitId, [nextId, prevId]);
     else setBootEpoch(epoch => epoch + 1);
-  }, [exhibitId, nextId, prevId, bootEpoch]);
+  }, [exhibitId, nextId, prevId, bootEpoch, engine]);
 
   return <div ref={hostRef} aria-hidden="true" style={{
     position: "fixed", inset: 0, zIndex: -1, width: "100%", height: "100%",

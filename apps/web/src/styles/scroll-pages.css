@@ -796,7 +796,6 @@
   align-items: center;
 }
 .ark-dentry__grid .journal-frame { min-height: 100%; }
-#devlog-05 .journal-frame, #devlog-08 .journal-frame { object-fit: contain; background: var(--ark-bg); }
 .ark-dentry__panel p + p { margin-top: .95em; }
 
 .ark-dentry__panel {

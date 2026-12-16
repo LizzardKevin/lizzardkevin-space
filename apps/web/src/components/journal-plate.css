@@ -53,3 +53,4 @@
 .journal-plate:focus-within { outline: 2px solid var(--ink); outline-offset: 4px; }
 .journal-plate input:focus-visible + .journal-plate__cut svg { outline: 3px solid #fff; }
 .journal-frame { width: 100%; height: auto; display: block; aspect-ratio: 16/9; object-fit: cover; }
+#devlog-05 .journal-frame, #devlog-08 .journal-frame { object-fit: contain; background: var(--ark-bg); }

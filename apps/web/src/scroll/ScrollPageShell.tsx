@@ -20,6 +20,7 @@ import { usePageLanguage } from "./usePageLanguage";
 import { useEscapeToSpace } from "./useEscapeToSpace";
 import { useScrollTriggerRefresh } from "./useScrollTriggerRefresh";
 import { DotGridAttractCanvas } from "./DotGridAttractCanvas";
+import "../styles/scroll-pages.css";
 import "../styles/work-edge-nav.css";
 import { CursorDot } from "./CursorDot";
 import { gsap } from "./scrollGsap";
