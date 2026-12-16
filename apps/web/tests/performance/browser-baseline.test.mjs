@@ -92,7 +92,7 @@ test("hard-gate evaluation reports exact violating URLs and route re-request del
   );
 });
 
-test("only desktop model pages may load their own point renderer and data", async () => {
+test("desktop detail pages may warm adjacent models but only models need the renderer", async () => {
   const { evaluateHardGates, classifyRequestUrl } = await import(harnessUrl);
   const renderer = "/assets/three-core-vendor-A5.js";
   const model = "/particles/arch_sky_village.particles.bin";
@@ -108,6 +108,14 @@ test("only desktop model pages may load their own point renderer and data", asyn
   assert.deepEqual(run("/profile", [model,"/models/space_main.glb",renderer]).violations, [model,"/models/space_main.glb"]);
   assert.equal(run("/devstories", [renderer]).pass, false);
   assert.equal(run("/works/arch_treehabitat", [model]).pass, false);
+  const neighbour = "/particles/arch_uabb_exhibit.particles.bin";
+  const engine = "/assets/ParticlePointsRenderer-V12.js";
+  assert.equal(classifyRequestUrl(engine).threeDimensional, true);
+  assert.equal(run("/works/arch_treehabitat", [neighbour,engine]).pass, true);
+  assert.equal(run("/works/arch_treehabitat", ["/particles/game_detective_study.particles.bin"]).pass, true);
+  assert.deepEqual(run("/works/arch_storyline_studio", [model,renderer,engine,neighbour]).violations, [renderer,engine,neighbour]);
+  assert.equal(run("/devstories", [neighbour]).pass, false);
+  assert.equal(run("/works/arch_treehabitat", [], [neighbour]).pass, false);
   assert.equal(run("/profile", [], [renderer]).pass, false);
 });
 
@@ -160,6 +168,9 @@ test("selected-work transfer classification includes particle caches on every de
 
 test("desktop journey targets the current archive and work pages with route return controls", () => {
   const source = readFileSync(harness, "utf8");
+  for (const selector of ["mobile-start-menu__enter", "start-lobby__enter"]) {
+    assert.equal(source.split(`locator(".${selector}").click()`).length, 3, `Prime and measure via .${selector}`);
+  }
   assert.doesNotMatch(source, /focus-overlay|focus-media-dot|focus-return-button|frosted-split|\.nth\(/);
   assert.equal(source.match(/await waitForWorkParticleState\(audit\.page\)/g)?.length, 2);
   assert.ok(source.includes('name: /^(Profile|个人档案)$/i'));

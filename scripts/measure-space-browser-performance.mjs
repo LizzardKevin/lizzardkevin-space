@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { cpus, freemem, platform, release, totalmem } from "node:os";
 
-const THREE_DIMENSIONAL_REQUEST = /(?:three(?:-core)?-vendor|rapier-vendor|SpacePage|SpaceHost|WorkParticleHost|\.glb(?:[?#]|$)|\/particles\/(?:profile\/[^/]+|[^/]+\.particles)\.bin(?:[?#]|$)|draco|\.wasm(?:[?#]|$))/i;
+const THREE_DIMENSIONAL_REQUEST = /(?:three(?:-core)?-vendor|rapier-vendor|SpacePage|SpaceHost|WorkParticleHost|ParticlePointsRenderer|\.glb(?:[?#]|$)|\/particles\/(?:profile\/[^/]+|[^/]+\.particles)\.bin(?:[?#]|$)|draco|\.wasm(?:[?#]|$))/i;
 const PRE_ENTER_FORBIDDEN_REQUEST = /(?:rapier|space_main|focus_[^/]*\.glb|\.glb(?:[?#]|$)|\/particles\/[^/]+\.particles\.bin(?:[?#]|$)|draco|\.wasm(?:[?#]|$)|\/audio\/[^/]+\.(?:wav|mp3|ogg)(?:[?#]|$))/i;
 const PERSISTENT_CORE_REQUEST = /(?:rapier-vendor|space_main\.glb|space_(?!main)[^/]*\.glb|draco|\.wasm(?:[?#]|$))/i;
 const SELECTED_WORK_REQUEST = /(?:\/exhibits\/arch_treehabitat\/(?:focus_|img\/|content\.json)|\/particles\/arch_treehabitat\.particles\.bin(?:[?#]|$))/i;
@@ -99,16 +99,22 @@ export function classifyRequestUrl(url) {
   };
 }
 
-// The profile and individual work routes render point scenes directly.
-// A phone or the journal must not pull in that desktop rendering stack.
+// A detail page may warm the data for its two arrow destinations. Only a
+// model page needs the renderer itself. The mobile stack never needs either.
+const { exhibits } = JSON.parse(readFileSync(new URL("../apps/web/public/exhibits/manifest.json", import.meta.url), "utf8"));
 function isSelectedParticleAsset(route, url) {
-  const work = /^\/works\/([a-z0-9_-]+)$/i.exec(route ?? "");
-  if (!work && route !== "/profile") return false;
   const path = new URL(url, "http://localhost").pathname;
-  if (/\/assets\/three-core-vendor-[\w-]+\.js$/.test(path)) return true;
-  if (work) return path.endsWith(`/particles/${work[1]}.particles.bin`) ||
-    /\/assets\/WorkParticleHost-[\w-]+\.js$/.test(path);
-  return /\/particles\/profile\/(?:scene|dumbo|cultural)\.bin$/.test(path);
+  const core = /\/assets\/three-core-vendor-[\w-]+\.js$/.test(path);
+  if (route === "/profile") return core || /\/particles\/profile\/(?:scene|dumbo|cultural)\.bin$/.test(path);
+  const index = exhibits.findIndex(item => route === `/works/${item.exhibitId}`);
+  if (index < 0) return false;
+  if (core || /\/assets\/(?:WorkParticleHost|ParticlePointsRenderer)-[\w-]+\.js$/.test(path)) {
+    return exhibits[index].type === "model3d";
+  }
+  return [-1, 0, 1].some(offset => {
+    const item = exhibits[(index + offset + exhibits.length) % exhibits.length];
+    return item.type === "model3d" && path.endsWith(`/particles/${item.exhibitId}.particles.bin`);
+  });
 }
 
 export function evaluateHardGates({
@@ -389,7 +395,7 @@ async function primeMobile(context, baseUrl) {
   const page = await context.newPage();
   await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".mobile-start-menu", { timeout: 15_000 });
-  await page.getByRole("button", { name: "Enter" }).click();
+  await page.locator(".mobile-start-menu__enter").click();
   await page.waitForSelector(".mobile-terminal-header", { timeout: 15_000 });
   await waitForNetworkIdle(page);
   await page.close();
@@ -406,7 +412,7 @@ async function primeDesktop(context, baseUrl) {
   const page = await context.newPage();
   await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".start-lobby", { timeout: 15_000 });
-  await page.getByRole("button", { name: "Enter" }).click();
+  await page.locator(".start-lobby__enter").click();
   await page.waitForSelector(".topbar", { timeout: 90_000 });
   await waitForNetworkIdle(page, 30_000);
   await page.close();
@@ -422,7 +428,7 @@ async function measureMobile(context, baseUrl, cacheDisabled) {
   const startMenuReadyMs = Date.now() - start;
   const preEnterNetwork = await audit.snapshot();
   const enterAt = Date.now();
-  await audit.page.getByRole("button", { name: "Enter" }).click();
+  await audit.page.locator(".mobile-start-menu__enter").click();
   await audit.page.waitForSelector(".mobile-terminal-header", { timeout: 15_000 });
   await waitForNetworkIdle(audit.page);
   const terminalReadyMs = Date.now() - enterAt;
@@ -484,7 +490,7 @@ async function measureDesktop(context, baseUrl, cacheDisabled) {
   const lobbyReadyMs = Date.now() - start;
   const lobbyNetwork = await audit.snapshot();
   const enterAt = Date.now();
-  await audit.page.getByRole("button", { name: "Enter" }).click();
+  await audit.page.locator(".start-lobby__enter").click();
   await audit.page.waitForSelector("#space-canvas canvas", { timeout: 30_000 });
   const mainCanvasMs = Date.now() - enterAt;
   await audit.page.waitForSelector(".topbar", { timeout: 90_000 });
