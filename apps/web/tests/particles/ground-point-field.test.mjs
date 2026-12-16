@@ -83,6 +83,24 @@ test("the projected grid keeps source order on ties and exact nearest neighbours
   assert.ok(Math.abs(sample.meanSpacing-mean)<1e-9);
 });
 
+test("colliding projected cells retain separate winners and reject invalid coordinates", async () => {
+  const { sampleProjectedDensity } = await import("../../src/particles/projectedParticleDensity.ts");
+  // At unit projection, x = 0 and x = 64 are 16 four-pixel cells apart.
+  // A six-point table hashes both to the same bucket.
+  const model = {
+    positions: new Float32Array([0, 64, .5, 64.5, 1, 65].flatMap(x => [x, 0, 0])),
+    normals: new Float32Array(18),
+    rands: new Float32Array(6).fill(.5),
+  };
+  const distance = 900 / (2 * Math.tan(Math.PI / 8));
+  const result = sampleProjectedDensity(model, distance, 1, 0);
+  assert.equal(result.occupiedCells, 2);
+  assert.deepEqual(result.positions, model.positions.slice(0, 12));
+  assert.equal(result.meanSpacing, .5);
+  model.positions[0] = NaN;
+  assert.throws(() => sampleProjectedDensity(model, distance), /non-finite/);
+});
+
 test("ground points have deterministic off-plane targets and share the model morph buffers", async () => {
   assert.ok(existsSync(resolve(particlesDir, 'groundPointField.ts')), 'ground field must be restored');
   const { createGroundPointField } = await import('../../src/particles/groundPointField.ts');

@@ -19,6 +19,7 @@ const smooth01 = (value: number) => { const t = Math.max(0, Math.min(1, value));
 export function createGroundPointField(yLevel: number, viewDistance: number, viewOffset = 0,
   options: { radius?: number; modelDensity?: number } = {}) {
   const radius = options.radius ?? viewDistance * 2;
+  const radiusSquared = Math.max(radius, 1e-6) ** 2;
   const modelDensity = options.modelDensity ?? 1;
   const spacing = Math.max(GROUND_STYLE.spacingPixels, 1 / Math.sqrt(Math.max(modelDensity, 1e-6)));
   const step = 2 * spacing / GROUND_STYLE.referenceHeight;
@@ -34,9 +35,15 @@ export function createGroundPointField(yLevel: number, viewDistance: number, vie
       const v = GROUND_STYLE.horizon - (row + .1 + random() * .8) * step;
       const rayY = v * tangent * c - s, depth = (yLevel - cameraY) / rayY;
       const x = -viewOffset + u * tangent * depth, z = cameraZ + (-v * tangent * s - c) * depth;
+      // The cubic alone bounds the acceptance probability (the exponential
+      // and the spacing-adjusted peak are at most one). Keep the RNG order
+      // and pass borderline values to the original test for exact rounding.
+      const threshold = random();
+      const falloff = 1 - (x * x + z * z) / radiusSquared;
+      if (threshold > falloff * falloff * falloff + 1e-12) continue;
       const radialDistance = Math.hypot(x, z);
       const keep = groundDensityAtDistance(radialDistance, modelDensity, radius) * spacing ** 2;
-      if (random() >= keep) continue;
+      if (threshold >= keep) continue;
       positions.push(x, yLevel, z);
       normals.push(0, 1, 0); rands.push(random());
       fades.push(smooth01((1 - radialDistance / radius) / .3)

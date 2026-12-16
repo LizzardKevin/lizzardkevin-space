@@ -82,8 +82,11 @@ export function sampleProjectedDensity(model: ModelParticleArrays, distance: num
     minY = Math.min(minY, y[i]); maxY = Math.max(maxY, y[i]);
   }
   const n = model.rands.length;
+  if (![minX, maxX, minY, maxY].every(Number.isFinite)) {
+    throw new Error("Cannot sample non-finite particle coordinates");
+  }
   // Bound the search grid by the number of points even for sparse projections.
-  const size = Math.max(PARTICLE_DENSITY.cellPixels, Math.max(maxX - minX, maxY - minY) / (2 * Math.sqrt(n || 1)));
+  const size = Math.max(PARTICLE_DENSITY.cellPixels / 2, Math.max(maxX - minX, maxY - minY) / (2 * Math.sqrt(n || 1)));
   const left = Math.floor(minX / size), top = Math.floor(minY / size);
   const stride = Math.floor(maxX / size) - left + 1;
   const heads = new Int32Array(stride * (Math.floor(maxY / size) - top + 1));
@@ -91,17 +94,25 @@ export function sampleProjectedDensity(model: ModelParticleArrays, distance: num
   for (let i = 0; i < n; i++) cell[i] = (Math.floor(y[i] / size) - top) * stride + Math.floor(x[i] / size) - left;
   const selectedPoint = new Uint8Array(n);
   const winners = new Int32Array(n * samplesPerCell);
+  // Reuse the grid for every density trial. Size by point count, not by
+  // projected bounds, so sparse silhouettes don't allocate a screen-sized map.
+  const buckets = new Int32Array(2 ** Math.ceil(Math.log2(Math.max(1, 2 * n))));
+  const mask = buckets.length - 1;
+  const keys = new Float64Array(n);
   const select = (cellPixels: number) => {
     const rowWidth = Math.floor(maxX / cellPixels) - Math.floor(minX / cellPixels) + 1;
-    const cells = new Map<number, number>();
+    let occupiedCells = 0;
+    buckets.fill(-1);
     winners.fill(-1);
     for (let i = 0; i < n; i++) {
       const key = Math.floor(x[i] / cellPixels) + rowWidth * Math.floor(y[i] / cellPixels);
-      let start = cells.get(key);
-      if (start === undefined) {
-        start = cells.size * samplesPerCell;
-        cells.set(key, start);
+      let bucket = Math.imul(key ^ (key >>> 16), 0x9e3779b1) & mask;
+      while (buckets[bucket] !== -1 && keys[buckets[bucket]] !== key) bucket = (bucket + 1) & mask;
+      if (buckets[bucket] === -1) {
+        buckets[bucket] = occupiedCells;
+        keys[occupiedCells++] = key;
       }
+      const start = buckets[bucket] * samplesPerCell;
       // Bounded insertion, with ties kept in source order.
       let candidate = i;
       for (let slot = start; slot < start + samplesPerCell; slot++) {
@@ -116,14 +127,14 @@ export function sampleProjectedDensity(model: ModelParticleArrays, distance: num
     }
     let count = 0;
     selectedPoint.fill(0);
-    for (let i = 0; i < cells.size * samplesPerCell; i++) {
+    for (let i = 0; i < occupiedCells * samplesPerCell; i++) {
       if (winners[i] === -1) continue;
       selectedPoint[winners[i]] = 1;
       count++;
     }
     const indices = new Uint32Array(count);
     for (let i = 0, j = 0; i < n; i++) if (selectedPoint[i]) indices[j++] = i;
-    return { indices, occupiedCells: cells.size, cellPixels, meanSpacing: meanSpacing(indices, x, y, cell, size, stride, heads, next) };
+    return { indices, occupiedCells, cellPixels, meanSpacing: meanSpacing(indices, x, y, cell, size, stride, heads, next) };
   };
   const baseline = select(PARTICLE_DENSITY.cellPixels);
   const target = baseline.meanSpacing * spacingRatio;
