@@ -19,6 +19,7 @@ const TAU = Math.PI * 2;
 /** 流动动画节流（~30fps 常驻）与呼吸分桶 */
 const FLOW_FRAME_MS = 33;
 const FLOW_BUCKETS = 8;
+const FLOW_PHASES = 97;
 
 /** 擦除半径：影响半径 + 最大位移 + 点半径，保证被吸引偏离的点也落在重绘区内 */
 const ERASE_RADIUS = INFLUENCE_RADIUS + MAX_OFFSET + DOT_RADIUS;
@@ -55,13 +56,7 @@ function parseHexColor(value: string): RgbColor | null {
 /**
  * 指针吸引点阵背景（canvas 版，替换纯 CSS 点阵 + 光晕方案）。
  *
- * - 指针附近的点被"吸"向指针：位移强度 12px * (1 - dist/340)^1.5，
- *   颜色按 (1 - dist/340)^2 从暗灰插值到 --ark-accent（alpha 最高 0.5）。
- * - 纵向跟随 .ark-scroll 容器的滚动：offsetY = scrollTop % 网格间距。
- * - rAF 只在指针移动或滚动时运行，静止约 300ms 后停帧。
- * - 基础网格用离屏 canvas 按 网格间距*2 周期平铺缓存，每帧只 drawImage
- *   平铺 + destination-out 抠掉影响区 + 重绘影响区内的点。
- * - reduced-motion 下只做一次静态绘制，不挂任何事件。
+ * 点阵随滚动和指针移动，每个显示帧合并绘制。减少动态效果时保留静态画面。
  *
  * 样式（absolute inset-0 / pointer-events-none 等）由调用方通过 className 提供。
  */
@@ -98,12 +93,15 @@ export function DotGridAttractCanvas({
     let cssHeight = 0;
 
     const resize = () => {
-      dpr = window.devicePixelRatio || 1;
+      const ratio = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
+      if (cssWidth === rect.width && cssHeight === rect.height && dpr === ratio) return false;
+      dpr = ratio;
       cssWidth = rect.width;
       cssHeight = rect.height;
       canvas.width = Math.max(1, Math.round(cssWidth * dpr));
       canvas.height = Math.max(1, Math.round(cssHeight * dpr));
+      return true;
     };
 
     // 滚动跟随：.ark-scroll 与组件同级（都在 .ark-page 下），拿不到则退化为不跟随
@@ -123,11 +121,8 @@ export function DotGridAttractCanvas({
     let offsetY = 0;
 
     /** 箭头区域判定（供流动层让位与箭头层复用） */
-    const arrowContains = (px: number, py: number): boolean => {
-      if (arrowStrength <= 0.01) return false;
-      const { direction } = readDotGridArrow();
-      const dirSign = direction === "right" ? 1 : -1;
-      const cx = direction === "right" ? cssWidth - 72 : 72;
+    const arrowContains = (px: number, py: number, dirSign: number): boolean => {
+      const cx = dirSign > 0 ? cssWidth - 72 : 72;
       const cy = cssHeight / 2;
       const x0 = cx - ARROW_W / 2;
       const x1 = cx + ARROW_W / 2;
@@ -141,14 +136,31 @@ export function DotGridAttractCanvas({
      *  呼吸缩放；约 12% 的活跃点额外做大幅半径波动、椭圆形状变化与
      *  弱强调色混入（幅度全部弱于指针吸引效果）。
      *  指针影响区与箭头区让位给对应层绘制。 */
+    const radiusX = new Float64Array(FLOW_PHASES);
+    const radiusY = new Float64Array(FLOW_PHASES);
+    const phaseBucket = new Uint8Array(FLOW_PHASES);
     const drawFlow = (time: number) => {
       const flowT = time * 0.00045;
       const iMax = Math.ceil(cssWidth / GRID_SPACING);
       const jMax = Math.ceil(cssHeight / GRID_SPACING);
       const buckets: (Path2D | undefined)[] = [];
+      const direction = readDotGridArrow().direction === "right" ? 1 : -1;
+
+      // 同相位的点共用同一组半径和亮度，保留原来的双精度坐标。
+      for (let hash = 0; hash < FLOW_PHASES; hash++) {
+        const active = hash < 12;
+        const sizeWave = Math.sin(time * 0.0007 + hash * 1.7);
+        const radius = DOT_RADIUS * (1 + (active ? 0.85 : 0.22) * sizeWave);
+        const shapeWave = active ? Math.sin(time * 0.0009 + hash * 2.3) : 0;
+        radiusX[hash] = radius * (1 + 0.3 * shapeWave);
+        radiusY[hash] = radius * (1 - 0.3 * shapeWave);
+        const glow = active ? Math.max(0, Math.sin(time * 0.0011 + hash * 0.65)) : 0;
+        phaseBucket[hash] = active ? Math.min(FLOW_BUCKETS - 1, 1 + Math.round(glow * (FLOW_BUCKETS - 2))) : 0;
+      }
 
       for (let i = 0; i <= iMax; i += 1) {
         const x = i * GRID_SPACING;
+        const columnWave = Math.sin(x * 0.0048 + flowT);
         for (let j = 0; j <= jMax; j += 1) {
           const y = j * GRID_SPACING + offsetY;
           if (y < -GRID_SPACING || y > cssHeight + GRID_SPACING) continue;
@@ -159,29 +171,17 @@ export function DotGridAttractCanvas({
             const pdy = pointerY - y;
             if (pdx * pdx + pdy * pdy < REDRAW_RADIUS * REDRAW_RADIUS) continue;
           }
-          if (arrowContains(x, y)) continue;
+          if (arrowStrength > 0.01 && arrowContains(x, y, direction)) continue;
 
           // 流场偏移（缓慢漂移）
-          const a = Math.sin(x * 0.0048 + flowT) + Math.cos(y * 0.0042 - flowT * 0.8);
+          const a = columnWave + Math.cos(y * 0.0042 - flowT * 0.8);
           const ang = a * Math.PI * 0.5;
           const fx = x + Math.cos(ang) * 3.4;
           const fy = y + Math.sin(ang) * 3.4;
 
-          // 大小呼吸：普通点微动，活跃点（~12%）大幅波动
-          const hash = (i * 31 + j * 17) % 97;
-          const active = hash < 12;
-          const sizeWave = Math.sin(time * 0.0007 + hash * 1.7);
-          const radius = DOT_RADIUS * (1 + (active ? 0.85 : 0.22) * sizeWave);
-          // 形状变化：活跃点在圆与椭圆之间缓慢变形
-          const shapeWave = active ? Math.sin(time * 0.0009 + hash * 2.3) : 0;
-          const rx = radius * (1 + 0.3 * shapeWave);
-          const ry = radius * (1 - 0.3 * shapeWave);
-
-          // 颜色与亮度：活跃点 glow 驱动弱提亮 + 弱强调色混入（弱于吸引）
-          const glow = active ? Math.max(0, Math.sin(time * 0.0011 + hash * 0.65)) : 0;
-          const bucketIndex = active
-            ? Math.min(FLOW_BUCKETS - 1, 1 + Math.round(glow * (FLOW_BUCKETS - 2)))
-            : 0;
+          const hash = (i * 31 + j * 17) % FLOW_PHASES;
+          const rx = radiusX[hash], ry = radiusY[hash];
+          const bucketIndex = phaseBucket[hash];
           let path = buckets[bucketIndex];
           if (!path) {
             path = new Path2D();
@@ -256,7 +256,7 @@ export function DotGridAttractCanvas({
 
           let drawX = baseX;
           let drawY = baseY;
-          const offset = MAX_OFFSET * Math.pow(t, 1.5);
+          const offset = MAX_OFFSET * colorK;
           if (dist > 1e-4 && offset > 0.01) {
             drawX += (dx / dist) * offset;
             drawY += (dy / dist) * offset;
@@ -361,18 +361,24 @@ export function DotGridAttractCanvas({
       drawArrow();
     };
 
+    const stillTime = performance.now();
     resize();
-    draw();
+    draw(stillTime);
 
-    // reduced-motion：只做这一次静态绘制，不挂事件
+    // 静态模式只在尺寸变化时重绘，避免窗口变化后拉伸。
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return undefined;
+      const observer = new ResizeObserver(() => {
+        if (resize()) draw(stillTime);
+      });
+      observer.observe(canvas);
+      return () => observer.disconnect();
     }
 
-    let frame: number | null = null;
+    let frame: number;
     let lastFlowAt = 0;
 
-    // 常驻 ~30fps 流动循环；指针/箭头事件经 wake 立即补帧保持手感
+    // 同一帧内的多次滚动和指针事件只需要绘制最终位置。
+    let dirty = false;
     let lastStepAt = performance.now();
     const step = (now: number) => {
       const { targetStrength } = readDotGridArrow();
@@ -383,22 +389,17 @@ export function DotGridAttractCanvas({
       pointerX += (targetX - pointerX) * k;
       pointerY += (targetY - pointerY) * k;
       arrowStrength += (targetStrength - arrowStrength) * k;
-      if ((window.devicePixelRatio || 1) !== dpr) resize();
-      if (now - lastFlowAt >= FLOW_FRAME_MS) {
-        lastFlowAt = now;
+      if ((window.devicePixelRatio || 1) !== dpr) { resize(); dirty = true; }
+      const flowDue = now - lastFlowAt >= FLOW_FRAME_MS;
+      if (dirty || flowDue) {
+        if (flowDue) lastFlowAt = now;
+        dirty = false;
         draw(now);
       }
       frame = window.requestAnimationFrame(step);
     };
 
-    const wake = () => {
-      if (frame === null) {
-        lastFlowAt = 0;
-        frame = window.requestAnimationFrame(step);
-        return;
-      }
-      draw();
-    };
+    const wake = () => { dirty = true; };
 
     // 常驻流动：立即启动循环（不等首次输入）
     frame = window.requestAnimationFrame(step);
@@ -417,8 +418,7 @@ export function DotGridAttractCanvas({
     };
 
     const resizeObserver = new ResizeObserver(() => {
-      resize();
-      draw();
+      if (resize()) draw();
     });
     resizeObserver.observe(canvas);
 
@@ -432,7 +432,7 @@ export function DotGridAttractCanvas({
       unsubscribeArrow();
       window.removeEventListener("pointermove", handlePointerMove);
       scrollEl?.removeEventListener("scroll", handleScroll);
-      if (frame !== null) window.cancelAnimationFrame(frame);
+      window.cancelAnimationFrame(frame);
     };
   }, [accentColor]);
 

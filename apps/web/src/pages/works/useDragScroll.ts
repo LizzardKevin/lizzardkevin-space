@@ -17,6 +17,12 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
   let pointer: number | null = null, startX = 0, startY = 0, lastX = 0, lastMove = 0, moved = false;
   let suppressClickUntil = 0, raf = 0, lastAt = 0, visible = true;
   let paused = false;
+  const reportMotion = () => {
+    const state = paused ? "paused" : pointer !== null ? "dragging" : "flowing";
+    const speed = String(state === "flowing" ? velocity : 0);
+    if (track.dataset.flowVelocity !== speed) track.dataset.flowVelocity = speed;
+    if (track.dataset.flowState !== state) track.dataset.flowState = state;
+  };
   let lastLeft: boolean | null = null, lastRight: boolean | null = null;
   const reportEdges = () => {
     const edges = galleryOverflowEdges(track.scrollLeft, track.scrollWidth, track.clientWidth, looping);
@@ -49,15 +55,17 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
     if (Math.abs(track.scrollLeft - written) > 1) position = track.scrollLeft;
     if (!stopped && (!looping || period > 0)) {
       const next = advanceGalleryMotion(velocity, dt, looping ? WORK_GALLERY_FLOW_SPEED_PX_S : 0);
-      velocity = reduced ? 0 : next.velocity;
-      position += reduced ? 0 : next.distance;
+      velocity = next.velocity;
+      position += next.distance;
       write();
     }
-    track.dataset.flowVelocity = String(stopped ? 0 : velocity);
-    track.dataset.flowState = stopped ? "dragging" : "flowing";
+    reportMotion();
     if (visible && !document.hidden) raf = requestAnimationFrame(tick);
   };
   const resume = () => {
+    // With automatic motion disabled, drag and native scroll events already
+    // keep the rail in sync. Do not rewrite its scroll position every frame.
+    if (reduced) { reportMotion(); return; }
     if (paused || document.hidden || !visible) { cancelAnimationFrame(raf); raf = 0; lastAt = 0; }
     else if (!raf) { lastAt = 0; raf = requestAnimationFrame(tick); }
   };
@@ -65,6 +73,7 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
     if (pointer !== null || (event.pointerType === "mouse" && event.button !== 0)) return;
     suppressClickUntil = 0; // A new tap is independent of the preceding swipe.
     pointer = event.pointerId;
+    reportMotion();
     startY = event.clientY;
     startX = lastX = event.clientX; lastMove = event.timeStamp; moved = false;
     position = track.scrollLeft;
@@ -92,6 +101,7 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
       velocity *= Math.exp(-Math.max(0, event.timeStamp - lastMove - 50) / 100);
     }
     if (event.type === "pointercancel" || reduced) velocity = 0;
+    reportMotion();
   };
   const click = (event: MouseEvent) => {
     if (Date.now() >= suppressClickUntil) return;
@@ -126,11 +136,8 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
     setPaused(next: boolean) {
       if (next === paused) return;
       paused = next;
-      if (paused) {
-        velocity = 0;
-        track.dataset.flowVelocity = "0";
-        track.dataset.flowState = "paused";
-      }
+      if (paused) velocity = 0;
+      reportMotion();
       resume();
     },
   };
