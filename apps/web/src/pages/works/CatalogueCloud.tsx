@@ -57,13 +57,14 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
-    const scale = Math.min(devicePixelRatio, 2, 1260 / Math.max(w, h));
+    const budget = host ? 1260 / Math.max(w, h) : Math.sqrt((1920 * 1080) / (w * h));
+    const scale = Math.min(devicePixelRatio, 2, budget);
     const resized = resizeCloudImage(context, image, w * scale, h * scale);
     if (resized === image) return;
     image = resized;
     pixels = new Uint32Array(image.data.buffer);
-    const focus = host ? .5 : (innerWidth * .5 - canvas.getBoundingClientRect().left) / w;
-    paint = createProjection(points, image.width, image.height, 0, 0, "morph", { focusX: focus, disperse: true });
+    const centreY = host ? (innerHeight / 2 - canvas.getBoundingClientRect().top) / h : .5;
+    paint = createProjection(points, image.width, image.height, 0, 0, "morph", { catalogue: true, centreY });
     if (id) aim(id, false);
   }
   const colors = () => {

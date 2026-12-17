@@ -20,6 +20,42 @@ test("catalogue keeps one clear focal row and a symmetric falloff across the loo
   assert.doesNotMatch(readSourceFile("pages/works/WorkLoop.tsx"), /<h1/, "The header already names the catalogue");
 });
 
+test("catalogue fills the viewport along the limiting axis and keeps the artwork centred", async () => {
+  const { arrange } = await importSourceModule("pages/works/catalogueMotion.ts");
+  const { createProjection } = await importSourceModule("mobile/cloudProjection.ts");
+  const w = 640, h = 360;
+  function bounds(x, y, flat) {
+    const source = new Int16Array([-x, -y, 0, 32000, x, y, 0, 32000]);
+    const points = arrange(source, [0, 0], w / h);
+    const pixels = new Uint32Array(w * h);
+    const paint = createProjection(points, w, h, 0, 0, "morph", { catalogue: true });
+    paint(pixels, 0, 1, 0xffffff, 0xffffff, flat);
+    let left = w, right = -1, top = h, bottom = -1;
+    for (let i = 0; i < pixels.length; i++) {
+      if (!pixels[i]) continue;
+      left = Math.min(left, i % w);
+      right = Math.max(right, i % w);
+      top = Math.min(top, Math.floor(i / w));
+      bottom = Math.max(bottom, Math.floor(i / w));
+    }
+    assert.ok(Math.abs(left + right - w) < 3 && Math.abs(top + bottom - h) < 3, "Centre the model in the viewport");
+    return [left, top];
+  }
+  const [left] = bounds(30, 5, 0);
+  const [, top] = bounds(5, 30, 0);
+  assert.ok(left > 0 && left < .025 * w && top > 0 && top < .025 * h, "Large silhouettes should reach the edges");
+  assert.ok(bounds(30, 5, 1)[0] > left, "Leave a little more room around flat cover artwork");
+});
+
+test("an isolated catalogue point at 1080p has no opaque circular disc", async () => {
+  const { createProjection } = await importSourceModule("mobile/cloudProjection.ts");
+  const pixels = new Uint32Array(1920 * 1080);
+  const paint = createProjection(new Float32Array([0, 0, 0, 32767]), 1920, 1080, 0, 0, "morph", { catalogue: true });
+  paint(pixels, 0, 1, 0xffffff, 0xffffff);
+  const footprint = pixels.filter(Boolean);
+  assert.ok(footprint.length >= 1 && footprint.length <= 4, "Keep a centred sample within the four neighbouring pixels");
+});
+
 test("catalogue wraps in both directions and morphs the same points from an interrupted frame", async () => {
   const { wrap, distance, arrange, interpolate, count } = await importSourceModule("pages/works/catalogueMotion.ts");
   const { generatedExhibitLabels } = await importSourceModule("generated/exhibitLabels.generated.ts");

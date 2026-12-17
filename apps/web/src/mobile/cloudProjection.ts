@@ -49,7 +49,7 @@ export function createProjection(
   azimuth: number,
   pitch: number,
   mode: Mode,
-  { focusX = .5, disperse = false }: { focusX?: number; disperse?: boolean } = {},
+  { catalogue = false, centreY = .5 } = {},
 ) {
   const projected = new Float32Array(points.length);
   const photo = mode === "photograph",
@@ -89,12 +89,18 @@ export function createProjection(
   const fullWidth = fit * (right - left),
     fullHeight = fit * (bottom - top);
   const step = Math.sqrt((fullWidth * fullHeight) / (points.length / 4));
-  const radius = photo ? cap(step * 0.56, 0.8, 1.82) : cap((fullWidth + fullHeight) / 945, 0.74, 1.46);
+  // A full-viewport preview should gain space between samples, not larger discs.
+  const radius = catalogue ? .76
+    : photo ? cap(step * 0.56, 0.8, 1.82) : cap((fullWidth + fullHeight) / 945, 0.74, 1.46);
   const { offsets, weights, start } = dotBrush(radius, w);
+  // Lift subpixel coverage once, without expanding the footprint or adding samples.
+  if (catalogue) {
+    for (let i = 0; i < weights.length; i++) weights[i] = Math.sqrt(weights[i]);
+  }
   const midX = (right + left) * 0.5,
     midY = (bottom + top) * 0.5;
-  const padX = w * 0.472,
-    padY = h * 0.472;
+  const halfFrame = catalogue ? .49 : .472;
+  const padX = w * halfFrame, padY = h * halfFrame;
 
   return function paint(
     pixels: Uint32Array,
@@ -132,10 +138,15 @@ export function createProjection(
     }
     // Honour the composition at rest. Longer diagonals need a little more
     // room during a full turn, especially in a portrait viewport.
-    const scale = Math.min(fit, (2 * padX) / (xmax - xmin), (2 * padY) / (ymax - ymin));
-    // Centre the catalogue on the page, keeping wide works clear of the wheel.
-    const cx = w * .5 - cap(midX + (.5 - focusX) * w / scale, xmax - padX / scale, xmin + padX / scale) * scale;
-    const cy = h * 0.5 - cap(midY, ymax - padY / scale, ymin + padY / scale) * scale;
+    // Keep a stable scale through the flight. Covers retain more breathing room
+    // than models, and a turning silhouette never loses its outermost points.
+    const framing = catalogue ? fit * (1.125 - .075 * flat) : fit;
+    const scale = Math.min(framing, (2 * padX) / (xmax - xmin), (2 * padY) / (ymax - ymin));
+    const cx = w * .5 - (catalogue ? (xmin + xmax) / 2 : cap(midX, xmax - padX / scale, xmin + padX / scale)) * scale;
+    // On phones the tab bar takes up part of the viewport. Shift short works
+    // towards screen centre only as far as the available headroom permits.
+    const shift = catalogue ? cap((centreY - .5) * h, (ymax - ymin) * scale / 2 - padY, 0) : 0;
+    const cy = h * .5 + shift - (catalogue ? (ymin + ymax) / 2 : cap(midY, ymax - padY / scale, ymin + padY / scale)) * scale;
     depthGrid?.fill(-2);
     for (let i = 0; i < projected.length; i += 4) {
       const scatter = projected[i + 3] ** 2;
@@ -148,7 +159,7 @@ export function createProjection(
         if (d2 < wake.radius * wake.radius) {
           const d = Math.sqrt(d2);
           // Stable variation keeps a mouse sweep from pushing the whole cloud into a hard ring.
-          const response = disperse ? .04 + ((i * .154508497) % 1) ** 2 : 1;
+          const response = catalogue ? .04 + ((i * .154508497) % 1) ** 2 : 1;
           const impulse = (wake.radius - d) ** 2 * 520 * wake.dt * response / (wake.radius * (d + 1));
           wake.velocity[j] += (dx - dy * .35) * impulse;
           wake.velocity[j + 1] += (dy + dx * .35) * impulse;

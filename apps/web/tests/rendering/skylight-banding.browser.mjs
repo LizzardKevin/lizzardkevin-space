@@ -15,7 +15,9 @@ const browser = await chromium.launch({
 // On the uninterrupted left wall, broad lighting gradients are legitimate.
 // Compare two local averages to detect repeated bands without counting pixel noise or the overall falloff.
 async function wallBandContrast(page) {
-  const png = await page.screenshot({ clip: { x: 290, y: 280, width: 600, height: 450 } });
+  // Same left-wall rays as the former 2560 × 1271 reference, projected at
+  // the fixed vertical FOV into a 1920 × 1080 viewport. Keep the contrast limit.
+  const png = await page.screenshot({ clip: { x: 119, y: 238, width: 510, height: 382 } });
   return page.evaluate(async encoded => {
     const image = await createImageBitmap(await (await fetch("data:image/png;base64," + encoded)).blob());
     const { width, height } = image;
@@ -53,7 +55,7 @@ try {
     { label: "central stair landing", position: [-0.13, 29.92, -5.93], yaw: Math.PI - 0.101, pitch: 0.082 },
     { label: "entrance corridor", position: [-0.55, 36.89, -36.4], yaw: Math.PI + 0.014, pitch: 0.12 },
   ]) {
-    const page = await browser.newPage({ viewport: { width: 2560, height: 1271 }, deviceScaleFactor: 1 });
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
     await page.addInitScript(localPointerLock);
     await page.addInitScript(pose => {
       sessionStorage.setItem("spaceSessionPoseV1", JSON.stringify({ version: 1, ...pose }));

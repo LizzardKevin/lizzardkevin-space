@@ -1,27 +1,37 @@
-.ark-scroll:has(.works-index) { overflow: clip; }
+.ark-page:has(.works-index) .ark-top {
+  background: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  text-shadow: 0 1px 3px var(--ark-bg), 0 0 8px var(--ark-bg);
+}
+.ark-scroll:has(.works-index) { position: absolute; inset: 0; overflow: clip; }
 .ark-scroll__content:has(.works-index) { height: 100%; }
 .works-index {
   --cloud-ink: #eef3fa;
   --cloud-accent: #80baff;
   --wheel-width: clamp(276px, 25vw, 504px);
+  --wheel-end: calc(var(--ark-gutter) + var(--wheel-width));
+  position: relative;
+  isolation: isolate;
   display: grid;
   flex: 1;
   min-height: 0;
   width: 100%;
   box-sizing: border-box;
-  grid-template-columns: var(--wheel-width) minmax(0, 1fr);
+  grid-template-columns: var(--wheel-width);
   grid-template-rows: minmax(0, 1fr);
-  max-width: var(--ark-content-frame);
-  margin-inline: auto;
-  padding-inline: var(--ark-gutter) 3vw;
+  padding-left: var(--ark-gutter);
   touch-action: pinch-zoom;
   user-select: none;
 }
 .works-index nav {
   position: relative;
+  z-index: 1;
   overflow: clip;
   align-self: center;
-  height: min(100%, 960px);
+  height: min(100% - 2 * var(--ark-topbar-h, 0px), 960px);
+  text-shadow: 0 0 2px var(--ark-bg), 0 1px 4px var(--ark-bg), 0 0 12px var(--ark-bg);
   mask-image: linear-gradient(transparent, #000 19%, #000 81%, transparent);
 }
 .works-index__line {
@@ -49,6 +59,7 @@
   outline: none;
 }
 .works-index__line[data-current]:focus-visible > span {
+  text-shadow: none;
   background: var(--ark-accent);
   color: var(--ark-bg);
   justify-self: start;
@@ -70,6 +81,8 @@
   color: var(--ark-accent);
 }
 .works-index__art {
+  position: absolute;
+  inset: 0;
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   min-width: 0;
@@ -77,7 +90,14 @@
   color: var(--ark-bright);
   text-decoration: none;
 }
-.works-index__art canvas { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.works-index__art canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  mask-image: linear-gradient(to right, rgb(0 0 0 / 50%) var(--wheel-end), #000 calc(var(--wheel-end) + 14vw));
+}
 .works-index__announcement {
   position: absolute;
   width: 1px;
@@ -85,7 +105,15 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.works-index + .ark-footer { padding-top: 0; }
+.works-index + .ark-footer {
+  position: absolute;
+  inset: auto 0 0;
+  border: 0;
+  padding-top: 0;
+  text-shadow: 0 1px 3px var(--ark-bg), 0 0 8px var(--ark-bg);
+  pointer-events: none;
+}
+.works-index + .ark-footer :is(a, button) { pointer-events: auto; }
 .works-index + .ark-footer .ark-footer__row { padding-block: 1.6svh; }
 .works-index + .ark-footer .ark-footer__meta { flex-direction: row; align-items: center; gap: 2em; }
 .works-index + .ark-footer .ark-footer__meta > span { display: none; }
@@ -106,10 +134,10 @@
   --ark-mono: var(--type-index);
   --cloud-ink: var(--terminal-text);
   --cloud-accent: var(--terminal-accent);
+  --wheel-width: max(230px, 38%);
+  --wheel-end: var(--wheel-width);
   height: 100%;
   padding: 6px 0 max(8px, env(safe-area-inset-bottom));
-  grid-template-columns: minmax(230px, 38%) minmax(0, 1fr);
-  column-gap: 3vw;
 }
 .mobile-terminal-site .works-index nav { max-height: 560px; }
 .mobile-terminal-site .works-index__line { height: max(48px, 14%); grid-template-columns: 34px 1fr; }
@@ -122,15 +150,17 @@
 }
 @media (max-width: 760px) and (orientation: portrait) {
   .works-index, .mobile-terminal-site .works-index {
+    padding-inline: 0;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 51% minmax(0, 1fr);
-    row-gap: 6px;
+    grid-template-rows: 1fr 44%;
   }
-  .works-index__art { grid-area: 1 / 1; }
+  .works-index__art canvas { mask-image: linear-gradient(#000 40%, rgb(0 0 0 / 50%) 56%); }
   .works-index nav { grid-area: 2 / 1; }
+  .works-index__line { inset-inline: var(--ark-gutter, 0px); }
+  .mobile-terminal-site .works-index__art { bottom: max(8px, env(safe-area-inset-bottom)); }
 }
 @media (max-height: 520px) {
-  .works-index { padding-inline: 20px; }
+  .works-index { --ark-gutter: 20px; }
   .works-index__line { height: 46px; }
   .works-index .works-index__line strong, .mobile-terminal-site .works-index__line strong { font-size: 18px; }
 }
