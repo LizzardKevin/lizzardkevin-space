@@ -1,6 +1,5 @@
 import { useLayoutEffect } from "react";
 import { gsap } from "./scrollGsap";
-import { prefersReducedMotion } from "./useLenisScroll";
 
 export type ScrubSectionRule = {
   /** 命中需要视差吸附的节（在滚动容器内 querySelectorAll） */
@@ -16,12 +15,11 @@ export type ScrubSectionRule = {
  * （进入视口时偏 +drift、离开时偏 -drift），产生"被拖住"的吸附迟滞，
  * 但始终微动、绝不锁死——替代旧 pin 方案（pin 全锁导致内部
  * sticky 数字轨怪异下移、画面死板）。
- * reduced-motion 时全部跳过。
  */
 export function useScrubSections(rules: ScrubSectionRule[], deps: readonly unknown[] = []) {
   useLayoutEffect(() => {
     const scroller = document.querySelector<HTMLElement>(".ark-scroll");
-    if (!scroller || prefersReducedMotion() || rules.length === 0) return undefined;
+    if (!scroller || rules.length === 0) return undefined;
 
     const ctx = gsap.context(() => {
       for (const rule of rules) {

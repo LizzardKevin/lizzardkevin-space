@@ -229,7 +229,7 @@ export function createAtriumScattering(
   let elapsed = 0;
   return {
     composite,
-    update(renderer: WebGPURenderer, delta: number, reduceMotion: boolean) {
+    update(renderer: WebGPURenderer, delta: number) {
       camera.updateMatrixWorld();
       origin.value.setFromMatrixPosition(camera.matrixWorld);
       frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
@@ -241,10 +241,10 @@ export function createAtriumScattering(
       }
       enabled.value = apertures.some(({ strength }) => strength.value > 0) ? 1 : 0;
       for (const target of targets) target.textureNeedsUpdate = enabled.value > 0;
-      motes.visible = enabled.value > 0 && !reduceMotion;
+      motes.visible = enabled.value > 0;
       if (!enabled.value) return;
-      if (!reduceMotion) elapsed += Math.min(delta, 0.05);
-      time.value = reduceMotion ? 0 : elapsed;
+      elapsed += Math.min(delta, 0.05);
+      time.value = elapsed;
       renderer.getDrawingBufferSize(size);
       size.set(Math.max(1, Math.floor(size.x * SCALE)), Math.max(1, Math.floor(size.y * SCALE)));
       if (!size.equals(resolution.value)) {

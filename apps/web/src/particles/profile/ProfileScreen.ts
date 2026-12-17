@@ -112,7 +112,7 @@ export class ProfileScreen {
     this.clip?.pause();
   }
 
-  update(u: ProfileUniforms, progress: number, dt: number, reduced: boolean, game: string) {
+  update(u: ProfileUniforms, progress: number, dt: number, game: string) {
     const experiment = game === films.study.id ? "study" : "water";
     const chapter: Film | undefined =
       Math.abs(progress - 3) < 0.37 ? "stage" : progress > 4.65 ? experiment : undefined;
@@ -138,9 +138,7 @@ export class ProfileScreen {
     }
     this.running = true;
     this.age += dt;
-    if (reduced) {
-      if (this.playing) this.pause();
-    } else if (this.age > 0.35 && !this.playing && !this.blocked) {
+    if (this.age > 0.35 && !this.playing && !this.blocked) {
       if (!this.clip) {
         const clip = document.createElement("video");
         clip.muted = true;

@@ -13,7 +13,6 @@ import {
 } from "../../scroll/ScrollPageShell";
 import { usePageLanguage } from "../../scroll/usePageLanguage";
 import { useScrubSections } from "../../scroll/useScrubSections";
-import { prefersReducedMotion } from "../../scroll/useLenisScroll";
 import { Reveal } from "../../scroll/Reveal";
 import { ImageLightbox } from "../../scroll/ImageLightbox";
 import { useGallerySelection } from "../../scroll/useGallerySelection";
@@ -50,7 +49,7 @@ function useHeroTitleShrink(
   useLayoutEffect(() => {
     const el = titleRef.current;
     const scroller = document.querySelector<HTMLElement>(".ark-scroll");
-    if (!scroller || !el || prefersReducedMotion()) return undefined;
+    if (!scroller || !el) return undefined;
     const ctx = gsap.context(() => {
       gsap.to(el, {
         scale: 0.32,

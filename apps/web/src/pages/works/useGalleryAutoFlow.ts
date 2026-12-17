@@ -1,5 +1,4 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { prefersReducedMotion } from "../../scroll/prefersReducedMotion";
 import { bindGalleryMotion } from "./useDragScroll";
 import "../../styles/gallery-edge-fade.css";
 
@@ -17,17 +16,14 @@ export function useGalleryAutoFlow({ itemCount, identity, paused = false }: {
   }, []);
   const [copies, setCopies] = useState(2);
   const [edges, setEdges] = useState({ left: false, right: false });
-  const [, refreshMotion] = useState(0);
-  const reduced = prefersReducedMotion();
-  const looping = itemCount >= 2 && !reduced && !(import.meta.env.DEV && new URLSearchParams(location.search).get("wpGalleryFlow") === "0");
+  const looping = itemCount >= 2 && !(import.meta.env.DEV && new URLSearchParams(location.search).get("wpGalleryFlow") === "0");
 
   useLayoutEffect(() => {
     const track = trackRef.current;
     if (!track || itemCount < 2) return;
     const motion = bindGalleryMotion(track, {
-      itemCount, looping, reduced,
+      itemCount, looping,
       onCopyCount: setCopies,
-      onMotionChange: () => refreshMotion(current => current + 1),
       onEdgesChange: setEdges,
     });
     motionRef.current = motion;
@@ -35,7 +31,7 @@ export function useGalleryAutoFlow({ itemCount, identity, paused = false }: {
       motion.dispose();
       motionRef.current = null;
     };
-  }, [mountVersion, itemCount, identity, looping, reduced]);
+  }, [mountVersion, itemCount, identity, looping]);
   useLayoutEffect(() => { motionRef.current?.setPaused(paused); });
   return { galleryRef, galleryCopies: looping ? Math.max(2, copies) : 1, looping, edges };
 }

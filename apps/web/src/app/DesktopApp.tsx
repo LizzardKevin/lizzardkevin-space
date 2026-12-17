@@ -178,13 +178,6 @@ export default function DesktopApp() {
     }
   }, [boot.state.phase, spaceStarted]);
 
-  useEffect(() => {
-    if (handoff.phase !== "revealing") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      dispatchHandoff({ type: "reveal-finished" });
-    }
-  }, [handoff.phase]);
-
   const onTrustedEnter = useCallback(() => {
     if (spaceStarted || route.kind !== "space" || handoff.phase !== "lobby") return;
     audio.unlock();

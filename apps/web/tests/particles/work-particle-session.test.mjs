@@ -283,14 +283,14 @@ test("cancelled fields never replace the current buffers",async()=>{
   renderer.dispose();
 });
 
-test("compile failure releases the batch; reduced motion commits immediately",async()=>{
+test("compile failure releases the batch and a healthy renderer starts the transfer at the previous shape",async()=>{
   const failed=rendererFixture(undefined,true);failed.gpu.compileAsync=async()=>{throw new Error('compile failed');};
   await assert.rejects(failed.renderer.prepareTransition(failed.data),/compile failed/);
   assert.equal(failed.renderer.unavailable,true);assert.equal(failed.renderer.points,null);
   const {renderer,data,renders}=rendererFixture();
-  renderer.reducedMotion=true;await renderer.prepareTransition(data);renderer.commitTransition();
+  await renderer.prepareTransition(data);renderer.commitTransition();
   renderer.update(0);
-  assert.equal(renders.length,1);assert.equal(renders[0].transfer,1);
+  assert.equal(renders.length,1);assert.equal(renders[0].transfer,0);
   assert.equal(renderer.uniforms.introProgress.value,1);renderer.dispose();
 });
 

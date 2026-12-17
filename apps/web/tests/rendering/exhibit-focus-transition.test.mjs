@@ -46,13 +46,6 @@ test("reacquisition and changes between exhibits do not jump or restart the curr
   assert.equal(state.strength, 1);
 });
 
-test("reduced motion uses a weak static vignette and no depth blur", async () => {
-  const { createFocusTransition, setFocusTarget, resolveFocusEffect } = await loadTransition();
-  const active = setFocusTarget(createFocusTransition(), "lunar");
-  assert.deepEqual(resolveFocusEffect(active, true), { vignette: 0.35, depth: 0 });
-  assert.deepEqual(resolveFocusEffect(setFocusTarget(active, null), true), { vignette: 0, depth: 0 });
-});
-
 test("exhibit focus is available through the shared gallery quality configuration", async () => {
   const { SPACE_QUALITY_CONFIG } = await importSourceModule("space/spaceVisualSettings.ts");
   assert.equal(SPACE_QUALITY_CONFIG.post.exhibitFocus?.enabled, true);

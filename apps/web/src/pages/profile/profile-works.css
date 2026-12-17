@@ -24,7 +24,5 @@
   color: var(--ark-accent,var(--terminal-accent));
 }
 .profile-workLink:is(:hover,:focus-visible) { color: var(--ark-accent,var(--terminal-accent)); }
-@media (prefers-reduced-motion:no-preference) {
-  .profile-workLink span:last-child { transition: transform .23s ease-out; }
-  .profile-workLink:is(:hover,:focus-visible) span:last-child { transform: translate(2px,-3px); }
-}
+.profile-workLink span:last-child { transition: transform .23s ease-out; }
+.profile-workLink:is(:hover,:focus-visible) span:last-child { transform: translate(2px,-3px); }

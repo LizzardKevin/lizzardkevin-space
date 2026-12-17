@@ -54,7 +54,6 @@ export class ParticlePointsRenderer {
   uniforms: ParticleUniforms = createParticleUniforms();
 
   private transitionSec = FLIGHT_SECONDS;
-  reducedMotion = false;
 
   private renderer: WebGPURenderer | null = null;
   private resolution: RendererResolution | null = null;
@@ -205,11 +204,10 @@ export class ParticlePointsRenderer {
     else this.points?.geometry.setDrawRange(0, count);
   }
 
-  private installField(request: ParticleFieldRequest, field: ParticleField, animate = false) {
+  private installField(request: ParticleFieldRequest, field: ParticleField, moving = false) {
     const { data, radius, presentation, groundY } = request;
     const { merged, modelCount, pointSize } = field;
     this.wake?.reset(true);
-    const moving = animate && !this.reducedMotion;
     this.flightStart = moving ? {
       x: this.camera.view?.offsetX ?? 0, y: this.camera.view?.offsetY ?? 0,
       zoom: this.camera.zoom, elevation: this.baseElevation,
@@ -357,7 +355,7 @@ export class ParticlePointsRenderer {
   private advanceTransfer(dt: number) {
     if (!this.flightStart || !this.flight) return;
     this.transitionSec += dt;
-    const t = this.reducedMotion ? 1 : MathUtils.smoothstep(this.transitionSec, 0, FLIGHT_SECONDS);
+    const t = MathUtils.smoothstep(this.transitionSec, 0, FLIGHT_SECONDS);
     this.uniforms.transfer.value = t;
     const elevation = MathUtils.lerp(this.flightStart.elevation, this.targetElevation, t);
     this.parallaxElevation += elevation - this.baseElevation;
@@ -424,12 +422,12 @@ export class ParticlePointsRenderer {
 
   /** 每帧推进:time 累加、光标平滑、视差镜头、入场揭示,然后渲染一帧。dt 单位秒。 */
   update(dt: number): void {
-    if (!this.reducedMotion) this.elapsedSec += dt;
+    this.elapsedSec += dt;
     this.uniforms.time.value = this.elapsedSec;
     this.advanceTransfer(dt);
 
     const cursor = this.uniforms.cursorNdc.value;
-    const lerp = this.reducedMotion ? 1 : Math.min(dt * CURSOR_LERP_PER_SEC, 1);
+    const lerp = Math.min(dt * CURSOR_LERP_PER_SEC, 1);
     cursor.x += (this.cursorTarget.x - cursor.x) * lerp;
     cursor.y += (this.cursorTarget.y - cursor.y) * lerp;
 
@@ -438,7 +436,7 @@ export class ParticlePointsRenderer {
       const px = MathUtils.clamp(this.cursorTarget.x, -1, 1);
       const py = MathUtils.clamp(this.cursorTarget.y, -1, 1);
       // 光标初始在 (10,10) 视野外:此时目标角视为 0,避免开机甩镜头。
-      const offscreen = this.reducedMotion || Math.abs(this.cursorTarget.x) > 2 || Math.abs(this.cursorTarget.y) > 2;
+      const offscreen = Math.abs(this.cursorTarget.x) > 2 || Math.abs(this.cursorTarget.y) > 2;
       // 方位取反:光标右移 → 镜头向左绕(已定标定的视差方向)。
       const targetAzimuth = offscreen ? 0 : -px * this.parallaxMaxAzimuth;
       const targetElevation = this.baseElevation + (offscreen ? 0 : py * this.parallaxMaxElevation);
@@ -451,7 +449,7 @@ export class ParticlePointsRenderer {
         Math.abs(deltaAzimuth) > PARALLAX_SETTLE_EPSILON ||
         Math.abs(deltaElevation) > PARALLAX_SETTLE_EPSILON
       ) {
-        const pLerp = this.reducedMotion ? 1 : Math.min(dt * PARALLAX_LERP_PER_SEC, 1);
+        const pLerp = Math.min(dt * PARALLAX_LERP_PER_SEC, 1);
         this.parallaxAzimuth += deltaAzimuth * pLerp;
         this.parallaxElevation += deltaElevation * pLerp;
         this.updateCameraPose();
@@ -514,7 +512,6 @@ export class ParticlePointsRenderer {
 
   /** 跳过入场揭示(测试钩子 ?wpIntro=0:无头截图需要稳定终态)。 */
   skipIntro(): void {
-    if (this.reducedMotion) this.advanceTransfer(0);
     this.introElapsedSec = -1;
     this.uniforms.introProgress.value = 1;
   }
@@ -532,7 +529,7 @@ export class ParticlePointsRenderer {
   }
 
   moveWake(nx: number, ny: number, at: number): void {
-    if (!this.reducedMotion && !this.flightStart) this.wake?.move(nx, ny, at, this.camera.aspect);
+    if (!this.flightStart) this.wake?.move(nx, ny, at, this.camera.aspect);
   }
 
   leaveWake(): void { this.wake?.leave(); }

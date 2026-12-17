@@ -152,8 +152,7 @@ assert.match(galleryModel, /GALLERY_BULB\.maxCount/);
 assert.doesNotMatch(materials, /neutralizeColor|neutralizeMaterial/);
 assert.match(materials, /function applyGalleryPreservedMaterialStyle/);
 assert.doesNotMatch(materials, /applyGalleryNeutralMaterialTone/);
-assert.match(player, /resolveSpaceMotionPolicy/);
-assert.match(player, /allowIdleCameraDrift/);
+assert.match(player, /grounded\.current && horizontalVelocity\.current\.lengthSq\(\)[\s\S]*?idlePhase\.current \+= frameSeconds/);
 
 const topbar = cssRule(css, ".topbar");
 const cluster = cssRule(css, ".topbar__cluster");
@@ -208,10 +207,5 @@ for (const selector of [
   assert.equal(declarationValue(rule, "outline"), "3px solid var(--space-paper)", selector);
   assert.equal(declarationValue(rule, "outline-offset"), "3px", selector);
 }
-
-assert.match(
-  css,
-  /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.space-onboarding-sign,[\s\S]*?animation: none !important;[\s\S]*?\.space-onboarding-sign,[\s\S]*?\.space-cursor-dot,[\s\S]*?\.crosshair,[\s\S]*?transition: none;/,
-);
 
 console.log("SPACE visual system contract tests passed");

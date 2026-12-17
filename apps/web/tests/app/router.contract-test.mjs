@@ -81,7 +81,7 @@ assert.match(
 );
 assert.match(
   shell,
-  /options\?\.fromEscape\s*\|\|\s*options\?\.immediate\s*\|\|\s*prefersReducedMotion\(\)[\s\S]*?onNavigateToSpace/,
+  /options\?\.fromEscape\s*\|\|\s*options\?\.immediate\s*\|\|\s*switchTarget[\s\S]*?onNavigateToSpace/,
   "immediate returns must bypass the GSAP completion callback before invoking the pointer-lock coordinator",
 );
 assert.match(

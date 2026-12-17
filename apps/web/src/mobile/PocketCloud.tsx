@@ -18,7 +18,6 @@ export function PocketCloud({
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
     const controller = new AbortController();
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const host = canvas.closest(".mobile-terminal-site,.mobile-start-menu");
     const [azimuth, pitch] = views[id] ?? [0, 0];
     const relief = !!photo || id.startsWith("cultural");
@@ -70,26 +69,23 @@ export function PocketCloud({
       frame = 0;
       if (!points || !image || !context || (!initial && (!visible || document.hidden))) return;
       const moving = drag !== undefined || Math.abs(turn - target) > 0.001 || Math.abs(velocity) > 0.01;
-      if (!motion.matches && !moving && previous && now - previous < 38) {
+      if (!moving && previous && now - previous < 38) {
         wake();
         return;
       }
       const dt = previous ? Math.min(0.06, (now - previous) / 1000) : 0;
       previous = now;
       elapsed += dt;
-      if (drag === undefined && !motion.matches && Math.abs(velocity) > 0.01) {
+      if (drag === undefined && Math.abs(velocity) > 0.01) {
         const damp = Math.exp(-dt * 6.8);
         target += (velocity * (1 - damp)) / 6.8;
         velocity *= damp;
       }
-      turn = motion.matches
-        ? target
-        : turn + (target - turn) * (1 - Math.exp(-dt * (drag === undefined ? 14 : 29)));
-      const time = motion.matches ? 0 : elapsed;
-      const angle = azimuth + turn + Math.sin(time * 0.49) * (relief ? 0.078 : 0.175);
-      paint(pixels, angle, motion.matches ? 1 : Math.min(1, elapsed * 1.55), ink, accent);
+      turn += (target - turn) * (1 - Math.exp(-dt * (drag === undefined ? 14 : 29)));
+      const angle = azimuth + turn + Math.sin(elapsed * 0.49) * (relief ? 0.078 : 0.175);
+      paint(pixels, angle, Math.min(1, elapsed * 1.55), ink, accent);
       context.putImageData(image, 0, 0);
-      if (!motion.matches && !initial) wake();
+      if (!initial) wake();
     }
     function wake() {
       if (points && !frame && visible && !document.hidden && !canvas?.closest("[inert]"))
@@ -134,7 +130,7 @@ export function PocketCloud({
     const up = (e: PointerEvent) => {
       if (drag === undefined || !e.isPrimary) return;
       drag = undefined;
-      if (e.type !== "pointerup" || e.timeStamp - lastMove > 88 || motion.matches || relief) velocity = 0;
+      if (e.type !== "pointerup" || e.timeStamp - lastMove > 88 || relief) velocity = 0;
       if (relief) target = 0;
       else if (e.type === "pointerup" && travelled < 5) {
         target = Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
@@ -169,7 +165,6 @@ export function PocketCloud({
       canvas.addEventListener("lostpointercapture", up);
     }
     document.addEventListener("visibilitychange", wake);
-    motion.addEventListener("change", wake);
     return () => {
       controller.abort();
       resize.disconnect();
@@ -177,7 +172,6 @@ export function PocketCloud({
       theme.disconnect();
       pause.disconnect();
       document.removeEventListener("visibilitychange", wake);
-      motion.removeEventListener("change", wake);
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", up);

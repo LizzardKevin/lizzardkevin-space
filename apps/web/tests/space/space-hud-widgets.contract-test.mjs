@@ -167,11 +167,6 @@ assert.equal(
   assert.equal(declarationValue(cssRule(css, ".space-quests__row"), "color"), "var(--space-ink)");
   assert.doesNotMatch(doneLabel, /text-decoration|display:\s*none/, "完成的地点也保留原来的名称");
 }
-assert.match(
-  css,
-  /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.space-quests__check[\s\S]*?transition:\s*none;/,
-  "reduced-motion 下方格/文字直接切换无过渡",
-);
 
 // --- 小地图 CSS ---
 assert.match(css, /\.space-quests\s*\{[\s\S]*?z-index:\s*9;/, "quest panel stays below the topbar");

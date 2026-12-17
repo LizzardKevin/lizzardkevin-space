@@ -6,7 +6,6 @@ import { getScrollPagesCopy } from "../../content/scrollPagesCopy";
 import { ScrollPageShell, type SpaceReturnHandler } from "../../scroll/ScrollPageShell";
 import { usePageLanguage } from "../../scroll/usePageLanguage";
 import { scrollBusJumpTo } from "../../scroll/scrollBus";
-import { prefersReducedMotion } from "../../scroll/useLenisScroll";
 import { archiveTransition, ARCHIVE_EXIT_SECONDS } from "../../scroll/archiveTransition";
 import { ProfileContent } from "../profile/ProfileContent";
 import { DevStoriesContent } from "../devstories/DevStoriesContent";
@@ -40,7 +39,6 @@ export default function ArchiveHub({ tab, onNavigateToSpace }: {
       setView(current => ({ ...archiveTransition(from, tab, ARCHIVE_EXIT_SECONDS),
         profileVisited: current.profileVisited || tab === "profile" }));
     };
-    if (prefersReducedMotion()) { finish(); return; }
     setView(current => ({ ...current, ...archiveTransition(from, tab, 0) }));
     const timer = window.setTimeout(finish, ARCHIVE_EXIT_SECONDS * 1000);
     return () => window.clearTimeout(timer);

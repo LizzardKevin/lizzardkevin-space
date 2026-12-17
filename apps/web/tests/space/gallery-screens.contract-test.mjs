@@ -4,7 +4,6 @@ import { readSourceFile } from "../helpers/projectPaths.mjs";
 const screens = readSourceFile("scenes/gallery/GalleryScreens.tsx");
 const preparation = readSourceFile("scenes/gallery/prepareGalleryScene.ts");
 assert.match(screens, /useRegisterExhibitInteractionTarget\(target, near\)/);
-assert.match(screens, /readSpaceReducedMotionPreference/);
 assert.match(screens, /document\.hidden/);
 assert.match(screens, /useLoader\(GalleryImageLoader, workVideoPoster\(panel.id\)!\)/);
 assert.match(screens, /map=\{cover\}/, "Bind the decoded still directly until the first real film frame");

@@ -26,7 +26,6 @@ export function createProjectorSlideshow(
   slides: readonly ProjectorSlide[],
   view: ProjectorPresentation,
   loadTexture: (url: string, signal: AbortSignal) => Promise<Texture>,
-  reducedMotion: () => boolean,
   random = Math.random,
 ) {
   const playlist = createProjectorPlaylist(slides.length, random);
@@ -185,11 +184,6 @@ export function createProjectorSlideshow(
         }
         if (!interactive) {
           change.texture.dispose();
-          return;
-        }
-        if (reducedMotion()) {
-          commit(change);
-          drain();
           return;
         }
         transition = { elapsed: 0, change };

@@ -377,7 +377,7 @@ test("both rows sharpen continuously before their first landing", () => {
   assert.equal(sampleLobbyIntroDefocus(START_LOBBY_INTRO_TOTAL_MS), 0);
 });
 
-test("skipping, revisiting and reduced motion use the same exact intact end pose", () => {
+test("skipping and revisiting use the same exact intact end pose", () => {
   assert.equal(START_LOBBY_INTRO_ASSEMBLED_CLOCK_S, START_LOBBY_INTRO_TOTAL_MS / 1000);
   const home = { x: 0.34, y: -0.16 };
   const terminal = { ...home, depth: 0, pitch: 0, yaw: 0, roll: 0, alpha: 1, settled: true };

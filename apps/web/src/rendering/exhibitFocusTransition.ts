@@ -8,7 +8,6 @@ export type ExhibitFocusTransition = Readonly<{
 
 const FOCUS_ENTER_SECONDS = 1;
 const FOCUS_EXIT_SECONDS = 0.5;
-const REDUCED_MOTION_VIGNETTE = 0.35;
 
 export function createFocusTransition(): ExhibitFocusTransition {
   return { targetId: null, strength: 0, start: 0, elapsed: 0, duration: 0 };
@@ -41,11 +40,4 @@ export function advanceFocusTransition(
   const eased = progress * progress * (3 - 2 * progress);
   const target = state.targetId === null ? 0 : 1;
   return { ...state, elapsed, strength: state.start + (target - state.start) * eased };
-}
-
-export function resolveFocusEffect(state: ExhibitFocusTransition, reducedMotion: boolean) {
-  if (reducedMotion) {
-    return { vignette: state.targetId === null ? 0 : REDUCED_MOTION_VIGNETTE, depth: 0 };
-  }
-  return { vignette: state.strength, depth: state.strength };
 }

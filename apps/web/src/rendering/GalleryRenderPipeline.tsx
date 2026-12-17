@@ -16,9 +16,8 @@ import {
   GALLERY_VIGNETTE,
 } from "../scenes/gallery/galleryConfig";
 import type { SpaceQualityConfig } from "../space/spaceVisualSettings";
-import { readSpaceReducedMotionPreference } from "../space/spaceMotionPolicy";
 import { advanceFocusDepthTransition, computeVisibleExhibitBounds, resolveFocusDepth, startFocusDepthTransition, type ExhibitFocusSample, type FocusDepthTransition } from "./exhibitFocusDepth";
-import { advanceFocusTransition, createFocusTransition, resolveFocusEffect, setFocusTarget } from "./exhibitFocusTransition";
+import { advanceFocusTransition, createFocusTransition, setFocusTarget } from "./exhibitFocusTransition";
 import {
   disposeGalleryPipelineResources,
   type GalleryPipelineResources,
@@ -273,7 +272,6 @@ export function GalleryRenderPipeline({
   const motionBlur = useMemo(() => uniform(false), []);
   const uniformsRef = useRef({ motionBlur, strength: focusStrength, far: focusFar, resolution: focusResolution });
   const focusTransition = useRef(createFocusTransition());
-  const reducedMotionRef = useRef(readSpaceReducedMotionPreference());
   const focusTarget = useRef<{
     object: THREE.Object3D;
     bounds: THREE.Box3;
@@ -306,14 +304,6 @@ export function GalleryRenderPipeline({
   const scenePass = useMemo(() => pass(scene, camera, {
     samples: useFxaa || !ENABLE_GALLERY_RENDERER_ANTIALIAS ? 0 : 4,
   }), [scene, camera, useFxaa]);
-
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => { reducedMotionRef.current = media.matches; };
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
 
   useEffect(() => () => {
     if (focusVignetteRef.current) focusVignetteRef.current.style.opacity = "0";
@@ -434,15 +424,14 @@ export function GalleryRenderPipeline({
       const light = scene.getObjectByName(GALLERY_KEY_LIGHT_NAME);
       if (light instanceof THREE.DirectionalLight && light.shadow.map?.depthTexture) setAtriumLight(light);
     }
-    scatteringRef.current?.update(gl, delta, reducedMotionRef.current);
+    scatteringRef.current?.update(gl, delta);
     const sample = focusConfig.enabled && focusEnabled ? focusSampleRef.current : null;
     const targetId = sample ? `${sample.target.exhibitId}:${sample.target.object.uuid}` : null;
     let transition = setFocusTarget(focusTransition.current, targetId);
     transition = advanceFocusTransition(transition, document.hidden || delta > 0.5 ? 0 : delta);
     focusTransition.current = transition;
-    const effect = resolveFocusEffect(transition, reducedMotionRef.current);
-    uniformsRef.current.strength.value = effect.depth;
-    if (focusVignetteRef.current) focusVignetteRef.current.style.opacity = String(effect.vignette);
+    uniformsRef.current.strength.value = transition.strength;
+    if (focusVignetteRef.current) focusVignetteRef.current.style.opacity = String(transition.strength);
     if (sample) {
       let target = focusTarget.current;
       if (!target || target.object !== sample.target.object) {

@@ -49,7 +49,7 @@ export function resolveSpaceMinimapElevationRad(pitchRad: number) {
 /** 包围球半径外的取景留白;无框悬浮后建筑可以更撑满画面。 */
 export const SPACE_MINIMAP_VIEW_MARGIN = 0.92;
 
-/** 方位角阻尼(指数平滑,1/s);reduced-motion 下直接吸附不走阻尼。 */
+/** 方位角阻尼(指数平滑,1/s)。 */
 export const SPACE_MINIMAP_AZIMUTH_LAMBDA = 8;
 
 /** 相机距离 = 半径 × 该系数(正交相机,距离只影响 near/far 编排,不影响大小)。 */

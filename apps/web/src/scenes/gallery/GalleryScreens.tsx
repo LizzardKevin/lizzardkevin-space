@@ -4,7 +4,6 @@ import * as THREE from "three";
 import type { ExhibitManifestItem } from "../../exhibits/manifest";
 import { workVideoPoster } from "../../pages/works/workVideoPoster";
 import { publicAssetUrl } from "../../platform/publicAssets";
-import { readSpaceReducedMotionPreference } from "../../space/spaceMotionPolicy";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
 import { GalleryImageLoader } from "./galleryImageLoader";
 import { PRINT_FINISH } from "./galleryPrintLayout";
@@ -49,7 +48,7 @@ function ScreenFace({ panel, videoUrl, active }: ScreenProps) {
     else if (!watch && !film.paused) film.pause();
   });
   useEffect(() => {
-    if (!videoUrl || readSpaceReducedMotionPreference()) return;
+    if (!videoUrl) return;
     const clip = document.createElement("video");
     video.current = clip;
     clip.loop = true;

@@ -145,11 +145,10 @@ test("StartLobby assembles solid font pieces and retains its intact title and sk
   );
 });
 
-test("StartLobby limits input work and becomes static for reduced motion", () => {
+test("StartLobby limits pointer tilt and invalidates on input", () => {
   const source = readSource("lobby/StartLobby.tsx");
   const handoff = readSource("lobby/startLobbyHandoff.ts");
 
-  assert.match(source, /prefers-reduced-motion:\s*reduce/);
   assert.match(source, /\.invalidate\s*\(/);
   assert.match(source, /onPointerMove=/);
   assert.match(source, /onPointerDown=/);
@@ -177,7 +176,6 @@ test("StartLobby layers a performance-bounded glyph barrage behind transparent 3
   assert.match(barrage, /requestAnimationFrame/);
   assert.match(barrage, /cancelAnimationFrame/);
   assert.match(barrage, /document\.visibilityState/);
-  assert.match(barrage, /prefers-reduced-motion:\s*reduce/);
   assert.match(barrage, /new ResizeObserver/);
   assert.match(css, /\.start-lobby__barrage[\s\S]*z-index:\s*0/);
   assert.match(css, /\.start-lobby__canvas[\s\S]*z-index:\s*1/);
@@ -275,7 +273,7 @@ test("the cover follows actual boot readiness without a second artificial hold",
   assert.match(source,/if \(boot\.state\.phase === "running"\)\s*\{\s*dispatchHandoff\(\{ type: "boot-running" \}\)/);
   assert.doesNotMatch(source,/minWhiteElapsed|startLobbyMinWhite/);
   assert.doesNotMatch(css,/startLobbyMinWhite/);
-  assert.match(source,/prefers-reduced-motion: reduce[\s\S]*?type: "reveal-finished"/);
+  assert.match(source,/event.animationName === "startLobbyExposureOut"[\s\S]*?type: "reveal-finished"/);
   assert.match(css,/startLobbyExposureOut [5-9][0-9]{2}ms/);
 });
 

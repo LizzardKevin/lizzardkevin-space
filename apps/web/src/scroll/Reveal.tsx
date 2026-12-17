@@ -1,11 +1,9 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { gsap } from "./scrollGsap";
 import { useScrollPage } from "./scrollPageContext";
-import { prefersReducedMotion } from "./useLenisScroll";
 
 /**
  * 滚动进入视口时的 reveal 包装（fade + 上移）。
- * reduced-motion：跳过动画，内容直接静态呈现。
  */
 export function Reveal({
   children,
@@ -25,7 +23,7 @@ export function Reveal({
 
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || !scroller || prefersReducedMotion()) return undefined;
+    if (!el || !scroller) return undefined;
     const ctx = gsap.context(() => {
       gsap.fromTo(
         el,

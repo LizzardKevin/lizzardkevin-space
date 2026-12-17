@@ -4,7 +4,7 @@ import { files, terminalCss } from "../helpers/mobileContractFixture.mjs";
 assert.doesNotMatch(terminalCss, /--terminal-collapse|--terminal-space-size|--terminal-nav-scroll-y/);
 assert.match(terminalCss, /\.mobile-terminal-brand strong\s*\{[^}]*font-size: 36px/);
 assert.match(terminalCss, /\.mobile-project-detail__imageRail\s*\{[^}]*touch-action: pan-y pinch-zoom;[^}]*scroll-snap-type: none;/,
-  "Reserve horizontal movement for the drag handler, including when reduced motion is enabled.");
+  "Reserve horizontal movement for the drag handler.");
 assert.ok(terminalCss.includes("translate3d(var(--terminal-doc-swipe-x, 0px), 0, 0)"));
 assert(
   terminalCss.match(/\.mobile-terminal-shell\s*\{[\s\S]*?touch-action:\s*pan-y;/),

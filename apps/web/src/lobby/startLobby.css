@@ -283,17 +283,3 @@
     opacity: 0;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .start-lobby__enter,
-  .start-lobby__canvas,
-  .start-lobby-handoff__cover {
-    transition: none;
-  }
-
-  .start-lobby[data-disposing="true"]::after,
-  .start-lobby-handoff__cover--revealing,
-  .start-lobby-handoff__status {
-    animation: none;
-  }
-}

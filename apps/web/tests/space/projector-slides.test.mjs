@@ -1,3 +1,4 @@
+import { PROJECTOR_COLLAPSE_MS, PROJECTOR_TRANSITION_MS } from "../../src/scenes/projector/projectorTransition.ts";
 import { createProjectorSlideshow } from "../../src/scenes/projector/projectorSlideshow.ts";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -133,7 +134,13 @@ test("shuffle shows every image once per cycle without repeating at the boundary
   assert.equal(forward.index, shown.at(-1));
 });
 
-function projectorMachineFixture(reducedMotion = false) {
+function finishSlideChange(player) {
+  player.advance(0);
+  player.advance(PROJECTOR_COLLAPSE_MS);
+  player.advance(PROJECTOR_TRANSITION_MS - PROJECTOR_COLLAPSE_MS);
+}
+
+function projectorMachineFixture() {
   const slides = ["first", "second", "third"].map((imageUrl) => ({ imageUrl }));
   const requests = [];
   const opened = [];
@@ -149,7 +156,7 @@ function projectorMachineFixture(reducedMotion = false) {
   }, (url, signal) => new Promise((resolve, reject) => {
     const texture = { disposed: false, dispose() { this.disposed = true; } };
     requests.push({ url, signal, texture, resolve: () => resolve(texture), reject });
-  }), () => reducedMotion, () => 0.999999);
+  }), () => 0.999999);
   player.setInteractive(true);
   return { player, requests, opened, frames, get sounds() { return sounds; }, get stopped() { return stopped; } };
 }
@@ -207,7 +214,7 @@ test("leaving before the screen changes cancels the confirmation sound", async (
 });
 
 test("projector skips a failed photo and releases cancelled or superseded textures", async () => {
-  const fx = projectorMachineFixture(true);
+  const fx = projectorMachineFixture();
   const { player, requests, opened } = fx;
   requests[0].resolve();
   await Promise.resolve();
@@ -219,7 +226,7 @@ test("projector skips a failed photo and releases cancelled or superseded textur
   player.request({ direction: "next", nonce: 1 });
   requests[2].resolve();
   await Promise.resolve();
-  player.advance(0);
+  finishSlideChange(player);
   assert.deepEqual(opened.map((slide) => slide.id), ["first", "third"]);
   assert.equal(fx.sounds, 1);
   assert(requests[0].texture.disposed);
@@ -251,7 +258,7 @@ test("hidden during initial decode retains the first image without playing a sou
 });
 
 test("Q returns to the previous photo and E follows browsing history", async () => {
-  const fx = projectorMachineFixture(true);
+  const fx = projectorMachineFixture();
   const { player, requests, opened } = fx;
   requests[0].resolve();
   await Promise.resolve();
@@ -264,7 +271,7 @@ test("Q returns to the previous photo and E follows browsing history", async () 
   requests[1].resolve();
   await Promise.resolve();
   player.request({ direction: "next", nonce: 1 });
-  player.advance(0);
+  finishSlideChange(player);
   assert.deepEqual(opened.map((slide) => slide.id), ["first", "second"]);
   const nextPrefetch = requests[2];
   player.request({ direction: "previous", nonce: 2 });
@@ -276,14 +283,14 @@ test("Q returns to the previous photo and E follows browsing history", async () 
   assert.equal(back.url, "first");
   back.resolve();
   await Promise.resolve();
-  player.advance(0);
+  finishSlideChange(player);
   assert.deepEqual(opened.map((slide) => slide.id), ["first", "second", "first"]);
   const forward = requests[4];
   assert.equal(forward.url, "second");
   forward.resolve();
   await Promise.resolve();
   player.request({ direction: "next", nonce: 3 });
-  player.advance(0);
+  finishSlideChange(player);
   assert.deepEqual(opened.map((slide) => slide.id), ["first", "second", "first", "second"]);
   player.dispose();
 });

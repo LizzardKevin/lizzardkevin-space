@@ -1,9 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { importSourceModule } from "../helpers/projectPaths.mjs";
+import { globSync } from "node:fs";
+import { importSourceModule, readSourceFile, srcRoot } from "../helpers/projectPaths.mjs";
 
 const motion = await importSourceModule("scenes/Player/playerMotion.ts");
 const config = await importSourceModule("audio/audioConfig.ts");
+
+test("desktop and mobile motion stay independent of browser and system preferences", () => {
+  const files = globSync("**/*.{ts,tsx,css,js,jsx,mjs}", { cwd: srcRoot });
+  assert.ok(files.length > 0);
+  const overrides = files.filter(path => /prefers-reduced-motion/i.test(readSourceFile(path)));
+  assert.deepEqual(overrides, [], "请保留默认动效，勿根据系统偏好切换画质或停用动画。");
+});
+
 const walking = 2.45 / 60;
 const running = 3.85 / 60;
 
@@ -111,20 +120,5 @@ test("player spawn reset starts grounded without an artificial landing step", as
     grounded: true,
     verticalVelocity: 0,
     landingStepArmed: false,
-  });
-});
-
-test("reduced motion keeps player input while disabling ambient motion", async () => {
-  const policy = await importSourceModule("space/spaceMotionPolicy.ts");
-
-  assert.deepEqual(policy.resolveSpaceMotionPolicy(false), {
-    allowIdleCameraDrift: true,
-    allowOnboardingFloat: true,
-    allowHudAnimation: true,
-  });
-  assert.deepEqual(policy.resolveSpaceMotionPolicy(true), {
-    allowIdleCameraDrift: false,
-    allowOnboardingFloat: false,
-    allowHudAnimation: false,
   });
 });

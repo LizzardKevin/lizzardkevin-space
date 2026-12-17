@@ -8,9 +8,9 @@ export function measureGallerySetWidth(track: HTMLElement, itemCount: number): n
 }
 
 /** The former independent drag hook is now the single DOM motion owner. */
-export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, reduced, onCopyCount, onMotionChange, onEdgesChange }: {
-  itemCount: number; looping: boolean; reduced: boolean;
-  onCopyCount: (count: number) => void; onMotionChange: () => void;
+export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, onCopyCount, onEdgesChange }: {
+  itemCount: number; looping: boolean;
+  onCopyCount: (count: number) => void;
   onEdgesChange: (edges: { left: boolean; right: boolean }) => void;
 }) {
   let period = 0, position = 0, written = 0, velocity = looping ? WORK_GALLERY_FLOW_SPEED_PX_S : 0;
@@ -63,9 +63,6 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
     if (visible && !document.hidden) raf = requestAnimationFrame(tick);
   };
   const resume = () => {
-    // With automatic motion disabled, drag and native scroll events already
-    // keep the rail in sync. Do not rewrite its scroll position every frame.
-    if (reduced) { reportMotion(); return; }
     if (paused || document.hidden || !visible) { cancelAnimationFrame(raf); raf = 0; lastAt = 0; }
     else if (!raf) { lastAt = 0; raf = requestAnimationFrame(tick); }
   };
@@ -100,7 +97,7 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
       suppressClickUntil = Date.now() + 350;
       velocity *= Math.exp(-Math.max(0, event.timeStamp - lastMove - 50) / 100);
     }
-    if (event.type === "pointercancel" || reduced) velocity = 0;
+    if (event.type === "pointercancel") velocity = 0;
     reportMotion();
   };
   const click = (event: MouseEvent) => {
@@ -112,9 +109,6 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
   resize.observe(track);
   if (track.firstElementChild) resize.observe(track.firstElementChild);
   const stopObserving = observeGalleryVisibility(track, nextVisible => { visible = nextVisible; resume(); });
-  const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const motionChanged = () => onMotionChange();
-  motion.addEventListener("change", motionChanged);
   track.addEventListener("pointerdown", onDown);
   track.addEventListener("pointermove", onMove);
   track.addEventListener("scroll", reportEdges, { passive: true });
@@ -124,7 +118,6 @@ export function bindGalleryMotion(track: HTMLElement, { itemCount, looping, redu
   measure(); resume();
   const dispose = () => {
     cancelAnimationFrame(raf); resize.disconnect(); stopObserving();
-    motion.removeEventListener("change", motionChanged);
     track.removeEventListener("lostpointercapture", end);
     track.removeEventListener("pointerdown", onDown); track.removeEventListener("pointermove", onMove);
     track.removeEventListener("scroll", reportEdges);

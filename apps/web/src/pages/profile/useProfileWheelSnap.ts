@@ -1,6 +1,5 @@
 import { useEffect, type RefObject } from 'react';
 import type Lenis from 'lenis';
-import { prefersReducedMotion } from '../../scroll/useLenisScroll.ts';
 import { createProfileWheelGesture, sampleProfileWheel, resolveProfileSnapTarget, PROFILE_WHEEL_SNAP } from './profileWheelSnap.ts';
 
 /** Fast wheel bursts settle on the same reading centers used by the title index.
@@ -23,7 +22,7 @@ export function useProfileWheelSnap(scroller:HTMLElement|null,lenisRef:RefObject
       const target=resolveProfileSnapTarget(centers,lenis?.targetScroll??scroller.scrollTop,gesture.direction,gesture.start);
       gesture=createProfileWheelGesture();
       if(target===null||Math.abs(target-scroller.scrollTop)<2)return;
-      if(lenis&&!prefersReducedMotion()){
+      if(lenis){
         snapping=true;
         lenis.scrollTo(target,{duration:.78,lock:false,easing:t=>1-(1-t)**3,onComplete:()=>{snapping=false;}});
       }else scroller.scrollTo({top:target,behavior:'instant'});

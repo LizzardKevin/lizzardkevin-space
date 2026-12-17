@@ -73,7 +73,7 @@
   pointer-events: none;
 }
 
-/* 圆点光标（reduced-motion 下组件不启用，系统光标保留） */
+/* 圆点光标 */
 .ark-cursor-none,
 .ark-cursor-none * {
   cursor: none !important;
@@ -267,10 +267,8 @@
 
 /* ArchiveHub：占满滚动区剩余高度，把底栏推到视口底部（对齐 works 长页观感） */
 .ark-hub[data-archive-phase="exit"] { opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .ark-hub { transition: opacity 120ms ease; }
-  .ark-hero__title { animation: title-settle 340ms ease-out both; }
-}
+.ark-hub { transition: opacity 120ms ease; }
+.ark-hero__title { animation: title-settle 340ms ease-out both; }
 @keyframes title-settle {
   from { opacity: .38; translate: 0 .08em; }
   to { opacity: 1; translate: 0; }
@@ -991,27 +989,6 @@
     );
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ark-glass-tile__fx {
-    transition: none;
-  }
-
-  .ark-glass-tile__glow {
-    background: radial-gradient(
-      130px 90px at 50% 40%,
-      color-mix(in srgb, var(--ark-accent) 10%, transparent),
-      transparent 70%
-    );
-  }
-
-  .ark-glass-tile:hover .ark-glass-tile__edge--t,
-  .ark-glass-tile:hover .ark-glass-tile__edge--r,
-  .ark-glass-tile:hover .ark-glass-tile__edge--b,
-  .ark-glass-tile:hover .ark-glass-tile__edge--l {
-    opacity: 0.35;
-  }
-}
-
 .ark-dentry__panel p {
   font-size: clamp(16px, 1.12vw, 19px);
   line-height: var(--type-reading-leading);
@@ -1403,16 +1380,6 @@ video.ark-wvideo__player {
 
 }
 
-/* ---------- 动效降级 ---------- */
-
-@media (prefers-reduced-motion: reduce) {
-  .ark-hero__scrollHint::after { animation: none; }
-  .ark-top__anchors button,
-  .ark-top__back,
-  .ark-links__item,
-  .ark-footer__cta { transition: none; }
-  .ark-minititle { transition: none; }
-}
 .ark-work-summary {
   max-width: min(100%, 58ch);
   font-size: clamp(16px, 1.15vw, 19px);
@@ -1581,12 +1548,6 @@ video.ark-wvideo__player {
   pointer-events: auto;
   transition: clip-path 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 180ms ease-out, visibility 0s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ark-chapter-index nav,
-  .ark-chapter-index[data-expanded="true"] nav,
-  .ark-chapter-index__chevron { transition: none; }
 }
 
 .ark-chapter-index nav button {

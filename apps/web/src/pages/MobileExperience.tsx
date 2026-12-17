@@ -319,8 +319,7 @@ export function MobileExperience({
     if (next === theme) return;
     safeWriteStorageItem(THEME_STORAGE_KEY, next);
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reducedMotion || !event) {
+    if (!event) {
       setThemeState(next);
       setThemeReveal(null);
       return;
@@ -424,7 +423,6 @@ export function MobileExperience({
       }
     }
     event.preventDefault();
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     setDocSwipeOffset(outcome.offsetX);
   };
 
@@ -433,24 +431,14 @@ export function MobileExperience({
     if (!state.active || state.pointerId !== event.pointerId) return;
     const outcome = resolveMobileTabSwipeRelease(state, { currentIndex: swipeTabIndex, total: TAB_ORDER.length });
     if (outcome.kind === "idle") return;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (outcome.kind === "rebound") {
-      if (reducedMotion) {
-        setDocSwipeOffset(0);
-        return;
-      }
       animateDocSwipeTo(outcome.offsetX, 0, DOC_SWIPE_REBOUND_MS);
       return;
     }
 
     const nextTab = TAB_ORDER[outcome.nextIndex];
     if (!nextTab) return;
-    if (reducedMotion) {
-      setDocSwipeOffset(0);
-      selectTab(nextTab);
-      return;
-    }
     const shellWidth = terminalShellRef.current?.clientWidth ?? window.innerWidth;
     const exitTarget = (outcome.direction === "next" ? -1 : 1) * shellWidth * DOC_SWIPE_EXIT_RATIO;
     const enterStart = (outcome.direction === "next" ? 1 : -1) * DOC_SWIPE_ENTER_PX;
@@ -466,10 +454,6 @@ export function MobileExperience({
     if (!state.active || state.pointerId !== event.pointerId) return;
     const offsetX = state.offsetX;
     resetMobileTabSwipe(state);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setDocSwipeOffset(0);
-      return;
-    }
     animateDocSwipeTo(offsetX, 0, DOC_SWIPE_REBOUND_MS);
   };
 
@@ -954,23 +938,20 @@ function CulturalSequence({language}:{language:MobileTerminalLanguage}) {
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    const media = matchMedia("(prefers-reduced-motion: reduce)");
     let active = false, timer = 0;
     const sync = () => {
       clearInterval(timer);
-      if (active && !document.hidden && !media.matches) {
+      if (active && !document.hidden) {
         timer = window.setInterval(() => setFrame(i => (i + 1) % visualStudies.length), 5200);
       }
     };
     const observer = new IntersectionObserver(([entry]) => { active = entry.isIntersecting; sync(); });
     observer.observe(el);
     document.addEventListener("visibilitychange", sync);
-    media.addEventListener("change", sync);
     return () => {
       observer.disconnect();
       clearInterval(timer);
       document.removeEventListener("visibilitychange", sync);
-      media.removeEventListener("change", sync);
     };
   }, [frame]);
   return (

@@ -47,7 +47,6 @@ export class ProfileParticleRenderer {
   private readonly renderFromAnchor=new Matrix4();
   private readonly anchorFromRender=new Matrix4();
   private wakeEnabled=false;
-  private reducedMotion=false;
   private disposed=false;
   resolution: RendererResolution | null=null;
 
@@ -148,17 +147,9 @@ export class ProfileParticleRenderer {
     this.card?.resize(w,h);
   }
   setCursor(x:number,y:number){this.pointer.targetX=x;this.pointer.targetY=y;}
-  moveWake(x:number,y:number,at:number){if(this.wakeEnabled&&!this.reducedMotion)this.wake.move(x,y,at,this.camera.aspect);}
+  moveWake(x:number,y:number,at:number){if(this.wakeEnabled)this.wake.move(x,y,at,this.camera.aspect);}
   leaveWake(){this.wake.leave();}
   resetWake(){this.wake.reset();}
-  setReducedMotion(value:boolean){
-    this.reducedMotion=value;
-    if(value){
-      this.wake.reset();
-      this.pointer.azimuth=this.pointer.elevation=0;
-      this.updateViews();
-    }
-  }
   getWakeState(){return this.wake.getState();}
   getPointerPose(){return {azimuth:this.pointer.azimuth,elevation:this.pointer.elevation};}
   setCultural(scenes:CulturalScene[]){
@@ -197,18 +188,16 @@ export class ProfileParticleRenderer {
   render(dt:number){
     if(this.disposed || !this.renderer)return;
     const step=Math.max(0,Math.min(dt,.05));
-    if(this.reducedMotion){
-      this.pointer.x=this.pointer.targetX;this.pointer.y=this.pointer.targetY;
-    }else if(advanceProfilePointer(this.pointer,step))this.updateViews();
+    if(advanceProfilePointer(this.pointer,step))this.updateViews();
     this.uniforms.cursor.value.set(this.pointer.x,this.pointer.y);
-    if(!this.reducedMotion)this.uniforms.time.value+=step;
-    this.cultural?.update(this.reducedMotion?0:step,this.state.cameraProgress);
+    this.uniforms.time.value+=step;
+    this.cultural?.update(step,this.state.cameraProgress);
     const progress=this.state.cameraProgress;
     if(!this.stage && (Math.abs(progress-3)<.37||progress>4.65) && this.uniforms.cloudVisibility.value>.01){
       this.stage=new ProfileScreen(this.onStillReady);
       this.scene.add(this.stage.screen);
     }
-    this.stage?.update(this.uniforms,progress,step,this.reducedMotion,this.game);
+    this.stage?.update(this.uniforms,progress,step,this.game);
     const u=this.uniforms;
     if(this.wakeEnabled){
       const projection=u.projectionA.value,fixed=u.fixedProjection.value;

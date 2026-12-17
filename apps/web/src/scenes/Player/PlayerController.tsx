@@ -31,10 +31,6 @@ import {
   nextLandingStepState,
 } from "./playerMotion";
 import type { SpacePlayerPose } from "../../space/spaceDailyResume";
-import {
-  readSpaceReducedMotionPreference,
-  resolveSpaceMotionPolicy,
-} from "../../space/spaceMotionPolicy";
 
 type RigidBodyRef = React.ElementRef<typeof RigidBody>;
 
@@ -77,10 +73,6 @@ export function PlayerController({
   const keys = useKeyboard();
   const { world, rigidBodyStates } = useRapier();
   const { stepCycleRef, sampleStep } = useFootsteps();
-  const motionPolicy = useMemo(
-    () => resolveSpaceMotionPolicy(readSpaceReducedMotionPreference()),
-    [],
-  );
 
   const rb = useRef<RigidBodyRef>(null);
   const colliderRef = useRef<RapierCollider>(null);
@@ -220,7 +212,7 @@ export function PlayerController({
       // Smooth fixed physics samples between frames without advancing a second clock.
       bobRef.current = THREE.MathUtils.damp(bobRef.current, sampleStep(), 30, frameSeconds);
       let idleTarget = 0;
-      if (motionPolicy.allowIdleCameraDrift && grounded.current && horizontalVelocity.current.lengthSq() <= 0.0025 ** 2) {
+      if (grounded.current && horizontalVelocity.current.lengthSq() <= 0.0025 ** 2) {
         idlePhase.current += frameSeconds;
         const phase = idlePhase.current;
         idleTarget = 0.007 * (Math.sin(phase * 0.9) * 0.6 +

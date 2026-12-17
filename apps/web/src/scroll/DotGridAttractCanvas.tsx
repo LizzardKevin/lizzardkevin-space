@@ -56,7 +56,7 @@ function parseHexColor(value: string): RgbColor | null {
 /**
  * 指针吸引点阵背景（canvas 版，替换纯 CSS 点阵 + 光晕方案）。
  *
- * 点阵随滚动和指针移动，每个显示帧合并绘制。减少动态效果时保留静态画面。
+ * 点阵随滚动和指针移动，每个显示帧合并绘制。
  *
  * 样式（absolute inset-0 / pointer-events-none 等）由调用方通过 className 提供。
  */
@@ -361,18 +361,8 @@ export function DotGridAttractCanvas({
       drawArrow();
     };
 
-    const stillTime = performance.now();
     resize();
-    draw(stillTime);
-
-    // 静态模式只在尺寸变化时重绘，避免窗口变化后拉伸。
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const observer = new ResizeObserver(() => {
-        if (resize()) draw(stillTime);
-      });
-      observer.observe(canvas);
-      return () => observer.disconnect();
-    }
+    draw(performance.now());
 
     let frame: number;
     let lastFlowAt = 0;

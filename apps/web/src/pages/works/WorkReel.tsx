@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { useFilmSound } from "./useFilmSound";
-import { prefersReducedMotion } from "../../scroll/prefersReducedMotion";
 
 /** A reel can be its own cover, with playback tied to its visibility. */
 export function WorkReel({ source, poster, title, mobile = false }: { source: string; poster?: string; title: string; mobile?: boolean }) {
@@ -9,7 +8,7 @@ export function WorkReel({ source, poster, title, mobile = false }: { source: st
     const reel = ref.current;
     if (!reel || mobile) return;
     let visible = false,
-      resume = !prefersReducedMotion();
+      resume = true;
     const sync = () => {
       if (document.hidden || !visible) {
         if (!reel.paused) {

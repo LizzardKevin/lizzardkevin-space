@@ -182,8 +182,7 @@ test("production wiring starts only from trusted Enter and uses real attempt-sco
   assert.match(canvasStatus, /loading: profile === null && error === null && !scope\.bootFailed/);
   assert.match(hud, /role="status"[\s\S]*t\("space\.loading"\)/);
   assert.match(hud, /space-renderer-loading-indicator/);
-  assert.match(globalCss, /\.space-renderer-loading-indicator[\s\S]*animation:/);
-  assert.match(globalCss, /prefers-reduced-motion: reduce[\s\S]*\.space-renderer-loading-indicator/);
+  assert.match(globalCss, /\.space-renderer-loading-indicator\s*\{[^}]*animation: spaceRendererLoadingPulse/);
   assert.match(
     experience + hud,
     /totalItems=\{bootState\.phase === "booting" \? bootState\.items\.total : 0\}[\s\S]*totalItems > 0/,

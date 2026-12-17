@@ -202,6 +202,5 @@ assert.match(desktop, /path=["']\/works\/:exhibitId["'][\s\S]*?<Suspense\s+fallb
 assert.match(desktop, /spaceStarted\s*&&\s*entered\s*&&\s*route\.kind\s*===\s*["']space["'][\s\S]*?<DesktopTopBar/);
 assert.match(desktop, /function\s+DesktopRouteLoading[\s\S]*?role=["']status["'][\s\S]*?aria-live=["']polite["']/);
 assert.match(desktop, /fallback=\{<DesktopRouteLoading\s*\/>\}/);
-assert.match(globalCss, /\.desktop-route-loading__indicator\s*\{[\s\S]*?animation:/);
-assert.match(globalCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.desktop-route-loading__indicator\s*\{[\s\S]*?animation:\s*none/);
+assert.match(globalCss, /\.desktop-route-loading__indicator\s*\{[\s\S]*?animation: desktopRouteLoadingPulse/);
 console.log("desktop lightweight route prefetch contract tests passed");

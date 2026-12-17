@@ -155,12 +155,6 @@ button {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .space-renderer-loading-indicator {
-    animation: none;
-  }
-}
-
 .space-cursor-layer {
   position: fixed;
   inset: 0;
@@ -1381,25 +1375,6 @@ button {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .mobile-terminal-row,
-  .mobile-terminal-row::after,
-  .mobile-terminal-back,
-  .mobile-contact-lines a,
-  .mobile-terminal-chromeLoad,
-  .mobile-terminal-document--loading,
-  .mobile-terminal-bootDots span,
-  .mobile-terminal-fold__body,
-  .mobile-terminal-themeReveal {
-    transition-duration: 1ms !important;
-    animation-duration: 1ms !important;
-  }
-
-  .mobile-terminal-fold[data-fold-state="open"] .mobile-skill-list li {
-    animation: none !important;
-  }
-}
-
 .playback-bar {
   position: fixed;
   left: 50%;
@@ -1787,16 +1762,6 @@ button {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .topbar__button,
-  .topbar__settingsButton,
-  .topbar__buttonLabel,
-  .topbar__settingsIcon {
-    transform: none;
-    transition: none;
-  }
-}
-
 .topbar__settingsIcon i {
   position: relative;
   display: block;
@@ -1881,11 +1846,6 @@ button {
   .topbar__settingsPanel { right: 0; left: auto; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .topbar__settings[data-open="true"] .topbar__settingsPanel,
-  .topbar__settingsPanel { transition: none; transform: none; }
-}
-
 .topbar__settingsRow > span {
   color: var(--space-paper);
 }
@@ -1937,33 +1897,6 @@ button {
 
 .topbar__settingsSegment button[aria-disabled="true"] {
   opacity: 0.42;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .space-onboarding-sign,
-  .space-cursor-clickPulse,
-  .space-cursor-scrollBurst i,
-  .crosshair-burst {
-    animation: none !important;
-  }
-
-  .space-onboarding-sign,
-  .space-cursor-layer,
-  .space-cursor-dot,
-  .space-cursor-halo,
-  .crosshair,
-  .crosshair::after,
-  .playback-bar {
-    transition: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mobile-site,
-  .mobile-site::before {
-    animation: none;
-    transition: none;
-  }
 }
 
 .app-route-layer {
@@ -2036,12 +1969,6 @@ button {
   to { opacity: 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .desktop-archive-transition[data-phase="expanding"]::before,
-  .desktop-archive-transition[data-phase="receding"]::before,
-  .desktop-archive-transition[data-phase="revealing"] { animation-duration: 1ms; }
-}
-
 .desktop-route-loading__indicator {
   width: 10px;
   height: 10px;
@@ -2059,12 +1986,6 @@ button {
   to {
     opacity: 0.92;
     transform: scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .desktop-route-loading__indicator {
-    animation: none;
   }
 }
 
@@ -2229,16 +2150,6 @@ button {
   transition: top 180ms ease-out;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .space-quests,
-  .space-quests__label,
-  .space-quests__check,
-  .space-minimap,
-  .space-minimap__location {
-    transition: none;
-  }
-}
-
 @media (max-width: 1120px), (max-height: 680px) {
   .space-quests { left: 24px; top: 52px; }
   .space-quests__frame { min-width: 140px; }
@@ -2289,12 +2200,6 @@ button {
 @keyframes spaceExhibitHintEnter {
   from { opacity: 0; transform: translateY(3px); }
   to { opacity: 1; transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .space-exhibit-hint {
-    animation: none;
-  }
 }
 
 .app-route-message[data-route-not-found] {

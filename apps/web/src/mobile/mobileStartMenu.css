@@ -152,17 +152,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .mobile-start-menu {
-    --mobile-start-pointer-x: 0 !important;
-    --mobile-start-pointer-y: 0 !important;
-  }
-
-  .mobile-start-menu__enter {
-    transition: none !important;
-  }
-}
-
 .mobile-start-menu__choices {
   display: grid;
   justify-items: center;

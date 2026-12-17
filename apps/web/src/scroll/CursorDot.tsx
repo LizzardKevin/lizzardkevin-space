@@ -3,7 +3,6 @@ import { useEffect, useRef } from "react";
 /**
  * 圆点光标（与 SPACE 的自定义指针同一语言）：
  * 隐藏系统光标（CSS 层），6px 圆点 lerp 跟随，hover 交互元素时放大成环。
- * reduced-motion 不启用（保留系统光标）。
  */
 export function CursorDot() {
   const dotRef = useRef<HTMLDivElement>(null);
@@ -11,10 +10,6 @@ export function CursorDot() {
   useEffect(() => {
     const dot = dotRef.current;
     if (!dot) return undefined;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      dot.style.display = "none";
-      return undefined;
-    }
 
     document.documentElement.classList.add("ark-cursor-none");
     let frame: number | null = null;

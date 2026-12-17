@@ -21,7 +21,7 @@ interface MagnetProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * React Bits Magnet（已收紧）：位移硬夹到 ±6px；reduced-motion 由调用方 disabled。
+ * React Bits Magnet（已收紧）：位移硬夹到 ±6px。
  */
 const Magnet: React.FC<MagnetProps> = ({
   children,

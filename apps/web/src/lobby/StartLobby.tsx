@@ -148,8 +148,7 @@ function LobbySculpturalLetter({
       const contact = hover.surface === assembled ? hover.contact : null;
       if (contact && !needPieces) setNeedPieces(true);
       let open = false;
-      if (hover.reducedMotion) strengths.fill(0);
-      else if (contact || strengths.some(value => value > 0)) {
+      if (contact || strengths.some(value => value > 0)) {
         for (const [i, mesh] of meshes.entries()) {
           strengths[i] = poseLobbyHoverShard(
             mesh, pieces[i].pivot, contact, height, i, strengths[i] ?? 0, delta, clock.elapsedTime,
@@ -319,7 +318,6 @@ function LobbyScene({
 const LOBBY_INTRO_SEEN_KEY = "spaceLobbyIntroSeen";
 
 function shouldPlayLobbyIntro(replayIntro: boolean) {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
   if (replayIntro) return true;
   try {
     return sessionStorage.getItem(LOBBY_INTRO_SEEN_KEY) !== "1";
@@ -475,19 +473,12 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed, repl
       });
     };
 
-    // 非弱化动效时先等 fade-to-white 动画播完再释放 R3F（main 的 onAnimationEnd 触发）；
-    // 动画缺失（reduced-motion 等）时立即释放，避免卡在 disposing。
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      startRelease();
-      return;
-    }
     fadeReleaseRef.current = startRelease;
   }, [disposing, onDisposed]);
 
   const applyPointerTilt = useCallback((clientX: number, clientY: number, pointerType: string) => {
     if (disposing) return;
     barrageRef.current?.setPointer(clientX, clientY);
-    if (hover.reducedMotion) return;
     if (pointerType === "touch") hover.clear();
     else hover.move(clientX, clientY);
     const art = artRef.current;
@@ -511,24 +502,17 @@ export default function StartLobby({ disposing, onTrustedEnter, onDisposed, repl
   }, [hover]);
 
   useEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const syncMotion = () => {
-      hover.setReducedMotion(preference.matches);
-      resetPointerTilt();
-    };
     const resetWhenHidden = () => {
       if (document.hidden) resetPointerTilt();
     };
-    syncMotion();
-    preference.addEventListener("change", syncMotion);
+    resetPointerTilt();
     window.addEventListener("blur", resetPointerTilt);
     document.addEventListener("visibilitychange", resetWhenHidden);
     return () => {
-      preference.removeEventListener("change", syncMotion);
       window.removeEventListener("blur", resetPointerTilt);
       document.removeEventListener("visibilitychange", resetWhenHidden);
     };
-  }, [hover, resetPointerTilt]);
+  }, [resetPointerTilt]);
 
   return (
     <main

@@ -38,7 +38,7 @@ async function mount(reduced=false, initialId="tree", engineGate) {
     });
   };
   const renderHost = vm.runInNewContext(`${javascript}; WorkParticleHost;`, {
-    React, Error, WorkParticleSession, warmNeighbours, prefersReducedMotion:()=>reduced, particleDeadline:work=>work,
+    React, Error, WorkParticleSession, warmNeighbours, particleDeadline:work=>work,
     useRef: initial => { const slot=refCursor++; return refs[slot] ??= {current:initial}; },
     useState: initial => {
       const slot=stateCursor++;
@@ -69,7 +69,7 @@ async function mount(reduced=false, initialId="tree", engineGate) {
     loadParticleCache:id=>{const cache=deferred();caches.set(id,cache);events.push("cache:"+id);return cache.promise;},
     requestAnimationFrame:fn=>{frames.set(++frameID,fn);return frameID;},
     cancelAnimationFrame:id=>frames.delete(id), devicePixelRatio:1,
-    window:{addEventListener(){},removeEventListener(){},innerWidth:1440,innerHeight:900},
+    window:{matchMedia:()=>({matches:reduced,addEventListener(){},removeEventListener(){}}),addEventListener(){},removeEventListener(){},innerWidth:1440,innerHeight:900},
     ResizeObserver: class {
       constructor(callback) { this.callback = callback; }
       observe(element) { assert.equal(element, text); observeCopy = this.callback; }
@@ -154,18 +154,18 @@ test("reflow follows translated headings without shifting the frame by the curre
   host.cleanup(); host.notifyTextResize();
   assert.equal(host.measurements.length,count);
 });
-test("reduced motion idles when settled and resumes for reflow and model changes",async()=>{
+test("browser motion preference cannot skip the intro or stop the active point cloud during a switch",async()=>{
   const host=await mount(true);
   host.init.resolve();host.caches.get("tree").resolve("tree");await flush();await flush();
   assert.equal(host.frames.size,1);
-  host.tick();assert.equal(host.frames.size,0);
-  host.notifyTextResize();assert.equal(host.frames.size,1);
-  host.tick();assert.equal(host.frames.size,0);
+  host.tick();assert.equal(host.frames.size,1);
   host.render("uabb");host.tick();
-  assert.equal(host.frames.size,0,"reduced motion holds its last frame while waiting for data");
+  assert.equal(host.frames.size,1,"the previous shape remains animated while waiting for data");
   host.caches.get("uabb").resolve("uabb");await flush();await flush();
-  host.tick();assert.equal(host.frames.size,0);
+  host.tick();assert.equal(host.frames.size,1);
   assert.ok(host.events.includes("ready:uabb"));
+  assert.ok(host.events.includes("intro") && host.events.includes("transfer"));
+  assert.ok(!host.events.includes("skip"));
   host.cleanup();assert.equal(host.frames.size,0);
 });
 test("failed and cancelled initialization cannot announce readiness", async () => {

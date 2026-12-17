@@ -17,7 +17,6 @@ import { GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH } from "../../scenes/gallery/g
 import { mountMapAfterCommit } from "./mapMount";
 import { buildWalkLayer } from "./walkLayer.ts";
 import type { SpacePlayerPose } from "../spaceDailyResume";
-import { readSpaceReducedMotionPreference } from "../spaceMotionPolicy";
 import { SPACE_VISUAL_TOKENS } from "../spaceVisualTokens";
 import {
   dampSpaceMinimapAngleRad,
@@ -198,7 +197,6 @@ function SpaceMinimapCanvas({
     }
 
     const camera = new THREE.OrthographicCamera();
-    const reducedMotion = readSpaceReducedMotionPreference();
 
     // 站立面高亮状态机:点亮 easeOutBack 微回弹,熄灭 easeInOutCubic 缓收。
     type PieceTween = {
@@ -226,13 +224,6 @@ function SpaceMinimapCanvas({
             ? SPACE_MINIMAP_STAIR_DEFAULT_OPACITY
             : SPACE_MINIMAP_LAYER_OPACITY.floor;
       const toColor = target === "highlight" ? highlightColor : inkColor;
-      if (reducedMotion) {
-        entry.opacity = toOpacity;
-        entry.color.copy(toColor);
-        walk.paint(entry);
-        pieceTweens.delete(entry.name);
-        return;
-      }
       pieceTweens.set(entry.name, {
         fromOpacity: entry.opacity,
         toOpacity,
@@ -312,7 +303,7 @@ function SpaceMinimapCanvas({
       lastDampMs = nowMs;
       const previousAzimuth = azimuthRad;
       const previousElevation = elevationRad;
-      if (azimuthRad === null || elevationRad === null || firstFrame || reducedMotion) {
+      if (azimuthRad === null || elevationRad === null || firstFrame) {
         azimuthRad = targetAzimuth;
         elevationRad = targetElevation;
       } else {

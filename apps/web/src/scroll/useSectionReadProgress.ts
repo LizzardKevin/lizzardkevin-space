@@ -1,5 +1,4 @@
 import { useLayoutEffect } from "react";
-import { prefersReducedMotion } from "./useLenisScroll";
 import { gsap } from "./scrollGsap";
 
 /**
@@ -13,7 +12,7 @@ export function useSectionReadProgress(
 ) {
   useLayoutEffect(() => {
     const scroller = document.querySelector<HTMLElement>(".ark-scroll");
-    if (!scroller || prefersReducedMotion()) return undefined;
+    if (!scroller) return undefined;
 
     const sections = scroller.querySelectorAll<HTMLElement>(sectionSelector);
     if (sections.length === 0) return undefined;

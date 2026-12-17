@@ -12,7 +12,6 @@ const poseIds = silkPoses.map((_, i) => String(i));
 const smooth = (t: number) => t*t*(3-2*t);
 
 function animate(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D, profile: boolean) {
-  const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const controller = new AbortController();
   const ids = profile ? poseIds : works;
   let queue = shuffledCycle(ids);
@@ -32,7 +31,7 @@ function animate(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D, p
     return arrange(cache.get(id)!, views[id] ?? [0,0], aspect);
   }
   async function prepare() {
-    if (loading || next || (motion.matches && current)) return;
+    if (loading || next) return;
     loading = true;
     // Keep just one target ahead. A missing work must not stop the rest.
     for (let tries = 0; tries < ids.length; tries++) {
@@ -89,10 +88,10 @@ function animate(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D, p
   function draw(now: number) {
     frame = 0;
     if (!visible || document.hidden) { last = 0; return; }
-    if (last && now - last < 30 && !motion.matches) { request(); return; }
+    if (last && now - last < 30) { request(); return; }
     const dt = last ? Math.min(80, now - last) : 0;
     last = now;
-    if (!motion.matches) { elapsed += dt; clock += dt; }
+    elapsed += dt; clock += dt;
     const dwell = profile ? 3200 : holdMs;
     const duration = profile ? 3000 : flightMs;
     if (!next && !loading && elapsed > 1100 && elapsed <= dwell) void prepare();
@@ -104,7 +103,7 @@ function animate(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D, p
       elapsed = 0;
       if (!profile) canvas.dataset.cloud = current;
     }
-    const t = motion.matches ? 0 : Math.max(0, (elapsed - dwell) / duration);
+    const t = Math.max(0, (elapsed - dwell) / duration);
     let angle: number, flat = 0;
     if (profile) {
       weave(points, Number(current), clock * .001, aspect);
@@ -117,15 +116,15 @@ function animate(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D, p
     } else {
       fly(points, a, b, t);
       const blend = smooth(t);
-      angle = motion.matches ? 0 : turn * (Math.min(1, elapsed / dwell) - .5 - blend);
+      angle = turn * (Math.min(1, elapsed / dwell) - .5 - blend);
       flat = (views[current] ? 0 : 1-blend) + (views[next] ? 0 : blend);
     }
     paint(pixels, angle, 1, ink, accent, flat, wake.step(dt / 1000));
     context.putImageData(image, 0, 0);
-    if (!motion.matches) request();
+    request();
   }
   const touch = (e: PointerEvent) => {
-    if (motion.matches || !e.isPrimary || (!e.buttons && e.type !== "pointerdown")) return;
+    if (!e.isPrimary || (!e.buttons && e.type !== "pointerdown")) return;
     if (e.type === "pointerdown") canvas.setPointerCapture(e.pointerId);
     const rect = canvas.getBoundingClientRect();
     wake.push((e.clientX-rect.left)*ratio,(e.clientY-rect.top)*ratio,Math.min(74,rect.width*.2)*ratio);
@@ -141,7 +140,6 @@ function animate(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D, p
   theme.observe(parent, { attributes: true, attributeFilter: ["class","data-theme"] });
   const { signal } = controller;
   document.addEventListener("visibilitychange", resume, { signal });
-  motion.addEventListener("change", resume, { signal });
   if (!profile) {
     canvas.addEventListener("pointerdown", touch, { signal });
     canvas.addEventListener("pointermove", touch, { signal });

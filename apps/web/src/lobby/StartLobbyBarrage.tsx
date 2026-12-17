@@ -75,7 +75,6 @@ function createBarrageRuntime(
   canvas: HTMLCanvasElement,
   pointerElement: HTMLDivElement,
   entries: readonly StartLobbyExhibitTextEntry[],
-  reducedMotionQuery: MediaQueryList,
 ): BarrageRuntime | null {
   const maybeContext = canvas.getContext("2d", { alpha: true });
   if (!maybeContext) return null;
@@ -389,11 +388,7 @@ function createBarrageRuntime(
   }
 
   function shouldAnimate() {
-    return (
-      !destroyed &&
-      !reducedMotionQuery.matches &&
-      document.visibilityState === "visible"
-    );
+    return !destroyed && document.visibilityState === "visible";
   }
 
   function scheduleFrame() {
@@ -431,7 +426,6 @@ function createBarrageRuntime(
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(canvas);
   document.addEventListener("visibilitychange", syncMotion);
-  reducedMotionQuery.addEventListener("change", syncMotion);
   resize();
   if (streams.length === 0 && streamEntries.length > 0) rebuildStreams(true);
   draw(performance.now(), 0);
@@ -465,7 +459,6 @@ function createBarrageRuntime(
       stopFrame();
       resizeObserver.disconnect();
       document.removeEventListener("visibilitychange", syncMotion);
-      reducedMotionQuery.removeEventListener("change", syncMotion);
       glyphSprites.clear();
       streams = [];
       fragments = [];
@@ -499,9 +492,8 @@ export const StartLobbyBarrage = forwardRef<StartLobbyBarrageHandle, StartLobbyB
       const canvas = canvasRef.current;
       const pointerElement = pointerRef.current;
       if (!canvas || !pointerElement) return;
-      const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
       const languageEntries = generatedStartLobbyExhibitText[language] as readonly StartLobbyExhibitTextEntry[];
-      const runtime = createBarrageRuntime(canvas, pointerElement, languageEntries, reducedMotionQuery);
+      const runtime = createBarrageRuntime(canvas, pointerElement, languageEntries);
       runtimeRef.current = runtime;
       return () => {
         if (runtimeRef.current === runtime) runtimeRef.current = null;

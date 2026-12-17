@@ -1,6 +1,5 @@
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
-import { readSpaceReducedMotionPreference } from "../../space/spaceMotionPolicy";
 import type { ProjectorSlide, ProjectorSlideCommand } from "./projectorSlides";
 import { createProjectorSlideshow, type ProjectorPresentation } from "./projectorSlideshow";
 import { loadProjectorImageTexture } from "./projectorTexture";
@@ -17,7 +16,7 @@ export function useProjectorSlideshow(
   useLayoutEffect(() => {
     if (!view || slides.length === 0) return;
     const player = createProjectorSlideshow(
-      slides, view, loadProjectorImageTexture, readSpaceReducedMotionPreference,
+      slides, view, loadProjectorImageTexture,
     );
     const updateVisibility = () => player.setHidden(document.hidden);
     updateVisibility();

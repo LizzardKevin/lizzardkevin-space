@@ -7,7 +7,6 @@ import {
   useState,
   type JSX,
 } from "react";
-import { prefersReducedMotion } from "./prefersReducedMotion";
 import { bindImageGestures } from "./imageGestures";
 import { thumbnailFrame, type GalleryImage } from "./galleryImageFlight";
 import "../styles/scroll-lightbox.css";
@@ -60,7 +59,6 @@ export function ImageLightbox({
     const enter = () => {
       if (closingRef.current || !image.parentElement) return;
       source.setAttribute("data-lightbox-source", "");
-      if (prefersReducedMotion()) return;
       if (page >= 0) {
         flight.current = image.animate([{ opacity: .45 }, { opacity: 1 }], { duration: 160 });
         return;
@@ -92,7 +90,7 @@ export function ImageLightbox({
       }
     }
     const to = image?.parentElement && thumbnailFrame(source, image.parentElement);
-    if (!image || !to || prefersReducedMotion()) {
+    if (!image || !to) {
       onCloseRef.current();
       return;
     }

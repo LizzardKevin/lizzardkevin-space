@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { loadParticleCache, particleCacheUrlFor } from "../../particles/particleCacheLoader.ts";
 import { ScrollTrigger } from "../../scroll/scrollGsap";
-import { prefersReducedMotion } from "../../scroll/useLenisScroll";
 import { WorkParticleSession, warmNeighbours } from "./WorkParticleSession";
 import { particleDeadline } from "../../particles/particleDeadline";
 
@@ -30,7 +29,6 @@ export function WorkParticleHost({ exhibitId, nextId, prevId, onReady, onError }
     host.appendChild(canvas);
     const renderer = new engine.ParticlePointsRenderer(true);
     renderer.viewOffsetFactor = .44;
-    renderer.reducedMotion = prefersReducedMotion();
     let disposed = false, running = false, hasFrame = false;
     let raf = 0, lastAt = 0;
     const trace = import.meta.env.DEV && new URLSearchParams(location.search).get("wpTrace") === "1";
@@ -50,12 +48,7 @@ export function WorkParticleHost({ exhibitId, nextId, prevId, onReady, onError }
       renderer.update(lastAt ? Math.min((now - lastAt) / 1000, .05) : 0);
       if (trace) canvas.dataset.workParticleFrame = JSON.stringify({ at: now, ...renderer.getTransitionState() });
       lastAt = now;
-      if (renderer.reducedMotion) {
-        running = false;
-        lastAt = 0;
-      } else {
-        raf = requestAnimationFrame(frame);
-      }
+      raf = requestAnimationFrame(frame);
     };
     const resume = () => {
       if (document.hidden || !hasFrame || disposed || !callbacks.current.exhibitId) {
@@ -90,16 +83,6 @@ export function WorkParticleHost({ exhibitId, nextId, prevId, onReady, onError }
     };
     const leave = () => { renderer.setCursor(10, 10); renderer.leaveWake(); resume(); };
     const blur = () => { renderer.setCursor(10, 10); renderer.resetWake(); resume(); };
-    const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    const motionChanged = () => {
-      renderer.reducedMotion = motion?.matches ?? false;
-      if (renderer.reducedMotion) {
-        renderer.resetWake();
-        if (canvas.dataset.workParticleState === "ready") renderer.skipIntro();
-      }
-      resume();
-    };
-    motion?.addEventListener("change", motionChanged);
     const bindMorph = () => {
       morphTrigger?.kill(); morphTrigger = null;
       const scroller = document.querySelector<HTMLElement>(".ark-scroll");
@@ -130,7 +113,6 @@ export function WorkParticleHost({ exhibitId, nextId, prevId, onReady, onError }
           if (copy) layout.observe(copy);
           measure();
           bindMorph();
-          if (prefersReducedMotion()) renderer.skipIntro();
           if (import.meta.env.DEV) {
             const query = new URLSearchParams(window.location.search);
             const intro = query.get("wpIntro");
@@ -180,7 +162,6 @@ export function WorkParticleHost({ exhibitId, nextId, prevId, onReady, onError }
       document.documentElement?.removeEventListener("pointerleave", leave);
       window.removeEventListener("pointercancel", leave);
       window.removeEventListener("blur", blur);
-      motion?.removeEventListener("change", motionChanged);
       renderer.dispose();
       canvas.remove();
     };

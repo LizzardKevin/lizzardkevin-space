@@ -4,7 +4,6 @@ import {
   useRef,
 } from "react";
 import { LiquidGlass } from "@khvicha/react-liquid-glass";
-import { prefersReducedMotion } from "../scroll/useLenisScroll";
 
 export type ArkGlassTileVariant = "panel" | "link" | "nav";
 
@@ -51,7 +50,6 @@ export function ArkGlassTile({
   className,
   variant = "panel",
 }: ArkGlassTileProps) {
-  const reduceMotion = prefersReducedMotion();
   const rootRef = useRef<HTMLDivElement>(null);
   const hotRef = useRef(false);
   const targetRef = useRef({ x: 0.5, y: 0.5 });
@@ -59,8 +57,6 @@ export function ArkGlassTile({
   const frameRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (reduceMotion) return undefined;
-
     const write = (x: number, y: number) => {
       const el = rootRef.current;
       if (!el) return;
@@ -140,7 +136,7 @@ export function ArkGlassTile({
       root.removeEventListener("pointerleave", onLeave);
       if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
     };
-  }, [reduceMotion]);
+  }, []);
 
   return (
     <div

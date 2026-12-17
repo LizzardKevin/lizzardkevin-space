@@ -4,7 +4,6 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
-import { readSpaceReducedMotionPreference } from "../../space/spaceMotionPolicy";
 import { createPhotoBook, LEAF_METRES, TURN_SECONDS, type Spread } from "../../storybook/bookLeaf";
 import {
   STORYBOOK_EXHIBIT_ID,
@@ -102,7 +101,7 @@ export function WallStorybook({ active }: { active: boolean }) {
     if (!flip) return;
     flip.elapsed += Math.min(0.1, dt);
     const previous = current.current;
-    if (previous && flip.elapsed < TURN_SECONDS && !readSpaceReducedMotionPreference()) {
+    if (previous && flip.elapsed < TURN_SECONDS) {
       book.turn(previous, flip.next, flip.elapsed / TURN_SECONDS);
       return;
     }

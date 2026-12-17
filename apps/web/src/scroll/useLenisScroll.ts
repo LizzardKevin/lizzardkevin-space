@@ -2,13 +2,9 @@ import { useEffect, useRef } from "react";
 import { gsap, ScrollTrigger } from "./scrollGsap";
 import Lenis from "lenis";
 import { registerScrollBusLenis } from "./scrollBus";
-import { prefersReducedMotion } from "./prefersReducedMotion";
-
-export { prefersReducedMotion } from "./prefersReducedMotion";
 
 /**
  * 页面级 Lenis 平滑滚动：挂在壳层滚动容器上，与 ScrollTrigger 联动。
- * reduced-motion 用户不启用（退回原生滚动）。
  */
 export function useLenisScroll(
   wrapper: HTMLElement | null,
@@ -17,7 +13,7 @@ export function useLenisScroll(
   const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
-    if (!wrapper || !content || prefersReducedMotion()) return undefined;
+    if (!wrapper || !content) return undefined;
 
     const lenis = new Lenis({
       wrapper,

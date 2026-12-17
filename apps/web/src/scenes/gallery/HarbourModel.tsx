@@ -100,9 +100,8 @@ export function HarbourModel() {
   useEffect(() => (boat.current ? accelerateExhibitRaycasts(boat.current) : undefined), []);
   const reflections = useGalleryReflections();
   const light = useMemo(() => harbourLight(reflections), [reflections]);
-  const motion = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)"), []);
   useFrame(({ camera }, dt) => {
-    if (!boat.current || motion.matches || document.hidden || !inArchiveView(camera.position)) return;
+    if (!boat.current || document.hidden || !inArchiveView(camera.position)) return;
     const t = light.advance(dt);
     const pose = harbourPose(t);
     boat.current.position.y = waterline + pose.y;

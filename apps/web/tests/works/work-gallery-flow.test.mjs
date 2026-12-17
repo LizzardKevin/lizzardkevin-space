@@ -99,17 +99,17 @@ test("the gallery keeps flowing on hover and keyboard focus, carries reverse dra
   }
   const js = ts.transpileModule(body.join("\n").replaceAll("export function", "function").replaceAll("import.meta.env.DEV", "false"), { compilerOptions: {target:ts.ScriptTarget.ES2022} }).outputText;
   const refs=[], effects=[], frames=new Map(), trackEvents=new Map(), globalEvents=new Map(), docEvents=new Map();
-  let now=100, seq=0, keyboard=false, measure=1000, resize, reduced=false;
+  let now=100, seq=0, keyboard=false, measure=1000, resize;
   const track={scrollLeft:0,scrollWidth:2200,clientWidth:900,dataset:{},firstElementChild:{},
     querySelector:()=>keyboard?{}:null,hasPointerCapture:()=>false,setPointerCapture(){},releasePointerCapture(){},
     addEventListener:(t,f)=>trackEvents.set(t,f),removeEventListener:t=>trackEvents.delete(t)};
   const document={hidden:false,addEventListener:(t,f)=>docEvents.set(t,f),removeEventListener:t=>docEvents.delete(t)};
   const hook=vm.runInNewContext(`${js}; useGalleryAutoFlow;`,{
-    ...flow, measureGallerySetWidth:()=>measure, prefersReducedMotion:()=>reduced, document,
+    ...flow, measureGallerySetWidth:()=>measure, document,
     useRef:initial=>{const ref={current:initial};refs.push(ref);return ref;},useState:initial=>[initial,()=>{}],
     useCallback:fn=>fn,useLayoutEffect:fn=>effects.push(fn),Date,Math,
     requestAnimationFrame:fn=>{frames.set(++seq,fn);return seq;},cancelAnimationFrame:id=>frames.delete(id),
-    matchMedia:()=>({addEventListener(){},removeEventListener(){}}),
+    matchMedia:()=>({matches:true,addEventListener(){},removeEventListener(){}}),
     ResizeObserver:class {constructor(fn){resize=fn;}observe(){}disconnect(){}},
     IntersectionObserver:class {observe(){}disconnect(){}},
     window:{addEventListener:(t,f)=>globalEvents.set(t,f),removeEventListener:t=>globalEvents.delete(t)},
@@ -150,20 +150,17 @@ test("the gallery keeps flowing on hover and keyboard focus, carries reverse dra
   document.hidden=true;docEvents.get("visibilitychange")();assert.equal(frames.size,0);
   document.hidden=false;docEvents.get("visibilitychange")();assert.equal(frames.size,1);
   cleanup.toReversed().forEach(fn=>fn?.());assert.equal(frames.size,0);assert.equal(trackEvents.size,0);assert.equal(globalEvents.size,0);assert.equal(docEvents.size,0);
-  reduced = true;
   effects.length = 0;
-  const still = hook({itemCount:2,identity:"tree"});
-  still.galleryRef(track);
+  const active = hook({itemCount:2,identity:"tree"});
+  active.galleryRef(track);
   const release = effects.map(fn=>fn());
-  assert.equal(still.galleryCopies,1);
-  assert.equal(frames.size,0,"reduced motion must not continuously rewrite the scroll position");
+  assert.equal(active.galleryCopies,2);
+  assert.equal(frames.size,1,"the visible gallery keeps flowing after remount");
   track.scrollLeft=80;
   trackEvents.get("scroll")();
   trackEvents.get("pointerdown")({pointerId:8,pointerType:"mouse",button:0,clientX:300,timeStamp:now});
   trackEvents.get("pointermove")({pointerId:8,clientX:225,timeStamp:now+100});
   globalEvents.get("pointerup")({pointerId:8,type:"pointerup",timeStamp:now+100});
   assert.equal(track.scrollLeft,155,"drag resumes from the actual native scroll offset");
-  assert.equal(frames.size,0);
-  assert.equal(track.dataset.flowVelocity,"0");
   release.toReversed().forEach(fn=>fn?.());
 });

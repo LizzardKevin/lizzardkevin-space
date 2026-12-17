@@ -4,7 +4,6 @@ import { Raycaster, Vector2, Vector3, type Camera, type Intersection, type Mesh 
 export class LobbyTypeHover {
   surface: Mesh | null = null;
   readonly contact = new Vector3();
-  reducedMotion = false;
   private readonly surfaces: Mesh[] = [];
   private readonly ray = new Raycaster();
   private readonly hits: Intersection<Mesh>[] = [];
@@ -34,11 +33,6 @@ export class LobbyTypeHover {
   clear() {
     this.active = false;
     this.surface = null;
-  }
-
-  setReducedMotion(reduced: boolean) {
-    this.reducedMotion = reduced;
-    this.clear();
   }
 
   pick(camera: Camera, width: number, height: number) {

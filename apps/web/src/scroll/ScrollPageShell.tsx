@@ -15,7 +15,7 @@ import { getScrollPagesCopy, type ScrollPageAccent } from "../content/scrollPage
 import type { SupportedLanguage } from "../i18n/resolveInitialLanguage";
 import Magnet from "../components/react-bits/Magnet";
 import { ScrollPageContext } from "./scrollPageContext";
-import { useLenisScroll, prefersReducedMotion } from "./useLenisScroll";
+import { useLenisScroll } from "./useLenisScroll";
 import { usePageLanguage } from "./usePageLanguage";
 import { useEscapeToSpace } from "./useEscapeToSpace";
 import { useScrollTriggerRefresh } from "./useScrollTriggerRefresh";
@@ -143,12 +143,11 @@ export function ScrollPageShell({
   const chapterIndexToggleRef = useRef<HTMLButtonElement | null>(null);
   const chapterIndexId = useId();
   const leavingRef = useRef(false);
-  const magnetOff = prefersReducedMotion();
 
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const [content, setContent] = useState<HTMLDivElement | null>(null);
   const lenisRef = useLenisScroll(scroller, content);
-  useProfileWheelSnap(scroller, lenisRef, !magnetOff && anchors.some(anchor => anchor.id === "profile-education"));
+  useProfileWheelSnap(scroller, lenisRef, anchors.some(anchor => anchor.id === "profile-education"));
   useRouteScrollPosition(scroller, rememberScroll && scrollReady, rememberScroll === "archive");
   const [activeAnchor, setActiveAnchor] = useState<string | null>(null);
   const [miniTitleVisible, setMiniTitleVisible] = useState(false);
@@ -162,7 +161,7 @@ export function ScrollPageShell({
       leavingRef.current = true;
       const returnOptions = options?.fromEscape ? { fromEscape: true } : undefined;
       // ESC 与受信任的页面手势：立刻回 SPACE 并接管指针锁；延迟会丢失浏览器的用户激活。
-      if (options?.fromEscape || options?.immediate || prefersReducedMotion() || switchTarget) {
+      if (options?.fromEscape || options?.immediate || switchTarget) {
         onNavigateToSpace(returnOptions);
         return;
       }
@@ -443,7 +442,7 @@ export function ScrollPageShell({
                     <Link to={switchTarget.href}>{switchTarget.label} <span aria-hidden="true">↗</span></Link>
                   </div>
                 ) : null}
-                <Magnet disabled={magnetOff} wrapperClassName="ark-magnet">
+                <Magnet wrapperClassName="ark-magnet">
                   <button
                     type="button"
                     className="ark-footer__cta"

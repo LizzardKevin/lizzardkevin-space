@@ -57,12 +57,6 @@
   -webkit-user-drag: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ark-lightbox::before,
-  .ark-lightbox :is(.ark-lightbox__original, .ark-lightbox__close) {
-    transition: none;
-  }
-}
 .ark-lightbox__original,
 .ark-lightbox .ark-lightbox__close {
   position: absolute;

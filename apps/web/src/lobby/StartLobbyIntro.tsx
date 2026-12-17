@@ -52,7 +52,6 @@ export function StartLobbyIntro({ ready, clockRef, canvasRef, storeRef, onSettle
     const clock = clockRef.current;
     const typeCanvas = canvasRef.current;
     const initialBlurPx = Math.min(11, Math.max(4, Math.min(window.innerWidth, window.innerHeight) * 0.011));
-    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     function invalidateScene() {
       storeRef.current?.getState().invalidate();
@@ -128,10 +127,6 @@ export function StartLobbyIntro({ ready, clockRef, canvasRef, storeRef, onSettle
       }
     }
 
-    function onMotionPreferenceChange(event: MediaQueryListEvent) {
-      if (event.matches) settle();
-    }
-
     controlsRef.current = { setReady: start };
     fallbackTimerId = window.setTimeout(() => setFontDelayed(true), INTRO_FONT_GRACE_MS);
 
@@ -139,7 +134,6 @@ export function StartLobbyIntro({ ready, clockRef, canvasRef, storeRef, onSettle
 
     window.addEventListener("pointerdown", settle, { capture: true });
     document.addEventListener("visibilitychange", onVisibilityChange);
-    motionPreference.addEventListener("change", onMotionPreferenceChange);
 
     return () => {
       destroyed = true;
@@ -149,7 +143,6 @@ export function StartLobbyIntro({ ready, clockRef, canvasRef, storeRef, onSettle
       if (fallbackTimerId !== null) window.clearTimeout(fallbackTimerId);
       window.removeEventListener("pointerdown", settle, { capture: true });
       document.removeEventListener("visibilitychange", onVisibilityChange);
-      motionPreference.removeEventListener("change", onMotionPreferenceChange);
       controlsRef.current = null;
     };
   }, [canvasRef, clockRef, storeRef]);

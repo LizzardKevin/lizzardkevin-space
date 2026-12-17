@@ -92,13 +92,12 @@ export function ProfileParticleHost({active}:{active:boolean}) {
         });
         if(import.meta.env.DEV){
           canvas.dataset.profileFrames=String(frames);canvas.dataset.profileTime=String(renderer.uniforms.time.value);
-          if(motion.matches||frames%12===0)canvas.dataset.profilePointer=JSON.stringify(renderer.getPointerPose());
-          if(motion.matches||frames%12===0)canvas.dataset.profileCultural=JSON.stringify(renderer.getCulturalState());
-          if(motion.matches||frames%12===0)canvas.dataset.profileAtmosphere=JSON.stringify(renderer.getAtmosphereState());
-          if(motion.matches||frames%4===0)canvas.dataset.profileWake=JSON.stringify(renderer.getWakeState());
+          if(frames%12===0)canvas.dataset.profilePointer=JSON.stringify(renderer.getPointerPose());
+          if(frames%12===0)canvas.dataset.profileCultural=JSON.stringify(renderer.getCulturalState());
+          if(frames%12===0)canvas.dataset.profileAtmosphere=JSON.stringify(renderer.getAtmosphereState());
+          if(frames%4===0)canvas.dataset.profileWake=JSON.stringify(renderer.getWakeState());
         }
-        if(!motion.matches)requestFrame();
-        else last=0;
+        requestFrame();
       } catch(error) {
         failed=true;canvas.dataset.profileParticleState='failed';ready=false;abort.abort();renderer.dispose();
         labelNodes.forEach(span=>{span.style.opacity='0';span.textContent='';});
@@ -122,9 +121,6 @@ export function ProfileParticleHost({active}:{active:boolean}) {
     };
     const leave=()=>{renderer.setCursor(10,10);renderer.leaveWake();requestFrame();};
     const blur=()=>{renderer.setCursor(10,10);renderer.resetWake();requestFrame();};
-    const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
-    const motionChanged=()=>{renderer.setReducedMotion(motion.matches);requestFrame();};
-    motionChanged();motion.addEventListener('change',motionChanged);
     const resize=new ResizeObserver(measure);resize.observe(scroller);resize.observe(host);
     const content=scroller.querySelector('.ark-scroll__content');if(content)resize.observe(content);
     scroller.addEventListener('scroll',sample,{passive:true});
@@ -170,7 +166,7 @@ export function ProfileParticleHost({active}:{active:boolean}) {
     return()=>{
       disposed=true;abort.abort();if(pager)pager.hidden=true;controllerRef.current=null;cancelAnimationFrame(raf);resize.disconnect();
       scroller.removeEventListener('scroll',sample);window.removeEventListener('pointermove',pointer);document.documentElement.removeEventListener('pointerleave',leave);document.removeEventListener('visibilitychange',synchronize);
-      window.removeEventListener('pointercancel',leave);window.removeEventListener('blur',blur);motion.removeEventListener('change',motionChanged);
+      window.removeEventListener('pointercancel',leave);window.removeEventListener('blur',blur);
       renderer.dispose();canvas.remove();labelNodes.forEach(span=>span.remove());
     };
   },[scroller]);
