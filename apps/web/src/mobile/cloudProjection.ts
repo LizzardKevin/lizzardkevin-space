@@ -111,6 +111,7 @@ export function createProjection(
     accent: number,
     flat = 0,
     wake?: Wake,
+    rims?: Uint8Array,
   ) {
     const c = Math.cos(angle),
       s = Math.sin(angle);
@@ -199,7 +200,7 @@ export function createProjection(
         strength = tone * 1.1;
       }
       // Colour belongs to the sample, so the marked points turn with the model.
-      const marking = model && flat < 0.5 && i % 19 === 0;
+      const marking = rims ? rims[i / 4] : model && flat < 0.5 && i % 19 === 0;
       const color = marking ? accent : ink;
       const alpha = Math.min(255, (1 - projected[i + 3]) * strength * (marking ? 338 : 287));
       if (alpha <= 6) continue;

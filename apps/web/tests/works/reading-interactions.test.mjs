@@ -58,6 +58,25 @@ test("an isolated catalogue point at 1080p has no opaque circular disc", async (
   assert.ok(footprint.length >= 1 && footprint.length <= 4, "Keep a centred sample within the four neighbouring pixels");
 });
 
+test("Lunar Station unfolds along its original vertical axis without replacing points or accumulating drift", async () => {
+  const { lunarSection } = await importSourceModule("pages/works/catalogueMotion.ts");
+  const pitch = .25, c = Math.cos(pitch), s = Math.sin(pitch);
+  const model = new Float32Array([0, 10, 21, 35, 53].flatMap(y => [5, y*c, y*s, 113]));
+  const saved = model.slice();
+  const study = lunarSection(model, pitch);
+  const frame = new Float32Array(model.length);
+  study.apply(frame, 1);
+  assert.ok(frame[1] < model[1] && frame[17] > model[17]);
+  assert.equal(frame[9], model[9]);
+  assert.ok(Math.abs((frame[17] - model[17])*s - (frame[18] - model[18])*c) < .00001);
+  for (let i = 3; i < frame.length; i += 4) assert.equal(frame[i], 113);
+  study.apply(frame, .5);
+  assert.ok(frame.every(Number.isFinite));
+  study.apply(frame, 0);
+  assert.deepEqual(frame, saved);
+  assert.deepEqual(model, saved);
+});
+
 test("catalogue wraps in both directions and morphs the same points from an interrupted frame", async () => {
   const { wrap, distance, arrange, interpolate, count } = await importSourceModule("pages/works/catalogueMotion.ts");
   const { generatedExhibitLabels } = await importSourceModule("generated/exhibitLabels.generated.ts");

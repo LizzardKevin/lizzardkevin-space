@@ -11,7 +11,7 @@ function presentationForWork(id: string): ParticlePresentation {
   if (id === "arch_mongolia_new_city") return MONGOLIA_PRESENTATION;
   if (id === "arch_antarctic_station") return ANTARCTIC_PRESENTATION;
   if (id === "arch_sovereignty_of_voices") return VOICES_PRESENTATION;
-  if (id === "arch_lunar_station") return { scale: 1.24, rotationY: .35, elevation: .49 };
+  if (id === "arch_lunar_station") return { scale: 1.24, rotationY: -.67, elevation: .3 };
   if (id === "arch_3d_printing_architecture") return { scale: 1.06, rotationY: -.55, elevation: .44 };
   if (id === "arch_the_home_alive") return { scale: 1.08, rotationY: .52, elevation: .43 };
   if (id === "arch_sky_village") return { scale: 1.05, rotationY: .44, elevation: .61 };

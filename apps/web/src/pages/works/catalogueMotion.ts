@@ -1,4 +1,5 @@
 export const count = 20000;
+const frameSpan = 60500;
 export function wrap(index: number, size: number) {
   return ((index % size) + size) % size;
 }
@@ -37,7 +38,7 @@ export function arrange(data: Int16Array, [yaw, pitch]: [number, number], aspect
     points[4*i+2] = d * u + y * v;
     points[4*i+3] = data[j+3];
   }
-  const scale = 60500 * Math.min(aspect / (right - left), 1 / (high - low));
+  const scale = frameSpan * Math.min(aspect / (right - left), 1 / (high - low));
   const order = new Uint32Array(count);
   for (let i = 0; i < count; i++) {
     const k = 4*i;
@@ -55,6 +56,46 @@ export function arrange(data: Int16Array, [yaw, pitch]: [number, number], aspect
     for (let axis = 0; axis < 4; axis++) ordered[4*i+axis] = points[k+axis];
   }
   return ordered;
+}
+
+// The 53 m Rhino model has two natural breaks above the base and below the
+// canopy. Undo camera pitch to classify the actual decks, then project their
+// vertical displacements back into the same sorted point order.
+export function lunarSection(model: Float32Array, pitch: number) {
+  const c = Math.cos(pitch), s = Math.sin(pitch);
+  const lifts = new Float32Array(model.length / 4);
+  const rims = new Uint8Array(lifts.length);
+  let bottom = Infinity, top = -Infinity;
+  for (let i = 0; i < lifts.length; i++) {
+    const y = model[4*i+1] * c + model[4*i+2] * s;
+    lifts[i] = y;
+    bottom = Math.min(bottom, y);
+    top = Math.max(top, y);
+  }
+  const unit = (top - bottom) / 53;
+  let low = Infinity, high = -Infinity;
+  for (let i = 0; i < lifts.length; i++) {
+    const metres = (lifts[i] - bottom) / unit;
+    lifts[i] = unit * (metres < 11 ? -25 : metres < 29 ? 0 : 28);
+    const y = model[4*i+1] + lifts[i] * c;
+    low = Math.min(low, y);
+    high = Math.max(high, y);
+    if (Math.abs(metres - 18.6) < .1 || Math.abs(metres - 34.7) < .1 || Math.abs(metres - 10.15) < .08) rims[i] = 1;
+  }
+  const fit = Math.min(1, frameSpan / (high - low));
+  return {
+    rims,
+    apply(frame: Float32Array, open: number) {
+      const scale = 1 + open * (fit - 1);
+      for (let i = 0; i < lifts.length; i++) {
+        const j = i * 4, shift = lifts[i] * open;
+        frame[j] = model[j] * scale;
+        frame[j+1] = (model[j+1] + shift * c) * scale;
+        frame[j+2] = (model[j+2] + shift * s) * scale;
+        frame[j+3] = model[j+3];
+      }
+    },
+  };
 }
 
 export function interpolate(points: Float32Array, start: Float32Array, end: Float32Array, t: number) {
