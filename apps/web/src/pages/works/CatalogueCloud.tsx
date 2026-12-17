@@ -32,10 +32,11 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
       flat = fromFlat + (toFlat - fromFlat) * t * t * (3 - 2*t);
       if (t === 1) since = 0;
     }
-    if (now - lastMove > 105) trail.release();
     turn += (pointer - turn) * (1 - Math.exp(-dt * 6));
     const angle = (.128 * Math.sin(now * .00038) + turn) * (1 - .92 * flat);
-    paint(pixels, angle, 1, ink, accent, flat, trail.step(dt));
+    paint(pixels, angle, 1, ink, accent, flat, trail.step(Math.min(dt, 1 / 40)));
+    // Only a moving pointer disturbs the points. Let them close behind it.
+    trail.release();
     context.putImageData(image, 0, 0);
     wake();
   }
@@ -62,7 +63,7 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
     image = resized;
     pixels = new Uint32Array(image.data.buffer);
     const focus = host ? .5 : (innerWidth * .5 - canvas.getBoundingClientRect().left) / w;
-    paint = createProjection(points, image.width, image.height, 0, 0, "morph", focus);
+    paint = createProjection(points, image.width, image.height, 0, 0, "morph", { focusX: focus, disperse: true });
     if (id) aim(id, false);
   }
   const colors = () => {
@@ -82,7 +83,7 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
     pointer = .38 * (e.clientX / innerWidth - .5);
     lastMove = performance.now();
     trail.push((e.clientX - rect.left) * ratio, (e.clientY - rect.top) * ratio,
-      Math.min(88, rect.height * .14) * ratio);
+      Math.min(74, rect.height * .13) * ratio);
   };
   const leave = () => { pointer = 0; trail.release(); };
   const box = new ResizeObserver(resize);

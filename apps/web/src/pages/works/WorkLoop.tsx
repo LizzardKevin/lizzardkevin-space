@@ -60,6 +60,16 @@ export function WorkLoop({ language, initial, remember, open, caption }: {
       clearTimeout(snap);
       slide(target + distance(i, target, size));
     };
+    function keydown(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || drag) return;
+      if (e.target !== document.body && !page.contains(e.target as Node)) return;
+      const current = Math.round(target);
+      const next = { ArrowUp: current - 1, ArrowDown: current + 1, Home: 0, End: size - 1 }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      center.current(next);
+      rows[wrap(next, size)].focus({ preventScroll: true });
+    }
     function wheel(e: WheelEvent) {
       if (e.ctrlKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       e.preventDefault();
@@ -88,6 +98,7 @@ export function WorkLoop({ language, initial, remember, open, caption }: {
       if (suppress.current) slide(Math.round(target));
     }
     layout();
+    document.addEventListener("keydown", keydown);
     page.addEventListener("wheel", wheel, { passive: false });
     page.addEventListener("pointerdown", down);
     page.addEventListener("pointermove", move);
@@ -95,6 +106,7 @@ export function WorkLoop({ language, initial, remember, open, caption }: {
     window.addEventListener("pointercancel", release);
     return () => {
       cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", keydown);
       clearTimeout(snap);
       page.removeEventListener("wheel", wheel);
       page.removeEventListener("pointerdown", down);
@@ -131,13 +143,7 @@ export function WorkLoop({ language, initial, remember, open, caption }: {
       }}>{children}</Link>;
   }
 
-  return <section ref={root} className="works-index" data-lenis-prevent=""
-    onKeyDown={e => {
-      const next = { ArrowUp: active - 1, ArrowDown: active + 1, Home: 0, End: size - 1 }[e.key];
-      if (next === undefined || e.altKey || e.metaKey || e.ctrlKey) return;
-      e.preventDefault();
-      center.current(next);
-    }}>
+  return <section ref={root} className="works-index" data-lenis-prevent="">
     <nav ref={list} aria-label={heading}>
       {entries.map(([, label], i) => link(i, false, <>
         <span>{number(i)}</span><strong>{label[language]}</strong>

@@ -49,7 +49,7 @@ export function createProjection(
   azimuth: number,
   pitch: number,
   mode: Mode,
-  focusX = .5,
+  { focusX = .5, disperse = false }: { focusX?: number; disperse?: boolean } = {},
 ) {
   const projected = new Float32Array(points.length);
   const photo = mode === "photograph",
@@ -147,7 +147,9 @@ export function createProjection(
         const d2 = dx*dx + dy*dy;
         if (d2 < wake.radius * wake.radius) {
           const d = Math.sqrt(d2);
-          const impulse = (wake.radius - d) ** 2 * 520 * wake.dt / (wake.radius * (d + 1));
+          // Stable variation keeps a mouse sweep from pushing the whole cloud into a hard ring.
+          const response = disperse ? .04 + ((i * .154508497) % 1) ** 2 : 1;
+          const impulse = (wake.radius - d) ** 2 * 520 * wake.dt * response / (wake.radius * (d + 1));
           wake.velocity[j] += (dx - dy * .35) * impulse;
           wake.velocity[j + 1] += (dy + dx * .35) * impulse;
         }
