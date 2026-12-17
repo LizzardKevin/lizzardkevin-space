@@ -101,6 +101,7 @@ export function createProjection(
     midY = (bottom + top) * 0.5;
   const halfFrame = catalogue ? .49 : .472;
   const padX = w * halfFrame, padY = h * halfFrame;
+  const centreX = w * (catalogue && w > h ? .55 : .5);
 
   return function paint(
     pixels: Uint32Array,
@@ -141,8 +142,10 @@ export function createProjection(
     // Keep a stable scale through the flight. Covers retain more breathing room
     // than models, and a turning silhouette never loses its outermost points.
     const framing = catalogue ? fit * (1.125 - .075 * flat) : fit;
-    const scale = Math.min(framing, (2 * padX) / (xmax - xmin), (2 * padY) / (ymax - ymin));
-    const cx = w * .5 - (catalogue ? (xmin + xmax) / 2 : cap(midX, xmax - padX / scale, xmin + padX / scale)) * scale;
+    // Apply the inset after fitting so rotation and wide covers keep the same margin.
+    const fitted = Math.min(framing, (2 * padX) / (xmax - xmin), (2 * padY) / (ymax - ymin));
+    const scale = catalogue ? fitted * .85 : fitted;
+    const cx = centreX - (catalogue ? (xmin + xmax) / 2 : cap(midX, xmax - padX / scale, xmin + padX / scale)) * scale;
     // On phones the tab bar takes up part of the viewport. Shift short works
     // towards screen centre only as far as the available headroom permits.
     const shift = catalogue ? cap((centreY - .5) * h, (ymax - ymin) * scale / 2 - padY, 0) : 0;

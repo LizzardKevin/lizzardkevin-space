@@ -20,11 +20,10 @@ test("catalogue keeps one clear focal row and a symmetric falloff across the loo
   assert.doesNotMatch(readSourceFile("pages/works/WorkLoop.tsx"), /<h1/, "The header already names the catalogue");
 });
 
-test("catalogue fills the viewport along the limiting axis and keeps the artwork centred", async () => {
+test("catalogue leaves room for the wheel, with a smaller silhouette and extra space around covers", async () => {
   const { arrange } = await importSourceModule("pages/works/catalogueMotion.ts");
   const { createProjection } = await importSourceModule("mobile/cloudProjection.ts");
-  const w = 640, h = 360;
-  function bounds(x, y, flat) {
+  function bounds(x, y, flat, w = 1920, h = 1080) {
     const source = new Int16Array([-x, -y, 0, 32000, x, y, 0, 32000]);
     const points = arrange(source, [0, 0], w / h);
     const pixels = new Uint32Array(w * h);
@@ -38,13 +37,16 @@ test("catalogue fills the viewport along the limiting axis and keeps the artwork
       top = Math.min(top, Math.floor(i / w));
       bottom = Math.max(bottom, Math.floor(i / w));
     }
-    assert.ok(Math.abs(left + right - w) < 3 && Math.abs(top + bottom - h) < 3, "Centre the model in the viewport");
-    return [left, top];
+    const centreX = w > h ? .55 : .5;
+    assert.ok(Math.abs((left + right) / 2 - centreX * w) < 2, "Shift the cloud right only beside the wheel");
+    assert.ok(Math.abs((top + bottom) / 2 - h / 2) < 2);
+    return Math.max((right - left) / w, (bottom - top) / h);
   }
-  const [left] = bounds(30, 5, 0);
-  const [, top] = bounds(5, 30, 0);
-  assert.ok(left > 0 && left < .025 * w && top > 0 && top < .025 * h, "Large silhouettes should reach the edges");
-  assert.ok(bounds(30, 5, 1)[0] > left, "Leave a little more room around flat cover artwork");
+  for (const fill of [bounds(30, 5, 0), bounds(5, 30, 0), bounds(5, 30, 0, 390, 700)]) {
+    assert.ok(fill > .82 && fill < .84, "Models should fill about 83% of the limiting axis");
+  }
+  const cover = bounds(30, 5, 1);
+  assert.ok(cover > .76 && cover < .79, "Covers should fill about 77% of the limiting axis");
 });
 
 test("an isolated catalogue point at 1080p has no opaque circular disc", async () => {
