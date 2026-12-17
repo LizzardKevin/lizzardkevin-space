@@ -7,6 +7,14 @@ export function distance(index: number, center: number, size: number) {
   return wrap(index - center + size / 2, size) - size / 2;
 }
 
+export function wheelRow(offset: number) {
+  const depth = Math.abs(offset);
+  return {
+    scale: .47 + .53 * Math.exp(-.82 * depth),
+    opacity: Math.exp(-.47 * depth),
+  };
+}
+
 // Assign each point a stable neighbourhood on screen. A coarse spatial
 // ordering keeps the outline coherent while individual points travel.
 export function arrange(data: Int16Array, [yaw, pitch]: [number, number], aspect: number) {

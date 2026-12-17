@@ -7,6 +7,19 @@ import { readSourceFile } from "../helpers/projectPaths.mjs";
 import { importSourceModule } from "../helpers/projectPaths.mjs";
 import { canonicalWorkId } from "../../src/app/routeConfig.ts";
 
+test("catalogue keeps one clear focal row and a symmetric falloff across the loop seam", async () => {
+  const { wheelRow, distance } = await importSourceModule("pages/works/catalogueMotion.ts");
+  const centre = wheelRow(0);
+  assert.equal(centre.scale, 1);
+  assert.equal(centre.opacity, 1);
+  for (let i = 1; i <= 5; i++) {
+    const row = wheelRow(i);
+    assert.deepEqual(row, wheelRow(distance(15 - i, 0, 15)));
+    assert.ok(row.scale < wheelRow(i - 1).scale && row.opacity < wheelRow(i - 1).opacity);
+  }
+  assert.doesNotMatch(readSourceFile("pages/works/WorkLoop.tsx"), /<h1/, "The header already names the catalogue");
+});
+
 test("catalogue wraps in both directions and morphs the same points from an interrupted frame", async () => {
   const { wrap, distance, arrange, interpolate, count } = await importSourceModule("pages/works/catalogueMotion.ts");
   const { generatedExhibitLabels } = await importSourceModule("generated/exhibitLabels.generated.ts");
@@ -210,7 +223,7 @@ test("lightbox isolates background, contains both Tab directions and restores tr
   const render = vm.runInNewContext(component("scroll/ImageLightbox.tsx","ImageLightbox"), {
     React, bindImageGestures:()=>()=>{}, createPortal:child=>child, HTMLElement:Element, Node:Element, document,
     useState:value=>[value,()=>{}], useRef:value=>{const ref={current:value};refs.push(ref);return ref;},
-    useEffect:fn=>effects.push(fn),useLayoutEffect:fn=>effects.push(fn),useCallback:fn=>fn,prefersReducedMotion:()=>false,
+    useEffect:fn=>effects.push(fn),useLayoutEffect:fn=>effects.push(fn),useCallback:fn=>fn,
     thumbnailFrame:()=>({transform:"scale(.4)",clipPath:"inset(0px)"}),getComputedStyle:()=>({transform:"scale(.7)",clipPath:"inset(0px)"}),
     window:{addEventListener:(t,f)=>windowEvents.set(t,f),removeEventListener:t=>windowEvents.delete(t)},
   });

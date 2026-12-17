@@ -2,10 +2,12 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { workCover } from "../../content/workCover";
 import { loadPoints, views } from "../../mobile/cloudSource";
 import { createProjection, resizeCloudImage } from "../../mobile/cloudProjection";
+import { makeWake } from "../../mobile/pointChoreography";
 import { arrange, count, interpolate } from "./catalogueMotion";
 
 function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D) {
-  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const trail = makeWake(count * 2);
+  let lastMove = -Infinity;
   const cache = new Map<string, Int16Array>();
   const points = new Float32Array(count * 4);
   const start = new Float32Array(points.length);
@@ -18,22 +20,24 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
   };
   function draw(now: number) {
     frame = 0;
-    const t = motion.matches ? 1 : Math.min(1, Math.max(0, (now - since) / 740));
-    if (t === 1 && !motion.matches && now - last < 33 && Math.abs(pointer - turn) < .005) {
+    const t = since ? Math.min(1, Math.max(0, (now - since) / 740)) : 1;
+    if (t === 1 && now - lastMove > 450 && now - last < 33 && Math.abs(pointer - turn) < .005) {
       wake();
       return;
     }
+    const dt = Math.min(.05, (now - last) / 1000);
     last = now;
     if (since) {
       interpolate(points, start, end, t);
       flat = fromFlat + (toFlat - fromFlat) * t * t * (3 - 2*t);
       if (t === 1) since = 0;
     }
-    turn += (pointer - turn) * .1;
-    const angle = motion.matches ? 0 : (.128 * Math.sin(now * .00038) + turn) * (1 - .92 * flat);
-    paint(pixels, angle, 1, ink, accent, flat);
+    if (now - lastMove > 105) trail.release();
+    turn += (pointer - turn) * (1 - Math.exp(-dt * 6));
+    const angle = (.128 * Math.sin(now * .00038) + turn) * (1 - .92 * flat);
+    paint(pixels, angle, 1, ink, accent, flat, trail.step(dt));
     context.putImageData(image, 0, 0);
-    if (!motion.matches) wake();
+    wake();
   }
   function aim(next: string, animate: boolean) {
     if (!image) return;
@@ -41,7 +45,7 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
     start.set(points); // A new selection can interrupt an unfinished flight.
     fromFlat = flat;
     toFlat = views[next] ? 0 : 1;
-    since = animate && id && !motion.matches ? performance.now() : 0;
+    since = animate && id ? performance.now() : 0;
     if (!since) {
       points.set(end);
       flat = toFlat;
@@ -57,7 +61,8 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
     if (resized === image) return;
     image = resized;
     pixels = new Uint32Array(image.data.buffer);
-    paint = createProjection(points, image.width, image.height, 0, 0, "morph");
+    const focus = host ? .5 : (innerWidth * .5 - canvas.getBoundingClientRect().left) / w;
+    paint = createProjection(points, image.width, image.height, 0, 0, "morph", focus);
     if (id) aim(id, false);
   }
   const colors = () => {
@@ -70,8 +75,16 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
     accent = pack("--cloud-accent");
     wake();
   };
-  const move = (e: PointerEvent) => { pointer = .38 * (e.offsetX / canvas.clientWidth - .5); };
-  const leave = () => { pointer = 0; };
+  const move = (e: PointerEvent) => {
+    if (!image || e.pointerType === "touch" || e.buttons) return;
+    const rect = canvas.getBoundingClientRect();
+    const ratio = image.width / rect.width;
+    pointer = .38 * (e.clientX / innerWidth - .5);
+    lastMove = performance.now();
+    trail.push((e.clientX - rect.left) * ratio, (e.clientY - rect.top) * ratio,
+      Math.min(88, rect.height * .14) * ratio);
+  };
+  const leave = () => { pointer = 0; trail.release(); };
   const box = new ResizeObserver(resize);
   const theme = new MutationObserver(colors);
   const host = canvas.closest(".mobile-terminal-site");
@@ -79,7 +92,6 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
   colors();
   resize();
   box.observe(canvas);
-  motion.addEventListener("change", wake);
   document.addEventListener("visibilitychange", wake);
   canvas.addEventListener("pointermove", move);
   canvas.addEventListener("pointerleave", leave);
@@ -107,7 +119,6 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
       cancelAnimationFrame(frame);
       box.disconnect();
       theme.disconnect();
-      motion.removeEventListener("change", wake);
       document.removeEventListener("visibilitychange", wake);
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerleave", leave);

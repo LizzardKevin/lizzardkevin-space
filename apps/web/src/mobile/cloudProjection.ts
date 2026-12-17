@@ -49,6 +49,7 @@ export function createProjection(
   azimuth: number,
   pitch: number,
   mode: Mode,
+  focusX = .5,
 ) {
   const projected = new Float32Array(points.length);
   const photo = mode === "photograph",
@@ -132,7 +133,8 @@ export function createProjection(
     // Honour the composition at rest. Longer diagonals need a little more
     // room during a full turn, especially in a portrait viewport.
     const scale = Math.min(fit, (2 * padX) / (xmax - xmin), (2 * padY) / (ymax - ymin));
-    const cx = w * 0.5 - cap(midX, xmax - padX / scale, xmin + padX / scale) * scale;
+    // Centre the catalogue on the page, keeping wide works clear of the wheel.
+    const cx = w * .5 - cap(midX + (.5 - focusX) * w / scale, xmax - padX / scale, xmin + padX / scale) * scale;
     const cy = h * 0.5 - cap(midY, ymax - padY / scale, ymin + padY / scale) * scale;
     depthGrid?.fill(-2);
     for (let i = 0; i < projected.length; i += 4) {

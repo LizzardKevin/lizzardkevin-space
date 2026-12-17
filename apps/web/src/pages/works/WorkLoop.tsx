@@ -4,7 +4,7 @@ import { workRoute } from "../../app/routeConfig";
 import { generatedExhibitLabels } from "../../generated/exhibitLabels.generated.ts";
 import type { SupportedLanguage } from "../../i18n/resolveInitialLanguage";
 import { CatalogueCloud } from "./CatalogueCloud";
-import { distance, wrap } from "./catalogueMotion";
+import { distance, wheelRow, wrap } from "./catalogueMotion";
 import "./works-index.css";
 
 const entries = Object.entries(generatedExhibitLabels);
@@ -26,31 +26,31 @@ export function WorkLoop({ language, initial, remember, open, caption }: {
   const heading = language === "zh" ? "作品" : "Works";
   const suppress = useRef(false);
   const center = useRef<(i: number) => void>(() => {});
-  const moving = useRef(false);
   useLayoutEffect(() => {
     const page = root.current!, nav = list.current!;
     const rows = Array.from(nav.children) as HTMLElement[];
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let position = first, target = first, frame = 0, snap = 0, last = 0;
     let drag: { y: number; x: number; start: number; pointer: number } | undefined;
     function layout() {
       rows.forEach((row, i) => {
-        row.style.transform = "translateY(" + (distance(i, position, size) * 100 - 50) + "%)";
+        const offset = distance(i, position, size);
+        const { scale, opacity } = wheelRow(offset);
+        row.style.transform = `translateY(${offset * 100 - 50}%)`;
+        row.style.opacity = String(opacity);
+        row.style.setProperty("--row-scale", String(scale));
       });
     }
     function step(now: number) {
       const dt = last ? Math.min(64, now - last) : 16;
       last = now;
       position += (target - position) * (1 - Math.exp(-dt / (drag ? 29 : 82)));
-      if (reduced.matches || Math.abs(position - target) < .002) position = target;
+      if (Math.abs(position - target) < .002) position = target;
       layout();
       frame = position !== target ? requestAnimationFrame(step) : 0;
-      moving.current = !!frame || !!drag;
     }
     function slide(to: number) {
       target = to;
       choose(wrap(Math.round(to), size));
-      moving.current = true;
       if (!frame) {
         last = 0;
         frame = requestAnimationFrame(step);
@@ -117,9 +117,7 @@ export function WorkLoop({ language, initial, remember, open, caption }: {
       to={workRoute(key)} draggable={false} tabIndex={art || i !== active ? -1 : 0}
       aria-label={art ? labels[language] : undefined}
       data-current={!art && active === i || undefined}
-      onPointerMove={art ? undefined : e => {
-        if (e.pointerType === "mouse" && !e.buttons && !moving.current && (e.movementX || e.movementY)) choose(i);
-      }}
+      aria-current={!art && active === i ? "true" : undefined}
       onClick={e => {
         if (e.detail && suppress.current) { e.preventDefault(); return; }
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -140,15 +138,15 @@ export function WorkLoop({ language, initial, remember, open, caption }: {
       e.preventDefault();
       center.current(next);
     }}>
-    {!open && <h1>{heading}<sup>{size}</sup></h1>}
     <nav ref={list} aria-label={heading}>
       {entries.map(([, label], i) => link(i, false, <>
-        <span>{number(i)}</span><strong>{label[language]}</strong><span aria-hidden="true">↗</span>
+        <span>{number(i)}</span><strong>{label[language]}</strong>
       </>))}
     </nav>
     {link(active, true, <>
       <CatalogueCloud id={id} />
-      <span aria-live="polite" data-sequence={number(active)}>{caption?.(id) ?? labels[language]}</span>
+      {caption && <span>{caption(id)}</span>}
     </>)}
+    <span className="works-index__announcement" aria-live="polite">{labels[language]}</span>
   </section>;
 }
