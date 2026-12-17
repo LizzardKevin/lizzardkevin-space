@@ -1,38 +1,28 @@
 {
   "formatVersion": 1,
   "input": {
-    "path": "apps/web/public/exhibits/arch_lunar_station/focus_arch_lunar_station.glb",
-    "sha256": "0f3ac69237c3b27bc4e33cbbfd4a84639b587f81b8ddf6cad683ad5f0bb38935",
-    "bytes": 3432436
+    "path": "apps/web/public/exhibits/arch_lunar_station/space_arch_lunar_station.glb",
+    "bytes": 2907516,
+    "sha256": "6c121a36fb1af01ddd95493b7823cfc546fb39a6ab0748e49ab3bf314a3ed7c2"
   },
   "output": {
     "path": "apps/web/public/particles/arch_lunar_station.particles.bin",
-    "sha256": "ec0a2c8fc6ef9babee56897d32daefb69d8d9e25046bb191a5844d359a41e127",
-    "bytes": 1400036
+    "bytes": 1400036,
+    "sha256": "2d9df8f77a938d8fddd085fea405bbfa789d38184016ee49fad2e43634c95da6"
   },
+  "sampler": "scripts/bake-architecture-clouds.mjs",
   "seed": 1234,
   "pointCount": 50000,
   "bounds": {
     "min": [
-      -89.93709564208984,
+      -89.96527099609375,
       0,
-      -89.96527099609375
+      -109.72216796875
     ],
     "max": [
-      109.00466918945312,
+      123.23643493652344,
       53,
-      107.04357147216797
+      89.96527099609375
     ]
-  },
-  "meshCount": 1,
-  "primitiveCount": 3,
-  "excludedNodes": [],
-  "degenerateTriangles": 4,
-  "warnings": [
-    "primitive of node \"LunarStation_Building\" has no NORMAL attribute; per-face normals are used",
-    "primitive of node \"LunarStation_Building\" has no NORMAL attribute; per-face normals are used",
-    "primitive of node \"LunarStation_Building\" has no NORMAL attribute; per-face normals are used",
-    "4 degenerate triangle(s) with area < 1e-12 were skipped"
-  ],
-  "generatedAt": "2026-11-27T05:15:41.528Z"
+  }
 }

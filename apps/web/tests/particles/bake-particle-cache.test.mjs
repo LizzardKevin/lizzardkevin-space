@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { bakeArchitecture } from "../../../../scripts/bake-architecture-clouds.mjs";
 import test from "node:test";
 import {
   bakeParticleCache,
@@ -19,6 +20,17 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../.."
 const GLB_PATH = resolve(REPO_ROOT, "apps/web/public/exhibits/arch_treehabitat/focus_arch_treehabitat.glb");
 const SHARED_COUNT = 2000;
 const SHARED_SEED = 1234;
+
+test("architectural clouds are reproducible from the current exhibit geometry at the existing point budget", async () => {
+  for (const id of ["arch_lunar_station", "arch_antarctic_station", "arch_sovereignty_of_voices", "arch_3d_printing_architecture"]) {
+    const asset = readFileSync(resolve(REPO_ROOT, "apps/web/public/particles", id + ".particles.bin"));
+    const baked = await bakeArchitecture(id);
+    assert.equal(sha256Hex(baked), sha256Hex(asset), "Regenerate " + id + " with node scripts/bake-architecture-clouds.mjs");
+    const parsed = parseParticleBin(baked);
+    assert.equal(parsed.pointCount, 50000);
+    assert.ok(parsed.data.every(Number.isFinite));
+  }
+});
 
 function sha256Hex(data) {
   return createHash("sha256").update(data).digest("hex");

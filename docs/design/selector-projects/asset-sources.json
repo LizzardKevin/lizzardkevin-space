@@ -108,10 +108,11 @@
     },
     "pointCloud": {
       "bytes": 1400036,
-      "sha256": "d55f0210b76b58296917d3eca9da8600a892abb9a4741a651589dd838e890bdc",
+      "sha256": "d82fc84b169644f25cf9a03ee43d02dcb766017080158f3ceb476b299dfe2491",
       "count": 50000,
       "seed": 1234,
-      "sampledModelSha256": "f3d5f4a66e102c9e7ae72a65fb2292a55edf23106c1fcbc02445a2628a12f6e2"
+      "sampledModelSha256": "f3d5f4a66e102c9e7ae72a65fb2292a55edf23106c1fcbc02445a2628a12f6e2",
+      "sampler": "scripts/bake-architecture-clouds.mjs"
     },
     "slides": [
       {
@@ -285,10 +286,11 @@
     },
     "pointCloud": {
       "bytes": 1400036,
-      "sha256": "e5a3cf537754641348fa00edad04791f3816a21a63824fec45555e60cf905ae7",
+      "sha256": "3c3370be53d3866c72c44465ed16cb51df9c8afad09ea254d1c184d5015a96cc",
       "count": 50000,
       "seed": 1234,
-      "sampledModelSha256": "37f4112e25b318acd35ae9fa95f6a9cc2b3c5fa81ee54507993ceb5d4236c84a"
+      "sampledModelSha256": "37f4112e25b318acd35ae9fa95f6a9cc2b3c5fa81ee54507993ceb5d4236c84a",
+      "sampler": "scripts/bake-architecture-clouds.mjs"
     },
     "slides": [
       {
