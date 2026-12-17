@@ -87,11 +87,11 @@ Authored exhibit and non-structural GLB chroma must be preserved. The runtime ma
 - Selected/active states use `brandTeal`; failure states may use `signal`. Every keyboard-focusable gallery HUD control uses a 3px paper outline with 3px offset.
 - HUD changes cannot move navigation responsibility into the Canvas or replace native buttons/links.
 
-## Motion and reduced motion
+## Motion and quality
 
-- World motion remains player-driven. No ambient camera drift, continuous decorative animation, or new perpetual RAF is introduced.
+- Movement follows player input, with a slight idle camera drift and subtle head movement when walking.
 - Hover/focus/route transitions may use opacity/color transforms no longer than 220 ms.
-- `prefers-reduced-motion: reduce` removes nonessential transitions, automatic idle camera drift, onboarding float loops, and nonessential cursor/crosshair pulses; scene composition, fog, color hierarchy, user-driven walking/look input, and route state remain identical.
+- Browser and system motion preferences leave gallery animations unchanged. Full quality is requested by default. Manual quality selection and device capability determine the rendering profile.
 
 ## Profile contract
 
@@ -122,7 +122,7 @@ All screenshot judgments use the fixed baseline viewport, route, spawn, look dir
 | Silhouette separation | Floor/metal remain darker than walls/ceiling; no expensive outline pass | Token contrast tests and source contract | None |
 | HUD readability | Navigation/settings/hints readable over bright ceiling and dark floor; 3px focus visible | Settings-open and keyboard screenshots | None |
 | Input parity | Mouse look, touch drag, keyboard movement, pointer lock, routes, and Focus behavior unchanged | Playwright interaction/lifecycle suite | One physical touch device |
-| Reduced motion | No nonessential ambient/transition motion; visual hierarchy unchanged | Reduced-motion screenshot and interaction suite | None |
+| Reduced motion | Same animations and controls in both preference states | Reduced-motion screenshot and interaction suite | None |
 | Profile truth | Requested full that resolves WebGL2 is labeled/tested simplified; full is never faked | Renderer profile tests and browser metadata | Native WebGPU/full run |
 | Performance | Simplified adds no post pass, shadow map, extra Canvas, recurring timer, or asset request; frame/heap change stays within measured noise band | Phase 8 harness before/after | Native GPU memory where exposed |
 

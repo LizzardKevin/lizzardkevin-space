@@ -9,10 +9,11 @@ import {
 import { resolveAtriumDiffuserFootprint } from "../scenes/gallery/galleryShadow.ts";
 
 const SCALE = 1 / 3;
+const PASSAGE_GAIN = 1.25;
 const APERTURES = [
   { diffuser: "LIGHT_GENERIC_LIGHT_146", floor: "ARCH_FLOOR_PLASTER_WHITE_001", steps: 16, density: 0.0084, feather: 0.55, motes: 2180, moteOpacity: 0.46 },
   { diffuser: "LIGHT_GENERIC_LIGHT_198", floor: "ARCH_FLOOR_PLASTER_WHITE_012", steps: 20, density: 0.0064, feather: 0.95, motes: 420, moteOpacity: 0.33 },
-  { diffuser: "LIGHT_GENERIC_LIGHT_199", floor: "ARCH_FLOOR_PLASTER_WHITE_016", steps: 20, density: 0.0092, feather: 0.95, motes: 340, moteOpacity: 0.35 },
+  { diffuser: "LIGHT_GENERIC_LIGHT_199", floor: "ARCH_FLOOR_PLASTER_WHITE_016", steps: 20, density: 0.0092 * PASSAGE_GAIN, feather: 0.95, motes: 340, moteOpacity: 0.35 * PASSAGE_GAIN },
 ] as const;
 const RANGE = 44;
 const VISIBLE_FROM = 22;

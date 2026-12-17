@@ -39,12 +39,9 @@
 - 不动 layout 属性（width/height/top/left）——一律 transform + autoAlpha。
 - 不给每个列表项做 stagger——长列表（profile details、devlog built/trouble）静态呈现，克制优先。
 
-## 4. 降级（prefers-reduced-motion）
+## 4. 动效与系统偏好
 
-- `useLenisScroll`：不初始化 Lenis，退回原生滚动。
-- `Reveal` / `Stat`：跳过 GSAP，内容直接静态呈现（Stat 直接写入终值）。
-- CSS 侧：scroll hint 呼吸动画、hover transition 全部 `animation: none / transition: none`（见 `scroll-pages.css` 末尾媒体查询）。
-- 3D 展台 autoRotate 不额外处理（OrbitControls 静态可拖，属功能性非装饰性）。
+浏览器或系统开启「减少动态效果」时，阅读页仍保留滚动、入场、图集和点云动画。站内画质设置独立控制展厅渲染。
 
 ## 5. 维护要点
 
