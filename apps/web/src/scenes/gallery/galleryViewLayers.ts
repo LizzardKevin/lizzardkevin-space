@@ -2,7 +2,7 @@ import { Box3, type Camera, type Layers, type Light, type Mesh, type Object3D, t
 
 // The standard camera and pickers use layer 0. Layer 1 keeps occluded geometry
 // in the static shadow pass. Two more view layers let the long entry
-// stair and lower room omit entire floors behind opaque Rhino slabs.
+// corridor and lower room omit entire floors behind opaque Rhino slabs.
 export const SHADOW_ONLY_LAYER = 1;
 export const ENTRY_VIEW = 2;
 export const LOWER_VIEW = 3;
@@ -11,8 +11,9 @@ export const LOWER_MASK = 1 | (1 << LOWER_VIEW);
 export const ALL_HALLS_MASK = ENTRY_MASK | LOWER_MASK;
 
 export function galleryViewLayer({ x, y, z }: Pick<Vector3, "x" | "y" | "z">) {
-  // Return to the complete scene a full flight before the first opening.
-  if (z < -13 && z > -52.4 && x > -3.6 && x < 2.5 && y > 29 && y < 41.2) return ENTRY_VIEW;
+  // End the corridor mask just before the first tread (Z = -21.784).
+  // The stair has a direct sightline to the central landing in both directions.
+  if (z < -22.1 && z > -52.4 && x > -3.6 && x < 2.5 && y > 29 && y < 41.2) return ENTRY_VIEW;
   if (y < 17.55 && y > 12.9 && x > -15.1 && x < 0.65 && z > -10.9 && z < 9.6) return LOWER_VIEW;
   return 0;
 }

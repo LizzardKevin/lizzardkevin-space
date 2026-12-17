@@ -10,8 +10,7 @@ import {
   type BufferGeometry,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { usePageLanguage } from "../../scroll/usePageLanguage";
-import { galleryLettering } from "../../space/minimap/galleryWayfinding";
+import { entranceWordmark } from "../../space/minimap/galleryWayfinding";
 import { useCanvasFamily } from "./useCanvasFamily";
 import { ENTRY_MASK } from "./galleryViewLayers";
 
@@ -76,7 +75,7 @@ function reveals() {
   return geometry;
 }
 
-function signature(family: string, name: string) {
+function entrancePlate(family: string) {
   const plate = document.createElement("canvas");
   plate.width = 1536;
   plate.height = 240;
@@ -85,14 +84,13 @@ function signature(family: string, name: string) {
   ink.textBaseline = "middle";
   ink.font = "485 180px " + family;
   ink.fillStyle = "#50555b";
-  ink.fillText(name, 768, 132);
+  ink.fillText(entranceWordmark, 768, 132);
   return plate;
 }
 
 export function Arrival() {
-  const name = galleryLettering[usePageLanguage()].signature;
-  const family = useCanvasFamily("display", name);
-  const print = useMemo(() => signature(family, name), [family, name]);
+  const family = useCanvasFamily("display", entranceWordmark);
+  const print = useMemo(() => entrancePlate(family), [family]);
   const trim = useMemo(() => reveals(), []);
   const { tubes, metal } = useMemo(() => handrail(), []);
   useEffect(

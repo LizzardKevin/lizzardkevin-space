@@ -10,7 +10,7 @@ import { importSourceModule, publicPath } from "../helpers/projectPaths.mjs";
 const { games, gamePlinths, ARCHIVE_FLOOR_Y, inArchiveView } = await importSourceModule(
   "scenes/gallery/archiveRoom.ts",
 );
-const { hallNumbers, galleryLocationName, hallTitle, galleryLettering } = await importSourceModule("space/minimap/galleryWayfinding.ts");
+const { hallNumbers, galleryLocationName, hallTitle, galleryLettering, entranceWordmark } = await importSourceModule("space/minimap/galleryWayfinding.ts");
 const { doorOpenings, hallGuides } = await importSourceModule("scenes/gallery/galleryGuides.ts");
 const { LIVE_SCREEN, PRINTING_SCREEN, workInProgressDoors } = await importSourceModule(
   "scenes/gallery/galleryScreenLayout.ts",
@@ -29,10 +29,14 @@ test("every wall guide shares its localized number and title with the live map",
       assert.equal(galleryLocationName(hall, lang).split(" · ")[0].replace(/\s+/g, " "), legend);
     }
   }
-  for (const key of ["city", "construction", "signature"]) {
+  for (const key of ["city", "construction"]) {
     assert.match(galleryLettering.zh[key], /\p{Script=Han}/u);
     assert.match(galleryLettering.en[key], /^[a-z ]+$/i);
   }
+});
+
+test("the entrance wordmark stays SPACE in every language", () => {
+  assert.equal(entranceWordmark, "SPACE");
 });
 
 test("PeeKaBoo streams the four-song edit within the published size and time limits", () => {
@@ -671,8 +675,17 @@ test("enclosed views skip the far hall without changing picking, shadows or obje
   assert.ok(!camera.layers.test({ mask: 2 }), "never show the shadow-only roof");
   assert.equal(lamp.layers.mask, ALL_HALLS_MASK);
   assert.equal(collider.layers.mask, 1);
-  go(-0.55, 31.5, -12.4);
-  assert.ok(camera.layers.test(main.layers), "restore the hall before the stair exit");
+  const bounds = new THREE.Box3().setFromObject(stair);
+  // Walk both ways across the actual Rhino flight, including the former cut at Z=-13.
+  for (const direction of [1, -1]) {
+    for (let step = 0; step <= 42; step++) {
+      const t = direction === 1 ? step / 42 : 1 - step / 42;
+      const z = THREE.MathUtils.lerp(bounds.min.z, bounds.max.z, t);
+      const eyeY = THREE.MathUtils.lerp(bounds.max.y, bounds.min.y, t) + 1.61;
+      go(-0.55, eyeY, z);
+      assert.ok(camera.layers.test(main.layers), "Keep the full landing visible on the entry stair at Z=" + z);
+    }
+  }
   go(-7.91, 14.97, 6.1);
   assert.ok(camera.layers.test(lower.layers) && camera.layers.test(lamp.layers));
   assert.ok(!camera.layers.test(main.layers) && !camera.layers.test(entry.layers));

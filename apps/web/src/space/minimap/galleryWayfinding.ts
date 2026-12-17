@@ -8,10 +8,11 @@ import { SPACE_MINIMAP_FEET_OFFSET } from "./minimapFloorDetect.ts";
 export const hallNumbers = { main: "01", screening: "02", archive: "03" } as const;
 export type NumberedHall = keyof typeof hallNumbers;
 
+export const entranceWordmark = "SPACE";
 export const galleryLettering = {
-  zh: { signature: "王天奕", construction: "后面空间还在施工中", city: "深圳" },
-  en: { signature: "Tianyi Wang", construction: "Work in progress beyond this door", city: "Shenzhen" },
-} satisfies Record<SupportedLanguage, Record<"signature" | "construction" | "city", string>>;
+  zh: { construction: "后面空间还在施工中", city: "深圳" },
+  en: { construction: "Work in progress beyond this door", city: "Shenzhen" },
+} satisfies Record<SupportedLanguage, Record<"construction" | "city", string>>;
 
 const names = {
   gallery: { zh: "SPACE", en: "SPACE" },

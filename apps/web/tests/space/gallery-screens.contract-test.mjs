@@ -15,7 +15,7 @@ assert.doesNotMatch(
 const directions = readSourceFile("scenes/gallery/GalleryDirections.tsx");
 for (const text of ["city", "construction"]) assert.ok(directions.includes("galleryLettering[language]." + text));
 assert.match(directions, /hallTitle\(stop, language\)/);
-assert.match(readSourceFile("scenes/gallery/Arrival.tsx"), /galleryLettering\[usePageLanguage\(\)\]\.signature/);
+assert.match(readSourceFile("scenes/gallery/Arrival.tsx"), /ink\.fillText\(entranceWordmark,/);
 assert.doesNotMatch(screens, /image\.onload\s*=/);
 assert.match(screens, /clip\.pause\(\)/);
 assert.doesNotMatch(
