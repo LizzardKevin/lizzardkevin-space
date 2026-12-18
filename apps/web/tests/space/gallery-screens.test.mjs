@@ -715,7 +715,7 @@ test("water troughs stay over the entire plinth and both ends of the boat follow
   }
 });
 
-test("Moyu keeps the sailing display and uses its Tancho koi for the catalogue", async () => {
+test("Moyu keeps the sailing display and includes the boat and surrounding water in the catalogue", async () => {
   const boat = readGlbJson(publicPath("exhibits/game_shenzhen_waters/vessel.glb"));
   const work = exhibits.find((item) => item.exhibitId === "game_shenzhen_waters");
   assert.equal(work.type, "model3d");
@@ -734,9 +734,11 @@ test("Moyu keeps the sailing display and uses its Tancho koi for the catalogue",
   assert.equal(project.titleZh, "摸鱼");
   assert.equal(project.title, "Moyu");
   assert.ok(project.imageUrls.some(url => url.endsWith("/04-koi.webp")));
-  // Display mesh bounds of fresh-l-koi from the game's collection.
-  const extents = [-.5, -.2541, -.2541, .5, .2541, .2541];
-  for (const [i, n] of extents.entries()) assert.ok(Math.abs(bytes.readFloatLE(12 + 4 * i) - n) < 0.02);
+  // The cloud includes water around the original vessel and reaches its mast.
+  const size = bounds.getSize(new THREE.Vector3());
+  const span = axis => bytes.readFloatLE(24 + axis * 4) - bytes.readFloatLE(12 + axis * 4);
+  assert.ok(span(0) > size.x && span(2) > size.z);
+  assert.ok(bytes.readFloatLE(28) >= bounds.max.y - .25);
   const { vesselPose } = await importSourceModule("scenes/gallery/archiveRoom.ts");
   const caseSize = gamePlinths.game_shenzhen_waters;
   const extent = bounds.getSize(new THREE.Vector3()).multiplyScalar(vesselPose.scale * caseSize.scale);
