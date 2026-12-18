@@ -3,8 +3,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { Box3, EdgesGeometry, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { encodeParticleBin, mulberry32 } from "./bake-particle-visual-cache.mjs";
-import { createHarbour, seaFloor } from "../apps/web/src/scenes/gallery/harbourWaves.ts";
-import { deckSpanAt, oceanPitch } from "../apps/web/src/scenes/gallery/moyuOcean.ts";
+import { createHarbour, seaFloor } from "../apps/web/src/exhibits/moyu/harbourWaves.ts";
+import { deckSpanAt, oceanPitch } from "../apps/web/src/exhibits/moyu/moyuOcean.ts";
 import { moyu } from "../apps/web/src/pages/works/moyuMotion.ts";
 
 const root = new URL("../apps/web/public/", import.meta.url);

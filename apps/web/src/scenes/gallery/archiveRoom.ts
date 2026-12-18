@@ -7,7 +7,7 @@ export const ARCHIVE_FLOOR_Y = 32.726776123;
 
 // Positions describe the centre of the footprint. The stairs end at Z 12.23,
 // outside the two long edges of the 13.46 m wide central slab.
-export const vesselPose = { scale: 0.205, rise: 0.014, yaw: -0.068, offset: 0.139 } as const;
+export const vesselPose = { scale: 0.117, rise: 0.176904, yaw: 0, offset: 0 } as const;
 const sharedCase = { width: 2.52, height: 0.825, depth: 1.68, z: 8.43, y: ARCHIVE_FLOOR_Y };
 export const gamePlinths = {
   game_detective_study: { ...sharedCase, x: -23.46, scale: 1.306 },

@@ -9,8 +9,8 @@ import { useGalleryReflections } from "./useGalleryReflections";
 import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, type Group, type Mesh, type Texture } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { abs, color, cross, dFdx, dFdy, dot, max, mix, normalWorld, positionLocal, positionWorld, smoothstep, uv, vec3 } from "three/tsl";
-import { createHarbour, first, rows, seaFloor, seaSection } from "./harbourWaves";
-import { side } from "./moyuOcean";
+import { createHarbour, first, rows, seaFloor, seaSection } from "../../exhibits/moyu/harbourWaves";
+import { side } from "../../exhibits/moyu/moyuOcean";
 import { vesselUrl } from "./studyAssets";
 
 const { height, scale } = gamePlinths.game_shenzhen_waters;

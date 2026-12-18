@@ -4,33 +4,33 @@
     "zh": "摸鱼"
   },
   "subtitle": {
-    "en": "A fishing game hidden in the title",
-    "zh": "从「鱼」字里钓出一尾锦鲤"
+    "en": "A voxel fishing game set in Shenzhen",
+    "zh": "深圳体素钓鱼游戏"
   },
   "overview": {
-    "en": "The last stroke of the title is a Tancho koi. Tap its tail for a clue, follow it to Meilin Reservoir and wait for the float to dip.",
-    "zh": "我把「鱼」字的最后一横画成了一尾丹顶锦鲤。点一下鱼尾，沿着线索来到梅林水库，等浮漂沉下去。"
+    "en": "Cast from the banks of the Dasha River in Shenzhen or head out to sea with four other anglers.",
+    "zh": "在深圳大沙河边抛竿，或是和另外四位钓友乘船出海。"
   },
   "storyHtml": {
-    "en": "<p>Land the koi and return to the title. Tap the fish again to turn your catch in the light. For a longer trip, board a boat with four other anglers and fish the waters off Shenzhen.</p>",
-    "zh": "<p>钓到锦鲤，再回到题字前。点一下，就能转动刚刚捧在手里的那条鱼。想去更远的地方，可以和另外四位钓友一起出海。</p>"
+    "en": "<p>One cast can bring in a whole shoal. The catch piles up on deck, lifting you higher with every haul. Back at the quay, everyone helps unload.</p>",
+    "zh": "<p>一竿钓起一群鱼，鱼在甲板上越堆越高，把人也托了起来。等船靠岸，再一起卸鱼。</p>"
   },
   "imageCaptions": {
     "en": [
-      "Dasha River at dusk",
-      "A bite at Meilin Reservoir",
-      "Landing a Tancho koi",
-      "The koi in the collection",
-      "Five anglers at sea",
-      "Night fishing off Dongchong"
+      "Night fishing on the Dasha River",
+      "Leaving the harbour",
+      "One cast, a shoal of fish",
+      "Dream current",
+      "Fishing atop the catch",
+      "Unloading at the quay"
     ],
     "zh": [
-      "大沙河暮色",
-      "梅林水库的鱼讯",
-      "捧起丹顶锦鲤",
-      "图鉴里的锦鲤",
-      "五人海钓",
-      "东涌夜钓"
+      "大沙河夜钓",
+      "渔船离港",
+      "一竿钓起一群鱼",
+      "幻海流",
+      "站在鱼堆上钓鱼",
+      "回港卸鱼"
     ]
   },
   "tags": {

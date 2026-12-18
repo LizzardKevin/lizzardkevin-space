@@ -90,14 +90,14 @@ const source = [
     .replace("  extension=0;private reach=0;", "  ").replace("    this.extension=this.reach=0;", ""),
   "}",
 ].join("\n").replaceAll(/ +\n/g, "\n");
-writeFileSync(new URL("src/scenes/gallery/moyuOcean.ts", web), source + "\n");
+writeFileSync(new URL("src/exhibits/moyu/moyuOcean.ts", web), source + "\n");
 
 // Verify the extracted region against the installed game, including wake,
 // foam, face lighting, heave and both axes of inclination.
 const { OceanCells } = await load("ocean-cells");
 const { HullMotion } = await load("hull-motion");
-const { createHarbour, first, rows } = await import(new URL("src/scenes/gallery/harbourWaves.ts", web));
-const { side } = await import(new URL("src/scenes/gallery/moyuOcean.ts", web));
+const { createHarbour, first, rows } = await import(new URL("src/exhibits/moyu/harbourWaves.ts", web));
+const { side } = await import(new URL("src/exhibits/moyu/moyuOcean.ts", web));
 const native = new OceanCells(), motion = new HullMotion(), cut = createHarbour();
 const ship = { origin: [0,0,0], yaw: 0, speed: 0 };
 const width = Math.sqrt(native.position.length / 3);

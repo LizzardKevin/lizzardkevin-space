@@ -1,4 +1,4 @@
-import { createHarbour, seaFloor } from "../../scenes/gallery/harbourWaves.ts";
+import { createHarbour, seaFloor } from "../../exhibits/moyu/harbourWaves.ts";
 import { views } from "../../mobile/cloudSource.ts";
 import { arrange, count } from "./catalogueMotion.ts";
 

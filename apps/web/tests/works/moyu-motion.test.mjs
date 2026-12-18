@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createHash } from "node:crypto";
-import { createHarbour, seaFloor } from "../../src/scenes/gallery/harbourWaves.ts";
+import { createHarbour, seaFloor } from "../../src/exhibits/moyu/harbourWaves.ts";
 import { bakeMoyu } from "../../../../scripts/bake-moyu-cloud.mjs";
 import { views } from "../../src/mobile/cloudSource.ts";
 import { createProjection } from "../../src/mobile/cloudProjection.ts";

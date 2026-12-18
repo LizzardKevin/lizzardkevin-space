@@ -1463,16 +1463,16 @@ export const generatedMobileProjectItems = [
     "stageId": "stage-explore",
     "stageLabel": "Explore",
     "summary": {
-      "en": "The last stroke of the title is a Tancho koi. Tap its tail for a clue, follow it to Meilin Reservoir and wait for the float to dip.",
-      "zh": "我把「鱼」字的最后一横画成了一尾丹顶锦鲤。点一下鱼尾，沿着线索来到梅林水库，等浮漂沉下去。"
+      "en": "Cast from the banks of the Dasha River in Shenzhen or head out to sea with four other anglers.",
+      "zh": "在深圳大沙河边抛竿，或是和另外四位钓友乘船出海。"
     },
     "signal": {
       "en": "Game design and real-time environments",
       "zh": "游戏设计与实时场景"
     },
     "spaceLayer": {
-      "en": "A fishing game hidden in the title",
-      "zh": "从「鱼」字里钓出一尾锦鲤"
+      "en": "A voxel fishing game set in Shenzhen",
+      "zh": "深圳体素钓鱼游戏"
     },
     "archiveNote": {
       "en": "Game prototype",
@@ -1480,16 +1480,16 @@ export const generatedMobileProjectItems = [
     },
     "mediaKind": "video",
     "mediaStatus": {
-      "en": "Tancho koi, gameplay and stills",
-      "zh": "丹顶锦鲤、实机片段与剧照"
+      "en": "Game trailer and gameplay",
+      "zh": "游戏介绍与实机画面"
     },
     "subtitle": {
-      "en": "A fishing game hidden in the title",
-      "zh": "从「鱼」字里钓出一尾锦鲤"
+      "en": "A voxel fishing game set in Shenzhen",
+      "zh": "深圳体素钓鱼游戏"
     },
     "story": {
-      "en": "Land the koi and return to the title. Tap the fish again to turn your catch in the light. For a longer trip, board a boat with four other anglers and fish the waters off Shenzhen.",
-      "zh": "钓到锦鲤，再回到题字前。点一下，就能转动刚刚捧在手里的那条鱼。想去更远的地方，可以和另外四位钓友一起出海。"
+      "en": "One cast can bring in a whole shoal. The catch piles up on deck, lifting you higher with every haul. Back at the quay, everyone helps unload.",
+      "zh": "一竿钓起一群鱼，鱼在甲板上越堆越高，把人也托了起来。等船靠岸，再一起卸鱼。"
     },
     "videoUrl": "/exhibits/game_shenzhen_waters/video/reel.mp4",
     "tags": {
@@ -1506,28 +1506,28 @@ export const generatedMobileProjectItems = [
     },
     "imageUrls": [
       "/exhibits/game_shenzhen_waters/img/01-river.webp",
-      "/exhibits/game_shenzhen_waters/img/02-reservoir.webp",
+      "/exhibits/game_shenzhen_waters/img/02-departure.webp",
       "/exhibits/game_shenzhen_waters/img/03-catch.webp",
-      "/exhibits/game_shenzhen_waters/img/04-koi.webp",
+      "/exhibits/game_shenzhen_waters/img/04-tide.webp",
       "/exhibits/game_shenzhen_waters/img/05-deck.webp",
-      "/exhibits/game_shenzhen_waters/img/06-night.webp"
+      "/exhibits/game_shenzhen_waters/img/06-quay.webp"
     ],
     "imageCaptions": {
       "en": [
-        "Dasha River at dusk",
-        "A bite at Meilin Reservoir",
-        "Landing a Tancho koi",
-        "The koi in the collection",
-        "Five anglers at sea",
-        "Night fishing off Dongchong"
+        "Night fishing on the Dasha River",
+        "Leaving the harbour",
+        "One cast, a shoal of fish",
+        "Dream current",
+        "Fishing atop the catch",
+        "Unloading at the quay"
       ],
       "zh": [
-        "大沙河暮色",
-        "梅林水库的鱼讯",
-        "捧起丹顶锦鲤",
-        "图鉴里的锦鲤",
-        "五人海钓",
-        "东涌夜钓"
+        "大沙河夜钓",
+        "渔船离港",
+        "一竿钓起一群鱼",
+        "幻海流",
+        "站在鱼堆上钓鱼",
+        "回港卸鱼"
       ]
     }
   },
@@ -1588,20 +1588,32 @@ export const generatedMobileProjectItems = [
       "/exhibits/game_detective_study/img/01-office.webp",
       "/exhibits/game_detective_study/img/02-desk.webp",
       "/exhibits/game_detective_study/img/03-shelf.webp",
-      "/exhibits/game_detective_study/img/04-study.webp"
+      "/exhibits/game_detective_study/img/04-study.webp",
+      "/exhibits/game_detective_study/img/05-manor.webp",
+      "/exhibits/game_detective_study/img/06-lock.webp",
+      "/exhibits/game_detective_study/img/07-letter.webp",
+      "/exhibits/game_detective_study/img/08-verdict.webp"
     ],
     "imageCaptions": {
       "en": [
         "Study interior",
         "Desk and letters",
         "Bookcase and portrait",
-        "Room layout"
+        "Room layout",
+        "The case at the manor",
+        "Inspecting the locked drawer",
+        "Examining the sealed letter",
+        "The detective presents his theory"
       ],
       "zh": [
         "书房全景",
         "书桌与信件",
         "书架与肖像",
-        "房间布局"
+        "房间布局",
+        "雪夜庄园的案情",
+        "调查上锁的抽屉",
+        "查看盖有火漆印的信件",
+        "侦探陈述推理"
       ]
     }
   }

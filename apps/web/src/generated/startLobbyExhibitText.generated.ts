@@ -140,7 +140,7 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "game_shenzhen_waters",
       "kind": "subtitle",
-      "text": "A fishing game hidden in the title"
+      "text": "A voxel fishing game set in Shenzhen"
     },
     {
       "exhibitId": "game_detective_study",
@@ -292,7 +292,7 @@ export const generatedStartLobbyExhibitText = {
     {
       "exhibitId": "game_shenzhen_waters",
       "kind": "subtitle",
-      "text": "从「鱼」字里钓出一尾锦鲤"
+      "text": "深圳体素钓鱼游戏"
     },
     {
       "exhibitId": "game_detective_study",
