@@ -164,9 +164,19 @@ test("live colour follows a swept stroke and settles without connecting separate
   assert.ok(wake.y[mid] < peak * .01);
 });
 
-test("the live preview covers every aspect ratio without stretching or sampling outside the recording", async () => {
-  const { concertCrop } = await importSourceModule("pages/works/liveCloud.ts");
-  for (const [w,h] of [[1920,1080],[3440,1440],[390,844],[844,390]]) {
+test("the concert leaves a feathered margin on all sides and limits video readback", async () => {
+  const { concertCrop, concertStage, concertFade } = await importSourceModule("pages/works/liveCloud.ts");
+  for (const [vw,vh] of [[1920,1080],[3440,1440],[390,844],[844,390],[2560,1270]]) {
+    const {w,h,left:x,top:y,cols,rows} = concertStage(vw,vh);
+    assert.ok(x > 0 && x+w < vw && y > 0 && y+h < vh, "Leave clear space around the stage");
+    assert.ok(cols*rows <= 79000 && (vw > 480 || cols*rows < 16000));
+    assert.equal(concertFade(0,0), 1);
+    for (const side of [-1,1]) {
+      assert.equal(concertFade(side,0), 0);
+      assert.equal(concertFade(0,side), 0);
+      const fade = concertFade(side*.88,0);
+      assert.ok(fade > 0 && fade < 1);
+    }
     const {left,top,width,height} = concertCrop(w,h,480,270);
     assert.ok(Math.abs(width/height - w/h)<1e-6);
     assert.ok(left >= 0 && top >= 0 && Math.abs(left*2 + width-480)<1e-6 && Math.abs(top*2 + height-270)<1e-6);

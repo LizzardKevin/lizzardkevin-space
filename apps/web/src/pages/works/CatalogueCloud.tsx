@@ -21,7 +21,7 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
   let section: Study | undefined;
   let sea: ReturnType<typeof createMoyuMotion> | undefined;
   let film: ReturnType<typeof createLiveCloud> | undefined;
-  let still: HTMLCanvasElement | undefined;
+  let still: { field: HTMLCanvasElement; left: number; top: number } | undefined;
   let liveMix = 0;
   let opening = 0, target = 1, elapsed = 0;
   const poseSection = () => section?.apply(points, opening * opening * (3 - 2 * opening), elapsed);
@@ -71,7 +71,8 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
     }
     if (still) {
       context.globalAlpha = liveMix;
-      context.drawImage(still, 0, 0, image.width, image.height);
+      if (liveMix === 1) context.clearRect(0, 0, image.width, image.height);
+      context.drawImage(still.field, still.left, still.top);
       context.globalAlpha = 1;
     }
     // Only a moving pointer disturbs the points. Let them close behind it.

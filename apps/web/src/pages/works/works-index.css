@@ -165,7 +165,7 @@
   .works-index .works-index__line strong, .mobile-terminal-site .works-index__line strong { font-size: 18px; }
 }
 
-/* Stage lighting fills the viewport only while the concert is playing. */
+/* Leave navigation and the perimeter clear while the concert plays. */
 .works-index:has(canvas[data-live]) {
   --ark-bright: #f8f9ff;
   --ark-faint: #d9dded;
@@ -184,28 +184,11 @@
   --terminal-inverse-bg: #fafaff;
   --terminal-inverse-text: #0d0e11;
 }
-.mobile-terminal-site:has(canvas[data-live]) :is(.mobile-terminal-header, .mobile-terminal-nav) {
-  background: transparent;
-  text-shadow: 0 1px 3px #101014;
-}
-.mobile-terminal-shell:has(.works-index canvas[data-live]) { overflow: visible; }
-.mobile-terminal-loadLayer:has(.works-index canvas[data-live]) { clip-path: none !important; }
-.mobile-terminal-site .works-index__art:has(canvas[data-live]) {
-  inset: auto -16px 0;
-  height: 100dvh;
-  grid-template-rows: minmax(0, 1fr);
-}
 .mobile-terminal-site .works-index__art canvas[data-live] {
-  mask-image: linear-gradient(to bottom, #0003, #000 34%, #000b 59%, #0004 82%);
+  mask-image: linear-gradient(to bottom, #000 48%, #0004 72%);
 }
 @media (orientation: landscape) {
   .mobile-terminal-site .works-index__art canvas[data-live] {
     mask-image: linear-gradient(to right, #0004, #0008 39%, #000 65%);
   }
-}
-.mobile-terminal-site .works-index__art:has(canvas[data-live]) span {
-  position: absolute;
-  bottom: max(8px, env(safe-area-inset-bottom));
-  width: 100%;
-  text-shadow: 0 1px 3px #101014;
 }

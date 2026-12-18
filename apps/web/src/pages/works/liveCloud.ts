@@ -8,6 +8,25 @@ export function concertCrop(w: number, h: number, sourceW: number, sourceH: numb
   return { left: (sourceW - width) / 2, top: (sourceH - height) / 2, width, height };
 }
 
+// Keep the stage clear of the wheel and both navigation bars. Only the
+// region with visible particles needs a video readback and a pixel buffer.
+export function concertStage(width: number, height: number) {
+  const portrait = height > width;
+  const w = Math.max(1, Math.round(portrait ? width * .98 : Math.min(width * .80, height * 1.61)));
+  const h = Math.max(1, Math.round(portrait ? Math.min(height * .68, width * 1.26) : height * .85));
+  const left = Math.round(width * (portrait ? .5 : .572) - w / 2);
+  const top = Math.round(height * (portrait ? .375 : .5) - h / 2);
+  const pitch = Math.max(3.6, Math.sqrt(w * h / 79000));
+  return { w, h, left, top, cols: Math.max(1, Math.floor(w / pitch)), rows: Math.max(1, Math.floor(h / pitch)) };
+}
+
+export function concertFade(x: number, y: number) {
+  // A rounded envelope has no visible corners even on a bright strobe.
+  const edge = x ** 4 + y ** 4;
+  const t = Math.max(0, Math.min(1, (1 - edge) / .80));
+  return t * t * (3 - 2*t);
+}
+
 export function concertWake(w: number, h: number) {
   // The field stays attached to sample sites as the underlying film changes.
   const cell = Math.max(5, Math.min(w, h) / 120);
@@ -59,7 +78,8 @@ function interpolate(field: Float32Array, i: number, width: number, u: number, v
 }
 
 // Luminance gives the lights depth and keeps the audience in silhouette.
-function liveField(w: number, h: number) {
+function liveField(width: number, height: number) {
+  const { w, h, left, top, cols, rows } = concertStage(width, height);
   const wake = concertWake(w,h);
   const field = document.createElement("canvas");
   field.width = w;
@@ -68,17 +88,21 @@ function liveField(w: number, h: number) {
   const frame = context.createImageData(w, h);
   const pixels = new Uint32Array(frame.data.buffer);
   const sample = document.createElement("canvas");
-  const pitch = Math.max(2.5, Math.sqrt(w * h / 206000));
-  const cols = sample.width = Math.ceil(w / pitch);
-  const rows = sample.height = Math.ceil(h / pitch);
+  sample.width = cols;
+  sample.height = rows;
   const reader = sample.getContext("2d", { willReadFrequently: true })!;
   const coords = new Float32Array(cols * rows * 2);
+  const coverage = new Float32Array(cols * rows);
   for (let i = 0; i < cols * rows; i++) {
     let noise = Math.imul(i + 43, 0x9e3779b1);
     noise = Math.imul(noise ^ (noise >>> 16), 0x85ebca6b);
     noise ^= noise >>> 13;
     coords[2*i] = (i % cols + .5 + ((noise & 255) / 255 - .5) * .72) * w / cols;
     coords[2*i+1] = (Math.floor(i / cols) + .5 + ((noise >>> 16 & 255) / 255 - .5) * .72) * h / rows;
+    const alpha = concertFade(2*coords[2*i]/w-1, 2*coords[2*i+1]/h-1);
+    // Thin the outer points consistently across frames, without flicker.
+    const density = Math.sqrt(alpha);
+    coverage[i] = (noise >>> 16) / 65536 < density ? density : 0;
   }
   const tone = new Uint8ClampedArray(256);
   for (let i = 0; i < 256; i++) tone[i] = (i - 8) * (1.41 - i * .0013);
@@ -87,10 +111,12 @@ function liveField(w: number, h: number) {
     const crop = concertCrop(w, h, video.videoWidth, video.videoHeight);
     reader.drawImage(video, crop.left, crop.top, crop.width, crop.height, 0, 0, cols, rows);
     const rgb = reader.getImageData(0, 0, cols, rows).data;
-    pixels.fill(0xff110e0d);
+    pixels.fill(0);
     wake.step(now);
     const drift = Math.sin(video.currentTime * Math.PI / 5) * .004 + pan * .044;
     for (let i = 0; i < cols * rows; i++) {
+      const opacity = coverage[i];
+      if (!opacity) continue;
       const j = 4*i;
       const r = tone[rgb[j]], g = tone[rgb[j+1]], b = tone[rgb[j+2]];
       const peak = Math.max(r,g,b);
@@ -109,24 +135,30 @@ function liveField(w: number, h: number) {
       const ix = x | 0, iy = y | 0;
       if (ix < 1 || iy < 1 || ix >= w-1 || iy >= h-1) continue;
       const centre = ix + iy*w;
+      const color = r | (g << 8) | (b << 16);
       const size = 1.01 + depth * .78;
       const fx = x-ix-.5, fy = y-iy-.5;
       for (let dy = -1; dy <= 1; dy++) {
         const row = size - (dy-fy)*(dy-fy)*.64;
         for (let dx = -1; dx <= 1; dx++) {
-          const weight = Math.min(1, row - (dx-fx)*(dx-fx)*.64);
+          const weight = opacity * Math.min(1, row - (dx-fx)*(dx-fx)*.64);
           if (weight <= .09) continue;
           const at = centre+dy*w+dx;
-          const previous = pixels[at];
-          if ((previous & 255) + (previous >>> 8 & 255) + (previous >>> 16 & 255) < (r+g+b)*weight) {
-            pixels[at] = (r*weight) | ((g*weight)<<8) | ((b*weight)<<16) | 0xff000000;
-          }
+          const alpha = weight*255;
+          if ((pixels[at] >>> 24) < alpha) pixels[at] = color | (alpha << 24);
         }
       }
     }
     context.putImageData(frame, 0, 0);
   }
-  return { field, draw, wake };
+  return {
+    field, draw, width, height, left, top, lift: wake.lift,
+    stroke(x: number, y: number, time: number) {
+      const u = (x*width-left)/w, v = (y*height-top)/h;
+      if (u < 0 || u > 1 || v < 0 || v > 1) wake.lift();
+      else wake.stroke(u, v, time);
+    },
+  };
 }
 
 export function createLiveCloud() {
@@ -152,12 +184,12 @@ export function createLiveCloud() {
   }, 320);
   document.addEventListener("visibilitychange", sync);
   return {
-    stroke(x: number, y: number, now: number) { buffer?.wake.stroke(x, y, now); },
-    lift() { buffer?.wake.lift(); },
+    stroke(x: number, y: number, now: number) { buffer?.stroke(x, y, now); },
+    lift() { buffer?.lift(); },
     sample(w: number, h: number, pan: number, now: number) {
       if (failed || video.error) return;
       if (video.readyState < 2 || !video.videoWidth) return buffer ? null : undefined;
-      if (buffer?.field.width !== w || buffer.field.height !== h) {
+      if (buffer?.width !== w || buffer.height !== h) {
         buffer = liveField(w, h);
         stamp = -1;
       }
@@ -165,7 +197,7 @@ export function createLiveCloud() {
       if (stamp === current) return null;
       buffer.draw(video, pan, now);
       stamp = current;
-      return buffer.field;
+      return buffer;
     },
     dispose() {
       clearTimeout(timer);
