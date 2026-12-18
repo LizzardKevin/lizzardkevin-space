@@ -1,11 +1,11 @@
+import { createHarbour, seaFloor } from "../../scenes/gallery/harbourWaves.ts";
 import { views } from "../../mobile/cloudSource.ts";
 import { arrange, count } from "./catalogueMotion.ts";
 
 // PVB1 uses three samples per catalogue point. Keep the layers contiguous
 // until arrange() sorts them, so no extra attribute or asset is needed.
 export const moyu = {
-  lamps: 10400, sea: 10800, rod: 19000, line: 19170, catch: 19300, spray: 19700,
-  left: -5.0, right: 7.2,
+  lamps: 11300, sea: 11800, cut: 16800, rod: 19000, line: 19170, catch: 19300, spray: 19700,
 };
 
 const { sin, cos, PI } = Math;
@@ -14,34 +14,26 @@ const smooth = (x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-export function swell(x: number, z: number, t: number) {
-  const wave = .195 * sin(.53 * x + 1.03 * z + 1.92 * t)
-    + .092 * sin(-.91 * x + 1.92 * z + 2.43 * t);
-  return wave + wave * wave * .94 - .022 + .029 * sin(1.28 * x - 5.14 * z - 3.2 * t);
-}
-
-// Sample the water at the ends of the keel. The rod socket shares this
-// rigid transform even as the tip bends under tension.
-export function fishingPose(t: number) {
-  const a = swell(-2.4, 0, t), b = swell(2.4, 0, t);
-  const y = .25 * (a + b) + .5 * swell(0, 0, t);
-  const tilt = Math.atan2(b - a, 4.8);
-  const c = cos(tilt), s = sin(tilt);
-  const baseX = 2.4 * c - .93 * s, baseY = y + 2.4 * s + .93 * c;
-  // The still shows the catch in mid-air. Land, cast back out, then dip
-  // the float twice before the next strike.
-  const phase = (t + .625) % 5;
+// Only the catalogue animates the fishing rig. Its rest samples belong
+// to the water, so the detail and phone share the same exhibit silhouette.
+function fishingPose(t: number, water: ReturnType<typeof createHarbour>) {
+  const { bob, trim, roll } = water.hull;
+  const baseX = 3.3 * cos(trim) - 1.37 * sin(trim);
+  const up = 3.3 * sin(trim) + 1.37 * cos(trim);
+  const baseY = bob + up * cos(roll) - 1.2 * sin(roll);
+  const baseZ = 1.2 * cos(roll) + up * sin(roll);
+  const phase = (t + 3.625) % 5;
   const cast = smooth((phase - 2.05) / .95);
   const lift = smooth(phase / 1.58) - cast;
   const bite = sin(PI * smooth((phase - 4.26) / .24)) + sin(PI * smooth((phase - 4.62) / .38));
   const bend = sin(PI * Math.min(1, phase / 1.55));
-  const angle = .55 + lift * 1.19 + tilt - bite * .16 + .13 * bend;
-  const tipX = baseX + 3.48 * cos(angle), tipY = baseY + 3.48 * sin(angle);
+  const angle = .55 + lift * 1.19 + trim - bite * .16 + .13 * bend;
+  const tipX = baseX + 3.87 * cos(angle), tipY = baseY + 3.87 * sin(angle);
   const arc = 4 * lift * (1 - lift);
-  const hookX = 5.84 - 3.32 * lift + .26 * arc;
-  const hookZ = 1.66 - .91 * lift;
-  const hookY = (swell(hookX, hookZ, t) + .08 - bite * .16) * (1 - lift)
-    + (baseY + .14) * lift + 2.65 * arc;
+  const hookX = 6.84 - 3.44 * lift + .26 * arc;
+  const hookZ = 1.93 - .98 * lift;
+  const hookY = (water.level(hookX, hookZ) + .08 - bite * .16) * (1 - lift)
+    + (baseY + .14) * lift + 2.93 * arc;
   const fishAngle = -1.03 + .44 * arc + .19 * sin(15 * t);
   const wag = .105 * sin(21 * t);
   const size = 1 - smooth((phase - 1.2) / .36) + smooth((phase - 4.7) / .3);
@@ -51,12 +43,12 @@ export function fishingPose(t: number) {
       const flex = (.44 + 1.51 * bend + bite) * u * (1 - u);
       out[0] = baseX + (tipX - baseX) * u - flex * sin(angle);
       out[1] = baseY + (tipY - baseY) * u + flex * cos(angle);
-      out[2] = .87 + .59 * u;
+      out[2] = baseZ + (1.53 - baseZ) * u;
     } else if (point < moyu.catch) {
       const u = (point - moyu.line) / (moyu.catch - moyu.line);
       out[0] = tipX + (hookX - tipX) * u + (.08 + .32 * (1 - bend)) * u * (1 - u);
       out[1] = tipY + (hookY - tipY) * u;
-      out[2] = 1.46 + (hookZ - 1.46) * u;
+      out[2] = 1.53 + (hookZ - 1.53) * u;
     } else if (point < moyu.spray) {
       // Spindle, forked tail and dorsal fin. Fold the catch into the
       // float for the return cast, keeping every particle on the line.
@@ -77,12 +69,12 @@ export function fishingPose(t: number) {
       const rise = Math.max(0, Math.min(1, (phase - u * .32) / (.48 + .49 * (u * 61 % 1))));
       const spread = rise - smooth((phase - 1.36) / 2.62);
       const radius = .18 + .19 * (u * 71 % 1) + (.37 + .65 * (u * 193 % 1)) * spread;
-      out[0] = 5.84 + radius * cos(theta);
-      out[2] = 1.66 + radius * sin(theta);
-      out[1] = swell(out[0], out[2], t) + (1.15 + 3.65 * (u * 111 % 1)) * rise * (1 - rise);
+      out[0] = 6.84 + radius * cos(theta);
+      out[2] = 1.93 + radius * sin(theta);
+      out[1] = water.level(out[0], out[2]) + (1.15 + 3.65 * (u * 111 % 1)) * rise * (1 - rise);
     }
   };
-  return { y, tilt, rig };
+  return rig;
 }
 
 function foam(index: number, height: number, z: number) {
@@ -97,47 +89,61 @@ export function createMoyuMotion(data: Int16Array, aspect: number) {
   const rims = new Uint8Array(count);
   const world = new Float32Array(count * 3);
   const point = new Float32Array(3);
-  const rest = fishingPose(0);
-  // packCloud centres the three axes independently. Recover the origin
-  // from a sampled waterline point at the left bank of this patch.
-  const unit = 65534 / (moyu.right - moyu.left), scale = unit * layout.scale;
-  const edge = moyu.sea * 4;
-  const bankY = swell(moyu.left, 0, 0);
+  const water = createHarbour();
+  // The cut corners fix the original units and floor after packCloud
+  // normalises positions. Keep each point's fractional depth on the walls.
+  const unit = 32767 / water.halfWidth, scale = unit * layout.scale;
+  const edge = moyu.cut * 4;
+  const depthRatio = new Float32Array(count);
   for (let i = 0; i < count; i++) {
     const index = layout.order[i], k = index * 4;
-    world[3*i] = (data[k] - data[edge]) / unit + moyu.left;
-    const y = world[3*i+1] = (data[k+1] - data[edge+1]) / unit + bankY;
-    const z = world[3*i+2] = (data[k+2] - data[edge+2]) / unit;
+    const x = data[k] / unit, z = data[k+2] / unit;
+    const y = (data[k+1] - data[edge+1]) / unit + seaFloor;
+    world[3*i] = x;
+    world[3*i+1] = y;
+    world[3*i+2] = z;
     if (index < moyu.sea) {
-      rims[i] = +(index >= moyu.lamps || y < .18 || (z > 1.485 && y > .2));
-    } else if (index < moyu.rod) {
-      world[3*i+1] = swell(world[3*i], world[3*i+2], 0);
-      rims[i] = foam(index, world[3*i+1], z);
+      rims[i] = +(index >= moyu.lamps || Math.abs(y - .71) < .06 || (z > 2.47 && y > .2));
+    } else if (index >= moyu.cut && index < moyu.rod) {
+      depthRatio[i] = Math.min(1, (y - seaFloor) / (water.level(x, z) - seaFloor));
+      rims[i] = +(depthRatio[i] > .98);
     } else {
-      rest.rig(index + .5, point);
-      world.set(point, i * 3);
-      rims[i] = +(index >= moyu.line);
+      rims[i] = foam(index, y, z);
     }
   }
+  const still = rims.slice();
   function apply(frame: Float32Array, seconds: number) {
-    const pose = fishingPose(seconds);
-    const a = cos(pose.tilt - rest.tilt), b = sin(pose.tilt - rest.tilt);
+    water.advance(seconds);
+    if (seconds === 0) {
+      frame.set(model);
+      rims.set(still);
+      return;
+    }
+    const rig = fishingPose(seconds, water);
+    const { bob, trim, roll } = water.hull;
+    const a = cos(trim), b = sin(trim), cr = cos(roll), sr = sin(roll);
+    const cast = smooth(seconds / .54);
     for (let i = 0; i < count; i++) {
       const index = layout.order[i], k = 4*i;
       const x = world[3*i], y = world[3*i+1], z = world[3*i+2];
       let dx = 0, dy: number, dz = 0;
       if (index < moyu.sea) {
-        dx = x * (a - 1) - (y - rest.y) * b;
-        dy = pose.y - rest.y + x * b + (y - rest.y) * (a - 1);
-      } else if (index < moyu.rod) {
-        const height = Math.fround(swell(x, z, seconds));
+        const up = x * b + y * a;
+        dx = x * (a - 1) - y * b;
+        dy = bob + up * cr - z * sr - y;
+        dz = z * (cr - 1) + up * sr;
+      } else if (index < moyu.cut) {
+        const height = water.level(x, z);
         dy = height - y;
         rims[i] = foam(index, height, z);
+      } else if (index < moyu.rod) {
+        dy = seaFloor + depthRatio[i] * (water.level(x, z) - seaFloor) - y;
       } else {
-        pose.rig(index + .5, point);
-        dx = point[0] - x;
-        dy = point[1] - y;
-        dz = point[2] - z;
+        rig(index + .5, point);
+        dx = (point[0] - x) * cast;
+        dy = (point[1] - y) * cast;
+        dz = (point[2] - z) * cast;
+        rims[i] = +(index >= moyu.line);
       }
       const depth = dz * c - dx * s;
       frame[k] = model[k] + (dx * c + dz * s) * scale;

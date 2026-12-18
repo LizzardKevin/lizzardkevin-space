@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { createHash } from "node:crypto";
+import { createHarbour, seaFloor } from "../../src/scenes/gallery/harbourWaves.ts";
 import { bakeMoyu } from "../../../../scripts/bake-moyu-cloud.mjs";
 import { views } from "../../src/mobile/cloudSource.ts";
 import { createProjection } from "../../src/mobile/cloudProjection.ts";
@@ -16,8 +18,17 @@ test("Moyu is reproducible from the exhibited boat and shares the still across r
   assert.equal(bytes.readUint32LE(8), 60000);
   assert.ok(bytes.equals(await bakeMoyu()), "Rebuild the fishing scene with node scripts/bake-moyu-cloud.mjs");
   assert.equal(cloud.length, count * 4);
-  assert.equal(cloud[moyu.sea * 4], -32767);
-  assert.equal(cloud[moyu.sea * 4 + 4], 32767);
+  const harbour = createHarbour();
+  const dots = new Float32Array(bytes.buffer, bytes.byteOffset + 36);
+  // At rest every reserved fishing sample is on the native surface.
+  for (let i = moyu.sea * 3; i < 60000; i++) {
+    const x = dots[i*7], y = dots[i*7+1], z = dots[i*7+2];
+    const top = harbour.level(x, z);
+    if (i >= moyu.cut * 3 && i < moyu.rod * 3) {
+      assert.ok(Math.abs(x) === harbour.halfWidth || Math.abs(z) === harbour.halfDepth);
+      assert.ok(y >= seaFloor - .00001 && y <= top + .00001);
+    } else assert.ok(Math.abs(y - top) < .00001, "Resting points must come from the exhibit water");
+  }
   for (const aspect of [.55, 1.8]) {
     const still = arrange(cloud, views.game_shenzhen_waters, aspect);
     const motion = createMoyuMotion(cloud, aspect);
@@ -38,20 +49,20 @@ test("the boat rises and tilts as the hooked fish travels from water to deck wit
   const indices = new Uint32Array(count);
   layout.order.forEach((source, i) => { indices[source] = i * 4; });
   const hook = indices[moyu.catch], line = indices[moyu.catch - 1];
-  const mast = indices[moyu.lamps], bow = indices[moyu.rod];
-  apply(frame, 4.375);
+  const mast = indices[moyu.lamps], bow = indices[0];
+  apply(frame, 1.375 - .00001);
   const water = frame[hook + 1], start = frame[hook];
   const before = frame.slice();
-  apply(frame, 4.375 - .00001);
+  apply(frame, 1.375);
   assert.ok(frame.every((v, i) => Math.abs(v - before[i]) < 4));
-  apply(frame, 5.15);
+  apply(frame, 2.15);
   assert.ok(frame[hook + 1] > water + 8500);
   assert.ok(Math.abs((frame[mast + 1] - before[mast + 1]) - (frame[bow + 1] - before[bow + 1])) > 100);
-  apply(frame, 5.95);
+  apply(frame, 2.95);
   assert.ok(frame[hook] < start - 8500);
   const pixels = new Uint32Array(900 * 500);
   const paint = createProjection(frame, 900, 500, 0, 0, "morph", { catalogue: true });
-  for (const t of [0, .85, 2, 3.8, 4.7]) {
+  for (const t of [.65, .85, 2, 3.8, 4.7]) {
     apply(frame, t);
     assert.equal(rims[hook / 4], 1);
     // The float and fish have different silhouettes but both touch the line.
@@ -63,4 +74,11 @@ test("the boat rises and tilts as the hooked fish travels from water to deck wit
     const blue = pixels.reduce((n, pixel) => n + ((pixel & 0xffffff) === 0xff6600), 0);
     assert.ok(blue > 500 && blue < 16000);
   }
+});
+
+test("Moyu uses the original motion-graphics film delivered with the full-boat build", () => {
+  const film = readFileSync(new URL("../../public/exhibits/game_shenzhen_waters/video/reel.mp4", import.meta.url));
+  assert.equal(createHash("sha256").update(film).digest("hex"),
+    "6f1360f6b73f2e49cee2dbf8b72eca265f2e03cb0cbdc50142c4ff0cd2050a15",
+    "Use the original d413ff8 gameplay trailer or verify the new game delivery before changing the pinned film");
 });

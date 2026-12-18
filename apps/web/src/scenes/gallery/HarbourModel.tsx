@@ -6,33 +6,21 @@ import { gamePlinths, inArchiveView, vesselPose } from "./archiveRoom";
 import { accelerateExhibitRaycasts } from "../exhibits/accelerateExhibitRaycasts";
 import { roomReflection } from "./galleryReflections";
 import { useGalleryReflections } from "./useGalleryReflections";
-import { DoubleSide, type Group, type Mesh, type Texture } from "three";
+import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, type Group, type Mesh, type Texture } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
-import {
-  abs,
-  dot,
-  float,
-  max,
-  mix,
-  normalWorld,
-  positionLocal,
-  sin,
-  smoothstep,
-  uniform,
-  uv,
-  vec3,
-} from "three/tsl";
-import { harbourPose, swells, waveletAmplitude, crestFactor, waveBias } from "./harbourWaves";
+import { abs, color, cross, dFdx, dFdy, dot, max, mix, normalWorld, positionLocal, positionWorld, smoothstep, uv, vec3 } from "three/tsl";
+import { createHarbour, first, rows, seaFloor, seaSection } from "./harbourWaves";
+import { side } from "./moyuOcean";
 import { vesselUrl } from "./studyAssets";
 
-const { width, height, depth, scale } = gamePlinths.game_shenzhen_waters;
-const deckX = vesselPose.offset * scale;
+const { height, scale } = gamePlinths.game_shenzhen_waters;
+const unit = vesselPose.scale * scale;
 const waterline = height + vesselPose.rise;
 
 function harbourLight(reflections: Texture) {
   const hull = new MeshBasicNodeMaterial({ side: DoubleSide, vertexColors: true, toneMapped: false });
   const lamp = new MeshBasicNodeMaterial({ side: DoubleSide, toneMapped: false });
-  const sea = new MeshBasicNodeMaterial({ toneMapped: false });
+  const sea = new MeshBasicNodeMaterial({ toneMapped: false, side: DoubleSide });
   // The source uses linear painted vertex colours. The underside receives
   // light from the water, with a warm upper key from the left of the case.
   const key = max(0, dot(normalWorld, vec3(-0.54, 0.71, -0.45)));
@@ -42,54 +30,39 @@ function harbourLight(reflections: Texture) {
     .add(vec3(0.13, 0.15, 0.17).mul(bounce));
   const { sharp, grazing } = roomReflection(reflections);
   lamp.colorNode = vec3(1.12, .77, .38).add(vec3(.75, .88, 1).mul(sharp).mul(grazing.add(.26)));
-  const clock = uniform(0);
-  const x = uv().x,
-    y = uv().y;
-  // Break the long reflected strokes around the keel, leaving broader
-  // patches of deep water between the glints along the edges.
-  const cross = sin(x.mul(12.9).sub(y.mul(7)).add(clock.mul(0.63))).add(
-    sin(x.mul(37).add(y.mul(11)).sub(clock)).mul(0.34),
-  );
-  const ripples = sin(x.mul(18).add(y.mul(61)).sub(clock.mul(2.3)).add(cross.mul(1.05)))
-    .add(sin(y.mul(135).add(clock.mul(1.9)).sub(x.mul(14)).add(cross)).mul(0.56))
-    .add(sin(x.mul(8).sub(y.mul(168)).add(clock).sub(cross.mul(1.22))).mul(0.31));
-  const glints = smoothstep(0.8, 1.72, ripples);
-  const reflection = smoothstep(0.012, 0.17, abs(x.sub(0.345).add(ripples.mul(0.033))))
-    .oneMinus()
-    .mul(y.oneMinus());
-  const dx = x.sub(0.5).mul(2.52);
-  const dz = y.sub(0.5).add(x.sub(0.5).mul(0.1)).mul(4.3);
-  const dx2 = dx.mul(dx);
-  const lit = smoothstep(0.44, 1.86, dx2.mul(dx2).add(dz.mul(dz)).add(cross.mul(0.06)));
-  const light = mix(vec3(0.32, 0.43, 0.44), vec3(0.88, 0.75, 0.5), reflection);
-  const base = mix(vec3(0.012, 0.025, 0.033), vec3(0.036, 0.073, 0.082), lit);
-  sea.colorNode = base.add(light.mul(glints.mul(float(0.08).add(lit.mul(0.65)))));
+  // Moyu's reef palette and water.wgsl foam channels, lit by the gallery
+  // instead of the game's sky and planar-reflection pass.
+  const face = uv().y, mass = uv().x.clamp(0, 1);
+  const facet = cross(dFdx(positionWorld), dFdy(positionWorld)).normalize();
+  const brightness = mix(.35, 1.31, face).mul(abs(dot(facet, vec3(-.54,.71,-.45))).mul(.30).add(.83));
+  const water = mix(color(0x073445), color(0x36aaa0), face.mul(.69).add(.014)).mul(brightness);
+  const white = mix(vec3(.29,.65,.69), vec3(.84,.96,.96), mass.sqrt());
+  const surface = smoothstep(.08, .44, abs(facet.y));
+  const crest = smoothstep(.086, .69, mass).mul(surface);
+  const cut = smoothstep(seaFloor, -.12, positionLocal.y);
+  sea.colorNode = mix(color(0x073445).mul(.38), mix(water, white, crest), cut.mul(surface.mul(.56).add(.44)));
+  return { hull, lamp, sea };
+}
 
-  // The plane rotates -90 degrees about X, so local Y points toward -Z.
-  let displacement = sin(positionLocal.y.mul(17).add(positionLocal.x.mul(6)).sub(clock.mul(1.32))).mul(
-    waveletAmplitude,
-  );
-  for (const wave of swells) {
-    displacement = displacement.add(
-      sin(positionLocal.x.mul(wave.x).sub(positionLocal.y.mul(wave.z)).add(clock.mul(wave.rate))).mul(
-        wave.amplitude,
-      ),
-    );
+function harbourMesh() {
+  const harbour = createHarbour();
+  const { indices, rim } = seaSection();
+  const geometry = new BufferGeometry(), top = rows * side;
+  const xyz = new BufferAttribute(new Float32Array((top + rim.length) * 3), 3).setUsage(DynamicDrawUsage);
+  const uv = new BufferAttribute(new Float32Array((top + rim.length) * 2), 2).setUsage(DynamicDrawUsage);
+  const surface = harbour.sea.position.subarray(first * 3, (first + top) * 3);
+  const light = harbour.sea.uv.subarray(first * 2, (first + top) * 2);
+  function refresh() {
+    xyz.array.set(surface);
+    uv.array.set(light);
+    xyz.needsUpdate = uv.needsUpdate = true;
   }
-  const rim = smoothstep(0.345, 0.5, abs(x.sub(0.5)))
-    .oneMinus()
-    .mul(smoothstep(0.35, 0.5, abs(y.sub(0.5))).oneMinus());
-  const surface = displacement.add(displacement.mul(displacement).mul(crestFactor)).sub(waveBias);
-  sea.positionNode = positionLocal.add(vec3(0, 0, surface.mul(rim)));
-  return {
-    hull,
-    lamp,
-    sea,
-    advance(dt: number) {
-      clock.value += Math.min(0.06, dt);
-      return clock.value;
-    },
-  };
+  refresh();
+  rim.forEach((k, i) => xyz.setXYZ(top + i, xyz.getX(k), seaFloor, xyz.getZ(k)));
+  geometry.setAttribute("position", xyz);
+  geometry.setAttribute("uv", uv);
+  geometry.setIndex(indices);
+  return { ...harbour, geometry, refresh };
 }
 
 export function HarbourModel() {
@@ -100,32 +73,33 @@ export function HarbourModel() {
   useEffect(() => (boat.current ? accelerateExhibitRaycasts(boat.current) : undefined), []);
   const reflections = useGalleryReflections();
   const light = useMemo(() => harbourLight(reflections), [reflections]);
+  const water = useMemo(() => harbourMesh(), []);
+  const clock = useRef(0);
   useFrame(({ camera }, dt) => {
     if (!boat.current || document.hidden || !inArchiveView(camera.position)) return;
-    const t = light.advance(dt);
-    const pose = harbourPose(t);
-    boat.current.position.y = waterline + pose.y;
-    boat.current.rotation.set(pose.pitch, vesselPose.yaw + 0.018 * Math.sin(0.59 * t), pose.roll);
+    clock.current += Math.min(.06, dt);
+    if (water.advance(clock.current)) water.refresh();
+    boat.current.position.y = waterline + water.hull.bob * unit;
+    boat.current.rotation.set(water.hull.roll, vesselPose.yaw, water.hull.trim, "YXZ");
   });
   useEffect(
     () => () => {
+      water.geometry.dispose();
       light.hull.dispose();
       light.lamp.dispose();
       light.sea.dispose();
     },
-    [light],
+    [light, water],
   );
   return (
     <group name="Moyu">
       <group ref={boat} position={[0, waterline, 0]} rotation={[0, vesselPose.yaw, 0]} dispose={null}>
-        <group position={[deckX, 0, 0]} scale={vesselPose.scale * scale}>
+        <group position={[vesselPose.offset * scale, 0, 0]} scale={unit}>
           <mesh geometry={hull} material={light.hull} />
           <mesh geometry={lamps} material={light.lamp} raycast={() => null} />
         </group>
       </group>
-      <mesh position={[0, waterline, 0]} rotation={[-Math.PI / 2, 0, 0]} material={light.sea}>
-        <planeGeometry args={[width - 0.036, depth - 0.036, 48, 28]} />
-      </mesh>
+      <mesh position={[0, waterline, 0]} scale={unit} material={light.sea} geometry={water.geometry} raycast={() => null} />
       <GamePlinth id="game_shenzhen_waters" />
     </group>
   );

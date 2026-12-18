@@ -1,35 +1,47 @@
-// Metres and seconds in the model's horizontal XZ plane.
-export const swells = [
-  { x: 1.74, z: 2.15, rate: 1.27, amplitude: 0.011 },
-  { x: -2.52, z: 3.66, rate: 0.76, amplitude: 0.005 },
-] as const;
+import { HullMotion, OceanCells, side } from "./moyuOcean.ts";
 
-export const waveletAmplitude = 0.0028;
-const amplitude = swells.reduce((sum, w) => sum + w.amplitude, waveletAmplitude);
-// Round the troughs and sharpen the ridges. Subtract the mean displacement
-// so the waterline doesn't rise when the wave amplitude changes.
-export const crestFactor = 0.5 / amplitude;
-export const waveBias =
-  crestFactor * 0.5 * swells.reduce((sum, w) => sum + w.amplitude ** 2, waveletAmplitude ** 2);
+// Same diagonal triangulation, positions, foam and light channels as the
+// game. Crop the near field to a rectangle and expose the four cut faces.
+export const rows = 79, first = (side - rows) / 2 * side;
+export const seaFloor = -1.2;
+const rough = .64;
 
-export function waterHeight(x: number, z: number, t: number) {
-  let y = 0;
-  for (const wave of swells) {
-    y += wave.amplitude * Math.sin(wave.x * x + wave.z * z + wave.rate * t);
+export function createHarbour() {
+  const sea = new OceanCells(), hull = new HullMotion();
+  const ship = { origin: [0, 0, 0], yaw: 0, speed: 0 };
+  const level = sea.level.bind(sea);
+  let last = 0;
+  sea.update(ship, 0, true, rough);
+  const halfWidth = -sea.position[first * 3];
+  const halfDepth = -sea.position[first * 3 + 2];
+  function advance(t: number) {
+    if (t < last) hull.reset();
+    const dt = Math.max(0, t - last);
+    last = t;
+    const changed = sea.update(ship, t, true, rough);
+    hull.step(ship, level, t, rough, dt, true);
+    return changed;
   }
-  return y + y * y * crestFactor - waveBias;
+  return { sea, hull, level, advance, halfWidth, halfDepth };
 }
 
-// Sample the water on the hull, averaging along each axis instead of riding
-// individual wavelets. Positive rotation about X raises the negative Z edge.
-export function harbourPose(t: number) {
-  const bow = waterHeight(0.69, 0, t),
-    stern = waterHeight(-0.69, 0, t);
-  const port = waterHeight(0, -0.27, t),
-    starboard = waterHeight(0, 0.27, t);
-  return {
-    y: (bow + stern + port + starboard + waterHeight(0, 0, t) * 2) / 6,
-    pitch: Math.atan2(port - starboard, 0.54),
-    roll: Math.atan2(bow - stern, 1.38),
-  };
+export function seaSection() {
+  const indices: number[] = [], rim: number[] = [];
+  for (let j = 0; j < rows - 1; j++) {
+    for (let i = 0; i < side - 1; i++) {
+      const n = j * side + i;
+      indices.push(n, n + side, n + side + 1, n, n + side + 1, n + 1);
+    }
+  }
+  for (let i = 0; i < side - 1; i++) rim.push(i);
+  for (let j = 0; j < rows - 1; j++) rim.push(j * side + side - 1);
+  for (let i = side - 1; i > 0; i--) rim.push((rows - 1) * side + i);
+  for (let j = rows - 1; j > 0; j--) rim.push(j * side);
+  for (let i = 0; i < rim.length; i++) {
+    const j = (i + 1) % rim.length, a = side * rows + i, b = side * rows + j;
+    indices.push(rim[i], rim[j], b, rim[i], b, a);
+  }
+  const bottom = rows * side, end = bottom + side - 1;
+  indices.push(bottom, end, end + rows - 1, bottom, end + rows - 1, end + rows + side - 2);
+  return { indices, rim };
 }
