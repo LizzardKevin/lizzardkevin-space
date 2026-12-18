@@ -9,8 +9,8 @@ type Waymark = readonly [NumberedHall, number, number, number, number, number, D
 export const hallGuides = [
   ["main", -4.024, 30.72, -2.13, Math.PI / 2, 3.78, "right"],
   ["screening", -0.68, 26.92, 21.469, Math.PI, 5.2, "right"],
-  ["archive", -13.136, 31.29, 6.12, -Math.PI / 2, 2.5, "up-right"],
-  ["archive", -26.39, 31.29, 6.12, Math.PI / 2, 2.5, "up-left"],
+  ["archive", -10.5, 29.80, 4.672, Math.PI, 1.04, "up-right"],
+  ["archive", -29.02, 29.80, 4.672, Math.PI, 1.04, "up-left"],
   ["archive", -27.1, 34.32, 14.89, Math.PI, 1.92, "left"],
   ["archive", -12.42, 34.32, 14.89, Math.PI, 1.92, "right"],
   ["archive", -19.76, 34.44, 4.86, 0, 1.94, "none"],

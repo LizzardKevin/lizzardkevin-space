@@ -121,6 +121,7 @@ export function WallStorybook({ active }: { active: boolean }) {
       name="NYC Storybook"
       userData={{
         exhibitId: STORYBOOK_EXHIBIT_ID,
+        frameSize: [width + .28, height + .28, .1],
         exhibitMaxDistance: 12,
         disableExhibitHoverHighlight: true,
       }}

@@ -39,6 +39,7 @@ function PrintTarget({ work }: { work: PrintPlacement }) {
       rotation={[0, work.rotation, 0]}
       userData={{
         exhibitId: work.id,
+        frameSize: [work.width, work.height, d / 2],
         archiveScreen: true,
         exhibitMaxDistance: printViewingDistance(work.width),
         disableExhibitHoverHighlight: true,

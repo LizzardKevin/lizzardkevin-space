@@ -106,6 +106,7 @@ export function SpaceDesktopExperience({
   const [searchParams, setSearchParams] = useSearchParams();
   const [{ dailyResumePose, sessionResume }] = useState(() => readInitialResume(searchParams));
   const initialResumePose = sessionResume?.pose ?? dailyResumePose;
+  const [pastEntrance, setPastEntrance] = useState(() => (initialResumePose?.position[2] ?? -Infinity) >= -21.784);
   const [devFocusExhibitId] = useState<string | null>(() => readDevFocusExhibitId(searchParams));
   const [onboardingStep, setOnboardingStep] = useState<SpaceOnboardingStepId>(
     sessionResume?.onboardingStep ?? (dailyResumePose === null ? "move" : "complete"),
@@ -240,6 +241,7 @@ export function SpaceDesktopExperience({
   const handleSpacePoseSample = useCallback(
     (pose: SpacePlayerPose) => {
       latestSpacePoseRef.current = pose;
+      if (!pastEntrance && pose.position[2] >= -21.784) setPastEntrance(true);
       const nowMs = Date.now();
       if (nowMs - lastExplorationPoseAtRef.current >= SPACE_EXPLORATION_POSE_INTERVAL_MS) {
         lastExplorationPoseAtRef.current = nowMs;
@@ -262,7 +264,7 @@ export function SpaceDesktopExperience({
       writeSpaceDailyResume(undefined, pose, new Date(nowMs));
       lastDailyResumeSaveAtRef.current = nowMs;
     },
-    [canSaveDailyResume],
+    [canSaveDailyResume, pastEntrance],
   );
 
   useEffect(() => {
@@ -422,6 +424,8 @@ export function SpaceDesktopExperience({
         renderSurfaces={({ error, loading }) => (
           <>
             <SpaceHud
+              pastEntrance={pastEntrance}
+              aimObject={exhibitTarget?.object}
               entered={entered}
               overlayOpen={overlay.isOverlayOpen}
               pointerLocked={pointerLocked}

@@ -1,6 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
+import { positionFrameCaption } from "../../space/frameCaption";
 import { resolveAimTarget, type ExhibitTarget, type WorkExhibitTarget } from "../../exhibits/exhibitTarget";
 import { isPendingEscapePointerLockRecovery } from "../../space/requestSpacePointerLock";
 import { createExhibitOcclusion } from "./accelerateExhibitRaycasts.ts";
@@ -80,6 +81,7 @@ export function ExhibitRaycast({
     // reachable targets need a second ray against the building.
     const blocked = hit && (target || import.meta.env.DEV) && occlusionRef.current?.isBlocked(raycaster, hit.distance);
     if (blocked) target = null;
+    if (target) positionFrameCaption(target.object, camera);
 
     if (import.meta.env.DEV) {
       const debugHit = blocked ? undefined : hit?.object;

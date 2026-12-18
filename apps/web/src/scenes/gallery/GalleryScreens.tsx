@@ -123,6 +123,7 @@ function Screen({ panel, videoUrl, active }: ScreenProps) {
       name={panel.id}
       userData={{
         exhibitId: panel.id,
+        frameSize: [w + .084, h + .084, PRINT_FINISH.depth],
         archiveScreen: !isPrinting,
         disableExhibitHoverHighlight: true,
         exhibitMaxDistance: isPrinting ? 7 : 15,

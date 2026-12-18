@@ -42,7 +42,7 @@ function stairBoards() {
   const pieces = stairSigns.map(([, x, y, z, angle, width]) =>
     new BoxGeometry(width + 0.08, width * 0.305, 0.024)
       .rotateY(angle)
-      .translate(x - Math.sin(angle) * 0.019, y, z),
+      .translate(x - Math.sin(angle) * 0.019, y, z - Math.cos(angle) * .038),
   );
   const geometry = mergeGeometries(pieces);
   pieces.forEach((p) => p.dispose());

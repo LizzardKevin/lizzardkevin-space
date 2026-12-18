@@ -17,7 +17,7 @@ import { GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH } from "../../scenes/gallery/g
 import { mountMapAfterCommit } from "./mapMount";
 import { buildWalkLayer } from "./walkLayer.ts";
 import type { SpacePlayerPose } from "../spaceDailyResume";
-import { SPACE_VISUAL_TOKENS } from "../spaceVisualTokens";
+import palette from "../../scenes/exhibits/homeAliveFinishes.json" with { type: "json" };
 import {
   dampSpaceMinimapAngleRad,
   fitSpaceMinimapCamera,
@@ -48,12 +48,12 @@ import {
 const FLOOR_SAMPLE_INTERVAL_MS = 1000 / 20;
 const SPACE_MINIMAP_MAX_DPR = 1.5;
 const SPACE_MINIMAP_LAYER_OPACITY = {
-  floor: 0.245,
-  wall: 0.074,
-  other: 0.12,
+  floor: 0.165,
+  wall: 0.062,
+  other: 0.09,
 } as const;
 const SPACE_MINIMAP_STAIR_DEFAULT_OPACITY = 0.068;
-const SPACE_MINIMAP_PIECE_HIGHLIGHT = { color: "#386382", opacity: 0.68 } as const;
+const SPACE_MINIMAP_PIECE_HIGHLIGHT = { color: palette.finishes.blue.color, opacity: 0.94 } as const;
 const SPACE_MINIMAP_HIGHLIGHT_IN_MS = 260;
 const SPACE_MINIMAP_HIGHLIGHT_OUT_MS = 420;
 
@@ -138,7 +138,7 @@ function SpaceMinimapCanvas({
     scene.name = "space_minimap_scene";
 
     const layerMaterials: THREE.MeshBasicMaterial[] = [];
-    const inkColor = new THREE.Color(SPACE_VISUAL_TOKENS.colors.ink);
+    const inkColor = new THREE.Color("#ffffff");
     const walk = buildWalkLayer(
       model.floorPieces,
       inkColor,
@@ -163,7 +163,7 @@ function SpaceMinimapCanvas({
       if (!geometry) continue;
       const material = new THREE.MeshBasicMaterial({
         name: `space_minimap_holo_${layer}`,
-        color: SPACE_VISUAL_TOKENS.colors.ink,
+        color: inkColor,
         toneMapped: false,
         transparent: true,
         opacity: SPACE_MINIMAP_LAYER_OPACITY[layer],
@@ -180,7 +180,7 @@ function SpaceMinimapCanvas({
       // Draw the architectural silhouette without covering the active storey.
       const inkMaterial = new THREE.MeshBasicMaterial({
         name: "space_minimap_ink",
-        color: SPACE_VISUAL_TOKENS.colors.inkOutline,
+        color: "#52657c",
         toneMapped: false,
         side: THREE.BackSide,
         transparent: true,
@@ -436,7 +436,7 @@ function SpaceMinimapCanvas({
   return (
     <>
       <canvas ref={canvasRef} className="space-minimap__canvas" />
-      <span ref={visitorRef} className="space-minimap__visitor" aria-hidden hidden />
+      <span ref={visitorRef} className="space-minimap__visitor" style={{ background: palette.finishes.blue.color }} aria-hidden hidden />
       {location && <span className="space-minimap__location">{galleryLocationName(location, language)}</span>}
     </>
   );

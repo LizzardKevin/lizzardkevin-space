@@ -5,7 +5,9 @@ import { PlaybackBar } from "../media/PlaybackBar";
 import { WebGPUUnavailable } from "../rendering/WebGPUUnavailable";
 import { SpaceMovementDebugOverlay } from "../scenes/debug/SpaceMovementDebugOverlay";
 import { useTranslation } from "react-i18next";
-import type { RefObject } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
+import type { Object3D } from "three";
+import { bindFrameCaption } from "./frameCaption";
 import type { ProjectorReadout } from "../scenes/projector/projectorSlides";
 import { normalizeSupportedLanguage } from "../i18n/resolveInitialLanguage";
 import { SpaceQuestHud } from "./quests/SpaceQuestHud";
@@ -13,6 +15,8 @@ import { SpaceMinimap } from "./minimap/SpaceMinimap";
 import type { SpacePlayerPose } from "./spaceDailyResume";
 
 type SpaceHudProps = {
+  pastEntrance: boolean;
+  aimObject?: Object3D;
   entered: boolean;
   overlayOpen: boolean;
   pointerLocked: boolean;
@@ -38,20 +42,25 @@ type SpaceHudProps = {
 };
 
 function FocusLabel({
-  exhibitHint, projectorHintVisible, projectorReadout, selectorHint, selectorBusy,
-}: Pick<SpaceHudProps, "exhibitHint" | "projectorHintVisible" | "projectorReadout" | "selectorHint" | "selectorBusy">) {
+  aimObject, exhibitHint, projectorHintVisible, projectorReadout, selectorHint, selectorBusy,
+}: Pick<SpaceHudProps, "aimObject" | "exhibitHint" | "projectorHintVisible" | "projectorReadout" | "selectorHint" | "selectorBusy">) {
   const { t, i18n } = useTranslation();
   const language = normalizeSupportedLanguage(i18n.resolvedLanguage);
   const caption = projectorHintVisible ? projectorReadout?.caption : undefined;
   const turning = selectorHint && selectorBusy;
   const work = turning ? null : exhibitHint;
-  if (!work && !projectorHintVisible) return null;
+  const ref = useRef<HTMLDivElement>(null);
+  const shown = !!work || projectorHintVisible;
+  useLayoutEffect(() => {
+    if (ref.current && aimObject) return bindFrameCaption(aimObject, ref.current);
+  }, [aimObject, shown]);
+  if (!shown) return null;
 
   // The turntable caption already contains the station letter and work title.
   const label = caption && [caption[language], caption.date].filter(Boolean).join(" · ");
   const title = selectorHint ? label : work?.title;
   return (
-    <div className="space-exhibit-hint"
+    <div ref={ref} className="space-exhibit-hint"
       data-photo={(projectorHintVisible && !selectorHint) || work?.exhibitId === "music_peekaboo_live" || undefined}
       data-openable={Boolean(work) || undefined} aria-live="polite" aria-atomic="true">
       {title && <span className="space-exhibit-hint__title">{title}</span>}
@@ -83,6 +92,8 @@ function SpaceBootFailure({ error, onRetry }: { error: string | null; onRetry: (
 }
 
 export function SpaceHud({
+  pastEntrance,
+  aimObject,
   entered,
   overlayOpen,
   pointerLocked,
@@ -118,13 +129,13 @@ export function SpaceHud({
       />
       <SpaceMovementDebugOverlay />
       <Toast message={toastMessage} durationMs={toastDurationMs} onDone={onToastDone} />
-      <SpaceQuestHud visible={widgetsVisible} />
-      <SpaceMinimap poseRef={poseRef} visible={widgetsVisible} />
+      <SpaceQuestHud visible={widgetsVisible && pastEntrance} />
+      <SpaceMinimap poseRef={poseRef} visible={widgetsVisible && pastEntrance} />
       {pointerLocked ? (
         <Crosshair isHovering={isHovering} pulseNonce={crosshairPulseNonce} />
       ) : null}
       {pointerLocked && widgetsVisible && (
-        <FocusLabel {...{ exhibitHint, projectorHintVisible, projectorReadout, selectorHint, selectorBusy }} />
+        <FocusLabel {...{ aimObject, exhibitHint, projectorHintVisible, projectorReadout, selectorHint, selectorBusy }} />
       )}
       <PlaybackBar />
       {rendererFailed ? <WebGPUUnavailable /> : null}

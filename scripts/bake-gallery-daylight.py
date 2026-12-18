@@ -752,7 +752,7 @@ def pack_prints(out_dir, state):
     for room, width, height in [("atrium", 960, 600), ("archive", 768, 432)]:
         plates = state[room + "Prints"]
         columns = state[room + "Columns"]
-        rows = columns if room == "archive" else math.ceil(len(plates) / columns)
+        rows = max(item.get("tile", i) // columns + item.get("cells", 1) for i, item in enumerate(plates))
         atlas = Image.new(
             "RGB", (width * columns, height * rows), state["PRINT_FINISH"]["mat"]
         )

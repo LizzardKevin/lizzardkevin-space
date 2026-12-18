@@ -39,6 +39,21 @@ test("the entrance wordmark stays SPACE in every language", () => {
   assert.equal(entranceWordmark, "SPACE");
 });
 
+test("framed captions clear the print until there is no margin left for them", async () => {
+  const { captionOrigin } = await importSourceModule("space/frameCaption.ts");
+  for (const box of [
+    { left: 300, top: 80, right: 1500, bottom: 795 },
+    { left: -80, top: -130, right: 1480, bottom: 1120 },
+    { left: 450, top: -150, right: 1980, bottom: 1660 },
+    { left: -300, top: 203, right: 2300, bottom: 1390 },
+    { left: -900, top: -200, right: 2950, bottom: 1800 },
+  ]) {
+    const [x, y] = captionOrigin(box, 320, 84, 1920, 1080);
+    assert.ok(x >= 16 && x + 320 <= 1904 && y >= 58 && y + 84 <= 1064);
+    if (box.left > -900) assert.ok(y > box.bottom || x > box.right || x + 320 < box.left || y + 84 < box.top);
+  }
+});
+
 test("PeeKaBoo streams the four-song edit within the published size and time limits", () => {
   const file = publicPath("exhibits/music_peekaboo_live/video/reel.mp4");
   assert.ok(statSync(file).size < 100_000_000, "Re-encode the live edit below 100 MB before publishing.");
@@ -192,6 +207,7 @@ test("atrium displays use approved images, cover four walls and fit the column b
   const { atriumPrints, atriumColumns } = await importSourceModule("scenes/gallery/galleryPrintLayout.ts");
   assert.equal(new Set(atriumPrints.map((p) => p.rotation)).size, 4);
   assert.ok(atriumPrints.length % atriumColumns === 0);
+  assert.equal(atriumPrints.filter(p => p.position[1] > 29).length, 4);
   const entries = new Set();
   for (const p of atriumPrints) {
     const url = "/exhibits/" + p.id + "/" + p.file;
@@ -199,7 +215,8 @@ test("atrium displays use approved images, cover four walls and fit the column b
     assert.ok(work.media.imageUrls.includes(url), url + " is missing from the project's gallery");
     assert.ok(!entries.has(url), "Use a different drawing in each frame");
     entries.add(url);
-    assert.ok(p.width < 2.52 && p.position[1] - p.height / 2 > 22.08 && p.position[1] + p.height / 2 < 24.38);
+    const floor = p.position[1] > 29 ? 28.977 : 21.977;
+    assert.ok(p.width < 2.52 && p.position[1] - p.height / 2 > floor + .1 && p.position[1] + p.height / 2 < floor + 2.4);
   }
   assert.ok(
     existsSync(publicPath("models/atrium-prints.webp")),
@@ -214,7 +231,7 @@ test("each archive photograph has an undistorted, non-overlapping tile and a mat
   const { printSheets } = await importSourceModule("scenes/gallery/printSheets.ts");
   const { canSeeAtrium } = await importSourceModule("scenes/gallery/archiveInstallation.ts");
   const slots = new Set();
-  assert.equal(new Set(archivePrints.map((p) => p.rotation)).size, 4);
+  assert.deepEqual(new Set(archivePrints.map((p) => p.rotation)), new Set([0, Math.PI]), "Leave both stair ends clear");
   assert.equal(new Set(archivePrints.map((p) => p.file)).size, archivePrints.length);
   for (const p of archivePrints) {
     assert.ok(games.includes(p.id));
@@ -229,7 +246,7 @@ test("each archive photograph has an undistorted, non-overlapping tile and a mat
     for (let x = 0; x < p.cells; x++)
       for (let y = 0; y < p.cells; y++) {
         const slot = p.tile + x + y * archiveColumns;
-        assert.ok(!slots.has(slot) && slot < archiveColumns ** 2);
+        assert.ok(!slots.has(slot) && slot < archiveColumns * 3);
         slots.add(slot);
       }
   }
@@ -382,7 +399,10 @@ test("only hall destinations appear on the stairs, with a single numbering syste
   for (const [room, code] of Object.entries(hallNumbers)) {
     for (const language of ["en", "zh"]) assert.ok(galleryLocationName(room, language).startsWith(code));
   }
-  assert.equal(hallGuides.filter((g) => g[0] === "archive" && g.at(-1).startsWith("up-")).length, 2);
+  const rails = hallGuides.filter((g) => g[0] === "archive" && g.at(-1).startsWith("up-"));
+  assert.equal(rails.length, 2);
+  assert.ok(rails.every(([, , y, z, , width]) => y < 29.98 && z < 4.73 && width < 1.2),
+    "Mount the two archive arrows below the stair rails");
 });
 
 test("the archive holds both game cases clear of the two flights with a path around every side", () => {
@@ -439,7 +459,7 @@ test("daylit rooms present framed artworks, with no luminous overlays or floatin
   const { readSourceFile } = await import("../helpers/projectPaths.mjs");
   for (const work of mountedPrints) {
     assert.ok(
-      work.position[1] > 22 && work.position[1] < 25 && work.position[0] < -4.8,
+      ((work.position[1] > 22 && work.position[1] < 25) || work.position[1] === 30.59) && work.position[0] < -4.8,
       "Keep the onboarding corridor and livehouse clear",
     );
     if (!work.id) continue;
@@ -697,22 +717,28 @@ test("enclosed views skip the far hall without changing picking, shadows or obje
   assert.equal(shadow.layers.mask, 3);
 });
 
-test("water troughs stay over the entire plinth and both ends of the boat follow the waves", async () => {
-  const { crestFactor, waveBias, harbourPose, waterHeight } = await importSourceModule(
-    "scenes/gallery/harbourWaves.ts",
-  );
+test("the game's wave cut sits on the plinth and moves the boat on both axes", async () => {
+  const { createHarbour, first, rows, seaFloor, seaSection } = await importSourceModule("exhibits/moyu/harbourWaves.ts");
+  const { side } = await importSourceModule("exhibits/moyu/moyuOcean.ts");
   const { vesselPose } = await importSourceModule("scenes/gallery/archiveRoom.ts");
-  // Analytical minimum of the displaced surface, independent of UV, frame rate or time.
-  const clearance = vesselPose.rise - waveBias - 1 / (4 * crestFactor);
-  assert.ok(clearance > 0.002, "Keep at least 2 mm between the deepest trough and the grey display top");
-  for (let i = 0; i < 400; i++) {
-    const t = i / 9,
-      p = harbourPose(t);
-    assert.ok(Math.abs(p.roll) < 0.055 && Math.abs(p.pitch) < 0.08);
-    assert.ok(Math.abs(p.y) < 0.024);
-    assert.equal(Math.sign(p.roll), Math.sign(waterHeight(0.69, 0, t) - waterHeight(-0.69, 0, t)));
-    assert.equal(Math.sign(p.pitch), Math.sign(waterHeight(0, -0.27, t) - waterHeight(0, 0.27, t)));
+  const base = gamePlinths.game_shenzhen_waters, scale = base.scale * vesselPose.scale;
+  const water = createHarbour(), { indices, rim } = seaSection();
+  assert.ok(2 * water.halfWidth * scale < base.width && 2 * water.halfDepth * scale < base.depth);
+  assert.ok(Math.abs(vesselPose.rise + seaFloor * scale) < 1e-6);
+  assert.equal(rim.length, 2 * (rows + side - 2));
+  assert.ok(indices.every(n => n >= 0 && n < side * rows + rim.length));
+  const maxima = [0, 0, 0];
+  for (let i = 0; i <= 180; i++) {
+    water.advance(i / 30);
+    for (let k = first; k < first + rows * side; k++) {
+      if (water.sea.position[3*k+1] <= seaFloor) assert.fail("Water must stay above the bottom of the section");
+    }
+    const { trim, roll, bob } = water.hull;
+    [trim, roll, bob].forEach((v, j) => { maxima[j] = Math.max(maxima[j], Math.abs(v)); });
   }
+  assert.ok(maxima[0] > .02 && maxima[0] <= .059);
+  assert.ok(maxima[1] > .02 && maxima[1] <= .134);
+  assert.ok(maxima[2] > .04 && maxima[2] < .25);
 });
 
 test("Moyu keeps the sailing display and includes the boat and surrounding water in the catalogue", async () => {
@@ -733,7 +759,10 @@ test("Moyu keeps the sailing display and includes the boat and surrounding water
   const project = generatedMobileProjectItems.find(item => item.id === work.exhibitId);
   assert.equal(project.titleZh, "摸鱼");
   assert.equal(project.title, "Moyu");
-  assert.ok(project.imageUrls.some(url => url.endsWith("/04-koi.webp")));
+  assert.ok(boat.nodes.every(n => n.extras.source.includes("Moyu d413ff8")));
+  assert.deepEqual(project.imageUrls.map(url => url.split("/").pop()), [
+    "01-river.webp", "02-departure.webp", "03-catch.webp", "04-tide.webp", "05-deck.webp", "06-quay.webp",
+  ]);
   // The cloud includes water around the original vessel and reaches its mast.
   const size = bounds.getSize(new THREE.Vector3());
   const span = axis => bytes.readFloatLE(24 + axis * 4) - bytes.readFloatLE(12 + axis * 4);

@@ -25,7 +25,9 @@ for (const widget of ["SpaceQuestHud", "SpaceMinimap"]) {
   assert.ok(hud.includes(widget), `SpaceHud must mount ${widget}`);
 }
 const visibility = hud.match(/const widgetsVisible = ([^;]+);/)?.[1] ?? "";
-assert.doesNotMatch(visibility,/pointerLocked|onboardingCompleted/,"Show the live map and the visit goals while walking, paused and during onboarding");
+assert.doesNotMatch(visibility,/pointerLocked|onboardingCompleted/,"Once inside the hall, walking and pausing share the same HUD.");
+assert.equal(hud.match(/visible=\{widgetsVisible && pastEntrance\}/g)?.length, 2);
+assert.match(desktop, /if \(!pastEntrance && pose\.position\[2\] >= -21\.784\) setPastEntrance\(true\)/);
 for (const gate of ["entered", "routeBlocked","overlayOpen", "rendererFailed"]) {
   assert.ok(visibility.includes(gate), `SpaceHud visibility gate must include ${gate}`);
 }
@@ -98,7 +100,8 @@ assert.ok(!minimap.includes("useFrame"), "小地图不得使用 R3F useFrame(会
 assert.ok(!minimap.includes("GalleryRenderPipeline"), "小地图不得触碰主后处理管线");
 assert.match(minimap,/dotTarget\.project\(camera\)/, "Use the actual camera for the live position mark");
 assert.ok(
-  minimap.includes("SPACE_MINIMAP_LAYER_OPACITY") && minimap.includes("colors.ink"),
+  minimap.includes("SPACE_MINIMAP_LAYER_OPACITY") && minimap.includes('THREE.Color("#ffffff")') &&
+    minimap.includes("palette.finishes.blue.color"),
   "透明地图保留楼层与墙面的深浅层次",
 );
 assert.ok(
