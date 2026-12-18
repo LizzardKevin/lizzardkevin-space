@@ -115,7 +115,7 @@ export function mountExhibitMaterials(root: THREE.Object3D, exhibitId: string, r
       }
     }
     const mounted = reflections && clone instanceof THREE.MeshStandardMaterial &&
-      /glass|glaz|windows/i.test(clone.name) ? architecturalGlass(clone, reflections) : clone;
+      /glass|glaz|windows/i.test(clone.name) ? architecturalGlass(clone, reflections, true) : clone;
     byFinish.set(finish, mounted);
     return mounted;
   }

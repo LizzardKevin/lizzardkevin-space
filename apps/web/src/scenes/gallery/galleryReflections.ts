@@ -28,7 +28,11 @@ export function roomReflection(map: Texture) {
   return { sharp: sample.r, satin: sample.g, light: sample.b, grazing };
 }
 
-export function architecturalGlass(source: MeshStandardMaterial, map: Texture) {
+export function architecturalGlass(
+  source: Pick<MeshStandardMaterial, "name" | "color" | "roughness" | "opacity">,
+  map: Texture,
+  exhibit = false,
+) {
   const frosted = /frost|milky/i.test(source.name) || source.roughness > .68;
   const glass = new MeshStandardNodeMaterial({
     color: source.color, name: source.name, transparent: true, side: DoubleSide,
@@ -37,7 +41,8 @@ export function architecturalGlass(source: MeshStandardMaterial, map: Texture) {
   });
   const { sharp, satin, light, grazing } = roomReflection(map);
   const intensity = frosted ? satin.mul(.42) : sharp.mul(.84).add(light.mul(.34));
-  glass.colorNode = mix(vec3(.10, .19, .235), vec3(.48, .535, .57), frosted ? .65 : .09);
+  // Use the exhibit's actual pane colour. The building has its own blue-grey treatment.
+  if (!exhibit) glass.colorNode = mix(vec3(.10, .19, .235), vec3(.48, .535, .57), frosted ? .65 : .09);
   glass.emissiveNode = vec3(.86, .96, 1.03).mul(intensity).mul(grazing.mul(1.25).add(.85));
   glass.opacityNode = float(source.opacity).add(grazing.mul(.38)).add(light.mul(frosted ? .05 : .26)).min(.93);
   return glass;

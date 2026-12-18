@@ -11,7 +11,6 @@ import subprocess
 from collections import Counter
 from pathlib import Path
 
-import fast_simplification
 import numpy as np
 import rhino3dm as r
 import trimesh
@@ -19,6 +18,16 @@ from embreex import rtcore_scene
 from embreex.mesh_construction import TriangleMesh
 
 PUBLIC = Path(__file__).resolve().parents[1] / "apps/web/public"
+SKY_BLUE = [116, 136, 148]
+WATER_BLUE = [136, 168, 183]
+CLEAR = [176, 186, 191]
+# The four suspension arms and matching pins are instanced once per cabin.
+CABIN_MOUNTS = {
+    "eeda1b43-a6a5-4b70-a29e-17e6538a70ca", "5f19d9c8-e428-4a9f-a4c3-db7bd2ffcb30",
+    "ec1c3ed4-89ef-4eba-8b79-d26326f9d263", "e8e5e18e-55a2-4738-aa0c-503c24b6c7ec",
+    "5329a31a-0038-4bc4-9efc-51f72638de41", "f366e2c8-9376-4f13-8674-52ca23b1324e",
+    "12b5d12c-606a-49f0-8742-ade9b4cdc095", "5ef52457-bc48-4f46-9f4c-af73ae4c0819",
+}
 WATERFRONT_FILE = "Arch_Waterfront Complex/20261126_水上中心 简化模型.3dm"
 
 
@@ -91,10 +100,14 @@ def render_meshes(file):
             v = (vertices @ matrix[:3, :3].T + matrix[:3, 3]).astype(np.float32)
             layer = item.Attributes.LayerIndex
             if layer == 2:
-                # Wheel fasteners are too small to resolve on a display model.
-                if np.linalg.norm(np.ptp(v, axis=0)) < 3350:
+                # Keep the four mounting arms per cabin, even though each
+                # measures less than the 3.35 m threshold for small hardware.
+                if str(key) in CABIN_MOUNTS:
+                    layer = 35
+                elif np.linalg.norm(np.ptp(v, axis=0)) < 3350:
                     continue
-                layer = 34 if np.ptp(v, axis=0).max() > 39000 else 2
+                elif np.ptp(v, axis=0).max() > 39000:
+                    layer = 34
             V.append(v)
             F.append(f + current)
             current += len(v)
@@ -130,8 +143,8 @@ def sky_finish(layer, material):
         return [211, 214, 211]
     if layer in ("Window", "1L Roof Glass") or material in ("玻璃", "Glass"):
         if layer in ("bridge", "lower FML fence", "upper FML fence", "stair fence"):
-            return [176, 186, 191]
-        return [116, 136, 148]
+            return CLEAR
+        return SKY_BLUE
     if layer == "vents" or material == "Metal":
         return [189, 197, 201]
     return [236, 236, 234]
@@ -257,61 +270,74 @@ def waterfront(base):
     vv = vv * 0.001
     shell = [226, 230, 232]
     metal = [166, 176, 185]
-    glass = [136, 168, 183]
+    glass = WATER_BLUE
     water = [117, 177, 191]
     settings = {
         1: (300, metal),
-        2: (8500, metal),
-        34: (10700, [164, 176, 185]),
+        2: (13500, metal),
+        34: (6500, [164, 176, 185]),
+        35: (3200, metal),
         20: (1200, shell),
         4: (1000, metal),
         5: (6200, shell),
         6: (180, metal),
-        7: (160, glass),
+        7: (160, metal),
         8: (5100, shell),
         9: (2700, glass),
-        10: (820, glass),
+        10: (820, CLEAR),
         11: (1200, [202, 207, 207]),
         14: (1250, metal),
-        16: (8000, metal),
+        16: (4000, metal),
         18: (1800, shell),
         19: (3700, glass),
         21: (4600, shell),
-        22: (4200, shell),
+        22: (3750, shell),
         23: (1300, [201, 207, 208]),
         25: (3700, water),
         26: (3100, shell),
-        27: (13000, glass),
+        27: (9000, glass),
         28: (4800, metal),
-        29: (16000, shell),
+        29: (11000, shell),
         30: (500, water),
         33: (3200, shell),
     }
-    for group, (target, c) in settings.items():
-        f = ff[ii == group]
-        if not len(f):
-            continue
-        # Merge coincident render vertices before quadric reduction.
-        unique, ids = np.unique(f.ravel(), return_inverse=True)
-        mm = trimesh.Trimesh(
-            vertices=vv[unique], faces=ids.reshape(-1, 3), process=False
-        )
-        # The escalator treads and glazing mullions are sub-millimetre
-        # elements at display scale. Cluster them before reducing faces.
-        if group in (2, 16, 18, 20, 21, 22, 28, 34):
-            resolution = {2: 5, 16: 2, 34: 20}.get(group, 4)
-            mm.vertices = np.round(mm.vertices * resolution) / resolution
-        mm.merge_vertices(merge_tex=True, merge_norm=True, digits_vertex=5)
-        mm.update_faces(mm.nondegenerate_faces())
-        mm.remove_unreferenced_vertices()
-        v = np.array(mm.vertices, np.float64, order="C")
-        f = np.array(mm.faces, np.int32, order="C")
-        if len(f) > target:
-            v, f = fast_simplification.simplify(
-                v, f, target_count=target, agg=10 if group == 34 else 8
-            )
+    parts = []
+    payload = bytearray()
+    for group, (target, color) in settings.items():
+        # Weld Rhino seams by layer, never round the actual coordinates. Protect
+        # each independent spoke, cabin, slab and stair with a separate budget.
+        tri = ff[ii == group]
+        ids, faces = np.unique(tri, return_inverse=True)
+        mesh = trimesh.Trimesh(vv[ids], faces.reshape(-1, 3), process=False)
+        mesh.merge_vertices(digits_vertex=3)
+        mesh.update_faces(mesh.unique_faces() & mesh.nondegenerate_faces())
+        mesh.remove_unreferenced_vertices()
+        labels = trimesh.graph.connected_component_labels(mesh.edges_unique, node_count=len(mesh.vertices))
+        components = labels[mesh.faces[:, 0]]
+        order = np.argsort(components, kind="stable")
+        counts = np.bincount(components)
+        for selected in np.split(order, np.cumsum(counts)[:-1]):
+            indices, faces = np.unique(mesh.faces[selected], return_inverse=True)
+            v = mesh.vertices[indices].astype("<f4")
+            f = faces.reshape(-1, 3).astype("<u4")
+            limit = min(len(f), max(10, round(target * len(f) / len(mesh.faces))))
+            parts.append((group, v, f, color))
+            payload.extend(struct.pack("<III", len(v), f.size, limit))
+            payload.extend(v.tobytes())
+            payload.extend(f.tobytes())
 
-        yield v, f, c
+    reduced = subprocess.check_output(
+        ["node", Path(__file__).with_name("reduce-sky-village.mjs"), "--waterfront"], input=payload
+    )
+    offset = 0
+    for group, v, f, color in parts:
+        count, = struct.unpack_from("<I", reduced, offset)
+        if not count:
+            raise ValueError(f"Lost a component from Waterfront layer {group}")
+        f = np.frombuffer(reduced, "<u4", count=count, offset=offset + 4).reshape(-1, 3)
+        offset += 4 + f.nbytes
+        unique, ids = np.unique(f, return_inverse=True)
+        yield v[unique], ids.reshape(-1, 3), color
 
 
 def bake(v, f):
@@ -397,15 +423,36 @@ def build(base, sky_file, out_dir):
         pivot[1] = low[1]
         k = length / max((high - low)[[0, 2]])
         v = (v - pivot) * k
-        illum = bake(v, f)
+        # Assign the two types of glass before lighting alters the colours.
+        raw = c[f[:, 0]]
+        blue = SKY_BLUE if name == "arch_sky_village" else WATER_BLUE
+        finish = np.all(raw == blue, axis=1).astype(int) + 2 * np.all(raw == CLEAR, axis=1)
+        opaque = finish == 0
+        illum = bake(v, f[opaque])
         color = np.clip(255 * (c / 255) ** 2.2 * illum[:, None], 3, 255).astype(
             np.uint8
         )
         mesh = trimesh.Trimesh(vertices=v, faces=f, vertex_colors=color, process=False)
         if name == "arch_sky_village":
-            # Bake with all floors and internal partitions still in place.
-            mesh.update_faces(sky_surface(v, f) & mesh.unique_faces())
+            # The second visibility pass looks through the glass. Keep the
+            # largest newly visible floor, partition and stair faces first.
+            unique = mesh.unique_faces()
+            keep = sky_surface(v, f) & unique
+            inside = np.zeros(len(f), dtype=bool)
+            inside[opaque] = sky_surface(v, f[opaque])
+            extra = np.flatnonzero(inside & unique & ~keep)
+            priority = np.argsort(-mesh.area_faces[extra], kind="stable")
+            available = max(0, 54900 - int(keep.sum()))
+            keep[extra[priority[:available]]] = True
+            mesh.update_faces(keep)
+            finish = finish[keep]
             mesh.remove_unreferenced_vertices()
+        if len(mesh.faces) >= (55000 if name == "arch_sky_village" else 115000) or len(mesh.vertices) >= 65535:
+            raise ValueError(f"{name} exceeds its gallery budget")
+        # One index stream, split into contiguous ranges for the two glazing
+        # passes. Shared attributes also keep the offline shadow baker intact.
+        mesh.faces = mesh.faces[np.argsort(finish, kind="stable")]
+        mesh.metadata["finishCounts"] = np.bincount(finish, minlength=3).tolist()
         scene.add_geometry(mesh, node_name=name, geom_name=name)
         if name == "arch_waterfront_complex":
             write_cloud(mesh, out_dir.parent / "particles" / (name + ".particles.bin"))

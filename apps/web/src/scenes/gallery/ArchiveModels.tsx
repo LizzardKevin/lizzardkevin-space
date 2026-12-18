@@ -5,6 +5,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { DoubleSide, TextureLoader, type Group, type Mesh, type Texture } from "three";
 import { MeshStandardNodeMaterial } from "three/webgpu";
 import { attribute, smoothstep, vec3 } from "three/tsl";
+import { studyGlass, studySurfaces } from "./archiveStudy";
 import { roomReflection } from "./galleryReflections";
 import { useGalleryReflections } from "./useGalleryReflections";
 import { publicAssetUrl } from "../../platform/publicAssets";
@@ -19,19 +20,18 @@ import { refreshStaticShadowMap } from "./galleryShadow";
 const shadowsUrl = publicAssetUrl("/models/case-shadows.webp");
 const modelsUrl = publicAssetUrl("/models/atrium-studies.glb");
 
-// Both studies use a single vertex-coloured primitive. Baked diffuse light
-// scales all three channels equally, so chromaticity still identifies the
-// original glazing, water and grey aluminium without splitting any draws.
+// Only opaque surfaces retain the baked colour. Blue water and grey aluminium
+// still share one draw, with separate reflective panes in front of the interiors.
 function studyFinish(reflections: Texture) {
   const model = new MeshStandardNodeMaterial({ vertexColors: true, side: DoubleSide, roughness: .75, flatShading: true });
   const paint = attribute<"vec4">("color", "vec4");
   const blueRatio = paint.b.div(paint.r.max(.01));
-  const glaze = smoothstep(1.39, 1.55, blueRatio);
-  const metal = smoothstep(1.11, 1.19, blueRatio).mul(glaze.oneMinus());
+  const water = smoothstep(1.39, 1.55, blueRatio);
+  const metal = smoothstep(1.11, 1.19, blueRatio).mul(water.oneMinus());
   const { sharp, satin, grazing, light } = roomReflection(reflections);
-  const specular = sharp.mul(.38).add(light.mul(.18)).mul(glaze).add(satin.mul(metal).mul(.14));
+  const specular = sharp.mul(.38).add(light.mul(.18)).mul(water).add(satin.mul(metal).mul(.14));
   model.emissiveNode = vec3(.8, .935, 1).mul(specular).mul(grazing.add(.34));
-  model.roughnessNode = glaze.mul(-.56).add(.79).sub(metal.mul(.35));
+  model.roughnessNode = water.mul(-.56).add(.79).sub(metal.mul(.35));
   return model;
 }
 
@@ -42,7 +42,14 @@ function Study({ spec }: { spec: ArchiveModel }) {
   const shadows = useLoader(TextureLoader, shadowsUrl);
   const reflections = useGalleryReflections();
   const model = useMemo(() => studyFinish(reflections), [reflections]);
-  useEffect(() => () => model.dispose(), [model]);
+  const surfaces = studySurfaces(source);
+  const blue = useMemo(() => studyGlass(reflections, true), [reflections]);
+  const clear = useMemo(() => studyGlass(reflections, false), [reflections]);
+  useEffect(() => () => {
+    model.dispose();
+    blue.dispose();
+    clear.dispose();
+  }, [model, blue, clear]);
   const base = useMemo(() => caseSurface(spec), [spec]);
   const finish = useMemo(() => galleryFinish(PLINTH_GRAY, "plinth", undefined, shadows, reflections), [shadows, reflections]);
   useEffect(() => () => base.dispose(), [base]);
@@ -70,15 +77,11 @@ function Study({ spec }: { spec: ArchiveModel }) {
       }}
     >
       <mesh position={[0, height * 0.5, 0]} geometry={base} material={finish} castShadow receiveShadow />
-      <mesh
-        position={[0, height, 0]}
-        rotation={[0, spec.yaw, 0]}
-        geometry={source.geometry}
-        castShadow
-        receiveShadow
-      >
-        <primitive object={model} attach="material" />
-      </mesh>
+      <group position={[0, height, 0]} rotation={[0, spec.yaw, 0]}>
+        <mesh geometry={surfaces[0]} material={model} castShadow receiveShadow />
+        <mesh geometry={surfaces[1]} material={blue} />
+        <mesh geometry={surfaces[2]} material={clear} />
+      </group>
     </group>
   );
 }

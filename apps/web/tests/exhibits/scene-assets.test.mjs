@@ -423,6 +423,60 @@ test("mounted exhibition finishes follow the original Home Alive solids and pale
   }
 });
 
+test("atrium models preserve interiors behind reflective blue and clear glass", async () => {
+  const { studyGlass, studySurfaces } = await importSourceModule("scenes/gallery/archiveStudy.ts");
+  const bytes = fs.readFileSync(publicPath("models", "atrium-studies.glb"));
+  const gltf = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
+  const texture = new THREE.Texture();
+  const blue = studyGlass(texture, true), clear = studyGlass(texture, false);
+  for (const pane of [blue, clear]) {
+    assert.ok(pane.transparent && pane.opacity < .5 && !pane.depthWrite && pane.depthTest);
+    assert.ok(pane.emissiveNode && pane.opacityNode && !pane.colorNode, "Reflect the room without replacing the glass colour");
+    assert.ok(pane.flatShading && pane.forceSinglePass, "Derive normals on unlit maquette geometry");
+  }
+  assert.ok(blue.opacity > clear.opacity && blue.color.b > blue.color.r * 2);
+  assert.ok(Math.abs(clear.color.b - clear.color.r) < .03);
+  for (const [id, minimum] of [["arch_sky_village", 47000], ["arch_waterfront_complex", 85000]]) {
+    const source = gltf.scene.getObjectByName(id);
+    const parts = studySurfaces(source);
+    assert.equal(studySurfaces(source), parts);
+    assert.equal(parts.length, 3);
+    assert.ok(parts[0].index.count / 3 >= minimum, "Retain floors and partitions behind the windows");
+    let count = 0;
+    for (const part of parts) {
+      assert.ok(part.index.count > 0);
+      assert.equal(part.attributes.position, source.geometry.attributes.position);
+      assert.equal(part.index.array.buffer, source.geometry.index.array.buffer);
+      assert.equal(part.index.array.byteOffset, source.geometry.index.array.byteOffset + 2 * count);
+      count += part.index.count;
+    }
+    assert.equal(count, source.geometry.index.count);
+    if (id === "arch_waterfront_complex") {
+      // The Rhino wheel has 32 equally spaced cabins. Check every sector so
+      // global decimation cannot silently trade away the less visible ones.
+      const cabins = new Uint16Array(32);
+      const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+      const hub = new THREE.Vector3(-.584155, .899891, -.291297);
+      const { index, attributes: { position } } = parts[0];
+      for (let i = 0; i < index.count; i += 3) {
+        a.fromBufferAttribute(position, index.getX(i));
+        b.fromBufferAttribute(position, index.getX(i + 1));
+        c.fromBufferAttribute(position, index.getX(i + 2));
+        const { x, y, z } = a.add(b).add(c).divideScalar(3).sub(hub);
+        const along = x * .9133 + z * .4072;
+        const radius = Math.hypot(along, y);
+        if (radius < .66 || radius >= .70 || Math.abs(z * .9133 - x * .4072) > .045) continue;
+        cabins[(Math.round(Math.atan2(y, along) * 16 / Math.PI) + 32) % 32]++;
+      }
+      assert.ok(cabins.every(n => n >= 50), "Reduce the cabin meshes independently and retain their mounts");
+    }
+    source.geometry.dispose();
+  }
+  blue.dispose();
+  clear.dispose();
+  texture.dispose();
+});
+
 test("Lunar Station fits its plinth, preserves glazing, and meets the SPACE triangle budget", async () => {
   const modelPath = path.join(publicDir, "exhibits/arch_lunar_station/space_arch_lunar_station.glb");
   const manifest = JSON.parse(fs.readFileSync(path.join(publicDir, "exhibits/manifest.json"), "utf8"));
