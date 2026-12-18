@@ -279,6 +279,12 @@ function SpaceMinimapCanvas({
         renderer.setClearColor(0x000000, 0);
         resize(canvas.clientWidth, canvas.clientHeight);
         resizeObserver.observe(canvas);
+        // Prepare the map's own GPU passes behind the entrance cover. The
+        // walking loop still starts only when the visitor crosses the doorway.
+        if (!activeRef.current && !document.hidden) {
+          fitSpaceMinimapCamera(camera, model.center, model.radius, 0, viewportAspect, resolveSpaceMinimapElevationRad(0));
+          renderer.render(scene, camera);
+        }
         synchronize();
       })
       .catch((error: unknown) => {

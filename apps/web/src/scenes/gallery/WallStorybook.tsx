@@ -19,7 +19,7 @@ const centre = new THREE.Vector3(-17.98, 30.9, -15.96);
 
 export function WallStorybook({ active }: { active: boolean }) {
   const [target, setTarget] = useState<THREE.Group | null>(null);
-  const near = useAtriumApproach();
+  const near = useAtriumApproach("book");
   const [desiredPage, setDesiredPage] = useState(STORYBOOK_INITIAL_PAGE);
   const desiredRef = useRef(STORYBOOK_INITIAL_PAGE);
   const current = useRef<Spread | null>(null);

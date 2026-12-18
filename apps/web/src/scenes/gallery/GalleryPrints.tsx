@@ -115,7 +115,7 @@ export function ArchivePrints({ active }: { active: boolean }) {
 }
 
 export function GalleryPrints() {
-  const approached = useAtriumApproach(() => {
+  const approached = useAtriumApproach("prints", () => {
     useLoader.preload(GalleryImageLoader, atriumUrl);
     useLoader.preload(GalleryImageLoader, drawingUrl);
   });

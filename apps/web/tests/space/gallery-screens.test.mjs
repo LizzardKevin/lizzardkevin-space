@@ -264,6 +264,11 @@ test("the open atrium stays populated on both stair flights and across the scree
   const { canSeeAtrium } = await importSourceModule("scenes/gallery/archiveInstallation.ts");
   const { GALLERY_SPAWN } = await importSourceModule("scenes/gallery/galleryConfig.ts");
   assert.ok(!canSeeAtrium(...GALLERY_SPAWN), "Keep atrium assets out of the initial corridor");
+  const arriving = y => ["prints", "models", "book"].map(item => canSeeAtrium(-.55, y, -14, item));
+  assert.deepEqual(arriving(37.6), [false, false, false]);
+  assert.deepEqual(arriving(34), [true, false, false]);
+  assert.deepEqual(arriving(32), [true, true, false]);
+  assert.deepEqual(arriving(30.6), [true, true, true]);
   assert.ok(canSeeAtrium(-0.55, 30.59, -5.28), "Prepare the displays before crossing the main doorway");
   for (const x of [-27.4, -12.12]) {
     for (const [y, z] of [[30.59, 4.06], [32.48, 7.98], [32.54, 8.02], [32.83, 8.97], [34.35, 13.09]]) {

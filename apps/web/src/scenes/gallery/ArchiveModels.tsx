@@ -88,7 +88,7 @@ function Study({ spec }: { spec: ArchiveModel }) {
 }
 
 export function ArchiveModels() {
-  const approached = useAtriumApproach(() => {
+  const approached = useAtriumApproach("models", () => {
     useGLTF.preload(modelsUrl);
     useLoader.preload(TextureLoader, shadowsUrl);
   });
