@@ -115,7 +115,7 @@ export function galleryFinish(
   }
   if (reflections && (kind === "plinth" || kind === "panel")) {
     const { satin, grazing } = roomReflection(reflections);
-    const polish = kind === "panel" ? grazing.mul(.18).add(.07) : grazing.mul(.05).add(.016);
+    const polish = kind === "panel" ? grazing.mul(.082).add(.009) : grazing.mul(.05).add(.016);
     finish.emissiveNode = vec3(.9, .965, 1.03).mul(satin).mul(polish);
   }
   finish.colorNode = surface;

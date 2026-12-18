@@ -216,8 +216,8 @@ test("the entrance stair meets the landing without doubled end faces or breaks i
   }
 });
 
-test("white archive cladding and lamp gain stay isolated from rails and passage light", async () => {
-  const { GALLERY_TOON, GALLERY_LIGHT_EMISSIVE } = await import("../../src/scenes/gallery/galleryConfig.ts");
+test("white skylight grid, dark archive panels and lamp gain stay isolated from rails and passage light", async () => {
+  const { GALLERY_TOON, GALLERY_LIGHT_EMISSIVE, GALLERY_ALUMINUM_MATERIAL } = await import("../../src/scenes/gallery/galleryConfig.ts");
   const { applyGallerySceneMaterialStyle, applyGalleryLightEmissiveIntensity } =
     await import("../../src/scenes/gallery/galleryStyleMaterials.ts");
   const { PROJECTOR_LENS } = await import("../../src/scenes/projector/projectorLayout.ts");
@@ -230,9 +230,14 @@ test("white archive cladding and lamp gain stay isolated from rails and passage 
     applyGallerySceneMaterialStyle(mesh);
     return mesh;
   };
+  for (let i = 10; i <= 50; i++) {
+    const grid = painted("METAL_ALUMINUM_0" + i);
+    assert.equal("#" + grid.material.color.getHexString(), GALLERY_TOON.stylizedMaterials.wall);
+  }
+  for (let i = 51; i <= 54; i++) assert.equal(painted("METAL_ALUMINUM_0" + i).material, source);
   for (let i = 55; i <= 72; i++) {
     const panel = painted("METAL_ALUMINUM_0" + i);
-    assert.equal("#" + panel.material.color.getHexString(), GALLERY_TOON.stylizedMaterials.wall);
+    assert.equal("#" + panel.material.color.getHexString(), GALLERY_ALUMINUM_MATERIAL.color);
     assert.ok(panel.material.metalness > 0 && panel.material.metalness < .25);
   }
   const track = painted("METAL_ALUMINUM_075");

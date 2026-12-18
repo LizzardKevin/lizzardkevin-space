@@ -90,12 +90,17 @@ function colorForGalleryMesh(name: string) {
 
 const stylizedMaterialCache = new Map<string, ReturnType<typeof galleryFinish>>();
 const isArchivePanel = (name: string) => /^METAL_ALUMINUM_0(5[5-9]|6\d|7[0-2])$/.test(name);
+// One main lattice and forty perimeter trims. The stair steel starts at 051.
+const isAtriumGrid = (name: string) => /^METAL_ALUMINUM_0(?:[1-4]\d|50)$/.test(name);
 
 export function getGalleryStylizedMaterial(meshName: string, daylight?: THREE.Texture, reflections?: THREE.Texture) {
   const panel = isArchivePanel(meshName);
-  const color = panel ? GALLERY_TOON.stylizedMaterials.wall
+  const grid = isAtriumGrid(meshName);
+  const color = panel ? GALLERY_ALUMINUM_MATERIAL.color
+    : grid ? GALLERY_TOON.stylizedMaterials.wall
     : isPlinth(meshName) ? PLINTH_GRAY : colorForGalleryMesh(meshName);
   const kind = panel ? "panel"
+    : grid ? "ceiling"
     : meshName === ARCHIVE_SHELL ? "archive"
     : meshName.includes("_STAIR_") ? "stair"
     : meshName.includes("_FLOOR_") ? "floor"
@@ -265,8 +270,9 @@ function reflectPane(original: THREE.Material, map: THREE.Texture) {
 
 export function applyGallerySceneMaterialStyle(mesh: THREE.Mesh, daylight?: THREE.Texture, reflections?: THREE.Texture) {
   if (isGalleryLightMesh(mesh.name)) return applyGalleryLightMaterial(mesh);
-  // The four sides of the suspended archive use white anodized cladding.
-  if (isArchivePanel(mesh.name)) {
+  // The suspended archive and atrium roof share the rail material in Rhino.
+  // Give each its own finish without mutating the shared source.
+  if (isArchivePanel(mesh.name) || isAtriumGrid(mesh.name)) {
     mesh.material = getGalleryStylizedMaterial(mesh.name, undefined, reflections);
     return true;
   }
