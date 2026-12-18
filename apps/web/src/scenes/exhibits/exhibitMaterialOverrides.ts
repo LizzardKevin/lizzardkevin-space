@@ -104,6 +104,11 @@ export function mountExhibitMaterials(root: THREE.Object3D, exhibitId: string, r
     }
 
     const clone = source.clone();
+    // Each perforated screen is a single sheet. Both faces share the same
+    // alpha mask and never need a separate back-to-front transparency pass.
+    if (exhibitId === "arch_the_home_alive" && clone.name === "Green-moving parts / perforated") {
+      clone.forceSinglePass = true;
+    }
     if (finish) {
       const material = clone as THREE.MeshStandardMaterial;
       material.color.set(finish.color);

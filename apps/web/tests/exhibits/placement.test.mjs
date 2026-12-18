@@ -165,6 +165,21 @@ test("one mounted exhibit can distinguish legacy shared glTF shells without edit
   }
 });
 
+test("Home Alive cutouts keep their alpha map on both faces without a second transparency pass", async () => {
+  const { mountExhibitMaterials } = await importSourceModule("scenes/exhibits/exhibitMaterialOverrides.ts");
+  const panel = new THREE.MeshStandardMaterial({
+    name: "Green-moving parts / perforated", side: THREE.DoubleSide, transparent: true, map: new THREE.Texture(),
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(), panel);
+  const release = mountExhibitMaterials(mesh, "arch_the_home_alive");
+  assert.equal(mesh.material.map, panel.map);
+  assert.equal(mesh.material.side, THREE.DoubleSide);
+  assert.equal(mesh.material.forceSinglePass, true);
+  release();
+  assert.equal(mesh.material, panel);
+  assert.equal(panel.forceSinglePass, false);
+});
+
 test("image maps, vertex colors and calibration finishes survive material mounting", async () => {
   const { mountExhibitMaterials } = await importSourceModule("scenes/exhibits/exhibitMaterialOverrides.ts");
   const texture = new THREE.Texture();

@@ -27,6 +27,7 @@ function applyFrame(assembly: Assembly, frame: SelectorFrame) {
 /** The moving parts are authored as independent Rhino meshes in space_main. */
 export function ExhibitSelector({ root }: { root: THREE.Object3D }) {
   const assemblyRef = useRef<Assembly | null>(null);
+  const shadowAge = useRef(0);
   const [target, setTarget] = useState<THREE.Mesh | null>(null);
   const busy = useSyncExternalStore(exhibitSelector.subscribe, () => exhibitSelector.getSnapshot().busy);
   const scene = useThree(state => state.scene);
@@ -80,7 +81,14 @@ export function ExhibitSelector({ root }: { root: THREE.Object3D }) {
     applyFrame(assembly, pose);
     // The followers consume this pose at priority 0. Three draws the dirty map
     // inside the same scene render, after all world transforms are current.
-    refreshStaticShadowMap(scene);
+    // The 4096² map includes the entire gallery. Keep the mechanism at
+    // display rate, and sample its slow shadow independently on fast screens.
+    shadowAge.current += delta;
+    const settled = !exhibitSelector.getSnapshot().busy;
+    if (settled || shadowAge.current >= 1 / 60) {
+      shadowAge.current = settled ? 0 : shadowAge.current % (1 / 60);
+      refreshStaticShadowMap(scene);
+    }
   }, -1);
 
   const [x, floorY, z] = SELECTOR_OPENING_CENTER;

@@ -3,6 +3,7 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import * as THREE from "three";
+import { prepareGalleryMaterials } from "../../rendering/prepareGalleryMaterials";
 import type { ExhibitManifestItem, ExhibitSceneConfig } from "../../exhibits/manifest.ts";
 import { publishSpaceExhibitPlacementDebug } from "../debug/spaceMovementDebug";
 import {
@@ -141,15 +142,32 @@ function SceneExhibitModel({
   useRegisterExhibitInteractionTarget(placed.object, selectable);
   useSightlines(slot < 0 ? placed.object : null);
   const applied = useRef<{ object?: THREE.Object3D; pose?: SelectorFrame }>({});
-  useFrame(({ camera }) => {
+  const prepared = useRef<THREE.Object3D | null>(null);
+  useFrame(({ camera, gl }) => {
     if (!applySelectorFrame) return;
     // The raised platform seals the well. Keep the parked models loaded, but
     // only draw them while the well is open or the visitor can see underneath.
     const state = exhibitSelector.getSnapshot();
-    const visible = state.busy || state.slot === slot || camera.position.y < SELECTOR_OPENING_CENTER[1];
+    const [x, y, z] = SELECTOR_OPENING_CENTER;
+    // Outside the well the slab occludes both parked arms. Preserve the
+    // complete mechanism when looking down through the opening or from below.
+    const overWell = camera.position.y < y || Math.max(Math.abs(camera.position.x - x),
+      Math.abs(camera.position.z - z)) < 2.7 || camera.position.y > y + 2;
+    const visible = state.slot === slot || (state.busy && (slot === state.target || overWell)) || camera.position.y < y;
     if (placed.object.visible !== visible) {
       placed.object.visible = visible;
       refreshStaticShadowMap(scene);
+    }
+    // The next arm is still below the floor for two seconds. Compile its
+    // materials asynchronously before its first mesh enters the frustum.
+    if (state.busy && slot === state.target && prepared.current !== placed.object) {
+      prepared.current = placed.object;
+      const restore = prepareGalleryMaterials(placed.object, camera.layers.mask);
+      try {
+        void gl.compileAsync(placed.object, camera, scene).catch(console.warn);
+      } finally {
+        restore();
+      }
     }
     const pose = exhibitSelector.getFrame();
     if (applied.current.object === placed.object && applied.current.pose === pose) return;
