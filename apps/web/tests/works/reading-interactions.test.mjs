@@ -3,11 +3,9 @@ import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 import React from "react";
-import { readSourceFile } from "../helpers/projectPaths.mjs";
-import { importSourceModule } from "../helpers/projectPaths.mjs";
+import { readSourceFile, importSourceModule, publicPath } from "../helpers/projectPaths.mjs";
 import { canonicalWorkId } from "../../src/app/routeConfig.ts";
 import { readFileSync } from "node:fs";
-import { publicPath } from "../helpers/projectPaths.mjs";
 import { packCloud } from "../../vite.point-clouds.ts";
 
 test("catalogue keeps one clear focal row and a symmetric falloff across the loop seam", async () => {
@@ -107,6 +105,49 @@ test("all architectural studies open reversibly, with fixed point identity and b
     study.apply(frame, 0, 0);
     assert.deepEqual(frame, original, id);
     assert.deepEqual(study.model, original, id);
+  }
+});
+
+test("the live preview covers every aspect ratio without stretching or sampling outside the recording", async () => {
+  const { concertCrop } = await importSourceModule("pages/works/liveCloud.ts");
+  for (const [w,h] of [[1920,1080],[3440,1440],[390,844],[844,390]]) {
+    const {left,top,width,height} = concertCrop(w,h,480,270);
+    assert.ok(Math.abs(width/height - w/h)<1e-6);
+    assert.ok(left >= 0 && top >= 0 && Math.abs(left*2 + width-480)<1e-6 && Math.abs(top*2 + height-270)<1e-6);
+    assert.ok(width === 480 || height === 270);
+  }
+});
+
+test("the live cloud uses the short, silent preview and releases it when leaving", async () => {
+  const { createLiveCloud } = await importSourceModule("pages/works/liveCloud.ts");
+  const video = {
+    paused: true, src: "",
+    async play() { this.paused = false; },
+    pause() { this.paused = true; },
+    removeAttribute(key) { this[key] = ""; }, load() {},
+  };
+  const doc = Object.assign(new EventTarget(), { hidden: false, createElement: () => video });
+  let start;
+  const globals = { document: globalThis.document, window: globalThis.window };
+  globalThis.document = doc;
+  globalThis.window = { setTimeout(callback) { start = callback; } };
+  try {
+    const player = createLiveCloud();
+    assert.equal(video.src, "");
+    start();
+    assert.ok(video.muted && video.loop && video.playsInline && !video.paused);
+    assert.equal(video.src, "/exhibits/music_peekaboo_live/video/cloud-loop.mp4");
+    doc.hidden = true;
+    doc.dispatchEvent(new Event("visibilitychange"));
+    assert.ok(video.paused);
+    doc.hidden = false;
+    doc.dispatchEvent(new Event("visibilitychange"));
+    assert.ok(!video.paused);
+    player.dispose();
+    doc.dispatchEvent(new Event("visibilitychange"));
+    assert.ok(video.paused && !video.src);
+  } finally {
+    Object.assign(globalThis, globals);
   }
 });
 

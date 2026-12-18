@@ -5,6 +5,8 @@ import { createProjection, resizeCloudImage } from "../../mobile/cloudProjection
 import { makeWake } from "../../mobile/pointChoreography";
 import { arrange, count, interpolate } from "./catalogueMotion";
 import { createStudy, type Study } from "./catalogueStudies";
+import { createMoyuMotion } from "./moyuMotion";
+import { concertId, createLiveCloud } from "./liveCloud";
 
 function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D) {
   const trail = makeWake(count * 2);
@@ -17,6 +19,10 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
   let image: ImageData, pixels: Uint32Array, paint: ReturnType<typeof createProjection>;
   let ink = 0, accent = 0, pointer = 0, turn = 0;
   let section: Study | undefined;
+  let sea: ReturnType<typeof createMoyuMotion> | undefined;
+  let film: ReturnType<typeof createLiveCloud> | undefined;
+  let still: HTMLCanvasElement | undefined;
+  let liveMix = 0, mouseX = 0, mouseY = 0;
   let opening = 0, target = 1, elapsed = 0;
   const poseSection = () => section?.apply(points, opening * opening * (3 - 2 * opening), elapsed);
   let request: AbortController | undefined;
@@ -27,7 +33,7 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
     frame = 0;
     const t = since ? Math.min(1, Math.max(0, (now - since) / 740)) : 1;
     const unfolding = section && Math.abs(target - opening) > .001;
-    if (!unfolding && t === 1 && now - lastMove > 450 && now - last < 33 && Math.abs(pointer - turn) < .005) {
+    if (liveMix < 1 && !unfolding && t === 1 && now - lastMove > 450 && now - last < 33 && Math.abs(pointer - turn) < .005) {
       wake();
       return;
     }
@@ -38,32 +44,58 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
       flat = fromFlat + (toFlat - fromFlat) * t * t * (3 - 2*t);
       if (t === 1) since = 0;
     }
-    if (!since && (unfolding || section?.continuous)) {
+    if (!since && sea) {
+      elapsed += dt;
+      sea.apply(points, elapsed);
+    } else if (!since && (unfolding || section?.continuous)) {
       elapsed += dt;
       opening += Math.sign(target - opening) * Math.min(Math.abs(target - opening), dt / 1.65);
       poseSection();
     }
     turn += (pointer - turn) * (1 - Math.exp(-dt * 6));
     const angle = (.128 * Math.sin(now * .00038) + turn) * (1 - .92 * flat);
-    paint(pixels, angle, 1, ink, accent, flat, trail.step(Math.min(dt, 1 / 40)), since ? undefined : section?.rims);
+    const live = film?.sample(image.width, image.height, turn, mouseX, mouseY, Math.max(0, 1 - (now-lastMove)/380));
+    // A null result reuses the last decoded frame. An absent result allows
+    // the normal cover transition when leaving the work or on playback error.
+    if (live === null && liveMix === 1) { wake(); return; }
+    if (live) still = live;
+    if (still) {
+      liveMix = live !== undefined ? Math.min(1, liveMix + dt * 2.6) : Math.max(0, liveMix - dt * 3);
+      if (!liveMix) still = undefined;
+      canvas.toggleAttribute("data-live", liveMix > .24);
+    }
+    if (liveMix < 1) {
+      paint(pixels, angle, 1, ink, accent, flat, trail.step(Math.min(dt, 1 / 40)), since ? undefined : sea?.rims ?? section?.rims);
+      context.putImageData(image, 0, 0);
+    }
+    if (still) {
+      context.globalAlpha = liveMix;
+      context.drawImage(still, 0, 0, image.width, image.height);
+      context.globalAlpha = 1;
+    }
     // Only a moving pointer disturbs the points. Let them close behind it.
     trail.release();
-    context.putImageData(image, 0, 0);
     wake();
   }
   function aim(next: string, animate: boolean) {
     if (!image) return;
     const data = cache.get(next)!, aspect = image.width / image.height;
-    section = next === "music_peekaboo_live" || next === "game_shenzhen_waters"
-      ? undefined : createStudy(next, data, aspect);
-    end = section?.model ?? arrange(data, views[next] ?? [0, 0], aspect);
-    if (next !== id) { opening = elapsed = 0; target = 1; }
+    sea = next === "game_shenzhen_waters" ? createMoyuMotion(data, aspect) : undefined;
+    if (next !== id || (next === concertId && !film)) {
+      film?.dispose();
+      film = next === concertId ? createLiveCloud() : undefined;
+      opening = elapsed = 0;
+      target = 1;
+    }
+    section = next === concertId || sea ? undefined : createStudy(next, data, aspect);
+    end = sea?.model ?? section?.model ?? arrange(data, [0, 0], aspect);
     start.set(points); // A new selection can interrupt an unfinished flight.
     fromFlat = flat;
     toFlat = views[next] ? 0 : 1;
     since = animate && id ? performance.now() : 0;
     if (!since) {
       points.set(end);
+      sea?.apply(points, elapsed);
       poseSection();
       flat = toFlat;
     }
@@ -98,7 +130,9 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
     const rect = canvas.getBoundingClientRect();
     const ratio = image.width / rect.width;
     pointer = .38 * (e.clientX / innerWidth - .5);
-    if (section) target = Math.max(0, Math.min(1, 1.55 - 1.65 * (e.clientY - rect.top) / rect.height));
+    mouseX = (e.clientX - rect.left) / rect.width;
+    mouseY = (e.clientY - rect.top) / rect.height;
+    if (section) target = Math.max(0, Math.min(1, 1.55 - 1.65 * mouseY));
     lastMove = performance.now();
     trail.push((e.clientX - rect.left) * ratio, (e.clientY - rect.top) * ratio,
       Math.min(74, rect.height * .13) * ratio);
@@ -135,6 +169,8 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
     },
     close() {
       request?.abort();
+      film?.dispose();
+      canvas.removeAttribute("data-live");
       cancelAnimationFrame(frame);
       box.disconnect();
       theme.disconnect();

@@ -159,8 +159,10 @@ test("the home cycle visits each project, and scatter preserves its endpoints", 
   assert.ok(Math.abs(brush.step(.03).offset[0])<.02);
 });
 
-test("rotating Sky Village, the Moyu koi or the city keeps every point inside narrow and landscape canvases", () => {
-  for(const [id,yaw,pitch] of [["arch_sky_village",.44,.61],["game_shenzhen_waters",-.32,.16],["arch_mongolia_new_city",-.52,.48]]) {
+test("rotating Sky Village, the Moyu fishing boat or the city keeps every point inside narrow and landscape canvases", async () => {
+  const { views } = await import("../../src/mobile/cloudSource.ts");
+  for(const id of ["arch_sky_village", "game_shenzhen_waters", "arch_mongolia_new_city"]) {
+    const [yaw, pitch] = views[id];
     const bytes=packCloud(readFileSync(publicPath("particles",id+".particles.bin")),"work");
     const samples=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2);
     for(const [w,h] of [[288,254],[650,192]]) {
