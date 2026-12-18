@@ -1,15 +1,17 @@
 """Rebuild the gallery model from the detailed, support-free Mongolia City GLB.
 
 Run with Blender in background mode:
-  blender --background --python scripts/build-mongolia-city-blender.py -- detailed.glb output.glb
+  blender --background --python scripts/build-mongolia-city-blender.py -- visual-source.glb source.glb output.glb
 
-The source is the separately simplified visual-source GLB, from which the
-added support was excluded before decimation. The asset is placed on the
+Use the support-free city for the context, replacing all five twin-tower layers
+from the unsimplified 176-layer export. The asset is placed on the
 gallery's ARCH_WALL_PLASTER_WHITE_003 plinth; its baked point cloud is separate.
 """
 from __future__ import annotations
 
 import argparse
+import json
+import struct
 from pathlib import Path
 import sys
 
@@ -38,7 +40,7 @@ def material_category(material):
         return 0
     name = material.name.lower()
     rgba = material.diffuse_color
-    if any(part in name for part in ("glass", "glazing", "handrail", "core")) and (
+    if name == "physically based" or any(part in name for part in ("glass", "glazing", "handrail", "core")) and (
         rgba[3] < .99 or "glaz" in name or "glass" in name
     ):
         return 1
@@ -49,9 +51,82 @@ def material_category(material):
     return 0
 
 
+def refine_towers(obj, source):
+    # The previous whole-city collapse left only 11k faces across both towers.
+    # Keep the layered envelope independent of nearby apartments and site features.
+    targets = {"Tower Facade 2": 9000, "Tower Facade 3": 7200, "Glass": 1300,
+               "Tower Facade 1": 11200, "Tower Dark Wrap": 3500}
+    mesh = obj.data
+    parts = []
+    with source.open("rb") as stream:
+        size = struct.unpack_from("<I", stream.read(20), 12)[0]
+        doc = json.loads(stream.read(size))
+
+        def array(index):
+            accessor = doc["accessors"][index]
+            view = doc["bufferViews"][accessor["bufferView"]]
+            dtype = {5126: "<f4", 5125: "<u4", 5123: "<u2"}[accessor["componentType"]]
+            stream.seek(28 + size + view["byteOffset"])
+            return np.frombuffer(stream.read(view["byteLength"]), dtype).reshape(-1, 3)
+
+        for node in doc["nodes"]:
+            prefix, _, layer = node["name"].partition("::")
+            if prefix != "Twin Towers":
+                continue
+            primitive, = doc["meshes"][node["mesh"]]["primitives"]
+            material = doc["materials"][primitive["material"]]["name"]
+            slot = mesh.materials.find(material)
+            if slot < 0:
+                raise ValueError(f"Missing original tower material {material}")
+            coords = array(primitive["attributes"]["POSITION"])[:, [0, 2, 1]]
+            coords[:, 1] *= -1
+            part = bpy.data.meshes.new(layer)
+            part.from_pydata(coords.tolist(), [], array(primitive["indices"]).tolist())
+            part.materials.append(mesh.materials[slot])
+            tower = bpy.data.objects.new(layer, part)
+            bpy.context.collection.objects.link(tower)
+            parts.append((tower, slot, targets[layer]))
+    if len(parts) != len(targets):
+        raise ValueError("Expected five original Twin Towers layers")
+
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    slots = {slot for _, slot, _ in parts}
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in slots], context="FACES")
+    bm.to_mesh(mesh)
+    bm.free()
+
+    def collapse(piece, target):
+        bpy.context.view_layer.objects.active = piece
+        modifier = piece.modifiers.new("Layer budget", "DECIMATE")
+        modifier.ratio = min(1., target / len(piece.data.polygons))
+        modifier.use_collapse_triangulate = True
+        bpy.ops.object.modifier_apply(modifier=modifier.name)
+        print("CITY_LAYER", piece.name, len(piece.data.polygons), flush=True)
+
+    collapse(obj, 116000)
+    for tower, _, target in parts:
+        bm = bmesh.new()
+        bm.from_mesh(tower.data)
+        bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=.002)
+        bm.to_mesh(tower.data)
+        bm.free()
+        collapse(tower, target)
+        # Smooth the tapered wraps without rounding their roof or rib edges.
+        tower.data.shade_smooth()
+        tower.data.set_sharp_from_angle(angle=np.deg2rad(32))
+    bpy.ops.object.select_all(action="DESELECT")
+    for tower, _, _ in parts:
+        tower.select_set(True)
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.join()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
+    parser.add_argument("layers", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
 
@@ -62,6 +137,7 @@ def main():
     if len(meshes) != 1:
         raise ValueError(f"Expected the detailed single-mesh source, found {len(meshes)} meshes")
     obj = meshes[0]
+    refine_towers(obj, args.layers)
     obj.name = "MongoliaCity_rebuilt"
     bpy.context.scene["exhibitHoverIntensity"] = .08
     mesh = obj.data
@@ -122,6 +198,7 @@ def main():
     x, y, z = -19.763263702392578, 22.226776123046875, -9.197892427444458
     placement = Matrix.Translation(Vector((x - center[0] * scale, -z - center[1] * scale, y - lower[2] * scale)))
     mesh.transform(placement @ Matrix.Scale(scale, 4))
+    mesh.validate(clean_customdata=False)
     mesh.update()
     print(f"CITY_REBUILD scale={scale:.9f} cut={support_top:.6f} triangles={len(mesh.polygons)}")
     bpy.ops.object.select_all(action="DESELECT")

@@ -519,6 +519,7 @@ test("Mongolia New City rests on the plinth in its rotated orientation", async (
   assert.equal(city.userData.exhibitHoverIntensity, .08);
   const materials = new Set();
   const tall = [];
+  const crowns = [0, 0];
   const v = new THREE.Vector3();
   city.updateMatrixWorld(true);
   city.traverse(object => {
@@ -529,9 +530,18 @@ test("Mongolia New City rests on the plinth in its rotated orientation", async (
       v.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld);
       if (v.y > base.max.y + 1.02) tall.push([v.x, v.z]);
     }
+    // Count each upper facade separately so the taller one cannot mask a lost twin.
+    const index = object.geometry.index;
+    for (let i = 0; i < index.count; i += 3) {
+      const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
+      const mean = axis => (positions[axis](a) + positions[axis](b) + positions[axis](c)) / 3;
+      v.set(mean("getX"), mean("getY"), mean("getZ")).applyMatrix4(object.matrixWorld);
+      if (v.y > base.max.y + .77 && v.z < -9.85) crowns[Number(v.x > -20.45)]++;
+    }
   });
   assert.deepEqual([...materials].sort(), ["City_dark_details", "City_glazing", "City_ground", "City_shell"]);
   assert.ok(tall.length > 100, "both tall towers need geometry");
+  assert.ok(crowns.every(count => count >= 800), "Reduce the Twin Towers independently to keep both upper facades");
   const center = base.getCenter(new THREE.Vector3());
   assert.ok(Math.max(...tall.map(p => p[0])) < center.x - .3, "towers keep the rotated position along the plinth");
   assert.ok(Math.max(...tall.map(p => p[1])) < center.z - .5, "towers move to the expected side after rotation");
