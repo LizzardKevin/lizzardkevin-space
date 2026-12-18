@@ -3,7 +3,8 @@ import { workCover } from "../../content/workCover";
 import { loadPoints, views } from "../../mobile/cloudSource";
 import { createProjection, resizeCloudImage } from "../../mobile/cloudProjection";
 import { makeWake } from "../../mobile/pointChoreography";
-import { arrange, count, interpolate, lunarSection } from "./catalogueMotion";
+import { arrange, count, interpolate } from "./catalogueMotion";
+import { createStudy, type Study } from "./catalogueStudies";
 
 function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D) {
   const trail = makeWake(count * 2);
@@ -11,12 +12,13 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
   const cache = new Map<string, Int16Array>();
   const points = new Float32Array(count * 4);
   const start = new Float32Array(points.length);
-  let end = points, id = "", frame = 0, last = 0, since = 0, flat = 0, fromFlat = 0, toFlat = 0;
+  let end: Float32Array = points;
+  let id = "", frame = 0, last = 0, since = 0, flat = 0, fromFlat = 0, toFlat = 0;
   let image: ImageData, pixels: Uint32Array, paint: ReturnType<typeof createProjection>;
   let ink = 0, accent = 0, pointer = 0, turn = 0;
-  let section: ReturnType<typeof lunarSection> | undefined;
-  let opening = 0, target = 1;
-  const poseSection = () => section?.apply(points, opening * opening * (3 - 2 * opening));
+  let section: Study | undefined;
+  let opening = 0, target = 1, elapsed = 0;
+  const poseSection = () => section?.apply(points, opening * opening * (3 - 2 * opening), elapsed);
   let request: AbortController | undefined;
   const wake = () => {
     if (!frame && image && id && !document.hidden) frame = requestAnimationFrame(draw);
@@ -36,7 +38,8 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
       flat = fromFlat + (toFlat - fromFlat) * t * t * (3 - 2*t);
       if (t === 1) since = 0;
     }
-    if (unfolding && !since) {
+    if (!since && (unfolding || section?.continuous)) {
+      elapsed += dt;
       opening += Math.sign(target - opening) * Math.min(Math.abs(target - opening), dt / 1.65);
       poseSection();
     }
@@ -50,9 +53,11 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
   }
   function aim(next: string, animate: boolean) {
     if (!image) return;
-    end = arrange(cache.get(next)!, views[next] ?? [0, 0], image.width / image.height);
-    section = next === "arch_lunar_station" ? lunarSection(end, views[next][1]) : undefined;
-    if (next !== id) { opening = 0; target = 1; }
+    const data = cache.get(next)!, aspect = image.width / image.height;
+    section = next === "music_peekaboo_live" || next === "game_shenzhen_waters"
+      ? undefined : createStudy(next, data, aspect);
+    end = section?.model ?? arrange(data, views[next] ?? [0, 0], aspect);
+    if (next !== id) { opening = elapsed = 0; target = 1; }
     start.set(points); // A new selection can interrupt an unfinished flight.
     fromFlat = flat;
     toFlat = views[next] ? 0 : 1;

@@ -6,6 +6,9 @@ import React from "react";
 import { readSourceFile } from "../helpers/projectPaths.mjs";
 import { importSourceModule } from "../helpers/projectPaths.mjs";
 import { canonicalWorkId } from "../../src/app/routeConfig.ts";
+import { readFileSync } from "node:fs";
+import { publicPath } from "../helpers/projectPaths.mjs";
+import { packCloud } from "../../vite.point-clouds.ts";
 
 test("catalogue keeps one clear focal row and a symmetric falloff across the loop seam", async () => {
   const { wheelRow, distance } = await importSourceModule("pages/works/catalogueMotion.ts");
@@ -75,6 +78,36 @@ test("Lunar Station unfolds along its original vertical axis without replacing p
   study.apply(frame, 0);
   assert.deepEqual(frame, saved);
   assert.deepEqual(model, saved);
+});
+
+test("animated components retain the source identity of every sorted catalogue point", async () => {
+  const { arrange, count } = await importSourceModule("pages/works/catalogueMotion.ts");
+  const data = new Int16Array(count * 4);
+  for (let i = 0; i < count; i++) data.set([i % 180, Math.floor(i / 180), 0, i], i * 4);
+  const layout = { order: new Uint16Array(count), scale: 0 };
+  const frame = arrange(data, [0, 0], 16 / 9, layout);
+  assert.ok(layout.scale > 0);
+  assert.equal(new Set(layout.order).size, count);
+  assert.ok(layout.order.every((source, i) => source === frame[i * 4 + 3]));
+});
+
+test("all architectural studies open reversibly, with fixed point identity and blue structural accents", async () => {
+  const { createStudy } = await importSourceModule("pages/works/catalogueStudies.ts");
+  const { views } = await importSourceModule("mobile/cloudSource.ts");
+  for (const id of Object.keys(views).filter(id => id.startsWith("arch_") || id === "game_detective_study")) {
+    const data = packCloud(readFileSync(publicPath("particles", id + ".particles.bin")), "work");
+    const study = createStudy(id, new Int16Array(data.buffer, data.byteOffset, data.length / 2), 16/9);
+    const original = study.model.slice(), frame = new Float32Array(original.length);
+    assert.equal(original.length, 20000 * 4);
+    assert.ok(study.rims.some(Boolean) && study.rims.some(x => !x), id);
+    study.apply(frame, 1, 1.7);
+    assert.ok(frame.every(Number.isFinite), id);
+    assert.notDeepEqual(frame, original, id);
+    for (let i = 3; i < frame.length; i += 4) assert.equal(frame[i], original[i]);
+    study.apply(frame, 0, 0);
+    assert.deepEqual(frame, original, id);
+    assert.deepEqual(study.model, original, id);
+  }
 });
 
 test("catalogue wraps in both directions and morphs the same points from an interrupted frame", async () => {

@@ -18,14 +18,19 @@ export function wheelRow(offset: number) {
 
 // Assign each point a stable neighbourhood on screen. A coarse spatial
 // ordering keeps the outline coherent while individual points travel.
-export function arrange(data: Int16Array, [yaw, pitch]: [number, number], aspect: number) {
+export type CloudLayout = { order: Uint16Array; scale: number };
+
+export function arrange(data: Int16Array, [yaw, pitch]: [number, number], aspect: number, layout?: CloudLayout) {
   const c = Math.cos(yaw), s = Math.sin(yaw), u = Math.cos(pitch), v = Math.sin(pitch);
   const points = new Float32Array(count * 4);
   let left = Infinity, right = -Infinity, low = Infinity, high = -Infinity;
-  for (let i = 0; i < count; i++) {
-    // Stratified sampling avoids visible stripes on photographic grids.
+  // Stratified sampling avoids visible stripes on photographic grids.
+  const sample = (i: number) => {
     const jitter = (Math.imul(i + 37, 0x9e3779b1) >>> 0) / 4294967296;
-    const j = Math.floor((i + jitter) * (data.length / 4) / count) * 4;
+    return Math.floor((i + jitter) * (data.length / 4) / count);
+  };
+  for (let i = 0; i < count; i++) {
+    const j = sample(i) * 4;
     const x = data[j], y = data[j + 1], z = data[j + 2];
     const d = z * c - x * s;
     const px = x * c + z * s, py = y * u - d * v;
@@ -39,6 +44,7 @@ export function arrange(data: Int16Array, [yaw, pitch]: [number, number], aspect
     points[4*i+3] = data[j+3];
   }
   const scale = frameSpan * Math.min(aspect / (right - left), 1 / (high - low));
+  if (layout) layout.scale = scale;
   const order = new Uint32Array(count);
   for (let i = 0; i < count; i++) {
     const k = 4*i;
@@ -53,6 +59,7 @@ export function arrange(data: Int16Array, [yaw, pitch]: [number, number], aspect
   const ordered = new Float32Array(points.length);
   for (let i = 0; i < count; i++) {
     const k = (order[i] & 65535) * 4;
+    if (layout) layout.order[i] = sample(k / 4);
     for (let axis = 0; axis < 4; axis++) ordered[4*i+axis] = points[k+axis];
   }
   return ordered;
