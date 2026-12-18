@@ -6,6 +6,7 @@ export type Study = {
   rims: Uint8Array;
   apply: (frame: Float32Array, open: number, seconds: number) => void;
   continuous?: boolean;
+  fixed?: boolean;
 };
 
 // Work in the original XYZ axes, before the catalogue camera is applied.
@@ -17,14 +18,14 @@ const near = (a: number, b: number, radius: number) => Math.abs(a - b) < radius;
 
 const plans: Record<string, Plan> = {
   arch_treehabitat(x, y, z, source) {
-    // Garden podium, transfer floors and the fork surrounding the lift core.
-    const lateral = (x - .506) * .825 + (z - .476) * .565;
-    if (source >= .67) return [0, 0, 0, near(y, .268, .005) || near(y, .477, .003) || near(y, .695, .003), 0];
-    if (y < .266) return [0, -.052, 0, near(y, .231, .005), .19];
-    const wing = Math.sign(lateral), crown = y > .695;
-    const gap = wing * (crown ? .14 : .119);
-    return [gap * .825, (crown ? .105 : .03) + wing * .018, gap * .565,
-      near(y, .477, .007) || near(y, .695, .007) || near(y, .932, .004), crown ? .14 : .025];
+    // The source shells MODEL_GLASS_001/002/004 meet at a common
+    // transfer deck (25.06 m). The core and supporting roots stay put.
+    const dx = x - .504, dz = z - .477;
+    if (source >= .67 || y < .338 || dx*dx + dz*dz < .00024)
+      return [0, 0, 0, source >= .67 && source < .9 && y > .338, 0];
+    if (-dz > .57735 * Math.abs(dx)) return [0, 0, -.252, near(y, .695, .004), 0];
+    const radius = dx < 0 ? .226 : .167;
+    return [Math.sign(dx) * radius * .8660254, 0, radius / 2, near(y, .695, .004), 0];
   },
   arch_uabb_exhibit(x, y, z) {
     // Separate the market plan, shop plinths, shop models and index wall.
@@ -39,25 +40,12 @@ const plans: Record<string, Plan> = {
     return [0, [-.126, -.025, .062, .169][level], 0,
       near(y, .483, .002) || near(y, .562, .002) || near(y, .64, .002), level * .09];
   },
-  arch_sovereignty_of_voices(_x, y, z) {
-    // Lift the public ground plane to expose the theatre cuts beneath it.
-    if (y > .501) return [0, .18, -.035, near(y, .516, .0015), 0];
-    if (y > .466) return [0, .018, 0, near(y, .478, .001), .12];
-    return [0, -.137, .026, near(y, .462, .001) && z > .42, .24];
-  },
-  arch_antarctic_station(_x, y, z) {
-    // A longitudinal section in five steps along the station spine.
-    const bay = z < .185 ? 0 : z < .36 ? 1 : z < .56 ? 2 : z < .775 ? 3 : 4;
-    const offset = bay - 2;
-    return [0, -offset * .052 + (y > .525 ? .059 : 0), offset * .04,
-      near(y, .506, .0014) || near(y, .521, .001), bay * .065];
-  },
-  arch_mongolia_new_city(x, y, z) {
-    // Lift the city from the site, then draw apart the twin towers.
-    if (y < .349) return [0, -.104, 0, near(y, .342, .0014), .17];
-    if (y < .472) return [0, 0, 0, near(y, .375, .002), .1];
-    const side = x < .176 ? -1 : 1;
-    return [.062 * side, .105, -.025 * side, y > .629, z * .24];
+  arch_sovereignty_of_voices(_x, _y, _z, source) {
+    // Sampling order in bake-architecture-clouds: site, theatres, walkable
+    // roof, landscape, columns, ramps and glass. Lift only the roof garden.
+    const layer = source * 105;
+    if (layer >= 41 && layer < 78) return [0, .155, 0, layer >= 71, 0];
+    return [0, 0, 0, false, 0];
   },
   arch_the_home_alive(x, y, z) {
     // Translate along the frame's diagonal rails, not the screen axes.
@@ -67,50 +55,32 @@ const plans: Record<string, Plan> = {
     if (y < .25) return [0, -.119, 0, near(y, .22, .002) && side < 0, .22];
     return [-.078 * side, 0, -.078 * side, near(y, .439, .002), .18];
   },
-  arch_waterfront_complex(_x, y) {
-    const pier = y < .309;
-    if (pier) return [0, -.095, 0, near(y, .301, .0015), .18];
-    if (y < .357) return [.035, -.013, 0, near(y, .332, .0015), .1];
-    return [0, .073, 0, false, 0];
-  },
-  arch_sky_village(x, y, z) {
-    const lane = Math.max(-2, Math.min(2, Math.round((x - z) * 2.85)));
-    if (y < .435) return [0, -.094, 0, near(y, .410, .002), .2];
-    const roof = y > .593;
-    return [lane * .046, roof ? .15 : .025, -lane * .046,
-      near(y, .457, .002) || near(y, .575, .002), (lane + 2) * .052];
-  },
-  game_detective_study(x, y, z) {
-    // Pull the bookcase back, bring the desk forward, isolate the evidence.
-    if (z < .29) return [0, .08, -.155, near(y, .617, .004), .06];
-    if (x < .12 || x > .87) return [Math.sign(x - .5) * .1, 0, 0, y > .66, .12];
-    const clue = y > .4 && z > .46;
-    return [0, clue ? .186 : -.042, .107, clue, clue ? .27 : 0];
-  },
-  photo_nyc_storybook(x, y) {
-    // The two leaves of a spread meet in a recessed, blue-threaded spine.
-    const leaf = x - .5;
-    const edge = Math.abs(leaf);
-    return [-leaf * .1, edge * .29 - (y - .5) * (.24 - edge * .2), edge * .56,
-      edge < .009 || (y < .046 && y > .038), edge * .45];
-  },
-  arch_storyline_studio(x, y, z) {
-    const strip = Math.floor(Math.min(2, x * 3)) - 1;
-    return [strip * .047, strip * .085, strip * .064 + (y - .5) * .11,
-      near(x, .333, .005) || near(x, .667, .005) || (z < .47 && near(y, .49, .006)), (strip + 1) * .095];
-  },
+  arch_waterfront_complex() { return [0, 0, 0, false, 0]; },
 };
 
 export function createStudy(id: string, data: Int16Array, aspect: number): Study {
-  const view = views[id] ?? [0, 0];
+  // Look between two shells so all three arms read separately in projection.
+  const view: [number, number] = id === "arch_treehabitat" ? [.286, .29] : views[id] ?? [0, 0];
   const layout = { order: new Uint16Array(count), scale: 1 };
   const model = arrange(data, view, aspect, layout);
   if (id === "arch_lunar_station") return { model, ...lunarSection(model, view[1]) };
   const plan = plans[id];
   const rims = new Uint8Array(count);
+  if (!plan) {
+    // Photographs, continuous envelopes and landscapes keep their silhouette.
+    for (let i = 0; i < count; i++) {
+      const j = layout.order[i] * 4;
+      const y = data[j+1] / 65534 + .5;
+      rims[i] = Number(id === "arch_antarctic_station" ? layout.order[i] < count * 28/140 :
+        id === "arch_mongolia_new_city" ? y > .629 :
+        id === "arch_sky_village" ? near(y, .457, .002) || near(y, .575, .002) :
+        data[j+3] > 27600 && (i % 13 === 0));
+    }
+    return { model, rims, fixed: true, apply(frame) { frame.set(model); } };
+  }
   const [yaw, pitch] = view;
   const c = Math.cos(yaw), s = Math.sin(yaw), u = Math.cos(pitch), v = Math.sin(pitch);
-  const unit = layout.scale * 65534;
+  const unit = layout.scale * 65534 * (id === "arch_treehabitat" ? Math.min(1.32, aspect * 1.85) : 1);
   const offsets = new Float32Array(model.length);
   // The wheel's plane is oblique to the site. Only move points on the
   // rotating rim and spokes. The supporting A-frame stays attached to the hub.
@@ -130,12 +100,8 @@ export function createStudy(id: string, data: Int16Array, aspect: number): Study
       const along = (x - .315) * .9133 + (z - .409) * .4072;
       const axial = (z - .409) * .9133 - (x - .315) * .4072;
       const height = y - .539, radius = Math.hypot(along, height);
-      if (radius > .024 && radius < .219 && Math.abs(axial) < .014 && (radius > .179 || y > .37)) {
+      if (radius > .024 && radius < .219 && Math.abs(axial) < (radius > .18 ? .025 : .009) && (radius > .179 || y > .37)) {
         wheel.push(k, along * unit, height * unit);
-        offsets[k] = 0;
-        offsets[k+1] = .073 * unit * u;
-        offsets[k+2] = .073 * unit * v;
-        offsets[k+3] = 0;
         rims[i] = Number(radius > .198);
       }
     }
@@ -145,10 +111,10 @@ export function createStudy(id: string, data: Int16Array, aspect: number): Study
     low = Math.min(low, py);
     high = Math.max(high, py);
   }
-  const fit = Math.min(frameSpan * aspect / (right-left), frameSpan / (high-low));
+  const fit = wheel || id === "arch_treehabitat" ? 1 : Math.min(frameSpan * aspect / (right-left), frameSpan / (high-low));
   return {
     model, rims,
-    continuous: !!wheel,
+    continuous: !!wheel, fixed: !!wheel,
     apply(frame, open, seconds) {
       if (!open && (!wheel || !seconds)) { frame.set(model); return; }
       const scale = 1 + open * (fit - 1);

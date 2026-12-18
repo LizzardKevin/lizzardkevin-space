@@ -22,7 +22,7 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
   let sea: ReturnType<typeof createMoyuMotion> | undefined;
   let film: ReturnType<typeof createLiveCloud> | undefined;
   let still: HTMLCanvasElement | undefined;
-  let liveMix = 0, mouseX = 0, mouseY = 0;
+  let liveMix = 0;
   let opening = 0, target = 1, elapsed = 0;
   const poseSection = () => section?.apply(points, opening * opening * (3 - 2 * opening), elapsed);
   let request: AbortController | undefined;
@@ -32,7 +32,7 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
   function draw(now: number) {
     frame = 0;
     const t = since ? Math.min(1, Math.max(0, (now - since) / 740)) : 1;
-    const unfolding = section && Math.abs(target - opening) > .001;
+    const unfolding = section && !section.fixed && Math.abs(target - opening) > .001;
     if (liveMix < 1 && !unfolding && t === 1 && now - lastMove > 450 && now - last < 33 && Math.abs(pointer - turn) < .005) {
       wake();
       return;
@@ -53,8 +53,9 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
       poseSection();
     }
     turn += (pointer - turn) * (1 - Math.exp(-dt * 6));
-    const angle = (.128 * Math.sin(now * .00038) + turn) * (1 - .92 * flat);
-    const live = film?.sample(image.width, image.height, turn, mouseX, mouseY, Math.max(0, 1 - (now-lastMove)/380));
+    const sway = id === "arch_treehabitat" ? .046 : .128;
+    const angle = (sway * Math.sin(now * .00038) + turn) * (1 - .92 * flat);
+    const live = film?.sample(image.width, image.height, turn, now);
     // A null result reuses the last decoded frame. An absent result allows
     // the normal cover transition when leaving the work or on playback error.
     if (live === null && liveMix === 1) { wake(); return; }
@@ -126,18 +127,19 @@ function startCloud(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D
     wake();
   };
   const move = (e: PointerEvent) => {
-    if (!image || e.pointerType === "touch" || e.buttons) return;
+    if (!image || e.pointerType === "touch" || (e.buttons && !film)) return;
     const rect = canvas.getBoundingClientRect();
     const ratio = image.width / rect.width;
     pointer = .38 * (e.clientX / innerWidth - .5);
-    mouseX = (e.clientX - rect.left) / rect.width;
-    mouseY = (e.clientY - rect.top) / rect.height;
+    const mouseX = (e.clientX - rect.left) / rect.width;
+    const mouseY = (e.clientY - rect.top) / rect.height;
     if (section) target = Math.max(0, Math.min(1, 1.55 - 1.65 * mouseY));
     lastMove = performance.now();
+    film?.stroke(mouseX, mouseY, lastMove);
     trail.push((e.clientX - rect.left) * ratio, (e.clientY - rect.top) * ratio,
       Math.min(74, rect.height * .13) * ratio);
   };
-  const leave = () => { pointer = 0; target = 1; trail.release(); };
+  const leave = () => { film?.lift(); pointer = 0; target = 1; trail.release(); };
   const box = new ResizeObserver(resize);
   const theme = new MutationObserver(colors);
   const host = canvas.closest(".mobile-terminal-site");

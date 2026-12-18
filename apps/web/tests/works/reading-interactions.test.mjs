@@ -89,7 +89,7 @@ test("animated components retain the source identity of every sorted catalogue p
   assert.ok(layout.order.every((source, i) => source === frame[i * 4 + 3]));
 });
 
-test("all architectural studies open reversibly, with fixed point identity and blue structural accents", async () => {
+test("only articulated models separate, preserving point identity and complete static silhouettes", async () => {
   const { createStudy } = await importSourceModule("pages/works/catalogueStudies.ts");
   const { views } = await importSourceModule("mobile/cloudSource.ts");
   for (const id of Object.keys(views).filter(id => id.startsWith("arch_") || id === "game_detective_study")) {
@@ -100,12 +100,68 @@ test("all architectural studies open reversibly, with fixed point identity and b
     assert.ok(study.rims.some(Boolean) && study.rims.some(x => !x), id);
     study.apply(frame, 1, 1.7);
     assert.ok(frame.every(Number.isFinite), id);
-    assert.notDeepEqual(frame, original, id);
+    if (["arch_treehabitat", "arch_uabb_exhibit", "arch_3d_printing_architecture", "arch_lunar_station",
+      "arch_the_home_alive", "arch_sovereignty_of_voices"].includes(id)) {
+      assert.notDeepEqual(frame, original, id);
+    } else if (id === "arch_waterfront_complex") {
+      assert.notDeepEqual(frame, original, id);
+      study.apply(frame, 1, 0);
+      assert.deepEqual(frame, original, "Only time rotates the wheel");
+    } else assert.deepEqual(frame, original, id);
     for (let i = 3; i < frame.length; i += 4) assert.equal(frame[i], original[i]);
     study.apply(frame, 0, 0);
     assert.deepEqual(frame, original, id);
     assert.deepEqual(study.model, original, id);
   }
+});
+
+test("Tree Habitat has three horizontal moves above one fixed podium and lift core", async () => {
+  const { createStudy } = await importSourceModule("pages/works/catalogueStudies.ts");
+  const { arrange, count } = await importSourceModule("pages/works/catalogueMotion.ts");
+  const bytes = packCloud(readFileSync(publicPath("particles", "arch_treehabitat.particles.bin")), "work");
+  const data = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length / 2);
+  const study = createStudy("arch_treehabitat", data, 16/9);
+  const layout = { order: new Uint16Array(count), scale: 1 };
+  const view = [.286, .29];
+  arrange(data, view, 16/9, layout);
+  const frame = study.model.slice(), arms = new Map();
+  study.apply(frame, 1, 1);
+  for (let i=0; i<count; i++) {
+    const k = i*4, source = layout.order[i];
+    const dx = frame[k] - study.model[k], dy = frame[k+1] - study.model[k+1], dz = frame[k+2] - study.model[k+2];
+    if (source >= count * .67 || data[source*4+1] / 65534 + .5 < .338) {
+      assert.ok(dx === 0 && dy === 0 && dz === 0, "Keep the core, roots and shared base in place");
+    }
+    assert.ok(Math.abs(dy*Math.cos(view[1]) + dz*Math.sin(view[1])) < .01);
+    if (dx) arms.set(Math.round(dx), (arms.get(Math.round(dx)) ?? 0)+1);
+  }
+  assert.equal(arms.size, 3);
+  assert.ok(Math.min(...arms.values()) > 500);
+});
+
+test("single images do not split into strips", async () => {
+  const { createStudy } = await importSourceModule("pages/works/catalogueStudies.ts");
+  const data = Int16Array.from({ length: 80000 }, (_, i) => (i * 127) % 65535 - 32767);
+  for (const id of ["arch_storyline_studio", "photo_nyc_storybook"]) {
+    const study = createStudy(id, data, 16/9), frame = study.model.slice();
+    study.apply(frame, 1, 3);
+    assert.deepEqual(frame, study.model);
+  }
+});
+
+test("live colour follows a swept stroke and settles without connecting separate gestures", async () => {
+  const { concertWake } = await importSourceModule("pages/works/liveCloud.ts");
+  const wake = concertWake(1920, 1080);
+  wake.stroke(.22, .5, 100);
+  wake.stroke(.78, .5, 150);
+  const mid = 63 * wake.width + 104;
+  const peak = wake.y[mid];
+  assert.ok(peak > 10);
+  wake.lift();
+  wake.stroke(.22, .1, 160);
+  assert.equal(wake.y[36 * wake.width + 104], 0);
+  wake.step(2500);
+  assert.ok(wake.y[mid] < peak * .01);
 });
 
 test("the live preview covers every aspect ratio without stretching or sampling outside the recording", async () => {

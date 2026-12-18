@@ -8,9 +8,59 @@ export function concertCrop(w: number, h: number, sourceW: number, sourceH: numb
   return { left: (sourceW - width) / 2, top: (sourceH - height) / 2, width, height };
 }
 
-// Project a stable field of samples from the current frame. Luminance gives
-// the lights a little depth and keeps the audience in silhouette.
+export function concertWake(w: number, h: number) {
+  // The field stays attached to sample sites as the underlying film changes.
+  const cell = Math.max(5, Math.min(w, h) / 120);
+  const width = Math.ceil(w / cell)+1, height = Math.ceil(h / cell)+1;
+  const x = new Float32Array(width * height), y = new Float32Array(x.length);
+  const pressure = new Float32Array(x.length);
+  let last = -Infinity, px = 0, py = 0, previous = 0;
+  return {
+    x, y, width, cell,
+    lift() { last = -Infinity; },
+    stroke(u: number, v: number, now: number) {
+      const tx = u*w/cell, ty = v*h/cell;
+      if (now - last > 130) { px = tx; py = ty; }
+      const dx = tx-px, dy = ty-py, length = dx*dx + dy*dy;
+      const radius = Math.min(8, Math.min(w,h) * .08 / cell);
+      const endY = Math.min(height, Math.ceil(Math.max(ty,py)+radius));
+      const endX = Math.min(width, Math.ceil(Math.max(tx,px)+radius));
+      for (let j = Math.max(0, Math.floor(Math.min(ty,py)-radius)); j < endY; j++) {
+        for (let i = Math.max(0, Math.floor(Math.min(tx,px)-radius)); i < endX; i++) {
+          const a = i-px, b = j-py;
+          const t = length ? Math.min(1, Math.max(0, (a*dx+b*dy)/length)) : 0;
+          const rx = a-dx*t, ry = b-dy*t;
+          const f = 1 - (rx*rx + ry*ry) / (radius*radius);
+          if (f <= 0) continue;
+          const k = j*width+i, push = cell*1.65*f*f;
+          // Keep the nearest segment as the tip moves on. Otherwise each
+          // pointer event stamps another circular edge over the wake.
+          if (pressure[k] > f) continue;
+          pressure[k] = f;
+          x[k] = (rx-.27*ry)*push;
+          y[k] = (ry+.27*rx)*push;
+        }
+      }
+      px = tx; py = ty; last = now;
+      if (!previous) previous = now;
+    },
+    step(now: number) {
+      const fade = Math.exp(-Math.max(0, now - previous) / 370);
+      previous = now;
+      for (let i = 0; i < x.length; i++) { x[i] *= fade; y[i] *= fade; pressure[i] *= fade; }
+    },
+  };
+}
+
+function interpolate(field: Float32Array, i: number, width: number, u: number, v: number) {
+  const a = field[i] + u*(field[i+1]-field[i]);
+  const b = field[i+width] + u*(field[i+width+1]-field[i+width]);
+  return a + v*(b-a);
+}
+
+// Luminance gives the lights depth and keeps the audience in silhouette.
 function liveField(w: number, h: number) {
+  const wake = concertWake(w,h);
   const field = document.createElement("canvas");
   field.width = w;
   field.height = h;
@@ -33,12 +83,12 @@ function liveField(w: number, h: number) {
   const tone = new Uint8ClampedArray(256);
   for (let i = 0; i < 256; i++) tone[i] = (i - 8) * (1.41 - i * .0013);
 
-  function draw(video: HTMLVideoElement, pan: number, px: number, py: number, force: number) {
+  function draw(video: HTMLVideoElement, pan: number, now: number) {
     const crop = concertCrop(w, h, video.videoWidth, video.videoHeight);
     reader.drawImage(video, crop.left, crop.top, crop.width, crop.height, 0, 0, cols, rows);
     const rgb = reader.getImageData(0, 0, cols, rows).data;
     pixels.fill(0xff110e0d);
-    const reach = Math.min(w, h) * .12;
+    wake.step(now);
     const drift = Math.sin(video.currentTime * Math.PI / 5) * .004 + pan * .044;
     for (let i = 0; i < cols * rows; i++) {
       const j = 4*i;
@@ -48,14 +98,13 @@ function liveField(w: number, h: number) {
       const depth = (r + g*2 + b) / 1020;
       let x = coords[2*i] + (depth - .28) * drift * w;
       let y = coords[2*i+1] - (depth - .28) * h * .009;
-      if (force > .01) {
-        const dx = x - w*px, dy = y - h*py;
-        const falloff = 1 - (dx*dx + dy*dy) / (reach * reach);
-        if (falloff > 0) {
-          const push = force * falloff * falloff;
-          x += (dx - .3*dy)*push;
-          y += (dy + .3*dx)*push;
-        }
+      const u = coords[2*i]/wake.cell, v = coords[2*i+1]/wake.cell;
+      const site = Math.floor(v)*wake.width + Math.floor(u);
+      if (wake.x[site] || wake.y[site]) {
+        const variation = (Math.imul(i+53, 0x9e3779b1) >>> 24) / 255;
+        const strength = .21 + .41*depth + .98*variation;
+        x += interpolate(wake.x, site, wake.width, u%1, v%1)*strength;
+        y += interpolate(wake.y, site, wake.width, u%1, v%1)*strength;
       }
       const ix = x | 0, iy = y | 0;
       if (ix < 1 || iy < 1 || ix >= w-1 || iy >= h-1) continue;
@@ -77,7 +126,7 @@ function liveField(w: number, h: number) {
     }
     context.putImageData(frame, 0, 0);
   }
-  return { field, draw };
+  return { field, draw, wake };
 }
 
 export function createLiveCloud() {
@@ -103,7 +152,9 @@ export function createLiveCloud() {
   }, 320);
   document.addEventListener("visibilitychange", sync);
   return {
-    sample(w: number, h: number, pan: number, x: number, y: number, force: number) {
+    stroke(x: number, y: number, now: number) { buffer?.wake.stroke(x, y, now); },
+    lift() { buffer?.wake.lift(); },
+    sample(w: number, h: number, pan: number, now: number) {
       if (failed || video.error) return;
       if (video.readyState < 2 || !video.videoWidth) return buffer ? null : undefined;
       if (buffer?.field.width !== w || buffer.field.height !== h) {
@@ -112,7 +163,7 @@ export function createLiveCloud() {
       }
       const current = Math.floor(video.currentTime * 24);
       if (stamp === current) return null;
-      buffer.draw(video, pan, x, y, force);
+      buffer.draw(video, pan, now);
       stamp = current;
       return buffer.field;
     },
