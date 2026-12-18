@@ -19,13 +19,15 @@ test("Moyu is reproducible from the exhibited boat and shares the still across r
   assert.ok(bytes.equals(await bakeMoyu()), "Rebuild the fishing scene with node scripts/bake-moyu-cloud.mjs");
   assert.equal(cloud.length, count * 4);
   const harbour = createHarbour();
+  assert.ok(moyu.halfWidth < harbour.halfWidth && moyu.halfDepth < harbour.halfDepth);
+  assert.ok(moyu.halfWidth > 6.84 && moyu.halfDepth > 2.46, "Keep the hook and both gunwales over water");
   const dots = new Float32Array(bytes.buffer, bytes.byteOffset + 36);
   // At rest every reserved fishing sample is on the native surface.
   for (let i = moyu.sea * 3; i < 60000; i++) {
     const x = dots[i*7], y = dots[i*7+1], z = dots[i*7+2];
     const top = harbour.level(x, z);
     if (i >= moyu.cut * 3 && i < moyu.rod * 3) {
-      assert.ok(Math.abs(x) === harbour.halfWidth || Math.abs(z) === harbour.halfDepth);
+      assert.ok(Math.abs(x) === moyu.halfWidth || Math.abs(z) === moyu.halfDepth);
       assert.ok(y >= seaFloor - .00001 && y <= top + .00001);
     } else assert.ok(Math.abs(y - top) < .00001, "Resting points must come from the exhibit water");
   }

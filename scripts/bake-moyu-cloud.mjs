@@ -1,11 +1,13 @@
 // Bake the same instant seen at rest in the catalogue for detail and mobile.
 import { readFileSync, writeFileSync } from "node:fs";
-import { Box3, EdgesGeometry, Vector3 } from "three";
+import { Box3, DoubleSide, EdgesGeometry, Ray, Vector3 } from "three";
+import { MeshBVH } from "three-mesh-bvh";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { encodeParticleBin, mulberry32 } from "./bake-particle-visual-cache.mjs";
 import { createHarbour, seaFloor } from "../apps/web/src/exhibits/moyu/harbourWaves.ts";
 import { deckSpanAt, oceanPitch } from "../apps/web/src/exhibits/moyu/moyuOcean.ts";
 import { moyu } from "../apps/web/src/pages/works/moyuMotion.ts";
+import { views } from "../apps/web/src/mobile/cloudSource.ts";
 
 const root = new URL("../apps/web/public/", import.meta.url);
 const count = 60000;
@@ -13,7 +15,7 @@ const count = 60000;
 // Sample structural edges by length and the painted hull by surface area.
 // Exclude the keel below the waterline, and favour the wheelhouse over
 // large horizontal deck triangles at the small sizes used on phones.
-function sample(mesh, edges, n, random, add) {
+function sample(mesh, edges, n, random, add, visible) {
   const geo = edges ? new EdgesGeometry(mesh.geometry, 27) : mesh.geometry;
   const vertex = i => new Vector3().fromBufferAttribute(geo.attributes.position, geo.index?.getX(i) ?? i);
   const parts = [];
@@ -24,8 +26,8 @@ function sample(mesh, edges, n, random, add) {
     if (Math.min(a.y, b.y, c?.y ?? a.y) < -.18) continue;
     const length = a.distanceTo(b);
     const facing = normal.x * .35 + normal.y * .27 + normal.z * .9;
-    const weight = edges ? length * Math.min(1, length * 4) * (Math.max(a.y, b.y) < .88 ? 2.9 : 1)
-      : (a.y < .61 ? 3.7 : 1) * (.15 * normal.length() + Math.max(0, facing));
+    const weight = edges ? length * Math.min(1, length * 4) * (a.y > 1.5 ? 1.75 : 1)
+      : (a.y < .8 ? 2.6 : 1) * (.12 * normal.length() + Math.abs(facing));
     if (!weight) continue;
     total += weight;
     parts.push({ a, b, c, normal: normal.normalize(), end: total });
@@ -33,13 +35,20 @@ function sample(mesh, edges, n, random, add) {
   if (edges) geo.dispose();
   let j = 0;
   const p = new Vector3(), q = new Vector3();
-  for (let i = 0; i < n; i++) {
-    const d = (i + .28 + .44 * random()) * total / n;
+  const candidates = [];
+  const samples = visible ? n * 5 : n;
+  for (let i = 0; i < samples; i++) {
+    const d = (i + .28 + .44 * random()) * total / samples;
     while (parts[j].end < d) j++;
     const { a, b, c, normal, end } = parts[j];
     if (edges) p.copy(b).lerp(a, (end - d) / (end - (parts[j - 1]?.end ?? 0)));
     else p.copy(a).lerp(q.copy(b).lerp(c, random()), Math.sqrt(random()));
-    add(p.x, p.y, p.z, normal);
+    if (!visible || visible(p) || random() < .04) candidates.push([p.x, p.y, p.z, normal]);
+  }
+  // Stratify in source order so the smaller packed cloud retains the mast,
+  // the window mullions and the bow as well as the large painted surfaces.
+  for (let i = 0; i < n; i++) {
+    add(...candidates[Math.floor((i+.5)*candidates.length/n)]);
   }
 }
 
@@ -48,7 +57,17 @@ export async function bakeMoyu() {
   const { scene } = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), "");
   const [hull, lamps] = scene.children;
   const data = new Float32Array(count * 7), box = new Box3(), random = mulberry32(1234);
-  const { level, halfWidth: w, halfDepth: d } = createHarbour();
+  const { level } = createHarbour();
+  const { halfWidth: w, halfDepth: d } = moyu;
+  const [yaw, pitch] = views.game_shenzhen_waters;
+  const tree = new MeshBVH(hull.geometry, { indirect: true });
+  const ray = new Ray(new Vector3(), new Vector3(
+    -Math.sin(yaw)*Math.cos(pitch), Math.sin(pitch), Math.cos(yaw)*Math.cos(pitch),
+  ));
+  function visible(point) {
+    ray.origin.copy(point);
+    return !tree.raycastFirst(ray, DoubleSide, .012);
+  }
   const p = new Vector3(), normal = new Vector3();
   let i = 0;
   function add(x, y, z, nx, ny, nz) {
@@ -58,8 +77,8 @@ export async function bakeMoyu() {
   function vessel(x, y, z, n) {
     add(x, y, z, n.x, n.y, n.z);
   }
-  sample(hull, true, 23220, random, vessel);
-  sample(hull, false, moyu.lamps * 3 - i, random, vessel);
+  sample(hull, true, 22200, random, vessel, visible);
+  sample(hull, false, moyu.lamps * 3 - i, random, vessel, visible);
   sample(lamps, true, moyu.sea * 3 - i, random, vessel);
 
   // Sample the native diagonal wave faces and the four sides of the
@@ -71,11 +90,13 @@ export async function bakeMoyu() {
   }
   while (i < moyu.cut * 3) {
     const x = (2 * random() - 1) * w;
-    const z = (Math.floor(random() * 39) * 2 - 38) * oceanPitch;
+    const z = (Math.floor(random() * 27) * 2 - 26) * oceanPitch;
     const length = 6 + Math.floor(random() * 30);
     for (let j = 0; j < length && i < moyu.cut * 3; j++) {
       const px = x + (j + random() * .4) * .041;
-      if (px < w && Math.abs(z) > deckSpanAt(px) + .15) water(px, z + (random() - .5) * .042);
+      if (px < w && Math.abs(z) > deckSpanAt(px) + .15 && visible(p.set(px, level(px, z), z))) {
+        water(px, z + (random() - .5) * .042);
+      }
     }
   }
   // The first four packed wall samples are the bottom corners.
@@ -94,7 +115,7 @@ export async function bakeMoyu() {
     add(x, seaFloor + (level(x, z) - seaFloor) * height, z, side ? sign : 0, 0, side ? 0 : sign);
   }
   // Reserve near-bow glints for the catalogue's cast, catch and spray.
-  while (i < count) water(4.56 + random() * 3.6, (Math.floor(random() * 27) - 10) * oceanPitch * 2);
+  while (i < count) water(4.56 + random() * (w - 4.56), (Math.floor(random() * 27) - 13) * oceanPitch * 2);
   return encodeParticleBin({ pointCount: count, data, bounds: { min: box.min.toArray(), max: box.max.toArray() } });
 }
 

@@ -1,4 +1,5 @@
 import type { ParticleCacheData } from "../../particles/particleCacheLoader.ts";
+import { views } from "../../mobile/cloudSource.ts";
 import { DEFAULT_PARTICLE_PRESENTATION, type ParticlePresentation } from "../../particles/particlePresentation.ts";
 
 const UABB_PRESENTATION: ParticlePresentation = { scale: 1.5, rotationY: Math.PI };
@@ -16,7 +17,10 @@ function presentationForWork(id: string): ParticlePresentation {
   if (id === "arch_the_home_alive") return { scale: 1.08, rotationY: .52, elevation: .43 };
   if (id === "arch_sky_village") return { scale: 1.05, rotationY: .44, elevation: .61 };
   if (id === "arch_waterfront_complex") return { scale: 1.09, rotationY: -.57, elevation: .58 };
-  if (id === "game_shenzhen_waters") return { scale: 1.12, rotationY: -.36, elevation: .33 };
+  if (id === "game_shenzhen_waters") {
+    const [rotationY, elevation] = views[id];
+    return { scale: 1.12, rotationY, elevation };
+  }
   if (id === "game_detective_study") return { scale: 1.17, rotationY: .24, elevation: .48 };
   return DEFAULT_PARTICLE_PRESENTATION;
 }

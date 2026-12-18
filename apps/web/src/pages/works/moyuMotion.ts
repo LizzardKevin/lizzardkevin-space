@@ -5,7 +5,8 @@ import { arrange, count } from "./catalogueMotion.ts";
 // PVB1 uses three samples per catalogue point. Keep the layers contiguous
 // until arrange() sorts them, so no extra attribute or asset is needed.
 export const moyu = {
-  lamps: 11300, sea: 11800, cut: 16800, rod: 19000, line: 19170, catch: 19300, spray: 19700,
+  lamps: 13200, sea: 13600, cut: 17300, rod: 19000, line: 19170, catch: 19300, spray: 19700,
+  halfWidth: 7.25, halfDepth: 3.875,
 };
 
 const { sin, cos, PI } = Math;
@@ -92,7 +93,7 @@ export function createMoyuMotion(data: Int16Array, aspect: number) {
   const water = createHarbour();
   // The cut corners fix the original units and floor after packCloud
   // normalises positions. Keep each point's fractional depth on the walls.
-  const unit = 32767 / water.halfWidth, scale = unit * layout.scale;
+  const unit = 32767 / moyu.halfWidth, scale = unit * layout.scale;
   const edge = moyu.cut * 4;
   const depthRatio = new Float32Array(count);
   for (let i = 0; i < count; i++) {
@@ -103,7 +104,9 @@ export function createMoyuMotion(data: Int16Array, aspect: number) {
     world[3*i+1] = y;
     world[3*i+2] = z;
     if (index < moyu.sea) {
-      rims[i] = +(index >= moyu.lamps || Math.abs(y - .71) < .06 || (z > 2.47 && y > .2));
+      const windscreen = x > -3.32 && x < -1.03 && Math.abs(z) < .67 && y > 1.53 && y < 2.13;
+      const stripe = y > .658 && y < .792 && Math.abs(z) > 1.5;
+      rims[i] = +(index >= moyu.lamps || windscreen || stripe || (z > 2.47 && y > .2));
     } else if (index >= moyu.cut && index < moyu.rod) {
       depthRatio[i] = Math.min(1, (y - seaFloor) / (water.level(x, z) - seaFloor));
       rims[i] = +(depthRatio[i] > .98);
