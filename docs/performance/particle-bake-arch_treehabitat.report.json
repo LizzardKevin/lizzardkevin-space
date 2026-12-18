@@ -1,35 +1,28 @@
 {
   "formatVersion": 1,
   "input": {
-    "path": "apps/web/public/exhibits/arch_treehabitat/focus_arch_treehabitat.glb",
-    "sha256": "d2abc677df51bdc7932d0f0d08a46e7dd014a4a8d2c08aad4e57ed759cc17cb1",
-    "bytes": 6208028
+    "path": "apps/web/public/exhibits/arch_treehabitat/space_arch_treehabitat.glb",
+    "sha256": "41d71037aa3703bb0e3d4de3146e9504f66dd39510596a6ae561bd6915232bff",
+    "bytes": 3656156
   },
   "output": {
     "path": "apps/web/public/particles/arch_treehabitat.particles.bin",
-    "sha256": "852902e8366032c96c120102067c68f85f72c65a3ba1615b3c502191a33684a4",
+    "sha256": "0bc243e94747528d24ba678a90212e4aa9feb48c4f36569e61cc8ec24a287fba",
     "bytes": 1400036
   },
+  "sampler": "scripts/bake-architecture-clouds.mjs",
   "seed": 1234,
   "pointCount": 50000,
   "bounds": {
     "min": [
-      -13.946386337280273,
+      -13.997408866882324,
       22.226776123046875,
-      -6.774160385131836
+      -6.754168510437012
     ],
     "max": [
-      -11.270594596862793,
-      30.593393325805664,
-      -4.523151397705078
+      -11.187331199645996,
+      30.603391647338867,
+      -4.463313102722168
     ]
-  },
-  "meshCount": 1,
-  "primitiveCount": 2,
-  "excludedNodes": [],
-  "degenerateTriangles": 5295,
-  "warnings": [
-    "5295 degenerate triangle(s) with area < 1e-12 were skipped"
-  ],
-  "generatedAt": "2026-09-02T08:26:05.845Z"
+  }
 }

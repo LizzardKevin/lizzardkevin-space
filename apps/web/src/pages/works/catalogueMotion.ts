@@ -1,5 +1,5 @@
 export const count = 20000;
-const frameSpan = 60500;
+export const frameSpan = 60500;
 export function wrap(index: number, size: number) {
   return ((index % size) + size) % size;
 }

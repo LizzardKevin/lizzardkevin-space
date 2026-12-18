@@ -12,6 +12,13 @@ const count = 50000;
 // Relative budgets [crease lines, surfaces, optional horizontal sections in metres].
 // Surface area alone gives priority to roofs and undersides over the habitable spaces.
 const studies = {
+  // The catalogue keeps the first 67% (floor plates and skin) movable
+  // around the final 33% (continuous lift core and supports).
+  arch_treehabitat: {
+    TreeHabitat_floor: [41, 17], TreeHabitat_glazing: [5, 4],
+    TreeHabitat_core: [12, 6, [[24.47, 2], [26.22, 1], [28.03, 1], [29.2, 1]]],
+    TreeHabitat_support: [7, 3],
+  },
   arch_lunar_station: {
     Lunar_Shell: [55, 22, [[10.15, 19], [22.5, 32], [34.7, 23], [52.6, 14]]],
     Lunar_Glazing: [14, 3], Lunar_Core: [32, 13, [[10.15, 14], [22.5, 20]]],

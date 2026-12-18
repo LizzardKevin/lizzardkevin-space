@@ -1,5 +1,5 @@
 import { views } from "../../mobile/cloudSource.ts";
-import { arrange, count, lunarSection } from "./catalogueMotion.ts";
+import { arrange, count, frameSpan, lunarSection } from "./catalogueMotion.ts";
 
 export type Study = {
   model: Float32Array;
@@ -12,26 +12,26 @@ export type Study = {
 // A unit spans the longest dimension of the packed model. Keep the order of
 // the particles fixed when scrubbing the assembly or interrupting a flight.
 type Part = [dx: number, dy: number, dz: number, blue: boolean, delay: number];
-type Plan = (x: number, y: number, z: number) => Part;
+type Plan = (x: number, y: number, z: number, source: number) => Part;
 const near = (a: number, b: number, radius: number) => Math.abs(a - b) < radius;
 
 const plans: Record<string, Plan> = {
-  arch_treehabitat(x, y, z) {
+  arch_treehabitat(x, y, z, source) {
     // Garden podium, transfer floors and the fork surrounding the lift core.
-    const lateral = (x - .505) * .825 + (z - .476) * .565;
-    if (y < .266) return [0, -.09, 0, near(y, .231, .005), .19];
-    const wing = Math.abs(lateral) < .012 ? 0 : Math.sign(lateral);
-    const tier = y < .47 ? 0 : y < .735 ? 1 : 2;
-    const gap = wing * (.115 + tier * .038);
-    return [gap * .825, .024 + tier * .081, gap * .565,
-      (!wing && Math.abs(lateral) < .006) || near(y, .47, .005) || near(y, .735, .005), tier * .085];
+    const lateral = (x - .506) * .825 + (z - .476) * .565;
+    if (source >= .67) return [0, 0, 0, near(y, .268, .005) || near(y, .477, .003) || near(y, .695, .003), 0];
+    if (y < .266) return [0, -.052, 0, near(y, .231, .005), .19];
+    const wing = Math.sign(lateral), crown = y > .695;
+    const gap = wing * (crown ? .14 : .119);
+    return [gap * .825, (crown ? .105 : .03) + wing * .018, gap * .565,
+      near(y, .477, .007) || near(y, .695, .007) || near(y, .932, .004), crown ? .14 : .025];
   },
   arch_uabb_exhibit(x, y, z) {
     // Separate the market plan, shop plinths, shop models and index wall.
     if (z > .93 && y > .34) return [0, .14, .045, y > .638, .2];
-    if (y < .337) return [0, -.12, 0, near(y, .325, .00018) && x < .15, .16];
+    if (y < .337) return [0, -.108, 0, near(y, .325, .00018) && x < .15, .16];
     if (y < .516) return [0, -.038, 0, y > .505, .1];
-    return [0, .11, 0, near(y, .52, .006), x * .24];
+    return [0, .073, 0, near(y, .52, .006), x * .24];
   },
   arch_3d_printing_architecture(_x, y) {
     // Separate the printed courses in construction order.
@@ -49,7 +49,7 @@ const plans: Record<string, Plan> = {
     // A longitudinal section in five steps along the station spine.
     const bay = z < .185 ? 0 : z < .36 ? 1 : z < .56 ? 2 : z < .775 ? 3 : 4;
     const offset = bay - 2;
-    return [0, offset * .06 + (y > .525 ? .055 : 0), offset * .052,
+    return [0, -offset * .052 + (y > .525 ? .059 : 0), offset * .04,
       near(y, .506, .0014) || near(y, .521, .001), bay * .065];
   },
   arch_mongolia_new_city(x, y, z) {
@@ -87,10 +87,12 @@ const plans: Record<string, Plan> = {
     const clue = y > .4 && z > .46;
     return [0, clue ? .186 : -.042, .107, clue, clue ? .27 : 0];
   },
-  photo_nyc_storybook(x) {
-    // A fold through the photographic cover, held by its spine.
+  photo_nyc_storybook(x, y) {
+    // The two leaves of a spread meet in a recessed, blue-threaded spine.
     const leaf = x - .5;
-    return [-leaf * .14, .07 * leaf, Math.abs(leaf) * .49, Math.abs(leaf) < .007, Math.abs(leaf) * .42];
+    const edge = Math.abs(leaf);
+    return [-leaf * .1, edge * .29 - (y - .5) * (.24 - edge * .2), edge * .56,
+      edge < .009 || (y < .046 && y > .038), edge * .45];
   },
   arch_storyline_studio(x, y, z) {
     const strip = Math.floor(Math.min(2, x * 3)) - 1;
@@ -117,7 +119,7 @@ export function createStudy(id: string, data: Int16Array, aspect: number): Study
   for (let i = 0; i < count; i++) {
     const k = i * 4, j = layout.order[i] * 4;
     const x = data[j] / 65534 + .5, y = data[j+1] / 65534 + .5, z = data[j+2] / 65534 + .5;
-    const [dx, dy, dz, accent, delay] = plan(x, y, z);
+    const [dx, dy, dz, accent, delay] = plan(x, y, z, layout.order[i] / count);
     const depth = dz*c - dx*s;
     offsets[k] = (dx*c + dz*s) * unit;
     offsets[k+1] = (dy*u - depth*v) * unit;
@@ -143,12 +145,12 @@ export function createStudy(id: string, data: Int16Array, aspect: number): Study
     low = Math.min(low, py);
     high = Math.max(high, py);
   }
-  const fit = Math.min(60500 * aspect / (right-left), 60500 / (high-low));
+  const fit = Math.min(frameSpan * aspect / (right-left), frameSpan / (high-low));
   return {
     model, rims,
     continuous: !!wheel,
     apply(frame, open, seconds) {
-      if (!open) { frame.set(model); return; }
+      if (!open && (!wheel || !seconds)) { frame.set(model); return; }
       const scale = 1 + open * (fit - 1);
       for (let k = 0; k < model.length; k += 4) {
         const delay = offsets[k+3];

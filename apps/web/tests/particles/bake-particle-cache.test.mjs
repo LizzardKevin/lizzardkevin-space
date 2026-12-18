@@ -22,7 +22,7 @@ const SHARED_COUNT = 2000;
 const SHARED_SEED = 1234;
 
 test("architectural clouds are reproducible from the current exhibit geometry at the existing point budget", async () => {
-  for (const id of ["arch_lunar_station", "arch_antarctic_station", "arch_sovereignty_of_voices", "arch_3d_printing_architecture"]) {
+  for (const id of ["arch_treehabitat", "arch_lunar_station", "arch_antarctic_station", "arch_sovereignty_of_voices", "arch_3d_printing_architecture"]) {
     const asset = readFileSync(resolve(REPO_ROOT, "apps/web/public/particles", id + ".particles.bin"));
     const baked = await bakeArchitecture(id);
     assert.equal(sha256Hex(baked), sha256Hex(asset), "Regenerate " + id + " with node scripts/bake-architecture-clouds.mjs");
