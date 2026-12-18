@@ -1,3 +1,6 @@
+// The 10 cm lens on the underside of the archive, distinct from the wall screen.
+export const PROJECTOR_LENS = "LIGHT_GENERIC_LIGHT_001";
+
 export type ProjectorImageFitInput = {
   imageWidth: number;
   imageHeight: number;

@@ -44,8 +44,7 @@ function handrail() {
   return result;
 }
 
-// Recessed skirting, the door return and step nosings share one draw.
-// All faces follow the original Rhino landing and the 42 equal treads.
+// Recessed skirting and the door return stop at the top landing.
 function reveals() {
   const pieces: BufferGeometry[] = [];
   function strip(x: number, y: number, z: number, w: number, h: number, d: number, paint: string) {
@@ -67,9 +66,6 @@ function reveals() {
   }
   strip(-0.55, floor + 0.04, -52.235, 5.956, 0.08, 0.032, "#a6aaad");
   strip(-0.55, floor + 3.015, -21.806, 2.06, 0.032, 0.044, "#9aa0a4");
-  for (let step = 0; step < 42; step++) {
-    strip(-0.55, floor - step / 6 + 0.001, -21.534 + step * 0.25 - 0.037, 1.945, 0.004, 0.027, "#848b91");
-  }
   const geometry = mergeGeometries(pieces);
   pieces.forEach((part) => part.dispose());
   return geometry;

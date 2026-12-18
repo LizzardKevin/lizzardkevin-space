@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from "react";
+import { GALLERY_LIGHT_EMISSIVE } from "./galleryConfig";
 import { architecturalGlass } from "./galleryReflections";
 import { useGalleryReflections } from "./useGalleryReflections";
-import { MeshStandardMaterial, BoxGeometry, CylinderGeometry, Quaternion, Vector3, type BufferGeometry } from "three";
+import { MeshStandardMaterial, BoxGeometry, CylinderGeometry, Float32BufferAttribute, Quaternion, Vector3, type BufferGeometry } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { archiveRails, lightPanels, lightTracks, printLights } from "./archiveFixtureLayout";
 
@@ -46,7 +47,13 @@ function fittings() {
     trim.push(new BoxGeometry(0.036, 0.144, 0.036).translate(origin[0], origin[1] + 0.107, origin[2]));
     lamps.push(new CylinderGeometry(0.055, 0.055, 0.004, 12).applyQuaternion(align).translate(...origin));
   }
-  return { metal: combine(trim), bulbs: combine(lamps), panes: combine(glass) };
+  const panels = lamps.slice(0, lightPanels.length).reduce((n, part) => n + part.attributes.position.count, 0);
+  const bulbs = combine(lamps);
+  const colors = new Float32Array(bulbs.attributes.position.count * 3);
+  colors.fill(GALLERY_LIGHT_EMISSIVE.panelGain, 0, panels * 3);
+  colors.fill(GALLERY_LIGHT_EMISSIVE.spotGain, panels * 3);
+  bulbs.setAttribute("color", new Float32BufferAttribute(colors, 3));
+  return { metal: combine(trim), bulbs, panes: combine(glass) };
 }
 
 export function ArchiveFittings() {
@@ -68,7 +75,7 @@ export function ArchiveFittings() {
         <meshStandardMaterial color="#757b7f" roughness={0.65} metalness={0.16} />
       </mesh>
       <mesh geometry={bulbs} raycast={() => null}>
-        <meshBasicMaterial color="#fbfaf7" toneMapped={false} />
+        <meshBasicMaterial vertexColors color={GALLERY_LIGHT_EMISSIVE.color} toneMapped={false} />
       </mesh>
       <mesh geometry={panes} raycast={() => null}>
         <primitive object={glass} attach="material" />

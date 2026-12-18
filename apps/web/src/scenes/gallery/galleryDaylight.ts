@@ -21,6 +21,20 @@ function faceInterior(geometry: BufferGeometry) {
   geometry.setAttribute("normal", normals);
 }
 
+// The stair cheeks end against wall 031 and slab 013. Drop only the buried
+// end caps after the atlas has consumed the original Rhino corner numbers.
+function trimStairJoint(geometry: BufferGeometry) {
+  const position = geometry.attributes.position;
+  const index = geometry.index!;
+  const visible: number[] = [];
+  const onJoint = (i: number) => Math.abs(position.getZ(i) + 9.28393) < .0001;
+  for (let i = 0; i < index.count; i += 3) {
+    const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
+    if (!onJoint(a) || !onJoint(b) || !onJoint(c)) visible.push(a, b, c);
+  }
+  geometry.setIndex(visible);
+}
+
 /** Store a single coordinate per vertex, with a short list of exceptions at UV seams.
  * The original gallery index order is preserved by the lossless production packer. */
 export function applyDaylightCharts(root: Object3D, bytes: ArrayBuffer) {
@@ -44,6 +58,7 @@ export function applyDaylightCharts(root: Object3D, bytes: ArrayBuffer) {
     if (!splits) {
       geometry.setAttribute("daylightUV", new BufferAttribute(original, 2, true));
       if (flip) faceInterior(geometry);
+      if (/^ARCH_WALL_PLASTER_WHITE_03[34]$/.test(mesh.name)) trimStairJoint(geometry);
       return;
     }
     const flat = geometry.toNonIndexed();

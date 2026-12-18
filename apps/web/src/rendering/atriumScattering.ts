@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createProjectorScattering } from "./projectorScattering.ts";
 import { ENTRY_MASK } from "../scenes/gallery/galleryViewLayers.ts";
 import { SpriteNodeMaterial, type Node, type TextureNode, type WebGPURenderer } from "three/webgpu";
 import {
@@ -12,7 +13,7 @@ const SCALE = 1 / 3;
 const PASSAGE_GAIN = 1.25;
 const APERTURES = [
   { diffuser: "LIGHT_GENERIC_LIGHT_146", floor: "ARCH_FLOOR_PLASTER_WHITE_001", steps: 16, density: 0.0084, feather: 0.55, motes: 2180, moteOpacity: 0.46 },
-  { diffuser: "LIGHT_GENERIC_LIGHT_198", floor: "ARCH_FLOOR_PLASTER_WHITE_012", steps: 20, density: 0.0064, feather: 0.95, motes: 420, moteOpacity: 0.33 },
+  { diffuser: "LIGHT_GENERIC_LIGHT_198", floor: "ARCH_FLOOR_PLASTER_WHITE_012", steps: 28, density: 0.0105, feather: 0.95, motes: 790, moteOpacity: 0.46 },
   { diffuser: "LIGHT_GENERIC_LIGHT_199", floor: "ARCH_FLOOR_PLASTER_WHITE_016", steps: 20, density: 0.0092 * PASSAGE_GAIN, feather: 0.95, motes: 340, moteOpacity: 0.35 * PASSAGE_GAIN },
 ] as const;
 const RANGE = 44;
@@ -50,6 +51,7 @@ export function createAtriumScattering(
   const enabled = uniform(0);
   const resolution = uniform(new THREE.Vector2(1, 1));
   const origin = uniform(new THREE.Vector3());
+  const projector = createProjectorScattering(scene, origin, time);
   const cameraWorld = uniform(camera.matrixWorld);
   const inverseProjection = uniform(camera.projectionMatrixInverse);
   const viewPosition = (p: Node<"vec2">) => getViewPosition(p, depth.sample(p).r, inverseProjection);
@@ -104,7 +106,8 @@ export function createAtriumScattering(
 
     const towardLight = max(dot(directionWorld, vec3(direction.x, direction.y, direction.z)), 0);
     const scattering = opticalDepth.mul(towardLight.mul(towardLight).mul(0.48).add(0.62));
-    const fog = exp(scattering.negate()).oneMinus();
+    const total = projector ? scattering.add(projector.opticalDepth(directionWorld, view.length())) : scattering;
+    const fog = exp(total.negate()).oneMinus();
     return vec4(fog, view.z.negate(), 0, 1);
   })();
   march.name = "Gallery skylight scattering";
@@ -240,9 +243,10 @@ export function createAtriumScattering(
           ? 1 - THREE.MathUtils.smoothstep(distance, 10, VISIBLE_FROM)
           : 0;
       }
-      enabled.value = apertures.some(({ strength }) => strength.value > 0) ? 1 : 0;
+      const projecting = projector?.update(frustum, origin.value);
+      motes.visible = apertures.some(({ strength }) => strength.value > 0);
+      enabled.value = projecting || motes.visible ? 1 : 0;
       for (const target of targets) target.textureNeedsUpdate = enabled.value > 0;
-      motes.visible = enabled.value > 0;
       if (!enabled.value) return;
       elapsed += Math.min(delta, 0.05);
       time.value = elapsed;
@@ -254,6 +258,7 @@ export function createAtriumScattering(
       }
     },
     dispose() {
+      projector?.dispose();
       scene.remove(motes);
       dust.dispose();
       moteMaterial.dispose();

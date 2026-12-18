@@ -89,21 +89,18 @@ function colorForGalleryMesh(name: string) {
 }
 
 const stylizedMaterialCache = new Map<string, ReturnType<typeof galleryFinish>>();
+const isArchivePanel = (name: string) => /^METAL_ALUMINUM_0(5[5-9]|6\d|7[0-2])$/.test(name);
 
 export function getGalleryStylizedMaterial(meshName: string, daylight?: THREE.Texture, reflections?: THREE.Texture) {
-  const color = isPlinth(meshName) ? PLINTH_GRAY : colorForGalleryMesh(meshName);
-  const kind =
-    meshName === ARCHIVE_SHELL
-      ? "archive"
-      : meshName.includes("_STAIR_")
-        ? "stair"
-        : meshName.includes("_FLOOR_")
-          ? "floor"
-          : meshName.includes("_CEILING_")
-            ? "ceiling"
-            : isPlinth(meshName)
-              ? "plinth"
-              : "wall";
+  const panel = isArchivePanel(meshName);
+  const color = panel ? GALLERY_TOON.stylizedMaterials.wall
+    : isPlinth(meshName) ? PLINTH_GRAY : colorForGalleryMesh(meshName);
+  const kind = panel ? "panel"
+    : meshName === ARCHIVE_SHELL ? "archive"
+    : meshName.includes("_STAIR_") ? "stair"
+    : meshName.includes("_FLOOR_") ? "floor"
+    : meshName.includes("_CEILING_") ? "ceiling"
+    : isPlinth(meshName) ? "plinth" : "wall";
   const key = kind + color + (daylight?.uuid ?? "") + (reflections?.uuid ?? "");
   const cached = stylizedMaterialCache.get(key);
   if (cached) return cached;
@@ -163,14 +160,24 @@ function isGalleryRuntimeLightMaterial(material: THREE.Material): material is Ga
   return (material as Partial<GalleryRuntimeLightMaterial>)[GALLERY_RUNTIME_LIGHT_MATERIAL] === true;
 }
 
-const lampFinishes = new WeakMap<THREE.Material, GalleryRuntimeLightMaterial>();
+const lampFinishes = new WeakMap<THREE.Material, Map<number, GalleryRuntimeLightMaterial>>();
 
-function toGalleryLightMaterial(source: THREE.Material) {
-  if (isGalleryRuntimeLightMaterial(source)) return configureGalleryLightMaterial(source);
-  const cached = lampFinishes.get(source);
+function toGalleryLightMaterial(source: THREE.Material, gain: number) {
+  if (isGalleryRuntimeLightMaterial(source)) {
+    configureGalleryLightMaterial(source);
+    source.emissiveIntensity *= gain;
+    return source;
+  }
+  let group = lampFinishes.get(source);
+  if (!group) {
+    group = new Map();
+    lampFinishes.set(source, group);
+  }
+  const cached = group.get(gain);
   if (cached) return cached;
   const finish = makeLightMaterial(source);
-  lampFinishes.set(source, finish);
+  finish.emissiveIntensity *= gain;
+  group.set(gain, finish);
   return finish;
 }
 
@@ -192,10 +199,18 @@ function makeLightMaterial(source: THREE.Material) {
   return configureGalleryLightMaterial(material);
 }
 
+// The lens and both banks of recessed lamps share a source material with
+// the broad skylights. Give them a separate HDR range for the bloom pass.
+function lampGain(name: string) {
+  const id = Number(name.slice("LIGHT_GENERIC_LIGHT_".length));
+  if (id >= 1 && id <= 196 && id !== 146) return GALLERY_LIGHT_EMISSIVE.spotGain;
+  return id === 199 || !id ? 1 : GALLERY_LIGHT_EMISSIVE.panelGain;
+}
+
 function applyGalleryLightMaterial(mesh: THREE.Mesh) {
-  mesh.material = Array.isArray(mesh.material)
-    ? mesh.material.map((material) => toGalleryLightMaterial(material))
-    : toGalleryLightMaterial(mesh.material);
+  const gain = lampGain(mesh.name);
+  const convert = (source: THREE.Material) => toGalleryLightMaterial(source, gain);
+  mesh.material = Array.isArray(mesh.material) ? mesh.material.map(convert) : convert(mesh.material);
   return true;
 }
 
@@ -250,6 +265,11 @@ function reflectPane(original: THREE.Material, map: THREE.Texture) {
 
 export function applyGallerySceneMaterialStyle(mesh: THREE.Mesh, daylight?: THREE.Texture, reflections?: THREE.Texture) {
   if (isGalleryLightMesh(mesh.name)) return applyGalleryLightMaterial(mesh);
+  // The four sides of the suspended archive use white anodized cladding.
+  if (isArchivePanel(mesh.name)) {
+    mesh.material = getGalleryStylizedMaterial(mesh.name, undefined, reflections);
+    return true;
+  }
   if (getGalleryMaterialStyleAction(mesh.name) === "stylize")
     return applyGalleryStylizedMaterial(mesh, daylight, reflections);
   const styled = applyGalleryPreservedMaterialStyle(mesh);
@@ -271,7 +291,7 @@ export function applyGalleryLightEmissiveIntensity(root: THREE.Object3D, intensi
       if (updated.has(material) || !hasEmissive(material)) return;
       updated.add(material);
       material.emissive.set(GALLERY_LIGHT_EMISSIVE.color);
-      material.emissiveIntensity = intensity;
+      material.emissiveIntensity = intensity * lampGain(mesh.name);
       material.toneMapped = false;
       material.needsUpdate = true;
     });

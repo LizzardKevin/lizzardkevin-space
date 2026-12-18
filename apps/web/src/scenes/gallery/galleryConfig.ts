@@ -164,6 +164,8 @@ export const GALLERY_LIGHT_EMISSIVE = {
   surfaceColor: SPACE_VISUAL_TOKENS.colors.paper,
   color: SPACE_VISUAL_TOKENS.colors.paper,
   intensity: 1.12,
+  spotGain: 11,
+  panelGain: 1.65,
 };
 
 /** Brushed aluminium is darker than the surrounding plaster. */

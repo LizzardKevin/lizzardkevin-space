@@ -4,6 +4,7 @@ import { Box3, Vector3, type Scene } from "three";
 import type { ExhibitManifestItem } from "../exhibits/manifest";
 import { ARCHIVE_MODELS } from "../scenes/gallery/archiveInstallation";
 import { LIVE_SCREEN } from "../scenes/gallery/galleryScreenLayout";
+import { PROJECTOR_LENS } from "../scenes/projector/projectorLayout";
 import { games, gamePlinths } from "../scenes/gallery/archiveRoom";
 import { GALLERY_SPAWN } from "../scenes/gallery/galleryConfig";
 import { exhibitSelector, selectorExhibitSlot, SELECTOR_OPENING_CENTER } from "../scenes/gallery/exhibitSelectorMotion";
@@ -39,7 +40,7 @@ function collectSites(scene: Scene, exhibits: ExhibitManifestItem[] | null) {
     const position = box.setFromObject(object).getCenter(new Vector3());
     sites.push({ kind, position, reach, pitch });
   };
-  add("EXHIBITS_Projector_001", "projector", 26, 375);
+  add(PROJECTOR_LENS, "projector", 26, 375);
   add("NYC Storybook", "storybook", 8, 587);
   sites.push({kind: "stage", position: LIVE_SCREEN.position.clone(), reach: 10, pitch: notes[2]});
   for (const [i, id] of games.entries()) {

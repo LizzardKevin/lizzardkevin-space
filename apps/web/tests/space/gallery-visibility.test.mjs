@@ -199,6 +199,91 @@ test("preparing the first frame preserves camera layers and never reveals the sh
   }
 });
 
+test("the entrance stair meets the landing without doubled end faces or breaks in the wall", () => {
+  const front = scene.getObjectByName("ARCH_WALL_PLASTER_WHITE_031");
+  for (const [id, side] of [["033", -1], ["034", 1]]) {
+    const cheek = scene.getObjectByName("ARCH_WALL_PLASTER_WHITE_" + id);
+    const across = new THREE.Raycaster(new THREE.Vector3(-.55, 29.27, -9), new THREE.Vector3(side, 0, 0));
+    for (const z of [-9.28, -9.29]) {
+      across.ray.origin.z = z;
+      const wall = across.intersectObjects([front, cheek])[0];
+      assert.ok(Math.abs(wall.distance - 1) < .001, "Keep both faces flush at the stair opening");
+    }
+    const through = new THREE.Raycaster(
+      new THREE.Vector3(-.55 + side * 1.12, 29.27, -9), new THREE.Vector3(0, 0, -1), 0, .32,
+    );
+    assert.equal(through.intersectObject(cheek).length, 0, "Remove the hidden cap against the landing wall");
+  }
+});
+
+test("white archive cladding and lamp gain stay isolated from rails and passage light", async () => {
+  const { GALLERY_TOON, GALLERY_LIGHT_EMISSIVE } = await import("../../src/scenes/gallery/galleryConfig.ts");
+  const { applyGallerySceneMaterialStyle, applyGalleryLightEmissiveIntensity } =
+    await import("../../src/scenes/gallery/galleryStyleMaterials.ts");
+  const { PROJECTOR_LENS } = await import("../../src/scenes/projector/projectorLayout.ts");
+  const source = new THREE.MeshStandardMaterial();
+  const group = new THREE.Group();
+  const painted = (name) => {
+    const mesh = scene.getObjectByName(name).clone();
+    mesh.material = source;
+    group.add(mesh);
+    applyGallerySceneMaterialStyle(mesh);
+    return mesh;
+  };
+  for (let i = 55; i <= 72; i++) {
+    const panel = painted("METAL_ALUMINUM_0" + i);
+    assert.equal("#" + panel.material.color.getHexString(), GALLERY_TOON.stylizedMaterials.wall);
+    assert.ok(panel.material.metalness > 0 && panel.material.metalness < .25);
+  }
+  const track = painted("METAL_ALUMINUM_075");
+  assert.equal(track.material, source);
+  const passage = painted("LIGHT_GENERIC_LIGHT_199");
+  const roof = painted("LIGHT_GENERIC_LIGHT_198");
+  const spot = painted("LIGHT_GENERIC_LIGHT_147");
+  const lens = painted(PROJECTOR_LENS);
+  const emitter = new THREE.Box3().setFromObject(lens).getCenter(new THREE.Vector3());
+  assert.ok(emitter.distanceTo(new THREE.Vector3(-19.763, 32.402, 13.185)) < .01);
+  applyGalleryLightEmissiveIntensity(group, GALLERY_LIGHT_EMISSIVE.intensity);
+  assert.equal(passage.material.emissiveIntensity, GALLERY_LIGHT_EMISSIVE.intensity);
+  assert.ok(roof.material.emissiveIntensity > passage.material.emissiveIntensity);
+  assert.ok(spot.material.emissiveIntensity > roof.material.emissiveIntensity);
+  assert.equal(lens.material, spot.material);
+});
+
+test("the projector stops scattering in the unlit frame, out of sight and after disposal", async () => {
+  const { uniform } = await import("three/tsl");
+  const { PROJECTOR_LENS } = await import("../../src/scenes/projector/projectorLayout.ts");
+  const { createProjectorScattering } = await import("../../src/rendering/projectorScattering.ts");
+  const room = new THREE.Scene();
+  const slide = new THREE.Group();
+  slide.position.set(-19.76, 30.03, 21.34);
+  slide.scale.set(7.68, 5.76, 1);
+  const picture = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial());
+  picture.name = "PROJECTOR_WALL_IMAGE";
+  slide.add(picture);
+  room.add(slide, scene.getObjectByName(PROJECTOR_LENS).clone());
+  const camera = new THREE.PerspectiveCamera(65, 1.6, .1, 50);
+  camera.position.set(-19.76, 29, 10);
+  const volume = createProjectorScattering(room, uniform(camera.position), uniform(0));
+  const update = () => {
+    camera.updateMatrixWorld();
+    const matrix = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse);
+    return volume.update(new THREE.Frustum().setFromProjectionMatrix(matrix), camera.position);
+  };
+  assert.equal(update(), false);
+  camera.lookAt(slide.position);
+  assert.equal(update(), true);
+  picture.material.opacity = 0;
+  assert.equal(update(), false);
+  picture.material.opacity = 1;
+  slide.visible = false;
+  assert.equal(update(), false);
+  volume.dispose();
+  assert.equal(room.getObjectByName("Projector dust"), undefined);
+  picture.geometry.dispose();
+  picture.material.dispose();
+});
+
 test("batch the authored static fittings without changing geometry, apertures or collision meshes", () => {
   prepareGalleryScene(scene);
   const wrapper = new THREE.Scene();

@@ -41,7 +41,7 @@ function materialSample() {
 const grain = materialSample();
 export const PLINTH_GRAY = "#94989d";
 
-export type Surface = "floor" | "wall" | "archive" | "ceiling" | "stair" | "plinth";
+export type Surface = "floor" | "wall" | "archive" | "ceiling" | "stair" | "plinth" | "panel";
 
 export function galleryFinish(base: string, kind: Surface, map?: Texture, contact?: Texture, reflections?: Texture) {
   const finish = new MeshStandardNodeMaterial({
@@ -80,19 +80,39 @@ export function galleryFinish(base: string, kind: Surface, map?: Texture, contac
   }
   if (map) {
     const uv = attribute<"vec2">("daylightUV", "vec2");
-    const irradiance = texture(map, vec2(uv.x, uv.y.oneMinus()));
+    const stairwell = smoothstep(4.6, 5.4, abs(p.x.add(.55))).oneMinus()
+      .mul(smoothstep(-12, -10, p.z)).mul(smoothstep(20, 21, p.y));
+    // Filter the precomputed wall lighting more broadly under the central
+    // skylight. Surface grain and the live window shadows stay sharp.
+    const sample = texture(map, vec2(uv.x, uv.y.oneMinus()));
+    const irradiance = kind === "wall" ? sample.bias(stairwell.mul(3.25)) as Node<"vec4"> : sample;
     // R is local visibility, G combines room-scale occlusion with two diffuse
     // returns. B holds the square root of area and spot illumination.
-    const near = irradiance.r.mul(0.84).add(0.16);
+    // Retain contact at skirtings without doubling the full profile's screen-space shadow.
+    const relief = kind === "wall" || kind === "floor" || kind === "stair" ? stairwell.mul(.26) : 0;
+    const near = irradiance.r.mul(0.84).add(0.16).add(irradiance.r.oneMinus().mul(relief));
     const bounce = irradiance.g.mul(.88).add(.15);
     const sky = irradiance.b.mul(0.98);
     const daylight = vec3(1.19, 1.09, .94);
     const indirect = vec3(.90, .955, 1.055);
-    surface = surface.mul(near).mul(indirect.mul(bounce).add(daylight.mul(sky)));
+    let lighting = indirect.mul(bounce).add(daylight.mul(sky)).mul(near);
+    if (kind === "wall") {
+      // The two stair returns have separate atlas islands. Match the diffuse
+      // return on both sides of their joint, retaining the real shadow pass.
+      const joint = abs(p.z.add(9.28393)).max(abs(abs(p.x.add(.55005)).sub(1)));
+      const blend = smoothstep(.01, .48, joint).oneMinus().mul(abs(normalWorld.x))
+        .mul(smoothstep(28.8, 28.97, p.y)).mul(smoothstep(31.9, 32.47, p.y).oneMinus());
+      lighting = mix(lighting, vec3(.672, .687, .724), blend.mul(smoothstep(28.97, 29.18, p.y).mul(.34).add(.66)));
+    }
+    surface = surface.mul(lighting);
   }
-  if (reflections && kind === "plinth") {
+  if (kind === "panel") {
+    finish.metalness = .14;
+    finish.roughness = .45;
+  }
+  if (reflections && (kind === "plinth" || kind === "panel")) {
     const { satin, grazing } = roomReflection(reflections);
-    const polish = grazing.mul(.05).add(.016);
+    const polish = kind === "panel" ? grazing.mul(.18).add(.07) : grazing.mul(.05).add(.016);
     finish.emissiveNode = vec3(.9, .965, 1.03).mul(satin).mul(polish);
   }
   finish.colorNode = surface;
