@@ -428,6 +428,7 @@ test("the archive holds both game cases clear of the two flights with a path aro
   }
   assert.ok(!inArchiveView({ x: -19.8, y: 27.1, z: 10 }), "Pause the wave surface from the room below");
   assert.ok(existsSync(publicPath("exhibits", id, "study-shadow.webp")));
+  assert.ok(existsSync(publicPath("exhibits", id, "study-floor.webp")), "Include the original study floor with the props");
 });
 
 test("Sanyuanli is represented by only the final key drawing, never a model or a detail page", async () => {

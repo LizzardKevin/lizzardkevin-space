@@ -43,7 +43,9 @@ export const PLINTH_GRAY = "#94989d";
 
 export type Surface = "floor" | "wall" | "archive" | "ceiling" | "stair" | "plinth" | "panel";
 
-export function galleryFinish(base: string, kind: Surface, map?: Texture, contact?: Texture, reflections?: Texture) {
+export function galleryFinish(
+  base: string, kind: Surface, map?: Texture, contact?: Texture, reflections?: Texture, inlay?: Node<"vec4">,
+) {
   const finish = new MeshStandardNodeMaterial({
     color: base,
     roughness: kind === "floor" || kind === "archive" || kind === "stair" ? .94 : kind === "plinth" ? .52 : .86,
@@ -61,6 +63,7 @@ export function galleryFinish(base: string, kind: Surface, map?: Texture, contac
     surface = mix(albedo, vec3(0.52, 0.545, 0.57), cap)
       .mul(foot.mul(0.58).add(0.42))
       .mul(reveal.mul(-0.68).add(1));
+    if (inlay) surface = mix(surface, inlay.rgb, inlay.a.mul(up));
     if (contact) surface = surface.mul(texture(contact, uv()).r);
   } else if (kind === "wall" || kind === "archive") {
     const plane = vec2(abs(normalWorld.x).greaterThan(0.5).select(p.z, p.x), p.y);
