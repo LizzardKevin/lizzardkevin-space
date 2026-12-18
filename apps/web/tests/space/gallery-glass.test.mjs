@@ -93,7 +93,14 @@ test("the main hall reveal runs continuously through the junction of both walls"
       return ray.intersectObject(liner)[0]?.distance;
     });
     assert.ok(hits.every(d => d > .95 && d < 1), "Keep the entire two-metre opening clear");
-    assert.ok(Math.max(...hits) - Math.min(...hits) < .0001, "The threshold should not step at the joint");
+    assert.ok(Math.max(...hits) - Math.min(...hits) < .0001, "Keep the jambs continuous at the joint");
+  }
+  const down = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
+  for (const z of [-6.61, -5.659, -4.71]) {
+    for (const x of [-5.05, -4.801, -4.799, -4.05]) {
+      down.ray.origin.set(x, 29.16, z);
+      assert.equal(down.intersectObject(liner).length, 0, "Leave the floor uncovered through the doorway");
+    }
   }
   liner.geometry.dispose();
   liner.material.dispose();

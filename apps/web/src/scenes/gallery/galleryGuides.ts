@@ -1,4 +1,4 @@
-import { Box3, ExtrudeGeometry, Path, Shape, Float32BufferAttribute, Vector3, type Object3D } from "three";
+import { Box3, ExtrudeGeometry, Shape, Float32BufferAttribute, Vector3, type Object3D } from "three";
 import { workInProgressDoors } from "./galleryScreenLayout.ts";
 import type { NumberedHall } from "../../space/minimap/galleryWayfinding.ts";
 
@@ -16,16 +16,13 @@ export const hallGuides = [
   ["archive", -19.76, 34.44, 4.86, 0, 1.94, "none"],
 ] as const satisfies readonly Waymark[];
 
-// A single folded liner spans both wall leaves and the narrow joint in the sill.
-// Local Y starts at the walking surface. The 7 mm threshold stays flush at its edges.
+// The jambs and head span both wall leaves. Leave the two adjoining slabs exposed.
 export function mainHallReveal() {
   const outline = new Shape();
   outline.moveTo(-1.022, -.018).lineTo(-1.022, 3.022)
-    .lineTo(1.022, 3.022).lineTo(1.022, -.018).closePath();
-  const opening = new Path();
-  opening.moveTo(-.98, .012).lineTo(.98, .012)
-    .lineTo(.98, 2.98).lineTo(-.98, 2.98).closePath();
-  outline.holes.push(opening);
+    .lineTo(1.022, 3.022).lineTo(1.022, -.018)
+    .lineTo(.98, -.018).lineTo(.98, 2.98)
+    .lineTo(-.98, 2.98).lineTo(-.98, -.018).closePath();
   const liner = new ExtrudeGeometry(outline, {
     depth: 1.004, bevelThickness: .005, bevelSize: .005, bevelSegments: 1,
   });
@@ -33,7 +30,7 @@ export function mainHallReveal() {
   const colors: number[] = [];
   for (let i = 0; i < p.count; i++) {
     const y = p.getY(i);
-    const recess = y < .025 ? .56 : y > 2.96 ? .77 : 1;
+    const recess = y > 2.96 ? .77 : 1;
     colors.push(recess, recess, recess);
   }
   liner.setAttribute("color", new Float32BufferAttribute(colors, 3));
