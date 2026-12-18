@@ -13,6 +13,7 @@ if (!input || !output || !reportPath) {
 }
 
 const finishes = {
+  terrain: { color: "#d1dfe9", roughness: .95 },
   silver_buildings: { color: "#e0eaef", roughness: .72 },
   blue_roofs: { color: "#a6c7f4", roughness: .66 },
   blush_facade: { color: "#f1c1c8", roughness: .69 },
@@ -34,6 +35,7 @@ const sourcePositions = new Float32Array(positionFile.buffer, positionFile.byteO
 const sourceIndices = new Uint32Array(triangleFile.buffer, triangleFile.byteOffset, triangleFile.length / 4);
 
 function triangleTarget(finish, span) {
+  if (finish === "terrain") return Infinity;
   if (finish === "windows" || finish === "glazed_panels") return 32;
   if (finish === "blue_roofs") return span >= 30 ? 550 : 150;
   // Keep architectural shells and long connectors finer than fixtures and posts.

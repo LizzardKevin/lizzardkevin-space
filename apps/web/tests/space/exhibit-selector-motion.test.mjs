@@ -181,6 +181,20 @@ test("both new solids fit the opening and share bounds and drawing captions with
     assert.equal(cache.toString("ascii", 0, 4), "PVB1");
     assert.equal(cache.readUInt32LE(8), 50_000);
     assert.equal(cache.length, 36 + 50_000 * 28);
+    if (id === "arch_antarctic_station") {
+      const terrain = gltf.scene.getObjectByName("Antarctic_Station_terrain");
+      assert.ok(terrain?.isMesh, "Include the original snow surface when exporting the station");
+      const points = terrain.geometry.getAttribute("position");
+      const elevations = new Set();
+      for (let i = 0; i < points.count; i++) elevations.add(Math.round(points.getY(i)));
+      assert.ok(elevations.size > 25, "Preserve the slope across the site");
+      const cuts = new Map();
+      for (let i = 0; i < 50_000; i++) {
+        const y = cache.readFloatLE(36 + i * 28 + 4);
+        if (y >= 5 && y <= 37.5 && y % 2.5 === 0) cuts.set(y, (cuts.get(y) ?? 0) + 1);
+      }
+      assert.equal([...cuts.values()].filter(n => n > 400).length, 14, "Bake the 2.5 m snow contours into the cloud");
+    }
     for (const [i, value] of [...bounds.min.toArray(), ...bounds.max.toArray()].entries()) {
       assert.ok(Math.abs(cache.readFloatLE(12 + 4 * i) - value) < 1, id + " sampled cloud should match the metric source");
     }

@@ -37,9 +37,12 @@ const studies = {
     "Supports and guardrails": [9, 2], "Open stairs and ramps": [8, 2, [[14.9, 5]]], Glazing: [1, 0],
   },
   arch_antarctic_station: {
-    Antarctic_blue_roofs: [9, 4, [[25.8, 6], [30.15, 6]]],
-    Antarctic_silver_buildings: [11, 7, [[21.11, 6], [27, 6]]],
-    Antarctic_blush_facade: [9, 4, [[23, 6]]], Antarctic_foundations: [3, 1],
+    // The cut base is at 130 m. Sample only the snow surface for contours,
+    // leaving the vertical walls to the silhouette pass.
+    Antarctic_terrain: [3, 3, Array.from({ length: 14 }, (_, i) => [5 + i * 2.5, 2])],
+    Antarctic_blue_roofs: [9, 4, [[37.53, 6], [41.88, 6]]],
+    Antarctic_silver_buildings: [11, 7, [[32.84, 6], [38.73, 6]]],
+    Antarctic_blush_facade: [9, 4, [[34.73, 6]]], Antarctic_foundations: [3, 1],
     Antarctic_supports: [7, 3], Antarctic_steel_details: [1, 1],
     Antarctic_station_details: [10, 4], Antarctic_glazed_panels: [1, 0], Antarctic_windows: [1, 0],
   },
@@ -92,7 +95,9 @@ function sampleLayer(mesh, span, nEdges, nFaces, slices, random, output) {
     const area = normal.length() * .5;
     if (!area) continue;
     normal.normalize();
-    const weight = area * (Math.abs(normal.y) > .94 ? .09 : 1);
+    const snow = mesh.material.name === "Antarctic_terrain";
+    if (snow && Math.abs(normal.y) < .01) continue;
+    const weight = area * (!snow && Math.abs(normal.y) > .94 ? .09 : 1);
     faces.push({ a, b, c, normal, weight });
     // Trace the actual walls crossing a section plane, including apertures.
     // The same mesh supplies the visible creases, skins and interior profiles.

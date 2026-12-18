@@ -1,6 +1,6 @@
 """Extract station render meshes from the private original Rhino file.
 
-Requires numpy and rhino3dm. Run with --source and --output-dir, then pass
+Requires the dependencies in scripts/requirements-gallery.txt. Run with --source and --output-dir, then pass
 that temporary directory to scripts/build-antarctic-station.mjs. The source
 is read-only and the extraction contains render geometry, without source assets.
 """
@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import rhino3dm as rhino
+from scipy.interpolate import LinearNDInterpolator
 
 
 SOURCE_SHA256 = "f0f3821bfa19329365d75c95fd83067bbed62b63633412deed3510adfeb4f435"
@@ -54,7 +55,7 @@ def mesh_arrays(parts):
         vertices = np.array([(point.X, point.Y, point.Z) for point in part.Vertices], dtype=np.float64)
         if not len(vertices) or not len(part.Faces):
             continue
-        quad = np.asarray(part.Faces, dtype=np.uint32).reshape(-1, 4)
+        quad = np.asarray([(f.A, f.B, f.C, f.D) for f in part.Faces], dtype=np.uint32).reshape(-1, 4)
         triangles.append(np.concatenate((quad[:, :3], quad[quad[:, 2] != quad[:, 3]][:, [0, 2, 3]])) + offset)
         positions.append(vertices)
         offset += len(vertices)
@@ -70,6 +71,29 @@ def mesh_arrays(parts):
     faces = faces[np.sort(unique)]
     used, remap = np.unique(faces, return_inverse=True)
     return vertices[used], remap.reshape(-1, 3)
+
+
+def station_terrain(snow, center):
+    # Read all three saved snow patches, including vertices around the trimmed
+    # openings under the buildings. Interpolate in plan across those cut-outs.
+    vertices, _ = mesh_arrays(render_parts(snow.Geometry))
+    x, y = np.meshgrid(np.linspace(-114, 114, 25), np.linspace(-175, 175, 35))
+    xy = np.column_stack((x.ravel(), y.ravel())) + center
+    z = LinearNDInterpolator(vertices[:, :2], vertices[:, 2])(xy)
+    if not np.all(np.isfinite(z)) or z.min() < 130:
+        raise ValueError("Terrain no longer covers the station footprint above the cut datum")
+
+    grid = np.arange(x.size).reshape(x.shape)
+    a, b, c, d = (part.ravel() for part in
+                  (grid[:-1, :-1], grid[:-1, 1:], grid[1:, 1:], grid[1:, :-1]))
+    rim = np.concatenate((grid[0, :-1], grid[:-1, -1], grid[-1, :0:-1], grid[:0:-1, 0]))
+    base = np.arange(len(rim)) + x.size
+    edge, bottom = np.roll(rim, -1), np.roll(base, -1)
+    points = np.vstack((np.column_stack((xy, z)), np.column_stack((xy[rim], np.full(len(rim), 130)))))
+    faces = np.vstack([np.column_stack(face) for face in (
+        (a, b, c), (a, c, d), (rim, base, bottom), (rim, bottom, edge),
+    )])
+    return points, faces
 
 
 def extract(source, output):
@@ -89,9 +113,9 @@ def extract(source, output):
         # The truck is a render prop. The actual buildings use Breps/extrusions.
         if not isinstance(geometry, (rhino.Brep, rhino.Extrusion)):
             continue
-        if not attributes.Visible or not layers[attributes.LayerIndex].Visible:
+        if not attributes.Visible or not layers[attributes.LayerIndex].IsVisible:
             continue
-        center = geometry.GetBoundingBox().Center
+        center = geometry.GetBoundingBox(True).Center
         center = np.array([center.X, center.Y, center.Z])
         if np.any(center < CAMPUS_MIN) or np.any(center > CAMPUS_MAX):
             continue
@@ -104,13 +128,26 @@ def extract(source, output):
         positions.append(points)
         triangles.append(faces)
         spans.append({
-            "id": str(attributes.Id), "material": material, "finish": FINISHES[material],
+            "id": str(attributes.ObjectId), "material": material, "finish": FINISHES[material],
             "vertexStart": vertex_start, "vertices": len(points),
             "triangleStart": triangle_start, "triangles": len(faces),
         })
         vertex_start += len(points)
         triangle_start += len(faces)
 
+    station = np.concatenate(positions)
+    center = ((station.min(0) + station.max(0)) / 2)[:2]
+    snow = next(item for item in document.Objects
+                if str(item.Attributes.ObjectId) == "ce99a4cd-85dd-4877-a834-fc9d7b969d21")
+    points, faces = station_terrain(snow, center)
+    positions.append(points)
+    triangles.append(faces)
+    spans.append({
+        "id": str(snow.Attributes.ObjectId), "material": "/Advanced Snow", "finish": "terrain",
+        "vertexStart": vertex_start, "vertices": len(points),
+        "triangleStart": triangle_start, "triangles": len(faces),
+    })
+    triangle_start += len(faces)
     output.mkdir(parents=True, exist_ok=True)
     np.concatenate(positions).astype("<f4").tofile(output / "positions.bin")
     np.concatenate(triangles).astype("<u4").tofile(output / "triangles.bin")

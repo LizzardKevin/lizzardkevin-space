@@ -3,8 +3,8 @@
     "id": "arch_antarctic_station",
     "uniformScale": 0.007002714529,
     "model": {
-      "sha256": "f3d5f4a66e102c9e7ae72a65fb2292a55edf23106c1fcbc02445a2628a12f6e2",
-      "bytes": 2014540,
+      "sha256": "0bd5d4ec0c61fb68b917e9c668cdaf9de0b86de2f6eaa47e50d0573e88d2eb8f",
+      "bytes": 2036564,
       "source": [
         {
           "path": "个人简历&作品集/素材/07 Antarctic Station/new proposed station render.3dm",
@@ -12,8 +12,18 @@
           "sha256": "f0f3821bfa19329365d75c95fd83067bbed62b63633412deed3510adfeb4f435"
         }
       ],
-      "triangles": 47706,
+      "triangles": 48920,
       "materials": [
+        {
+          "name": "Antarctic_terrain",
+          "rgba": [
+            0.6375968739867731,
+            0.7379104087672317,
+            0.8148465722120952,
+            1
+          ],
+          "alpha": "OPAQUE"
+        },
         {
           "name": "Antarctic_silver_buildings",
           "rgba": [
@@ -108,10 +118,10 @@
     },
     "pointCloud": {
       "bytes": 1400036,
-      "sha256": "d82fc84b169644f25cf9a03ee43d02dcb766017080158f3ceb476b299dfe2491",
+      "sha256": "87585e1fef4922fc3357dab58dad7f01ae96043dd5c714880fa7e97971761373",
       "count": 50000,
       "seed": 1234,
-      "sampledModelSha256": "f3d5f4a66e102c9e7ae72a65fb2292a55edf23106c1fcbc02445a2628a12f6e2",
+      "sampledModelSha256": "0bd5d4ec0c61fb68b917e9c668cdaf9de0b86de2f6eaa47e50d0573e88d2eb8f",
       "sampler": "scripts/bake-architecture-clouds.mjs"
     },
     "slides": [
