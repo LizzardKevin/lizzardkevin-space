@@ -286,8 +286,9 @@ test("UABB retains its ten neutral supports, glyph fronts and renders the floor 
   const sourceMap = plan.material.map;
   const restore = mountExhibitMaterials(plan, id);
   assert.ok(plan.material.opacityNode && plan.material.transparent && !plan.material.depthWrite);
-  assert.ok(plan.material.color.getHex() === 0x162d3b && !plan.material.emissive,
-    "Keep plan ink dark during selection");
+  const palette = JSON.parse(fs.readFileSync(sourcePath("scenes/exhibits/homeAliveFinishes.json"), "utf8"));
+  assert.ok(plan.material.color.equals(new THREE.Color(palette.finishes[palette.bakedSlots.TreeHabitat_core].color))
+    && !plan.material.emissive, "Keep the plan ink the same blue as the Tree Habitat core during selection");
   assert.ok(sourceMap.anisotropy >= 4, "Retain lines when looking across the plan");
   restore();
   assert.equal(plan.material.depthWrite, false, "transparent margins must let the gallery show through");

@@ -72,15 +72,15 @@ export function sceneExhibitHoverIntensity(exhibitId: string) {
 export function mountExhibitMaterials(root: THREE.Object3D, exhibitId: string, reflections?: THREE.Texture) {
   const originals = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
   const variants = new Map<THREE.Material, Map<Finish | undefined, THREE.Material>>();
-  const palette = Object.hasOwn(palettes, exhibitId) ? palettes[exhibitId] : undefined;
+  const exhibit = Object.hasOwn(palettes, exhibitId) ? palettes[exhibitId] : undefined;
 
   function materialFor(mesh: THREE.Mesh, source: THREE.Material) {
     const standard = source as THREE.MeshStandardMaterial;
     let finish: Finish | undefined;
     const hasAuthoredColor = standard.map || standard.vertexColors || mesh.geometry.hasAttribute("color");
-    if (standard.isMeshStandardMaterial && !hasAuthoredColor && palette && Object.hasOwn(palette.slots, source.name)) {
-      finish = palette.slots[source.name];
-      const nodes = palette.shellNodes;
+    if (standard.isMeshStandardMaterial && !hasAuthoredColor && exhibit && Object.hasOwn(exhibit.slots, source.name)) {
+      finish = exhibit.slots[source.name];
+      const nodes = exhibit.shellNodes;
       if (source.name === "Shell" && nodes && Object.hasOwn(nodes, mesh.name)) finish = nodes[mesh.name];
     }
     let byFinish = variants.get(source);
@@ -92,11 +92,10 @@ export function mountExhibitMaterials(root: THREE.Object3D, exhibitId: string, r
     if (existing) return existing;
 
     if (exhibitId === "arch_uabb_exhibit" && source.name === "UABB_Plan" && standard.map) {
-      // Read the original line coverage at grazing angles. The ink stays
-      // dark in sun and shade, including when the display above is selected.
+      // Match the Tree Habitat core. Preserve thin lines at grazing angles and during selection.
       standard.map.anisotropy = 8;
       const ink = new MeshBasicNodeMaterial({
-        name: source.name, color: "#162d3b", transparent: true,
+        name: source.name, color: palette.finishes.blue.color, transparent: true,
         depthWrite: false, toneMapped: false, side: THREE.FrontSide,
       });
       ink.opacityNode = texture(standard.map).a.pow(.64);
