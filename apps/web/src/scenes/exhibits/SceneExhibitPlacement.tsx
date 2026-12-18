@@ -3,7 +3,7 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import * as THREE from "three";
-import { prepareGalleryMaterials } from "../../rendering/prepareGalleryMaterials";
+import { queueGalleryMaterials } from "../../rendering/prepareGalleryMaterials";
 import type { ExhibitManifestItem, ExhibitSceneConfig } from "../../exhibits/manifest.ts";
 import { publishSpaceExhibitPlacementDebug } from "../debug/spaceMovementDebug";
 import {
@@ -142,8 +142,16 @@ function SceneExhibitModel({
   useRegisterExhibitInteractionTarget(placed.object, selectable);
   useSightlines(slot < 0 ? placed.object : null);
   const applied = useRef<{ object?: THREE.Object3D; pose?: SelectorFrame }>({});
-  const prepared = useRef<THREE.Object3D | null>(null);
-  useFrame(({ camera, gl }) => {
+  const scene = useThree((state) => state.scene);
+  // The first raised model needs the same preparation as a newly selected
+  // arm. Leave the other three parked until their turn starts.
+  const selectedForDisplay = useSyncExternalStore(exhibitSelector.subscribe, () =>
+    slot === exhibitSelector.getSnapshot().target,
+  );
+  useLayoutEffect(() => {
+    if (selectedForDisplay) return queueGalleryMaterials(scene, placed.object);
+  }, [selectedForDisplay, scene, placed.object]);
+  useFrame(({ camera }) => {
     if (!applySelectorFrame) return;
     // The raised platform seals the well. Keep the parked models loaded, but
     // only draw them while the well is open or the visitor can see underneath.
@@ -158,25 +166,12 @@ function SceneExhibitModel({
       placed.object.visible = visible;
       refreshStaticShadowMap(scene);
     }
-    // The next arm is still below the floor for two seconds. Compile its
-    // materials asynchronously before its first mesh enters the frustum.
-    if (state.busy && slot === state.target && prepared.current !== placed.object) {
-      prepared.current = placed.object;
-      const restore = prepareGalleryMaterials(placed.object, camera.layers.mask);
-      try {
-        void gl.compileAsync(placed.object, camera, scene).catch(console.warn);
-      } finally {
-        restore();
-      }
-    }
     const pose = exhibitSelector.getFrame();
     if (applied.current.object === placed.object && applied.current.pose === pose) return;
     applySelectorFrame(placed.object, pose);
     applied.current.object = placed.object;
     applied.current.pose = pose;
   });
-
-  const scene = useThree((state) => state.scene);
 
   useEffect(() => {
     publishSpaceExhibitPlacementDebug({

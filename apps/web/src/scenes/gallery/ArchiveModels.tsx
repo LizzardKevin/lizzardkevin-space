@@ -11,7 +11,8 @@ import { useGalleryReflections } from "./useGalleryReflections";
 import { publicAssetUrl } from "../../platform/publicAssets";
 import { accelerateExhibitRaycasts } from "../exhibits/accelerateExhibitRaycasts";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
-import { ARCHIVE_MODELS, canSeeAtrium, type ArchiveModel } from "./archiveInstallation";
+import { ARCHIVE_MODELS, type ArchiveModel } from "./archiveInstallation";
+import { useAtriumApproach } from "./useAtriumApproach";
 import { useSightlines } from "./useSightlines";
 import { caseSurface } from "./caseSurface";
 import { galleryFinish, PLINTH_GRAY } from "./galleryFinishes";
@@ -87,17 +88,9 @@ function Study({ spec }: { spec: ArchiveModel }) {
 }
 
 export function ArchiveModels() {
-  const [visible, setVisible] = useState(false);
-  const requested = useRef(false);
-  useFrame(({ camera }) => {
-    const { x, y, z } = camera.position;
-    if (!requested.current && y > 20 && y < 33 && z < 8) {
-      requested.current = true;
-      useGLTF.preload(modelsUrl);
-      useLoader.preload(TextureLoader, shadowsUrl);
-    }
-    const near = canSeeAtrium(x, y, z);
-    if (near !== visible) setVisible(near);
+  const approached = useAtriumApproach(() => {
+    useGLTF.preload(modelsUrl);
+    useLoader.preload(TextureLoader, shadowsUrl);
   });
   return (
     <>
@@ -111,7 +104,7 @@ export function ArchiveModels() {
           />
         ))}
       </RigidBody>
-      {visible && (
+      {approached && (
         <Suspense fallback={null}>
           {ARCHIVE_MODELS.map((spec) => (
             <Study key={spec.id} spec={spec} />

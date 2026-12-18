@@ -1,7 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
-import { prepareGalleryMaterials } from "./prepareGalleryMaterials";
+import { compileNextGalleryObject, prepareGalleryMaterials } from "./prepareGalleryMaterials";
 import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
 import { clamp, color, float, Fn, If, length, Loop, max, mix, pass, perspectiveDepthToViewZ, renderOutput, rtt, saturation, smoothstep, uniform, uniformArray, uv, vec2, vec3, vec4 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
@@ -514,6 +514,7 @@ export function GalleryRenderPipeline({
     if (!pipeline) return;
     if (prepared.current) {
       pipeline.render();
+      compileNextGalleryObject(gl, scene, camera, scenePass.renderTarget);
       return;
     }
     prepared.current = true;

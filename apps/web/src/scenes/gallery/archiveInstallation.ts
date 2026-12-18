@@ -1,3 +1,4 @@
+import { ARCHIVE_FLOOR_Y } from "./archiveRoom.ts";
 import type { generatedExhibitLabels } from "../../generated/exhibitLabels.generated.ts";
 
 // Centre the two models on the open bays between the atrium columns.
@@ -15,6 +16,11 @@ export const ARCHIVE_MODELS = [
 
 export type ArchiveModel = (typeof ARCHIVE_MODELS)[number];
 
+// Gate the first request only. Both sides of the screening balcony and both
+// stair wells have long, unobstructed views of the atrium. Leave a lead-in
+// of about 1.5 m inside each archive rail when resuming in the upper room.
 export function canSeeAtrium(x: number, y: number, z: number) {
-  return x < -3.75 && y > 20.5 && z < 8 && !(y > 32.48 && z > 4.8 && x > -28.41 && x < -11.11);
+  if (y <= 20.5) return false;
+  if (x >= -3.75) return y < 33 && z < 8;
+  return y < ARCHIVE_FLOOR_Y || z < 4.8 || x < -25 || x > -14.5;
 }

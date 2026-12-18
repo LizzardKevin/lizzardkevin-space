@@ -1,3 +1,4 @@
+import { useAtriumApproach } from "./useAtriumApproach";
 import { loadGalleryPage } from "./galleryImageLoader";
 import { PRINT_FINISH } from "./galleryPrintLayout";
 import { useFrame } from "@react-three/fiber";
@@ -18,7 +19,7 @@ const centre = new THREE.Vector3(-17.98, 30.9, -15.96);
 
 export function WallStorybook({ active }: { active: boolean }) {
   const [target, setTarget] = useState<THREE.Group | null>(null);
-  const [near, setNear] = useState(false);
+  const near = useAtriumApproach();
   const [desiredPage, setDesiredPage] = useState(STORYBOOK_INITIAL_PAGE);
   const desiredRef = useRef(STORYBOOK_INITIAL_PAGE);
   const current = useRef<Spread | null>(null);
@@ -87,11 +88,7 @@ export function WallStorybook({ active }: { active: boolean }) {
     [book],
   );
 
-  useFrame(({ camera }, dt) => {
-    if (!near) {
-      if (camera.position.distanceToSquared(centre) < 21 * 21) setNear(true);
-      return;
-    }
+  useFrame((_, dt) => {
     if (document.hidden || (!turning.current && !queued.current)) return;
     if (!turning.current && queued.current) {
       turning.current = { next: queued.current, elapsed: 0 };

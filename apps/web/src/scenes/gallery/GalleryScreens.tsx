@@ -6,6 +6,7 @@ import { workVideoPoster } from "../../pages/works/workVideoPoster";
 import { publicAssetUrl } from "../../platform/publicAssets";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
 import { GalleryImageLoader } from "./galleryImageLoader";
+import { canSeeAtrium } from "./archiveInstallation";
 import { PRINT_FINISH } from "./galleryPrintLayout";
 import { printSurround } from "./printSurround";
 import { LIVE_SCREEN, PRINTING_SCREEN, type GalleryScreenLayout } from "./galleryScreenLayout";
@@ -98,7 +99,7 @@ function Screen({ panel, videoUrl, active }: ScreenProps) {
     const { x, y, z } = camera.position;
     if (
       isPrinting
-        ? camera.position.distanceToSquared(panel.position) < 15 ** 2
+        ? canSeeAtrium(x, y, z)
         : x < 0 && z > 6 && y > 23 && y < 32.6
     )
       setNear(true);

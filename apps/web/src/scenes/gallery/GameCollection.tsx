@@ -1,9 +1,10 @@
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import { Suspense, useRef, useState } from "react";
+import { Suspense, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Group } from "three";
+import { queueGalleryMaterials } from "../../rendering/prepareGalleryMaterials";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
-import { approachingArchive, inArchiveView, gamePlinths, games, type GameWork } from "./archiveRoom";
+import { ARCHIVE_VIEW_HEIGHT, approachingArchive, inArchiveView, gamePlinths, games, type GameWork } from "./archiveRoom";
 import { ArchiveFittings } from "./ArchiveFittings";
 import { archiveRails } from "./archiveFixtureLayout";
 import { ArchivePrints } from "./GalleryPrints";
@@ -11,9 +12,16 @@ import { HarbourModel } from "./HarbourModel";
 import { StudyModel } from "./GamePlinth";
 import { preloadArchive } from "./studyAssets";
 
-function GameCase({ id }: { id: GameWork }) {
+function PreparedGroup({ children }: { children: ReactNode }) {
+  const root = useRef<Group>(null);
+  const scene = useThree((state) => state.scene);
+  useLayoutEffect(() => queueGalleryMaterials(scene, root.current!), [scene]);
+  return <group ref={root}>{children}</group>;
+}
+
+function GameCase({ id, active }: { id: GameWork; active: boolean }) {
   const [target, setTarget] = useState<Group | null>(null);
-  useRegisterExhibitInteractionTarget(target);
+  useRegisterExhibitInteractionTarget(target, active);
   const { x, y, z } = gamePlinths[id];
   return (
     <group
@@ -34,14 +42,21 @@ function GameCase({ id }: { id: GameWork }) {
 
 export function ArchiveRoom() {
   const requested = useRef(false);
-  const [visible, setVisible] = useState(false);
+  // Keep the assembled cases between visits, but stop drawing and picking
+  // them downstairs. The water simulation already uses this same sightline.
+  const [phase, setPhase] = useState<"deferred" | "visible" | "hidden">("deferred");
+  const visible = phase === "visible";
   useFrame(({ camera }) => {
-    if (!requested.current && approachingArchive(camera.position)) {
+    const approaching = approachingArchive(camera.position);
+    if (!requested.current && approaching) {
       requested.current = true;
       preloadArchive();
     }
     const show = inArchiveView(camera.position);
-    if (show !== visible) setVisible(show);
+    if (show && !visible) setPhase("visible");
+    else if (!show && (visible || (phase === "deferred" && approaching && camera.position.y > ARCHIVE_VIEW_HEIGHT))) {
+      setPhase("hidden");
+    }
   });
   return (
     <>
@@ -66,18 +81,18 @@ export function ArchiveRoom() {
           />
         ))}
       </RigidBody>
-      {visible && (
-        <>
-          <ArchiveFittings />
+      {phase !== "deferred" && (
+        <group visible={visible}>
+          <PreparedGroup><ArchiveFittings /></PreparedGroup>
           {games.map((id) => (
             <Suspense key={id} fallback={null}>
-              <GameCase id={id} />
+              <PreparedGroup><GameCase id={id} active={visible} /></PreparedGroup>
             </Suspense>
           ))}
           <Suspense fallback={null}>
-            <ArchivePrints />
+            <PreparedGroup><ArchivePrints active={visible} /></PreparedGroup>
           </Suspense>
-        </>
+        </group>
       )}
     </>
   );

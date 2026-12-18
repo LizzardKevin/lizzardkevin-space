@@ -22,6 +22,7 @@ type Place = { x: number; y: number; z: number };
 export function approachingArchive({ x, y, z }: Place) {
   return y > 25 && x < -6 && x > -35 && z > -2 && z < 22;
 }
+export const ARCHIVE_VIEW_HEIGHT = 29.45;
 export function inArchiveView({ x, y, z }: Place) {
-  return y > 29.45 && x < -8.2 && x > -31.4 && z > 1.2 && z < 15.5;
+  return y > ARCHIVE_VIEW_HEIGHT && x < -8.2 && x > -31.4 && z > 1.2 && z < 15.5;
 }

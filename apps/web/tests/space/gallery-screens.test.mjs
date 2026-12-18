@@ -224,6 +224,59 @@ test("atrium displays use approved images, cover four walls and fit the column b
   );
 });
 
+test("late exhibit preparation uses one object per frame and restores the live scene", async () => {
+  const { queueGalleryMaterials, compileNextGalleryObject } = await importSourceModule(
+    "rendering/prepareGalleryMaterials.ts",
+  );
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera();
+  camera.layers.set(2);
+  const target = new THREE.WebGLRenderTarget(1, 1);
+  const objects = [new THREE.Mesh(), new THREE.Mesh(), new THREE.Mesh()];
+  const compiled = [];
+  let active = null;
+  const renderer = {
+    getRenderTarget: () => active,
+    setRenderTarget: (next) => { active = next; },
+    compileAsync(root, view, owner) {
+      assert.equal(active, target);
+      assert.equal(view, camera);
+      assert.equal(owner, scene);
+      assert.ok(root.layers.test(camera.layers) && !root.frustumCulled);
+      compiled.push(root);
+      return Promise.resolve();
+    },
+  };
+  const cancel = objects.map((root) => queueGalleryMaterials(scene, root));
+  cancel[1]();
+  const frame = () => compileNextGalleryObject(renderer, scene, camera, target);
+  frame();
+  assert.deepEqual(compiled, [objects[0]]);
+  assert.equal(active, null);
+  assert.ok(objects[0].frustumCulled && objects[0].layers.mask === 1);
+  frame();
+  frame();
+  assert.deepEqual(compiled, [objects[0], objects[2]]);
+  target.dispose();
+});
+
+test("the open atrium stays populated on both stair flights and across the screening balcony", async () => {
+  const { canSeeAtrium } = await importSourceModule("scenes/gallery/archiveInstallation.ts");
+  const { GALLERY_SPAWN } = await importSourceModule("scenes/gallery/galleryConfig.ts");
+  assert.ok(!canSeeAtrium(...GALLERY_SPAWN), "Keep atrium assets out of the initial corridor");
+  assert.ok(canSeeAtrium(-0.55, 30.59, -5.28), "Prepare the displays before crossing the main doorway");
+  for (const x of [-27.4, -12.12]) {
+    for (const [y, z] of [[30.59, 4.06], [32.48, 7.98], [32.54, 8.02], [32.83, 8.97], [34.35, 13.09]]) {
+      assert.ok(canSeeAtrium(x, y, z), "Keep the opposite wall visible through the archive stair at " + [x, y, z]);
+    }
+  }
+  for (const x of [-31.38, -30.7, -9.8]) {
+    for (const z of [7.26, 7.98, 8.02, 8.72, 15.66]) {
+      assert.ok(canSeeAtrium(x, 26.6, z), "Prepare Sky Village and the wall art across the open balcony");
+    }
+  }
+});
+
 test("each archive photograph has an undistorted, non-overlapping tile and a matching project", async () => {
   const { archivePrints, archiveColumns, PRINT_FINISH } = await importSourceModule(
     "scenes/gallery/galleryPrintLayout.ts",

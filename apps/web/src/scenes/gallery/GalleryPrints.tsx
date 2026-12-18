@@ -1,5 +1,5 @@
-import { useFrame, useLoader } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useLoader } from "@react-three/fiber";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import type { Mesh } from "three";
 import { GalleryImageLoader } from "./galleryImageLoader";
 import { publicAssetUrl } from "../../platform/publicAssets";
@@ -14,7 +14,7 @@ import {
   printViewingDistance,
   type PrintPlacement,
 } from "./galleryPrintLayout";
-import { canSeeAtrium } from "./archiveInstallation";
+import { useAtriumApproach } from "./useAtriumApproach";
 import { archivePlatesUrl } from "./studyAssets";
 import { printSheets } from "./printSheets";
 import { printSurround } from "./printSurround";
@@ -23,11 +23,11 @@ const atriumUrl = publicAssetUrl("/models/atrium-prints.webp");
 const drawingUrl = publicAssetUrl(keyDrawing.file);
 const moulding = { depth: PRINT_FINISH.depth, bevelEnabled: false };
 
-function PrintTarget({ work }: { work: PrintPlacement }) {
+function PrintTarget({ work, active }: { work: PrintPlacement; active: boolean }) {
   // A ray can hit the printed face or its moulding. Keep one precise hit box
   // per work without submitting an extra draw for each of them.
   const [target, setTarget] = useState<Mesh | null>(null);
-  useRegisterExhibitInteractionTarget(target);
+  useRegisterExhibitInteractionTarget(target, active);
   const [x, y, z] = work.position;
   const d = PRINT_FINISH.depth;
   return (
@@ -54,10 +54,12 @@ function PrintSet({
   works,
   columns,
   url,
+  active = true,
 }: {
   works: readonly PrintPlacement[];
   columns: number;
   url: string;
+  active?: boolean;
 }) {
   const texture = useLoader(GalleryImageLoader, url);
   const { frames, pictures } = useMemo(() => printSheets(works, columns), [works, columns]);
@@ -77,7 +79,7 @@ function PrintSet({
         <meshBasicMaterial map={texture} color="#f4f5f4" toneMapped={false} />
       </mesh>
       {works.map((work) => (
-        <PrintTarget key={work.id + work.file} work={work} />
+        <PrintTarget key={work.id + work.file} work={work} active={active} />
       ))}
     </>
   );
@@ -108,24 +110,16 @@ function KeyDrawing() {
   );
 }
 
-export function ArchivePrints() {
-  return <PrintSet works={archivePrints} columns={archiveColumns} url={archivePlatesUrl} />;
+export function ArchivePrints({ active }: { active: boolean }) {
+  return <PrintSet works={archivePrints} columns={archiveColumns} url={archivePlatesUrl} active={active} />;
 }
 
 export function GalleryPrints() {
-  const [visible, setVisible] = useState(false);
-  const requested = useRef(false);
-  useFrame(({ camera }) => {
-    const { x, y, z } = camera.position;
-    if (!requested.current && y < 33 && y > 20 && z < 8) {
-      requested.current = true;
-      useLoader.preload(GalleryImageLoader, atriumUrl);
-      useLoader.preload(GalleryImageLoader, drawingUrl);
-    }
-    const near = canSeeAtrium(x, y, z);
-    if (near !== visible) setVisible(near);
+  const approached = useAtriumApproach(() => {
+    useLoader.preload(GalleryImageLoader, atriumUrl);
+    useLoader.preload(GalleryImageLoader, drawingUrl);
   });
-  return visible ? (
+  return approached ? (
     <>
       <Suspense fallback={null}>
         <PrintSet works={atriumPrints} columns={atriumColumns} url={atriumUrl} />
