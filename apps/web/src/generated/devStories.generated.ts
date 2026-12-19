@@ -237,6 +237,25 @@ export const generatedDevStoriesByLanguage = {
         "Games",
         "Water"
       ]
+    },
+    {
+      "id": "devlog-14",
+      "number": "14",
+      "period": "2026.12.19",
+      "title": "Across the atrium",
+      "summary": "I took one step back under the stairs in the screening hall. Two pictures vanished from the far wall. Their shadows stayed put.",
+      "built": [
+        "I used my position to decide when to unload the pictures. I had overlooked the view through the glass railing. From the screening hall I could still see right across the atrium."
+      ],
+      "trouble": [
+        "The pictures and models now load in stages as I walk downstairs. On the way back, the columns slide past and the pictures stay on the wall."
+      ],
+      "next": "The fishing boat in Moyu had a railing problem of its own. White points from both sides of the deck crowded out the wheelhouse. I sampled the surfaces facing the viewer more densely, and a row of blue windows came into view.",
+      "tags": [
+        "Sightlines",
+        "Exhibition design",
+        "Point clouds"
+      ]
     }
   ],
   "zh": [
@@ -474,6 +493,25 @@ export const generatedDevStoriesByLanguage = {
         "档案馆",
         "游戏",
         "水面"
+      ]
+    },
+    {
+      "id": "devlog-14",
+      "number": "14",
+      "period": "2026.12.19",
+      "title": "隔着栏杆看主厅",
+      "summary": "在放映厅的楼梯下，我往后退了一步。对面墙上的两幅画消失了，影子还在。",
+      "built": [
+        "我按人站的位置决定什么时候把画收起来，漏算了这段楼梯。隔着玻璃栏杆，站在放映厅里也能看清主厅那面墙。"
+      ],
+      "trouble": [
+        "现在，画和模型在我下楼时陆续就位。走回楼梯口，只有柱子从眼前掠过，画一直挂在原处。"
+      ],
+      "next": "《摸鱼》那条船上也有两排栏杆。做成点云，两舷的白点叠在一起，几乎盖住了驾驶舱。我把远侧的点排得稀一些，那一排蓝窗就露出来了。",
+      "tags": [
+        "视线",
+        "展陈",
+        "点云"
       ]
     }
   ]
