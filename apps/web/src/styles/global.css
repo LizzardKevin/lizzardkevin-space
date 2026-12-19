@@ -2114,7 +2114,6 @@ button {
 
 .space-minimap__canvas {
   display: block;
-  filter: drop-shadow(0 1px 1px rgb(23 37 56 / 65%)) drop-shadow(0 3px 9px rgb(26 42 67 / 32%));
   width: 100%;
   height: 100%;
 }

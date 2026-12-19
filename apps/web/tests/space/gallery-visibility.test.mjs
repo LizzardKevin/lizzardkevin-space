@@ -101,6 +101,11 @@ test("all visibility planes are covered by front-facing opaque architecture in t
 });
 
 test("keep a sightline through the main doors and restore every visible layer on a return visit", () => {
+  const model = [[-19.1, 22, -4.2], [-17.8, 23.8, -2.6]];
+  assert.ok(behindWall([-.51, 37.59, -22], ...model), "The first flight wall covers the lower exhibits");
+  assert.ok(!behindWall([-.51, 37.59, -22], [-1, 29, -7], [.25, 31, -4]),
+    "Leave the central landing visible from the first tread");
+  assert.ok(!behindWall([-17, 22.89, -5], ...model), "Show the same model from the aisle");
   assert.equal(behindWall([-0.51, 30.57, -5.55], [-10.5, 30.12, -6.1], [-9.8, 30.88, -5.21]), false);
   assert.equal(behindWall([-19.76, 34.34, 10.2], [-20.9, 26.4, 9.1], [-19.7, 27.3, 10.6]), true);
   for (const x of [-27.4, -12.12]) {

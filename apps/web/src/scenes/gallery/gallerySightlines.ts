@@ -18,6 +18,14 @@ type Wall = readonly [
 // Axis and front normal, then the bounds on the two other axes in XYZ order.
 // The geometry test checks the complete spans, including openings and stair wells.
 export const opaqueFaces = [
+  // The west jamb continues into the solid sloping wall of the first flight.
+  // These overlapping rectangles stop before the landing, leaving the view
+  // through the stair opening free in both directions.
+  [0, -1.55, 1, 35.51, -21.76, 38.94, -19.22],
+  [0, -1.55, 1, 34.45, -19.68, 37.64, -17.25],
+  [0, -1.55, 1, 33.15, -17.74, 36.28, -15.29],
+  [0, -1.55, 1, 31.85, -15.77, 35.05, -13.45],
+  [0, -1.55, 1, 30.56, -13.82, 33.8, -11.58],
   [0, -4.8, 1, 24.501, -4.635, 40.703, 11.692],
   [1, 32.727, 1, -26.467, 4.853, -13.059, 14.891],
   [2, 4.829, 1, -28.289, 32.751, -11.237, 37.403],

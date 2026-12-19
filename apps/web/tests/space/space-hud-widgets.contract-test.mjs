@@ -27,6 +27,8 @@ for (const widget of ["SpaceQuestHud", "SpaceMinimap"]) {
 const visibility = hud.match(/const widgetsVisible = ([^;]+);/)?.[1] ?? "";
 assert.doesNotMatch(visibility,/pointerLocked|onboardingCompleted/,"Once inside the hall, walking and pausing share the same HUD.");
 assert.equal(hud.match(/visible=\{widgetsVisible && pastEntrance\}/g)?.length, 2);
+assert.doesNotMatch(cssRule(css, ".space-minimap__canvas"), /(?:^|\s)filter\s*:/,
+  "Keep the minimap silhouette in the 3D pass to avoid a filter stall at the doorway");
 assert.match(desktop, /if \(!pastEntrance && pose\.position\[2\] >= -21\.784\) setPastEntrance\(true\)/);
 for (const gate of ["entered", "routeBlocked","overlayOpen", "rendererFailed"]) {
   assert.ok(visibility.includes(gate), `SpaceHud visibility gate must include ${gate}`);
