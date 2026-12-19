@@ -242,16 +242,18 @@ test("late exhibit preparation uses one object per frame and restores the live s
       assert.equal(active, target);
       assert.equal(view, camera);
       assert.equal(owner, scene);
-      assert.ok(root.layers.test(camera.layers) && !root.frustumCulled);
+      assert.ok(root.visible && root.layers.test(camera.layers) && !root.frustumCulled);
       compiled.push(root);
       return Promise.resolve();
     },
   };
+  objects[0].visible = false;
   const cancel = objects.map((root) => queueGalleryMaterials(scene, root));
   cancel[1]();
   const frame = () => compileNextGalleryObject(renderer, scene, camera, target);
   frame();
   assert.deepEqual(compiled, [objects[0]]);
+  assert.equal(objects[0].visible, false, "Keep the parked arm hidden after preparation");
   assert.equal(active, null);
   assert.ok(objects[0].frustumCulled && objects[0].layers.mask === 1);
   frame();

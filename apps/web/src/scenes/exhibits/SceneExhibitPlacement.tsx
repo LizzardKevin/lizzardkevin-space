@@ -143,14 +143,11 @@ function SceneExhibitModel({
   useSightlines(slot < 0 ? placed.object : null);
   const applied = useRef<{ object?: THREE.Object3D; pose?: SelectorFrame }>({});
   const scene = useThree((state) => state.scene);
-  // The first raised model needs the same preparation as a newly selected
-  // arm. Leave the other three parked until their turn starts.
-  const selectedForDisplay = useSyncExternalStore(exhibitSelector.subscribe, () =>
-    slot === exhibitSelector.getSnapshot().target,
-  );
+  // A downward view includes the next arm as soon as the platform starts
+  // descending. Prepare the already loaded arms one per frame before input.
   useLayoutEffect(() => {
-    if (selectedForDisplay) return queueGalleryMaterials(scene, placed.object);
-  }, [selectedForDisplay, scene, placed.object]);
+    if (slot >= 0) return queueGalleryMaterials(scene, placed.object);
+  }, [slot, scene, placed.object]);
   useFrame(({ camera }) => {
     if (!applySelectorFrame) return;
     // The raised platform seals the well. Keep the parked models loaded, but

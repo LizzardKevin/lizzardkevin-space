@@ -46,11 +46,16 @@ export function compileNextGalleryObject(gl: WebGPURenderer, scene: Scene, camer
   const root = queue.values().next().value!;
   queue.delete(root);
   const previous = gl.getRenderTarget();
+  // Parked arms are hidden in the scene. Compile the root in isolation
+  // without exposing its hidden children or drawing it into the gallery.
+  const visible = root.visible;
+  root.visible = true;
   const restore = prepareGalleryMaterials(root, camera.layers.mask);
   try {
     gl.setRenderTarget(target);
     void gl.compileAsync(root, camera, scene).catch(console.warn);
   } finally {
+    root.visible = visible;
     gl.setRenderTarget(previous);
     restore();
   }
