@@ -95,7 +95,7 @@ export default function WorkDetailPage({
   const copy = getScrollPagesCopy(language);
   const state = useWorkDetail(requestedId, language);
   const exhibitId = state.status === "ready" ? state.exhibit.exhibitId : requestedId;
-  usePageTitle(state.status === "ready" ? resolveWorkTitle(state.exhibit.exhibitId, state.content, language)
+  usePageTitle(language, state.status === "ready" ? resolveWorkTitle(state.exhibit.exhibitId, state.content, language)
     : state.status === "not-found" ? (language === "zh" ? "找不到作品" : "Work not found") : undefined,
     state.status === "ready"
       ? { id: state.exhibit.exhibitId, description: state.content?.overview ?? state.content?.subtitle }

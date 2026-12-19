@@ -215,7 +215,7 @@ export function MobileExperience({
   const selectedProjectId = routeView.kind === "work" ? routeView.projectId : null;
   const [lastWork, rememberWork] = useState(selectedProjectId ?? undefined);
   const selectedProject = selectedProjectId ? getProjectItem(selectedProjectId) : null;
-  usePageTitle(selectedProject
+  usePageTitle(language, selectedProject
     ? (language === "zh" ? selectedProject.titleZh ?? selectedProject.title : selectedProject.title)
     : routeView.kind === "journal" ? (language === "zh" ? "开发日志" : "Dev Stories")
     : routeView.kind === "not-found" ? t("route.notFound")

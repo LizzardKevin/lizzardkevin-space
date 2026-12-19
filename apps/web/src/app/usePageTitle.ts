@@ -1,13 +1,11 @@
 import { useEffect } from "react";
-import { useTranslation } from "react-i18next";
+import type { SupportedLanguage } from "../i18n/resolveInitialLanguage";
 import { useLocation } from "react-router-dom";
 import { resolveAppRoute } from "./routeConfig";
 import { documentTitle, previewTags, siteSections } from "./sitePreview";
 
-export function usePageTitle(page?: string, work?: { id: string; description?: string }) {
+export function usePageTitle(language: SupportedLanguage, page?: string, work?: { id: string; description?: string }) {
   const { pathname } = useLocation();
-  const { i18n } = useTranslation();
-  const language = i18n.resolvedLanguage === "zh" ? "zh" : "en";
   const route = resolveAppRoute(pathname);
   const section =
     route.kind === "profile" || route.kind === "works" || route.kind === "devstories" ? route.kind : "space";

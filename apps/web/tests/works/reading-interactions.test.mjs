@@ -264,12 +264,34 @@ function component(file, name) {
   const source = ts.createSourceFile(file, readSourceFile(file), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const node = source.statements.find(s => ts.isFunctionDeclaration(s) && s.name?.text === name);
   return ts.transpileModule(node.getText(source).replace("export default function", "function")
-    .replace("export function", "function").replaceAll("import.meta.env.DEV", "false"), {
+    .replace("export function", "function").replaceAll("import.meta.env.DEV", "false")
+    .replaceAll("import.meta.env.BASE_URL", '"/"'), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React },
   }).outputText + `; ${name};`;
 }
 
 const WorkTitleText = vm.runInNewContext(component("pages/works/WorkTitleText.tsx", "WorkTitleText"), { React });
+
+test("a journal language switch updates the tab, description and sharing tags together", async () => {
+  const preview = await import("../../src/app/sitePreview.ts");
+  const tags = new Map();
+  const document = { head: { querySelector: selector => ({
+    set content(value) { tags.set(selector.match(/="([^"]+)"/)[1], value); },
+  }) } };
+  const title = vm.runInNewContext(component("app/usePageTitle.ts", "usePageTitle"), {
+    ...preview, document, URL, window: { location: { origin: "https://example.com" } },
+    useLocation: () => ({ pathname: "/devstories" }), resolveAppRoute: () => ({ kind: "devstories" }),
+    useEffect: effect => effect(),
+  });
+  for (const [lang, name, locale] of [["zh", "开发日志", "zh_CN"], ["en", "Dev Stories", "en_US"]]) {
+    title(lang, name);
+    assert.equal(document.title, preview.documentTitle(name));
+    assert.equal(tags.get("og:title"), document.title);
+    assert.equal(tags.get("og:locale"), locale);
+    for (const key of ["description", "og:description", "twitter:description"])
+      assert.equal(tags.get(key), preview.siteSections.devstories[lang]);
+  }
+});
 
 test("mixed titles keep the Latin text intact and adjust only Han runs", () => {
   for (const title of ["PeeKaBoo Live", "PeeKaBoo", "月面空间站", "3D Printing Architecture"]) {

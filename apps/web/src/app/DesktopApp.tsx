@@ -13,6 +13,7 @@ import { flushSync } from "react-dom";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { usePageTitle } from "./usePageTitle";
+import { usePageLanguage } from "../scroll/usePageLanguage";
 import { useAudioDirector } from "../audio/useAudioDirector";
 import {
   SPACE_POINTER_LOCK_FAILED_EVENT,
@@ -88,7 +89,7 @@ export default function DesktopApp() {
   const location = useLocation();
   const navigate = useNavigate();
   const audio = useAudioDirector();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const boot = useSpaceBootController();
   const [handoff, dispatchHandoff] = useReducer(
     reduceStartLobbyHandoff,
@@ -100,8 +101,9 @@ export default function DesktopApp() {
   const [previousPathname, setPreviousPathname] = useState(location.pathname);
   const returnAttemptRef = useRef(createSpaceReturnPointerLockAttemptCoordinator());
   const route = resolveAppRoute(location.pathname);
-  const zh = i18n.resolvedLanguage === "zh";
-  usePageTitle(route.kind === "profile" ? (zh ? "个人档案" : "Profile")
+  const language = usePageLanguage();
+  const zh = language === "zh";
+  usePageTitle(language, route.kind === "profile" ? (zh ? "个人档案" : "Profile")
     : route.kind === "works" ? (zh ? "作品" : "Works")
     : route.kind === "devstories" ? (zh ? "开发日志" : "Dev Stories")
     : route.kind === "not-found" ? t("route.notFound") : undefined);
