@@ -151,6 +151,16 @@ export const generatedStartLobbyExhibitText = {
       "exhibitId": "game_detective_study",
       "kind": "subtitle",
       "text": "CiGA 2026 Game Jam · A snowbound manor"
+    },
+    {
+      "exhibitId": "tool_voxnip",
+      "kind": "title",
+      "text": "VoXnip"
+    },
+    {
+      "exhibitId": "tool_voxnip",
+      "kind": "subtitle",
+      "text": "A little screenshot tool I built for myself."
     }
   ],
   "zh": [
@@ -303,6 +313,16 @@ export const generatedStartLobbyExhibitText = {
       "exhibitId": "game_detective_study",
       "kind": "subtitle",
       "text": "CiGA 2026 Game Jam · 雪夜庄园"
+    },
+    {
+      "exhibitId": "tool_voxnip",
+      "kind": "title",
+      "text": "VoXnip 截语"
+    },
+    {
+      "exhibitId": "tool_voxnip",
+      "kind": "subtitle",
+      "text": "我给自己做的截图小工具。"
     }
   ]
 };

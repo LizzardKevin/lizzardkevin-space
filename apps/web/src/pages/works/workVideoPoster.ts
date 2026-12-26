@@ -1,6 +1,8 @@
 import { publicAssetUrl } from "../../platform/publicAssets";
+import { workCover } from "../../content/workCover";
 
 export function workVideoPoster(exhibitId: string): string | undefined {
+  if (exhibitId === "tool_voxnip") return workCover(exhibitId);
   if (exhibitId === "photo_nyc_storybook") return publicAssetUrl("/exhibits/photo_nyc_storybook/video/cover.webp");
   if (exhibitId === "arch_3d_printing_architecture") {
     return publicAssetUrl("/exhibits/arch_3d_printing_architecture/video/process-poster.webp");

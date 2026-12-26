@@ -730,6 +730,13 @@
         },
         "videoUrl": "/exhibits/game_detective_study/video/reel.mp4"
       }
+    },
+    {
+      "exhibitId": "tool_voxnip",
+      "type": "video",
+      "media": {
+        "videoUrl": "/exhibits/tool_voxnip/video/showcase.mp4"
+      }
     }
   ]
 }

@@ -1,4 +1,5 @@
 import { publicAssetUrl } from "../platform/publicAssets.ts";
+import { voxnipWordmark } from "../content/voxnip.ts";
 
 // Pitch and yaw are chosen for the long axis of each original model.
 export const views: Record<string, [number, number]> = {
@@ -72,7 +73,34 @@ async function photographicPoints(url: string, signal: AbortSignal) {
   return points;
 }
 
+// A screenshot's small type disappears at catalogue density. Sample the whole
+// vector lockup instead, keeping its strokes equally visible on paper and charcoal.
+async function wordmarkPoints(signal: AbortSignal) {
+  const image = new Image();
+  image.src = voxnipWordmark();
+  await image.decode();
+  signal.throwIfAborted();
+  const canvas = document.createElement("canvas");
+  const w = canvas.width = image.naturalWidth;
+  const h = canvas.height = image.naturalHeight;
+  const ctx = canvas.getContext("2d")!;
+  ctx.drawImage(image, 0, 0);
+  const rgba = ctx.getImageData(0, 0, w, h).data;
+  const points = new Int16Array(rgba.length);
+  const unit = 65534 / w;
+  let n = 0;
+  for (let i = 0; i < w * h; i++) {
+    if (rgba[4*i + 3] < 128) continue;
+    points[n++] = (i % w + .5 - w / 2) * unit;
+    points[n++] = (h / 2 - Math.floor(i / w) - .5) * unit;
+    points[n++] = 0;
+    points[n++] = 16384;
+  }
+  return points.slice(0, n);
+}
+
 export async function loadPoints(id: string, photo: string | undefined, signal: AbortSignal) {
+  if (id === "tool_voxnip") return wordmarkPoints(signal);
   if (photo) return photographicPoints(photo, signal);
   const response = await fetch(publicAssetUrl(`/clouds/${id}.bin`), { signal });
   if (!response.ok) throw new Error(id);

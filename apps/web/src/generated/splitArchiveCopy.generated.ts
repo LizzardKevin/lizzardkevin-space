@@ -40,7 +40,7 @@ export const generatedSplitArchiveCopy = {
       "profile-photography": "Image archive",
       "profile-music": "Bass / live",
       "profile-culture": "References",
-      "profile-experiments": "Real-time games"
+      "profile-experiments": "Games and tools"
     }
   },
   "zh": {
@@ -82,7 +82,7 @@ export const generatedSplitArchiveCopy = {
       "profile-photography": "图像档案",
       "profile-music": "贝斯 / 现场",
       "profile-culture": "参考来源",
-      "profile-experiments": "实时游戏"
+      "profile-experiments": "游戏与工具"
     }
   }
 };

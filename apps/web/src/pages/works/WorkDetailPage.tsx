@@ -22,6 +22,7 @@ import { useFilmSound } from "./useFilmSound";
 import { ConcertPlayer } from "./ConcertPlayer";
 import { WorkTitleText } from "./WorkTitleText";
 import { WorkReel } from "./WorkReel";
+import { VoXnipDemo, VoXnipLinks, VoXnipTitle } from "./VoXnip";
 import { RecordingLink } from "./RecordingLink";
 import { usePageTitle } from "../../app/usePageTitle";
 import { useWorkDetail } from "./useWorkDetail";
@@ -129,7 +130,7 @@ export default function WorkDetailPage({
       : state.exhibit.media?.videoUrl
       ? (language === "zh" ? "视频" : "Video")
       : (language === "zh" ? "图纸" : "Drawings");
-    return state.exhibit.media?.videoUrl || state.exhibit.media?.imageUrls?.length
+    return (state.exhibit.type !== "video" && state.exhibit.media?.videoUrl) || state.exhibit.media?.imageUrls?.length
       ? [{ id: "work-media", label }]
       : [];
   }, [language, renderings, state]);
@@ -197,13 +198,14 @@ export default function WorkDetailPage({
   const particleFailed = particleFailedId === exhibitId;
   const showParticles = exhibit.type === "model3d";
   const isStorybook = exhibitId === STORYBOOK_EXHIBIT_ID;
+  const isVoXnip = exhibitId === "tool_voxnip";
 
   const title = resolveWorkTitle(exhibitId, content, language);
   const galleryAlt = (index: number) => content?.imageCaptions?.[index] ?? `${title} — ${index + 1}`;
   const subtitle = content?.subtitle;
   const metadata = content?.metadata ?? [];
   const credits = metadata.filter(item => ["Year", "Role", "年份", "角色"].includes(item.label));
-  const heroMetadata = credits.length ? credits : metadata.slice(0, 2);
+  const heroMetadata = credits.length && !isVoXnip ? credits : metadata.slice(0, 2);
 
   const prevWork = works.length > 1 ? works[(index - 1 + works.length) % works.length] : null;
   const nextWork = works.length > 1 ? works[(index + 1) % works.length] : null;
@@ -251,21 +253,28 @@ export default function WorkDetailPage({
         )}
         {reel && (exhibitId === "music_peekaboo_live" ?
           <ConcertPlayer key={exhibitId} source={reel} poster={videoPoster} title={title} language={language} /> :
-          <div className="work-reel"><WorkReel key={exhibitId} source={reel} poster={videoPoster} title={title} /></div>)}
+          <div className="work-reel">
+            {isVoXnip ? <VoXnipDemo source={reel} language={language} /> :
+              <WorkReel key={exhibitId} source={reel} poster={videoPoster} title={title} />}
+          </div>)}
         <div className="ark-work-reading">
           <p className="ark-hero__eyebrow">
             {copy.work.eyebrow}
           </p>
           <div ref={heroTitleRef}>
-            <h1 key={exhibitId} className="ark-hero__title"><WorkTitleText title={title} /></h1>
+            <h1 key={exhibitId} className="ark-hero__title">
+              {isVoXnip ? <VoXnipTitle title={title} /> : <WorkTitleText title={title} />}
+            </h1>
           </div>
           {subtitle ? <p className="ark-hero__subtitle">{subtitle}</p> : null}
           {heroMetadata.length || content?.overview ? (
             <div className="ark-reading-zone ark-work-details">
               <DataStrip className="ark-hero__meta" items={heroMetadata} />
               {content?.overview ? <p className="ark-work-summary">{content.overview}</p> : null}
+              {isVoXnip && <p className="ark-work-summary">{content?.storyHtml}</p>}
             </div>
           ) : null}
+          {isVoXnip && <VoXnipLinks language={language} />}
         </div>
         <span className="ark-hero__scrollHint">{copy.scrollHint}</span>
 

@@ -28,6 +28,7 @@ import { WorkLoop } from "./works/WorkLoop";
 import { MobileCloudArt } from "../mobile/MobileCloudArt";
 import { PocketCloud } from "../mobile/PocketCloud";
 import { WorkTitleText } from "./works/WorkTitleText";
+import { VoXnipDemo, VoXnipLinks, VoXnipTitle } from "./works/VoXnip";
 import { ConcertPlayer } from "./works/ConcertPlayer";
 import { useFilmSound } from "./works/useFilmSound";
 import { RecordingLink } from "./works/RecordingLink";
@@ -608,6 +609,7 @@ export function MobileExperience({
               <ProjectDetailView
                 copy={copy}
                 project={selectedProject}
+                theme={theme}
                 language={language}
                 key={documentKey}
               />
@@ -769,10 +771,12 @@ function TerminalFold({
 function ProjectDetailView({
   copy,
   project,
+  theme,
   language,
 }: {
   copy: typeof mobileTerminalCopy.en;
   project: MobileProjectItem;
+  theme: MobileTerminalTheme;
   language: MobileTerminalLanguage;
 }) {
   const film = useFilmSound(project.videoUrl);
@@ -781,6 +785,7 @@ function ProjectDetailView({
   const story = project.story?.[language];
   const lunar = project.id === "arch_lunar_station";
   const storybook = project.id === "photo_nyc_storybook";
+  const voxnip = project.id === "tool_voxnip";
   const drawing = leadingDrawing(project.id, project.imageUrls);
   const { selection, openImage, closeImage } = useGallerySelection(project.id);
   const { galleryRef, galleryCopies, looping, edges } = useGalleryAutoFlow({
@@ -794,7 +799,7 @@ function ProjectDetailView({
       <div className="mobile-terminal-loadLayer mobile-terminal-document--loading mobile-project-detail__loadLayer">
         <header className="mobile-project-detail__header">
           <span>{project.indexLabel[language]}</span>
-          <h1><WorkTitleText title={title} /></h1>
+          <h1>{voxnip ? <VoXnipTitle title={title} light={theme === "light"} /> : <WorkTitleText title={title} />}</h1>
           {subtitle ? <p className="mobile-project-detail__subtitle">{subtitle}</p> : null}
           {drawing ? (
             <button type="button" className="mobile-project-detail__zoom mobile-project-detail__drawing"
@@ -802,7 +807,7 @@ function ProjectDetailView({
               <img src={publicAssetUrl(drawing.url)} draggable={false}
                 alt={project.imageCaptions?.[language][drawing.index] ?? title} />
             </button>
-          ) : (
+          ) : voxnip ? null : (
             <PocketCloud interactive id={project.id}
               photo={storybook ? workCover(project.id) : project.id === "music_peekaboo_live"
                 ? publicAssetUrl(project.imageUrls![3]) : undefined} />
@@ -816,7 +821,9 @@ function ProjectDetailView({
           ) : null}
           <p>{project.summary[language]}</p>
         </header>
-        {project.videoUrl && project.id === "music_peekaboo_live" ? (
+        {project.videoUrl && voxnip ? (
+          <VoXnipDemo source={publicAssetUrl(project.videoUrl)} language={language} />
+        ) : project.videoUrl && project.id === "music_peekaboo_live" ? (
           <ConcertPlayer mobile source={publicAssetUrl(project.videoUrl)} title={title} language={language} poster={workVideoPoster(project.id)} />
         ) : project.videoUrl ? (
           <video ref={film} className="mobile-project-detail__video" key={project.videoUrl}
@@ -861,6 +868,7 @@ function ProjectDetailView({
           ) : null}
         </div> : null}
         {story ? <p className="mobile-project-detail__story">{project.story?.[language]}</p> : null}
+        {voxnip && <VoXnipLinks language={language} />}
         <dl className="mobile-project-detail__notes">
           <div>
             <dt>{copy.projectDetails.currentSignal}</dt>

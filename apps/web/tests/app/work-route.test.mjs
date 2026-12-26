@@ -16,7 +16,7 @@ test("the router opens the relative Vite build at root and preserves the Pages p
 });
 
 test("static directory redirects retain the same route and exhibit", () => {
-  for (const path of ["/profile", "/works", "/devstories", "/works/arch_sky_village", "/works/game_detective_study"]) {
+  for (const path of ["/profile", "/works", "/devstories", ...knownExhibitIds.map(workRoute)]) {
     assert.deepEqual(resolveAppRoute(path + "/"), resolveAppRoute(path));
   }
 });

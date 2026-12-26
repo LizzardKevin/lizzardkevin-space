@@ -141,15 +141,16 @@ export const generatedProfileByLanguage = {
         "id": "profile-experiments",
         "number": "06",
         "title": "Experiments",
-        "subtitle": "Game worlds · Shenzhen and a snowbound manor",
-        "summary": "I built three stretches of Shenzhen’s waterfront for a fishing game. In a second game, a desk and a bookcase become clues, and an AI detective has to make sense of the player’s choices.",
+        "subtitle": "Game worlds and a screenshot tool",
+        "summary": "I built three stretches of Shenzhen’s waterfront for a fishing game. In a second game, a desk and a bookcase become clues for an AI detective. I also built VoXnip, a little screenshot tool for myself. I’ve used it ever since. I love being able to point out a detail and talk through the change as I draw.",
         "details": [],
         "fill": [],
-        "spaceUse": "I built three stretches of Shenzhen’s waterfront for a fishing game. In a second game, a desk and a bookcase become clues, and an AI detective has to make sense of the player’s choices.",
+        "spaceUse": "I built three stretches of Shenzhen’s waterfront for a fishing game. In a second game, a desk and a bookcase become clues for an AI detective. I also built VoXnip, a little screenshot tool for myself. I’ve used it ever since. I love being able to point out a detail and talk through the change as I draw.",
         "tags": [
           "Games",
           "Level design",
-          "AI"
+          "AI",
+          "Screenshot tool"
         ]
       }
     ]
@@ -294,15 +295,16 @@ export const generatedProfileByLanguage = {
         "id": "profile-experiments",
         "number": "06",
         "title": "交互实验",
-        "subtitle": "游戏空间 · 深圳水岸与雪夜庄园",
-        "summary": "我把深圳的三段水岸做成可以散步和垂钓的游戏场景。在另一款推理游戏里，玩家从书房寻找线索，交给 AI 侦探推演案情。",
+        "subtitle": "游戏空间与截图工具",
+        "summary": "我把深圳的三段水岸做成可以散步和垂钓的游戏场景。在另一款推理游戏里，玩家从书房寻找线索，交给 AI 侦探推演案情。截语是我给自己做的截图小工具，做好以后就一直在用。能一边圈出要改的地方，一边说怎么改，特别顺手。",
         "details": [],
         "fill": [],
-        "spaceUse": "我把深圳的三段水岸做成可以散步和垂钓的游戏场景。在另一款推理游戏里，玩家从书房寻找线索，交给 AI 侦探推演案情。",
+        "spaceUse": "我把深圳的三段水岸做成可以散步和垂钓的游戏场景。在另一款推理游戏里，玩家从书房寻找线索，交给 AI 侦探推演案情。截语是我给自己做的截图小工具，做好以后就一直在用。能一边圈出要改的地方，一边说怎么改，特别顺手。",
         "tags": [
           "游戏",
           "关卡设计",
-          "人工智能"
+          "人工智能",
+          "截图工具"
         ]
       }
     ]

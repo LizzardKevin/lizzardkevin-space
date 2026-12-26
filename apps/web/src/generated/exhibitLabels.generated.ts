@@ -60,5 +60,9 @@ export const generatedExhibitLabels = {
   "game_detective_study": {
     "en": "Something Anchored Wrong",
     "zh": "这案子有点锚病"
+  },
+  "tool_voxnip": {
+    "en": "VoXnip",
+    "zh": "VoXnip 截语"
   }
 };

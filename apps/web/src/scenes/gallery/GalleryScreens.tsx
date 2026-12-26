@@ -4,12 +4,13 @@ import * as THREE from "three";
 import type { ExhibitManifestItem } from "../../exhibits/manifest";
 import { workVideoPoster } from "../../pages/works/workVideoPoster";
 import { publicAssetUrl } from "../../platform/publicAssets";
+import { voxnipWordmark } from "../../content/voxnip";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
 import { GalleryImageLoader } from "./galleryImageLoader";
 import { canSeeAtrium } from "./archiveInstallation";
 import { PRINT_FINISH } from "./galleryPrintLayout";
 import { printSurround } from "./printSurround";
-import { LIVE_SCREEN, PRINTING_SCREEN, type GalleryScreenLayout } from "./galleryScreenLayout";
+import { LIVE_SCREEN, PRINTING_SCREEN, VOXNIP_POSTER, type GalleryScreenLayout } from "./galleryScreenLayout";
 
 type ScreenProps = {
   panel: GalleryScreenLayout;
@@ -18,8 +19,7 @@ type ScreenProps = {
 };
 
 function ScreenFace({ panel, videoUrl, active }: ScreenProps) {
-  // Both posters are stills from the films. Use the decoded image directly
-  // instead of drawing a second full-size canvas in the walking frame.
+  // Use the decoded image directly instead of drawing a second full-size canvas.
   const cover = useLoader(GalleryImageLoader, workVideoPoster(panel.id)!);
   const [playing, setPlaying] = useState<HTMLVideoElement | null>(null);
   const video = useRef<HTMLVideoElement | null>(null);
@@ -89,6 +89,16 @@ function ScreenFace({ panel, videoUrl, active }: ScreenProps) {
   );
 }
 
+function VoXnipWordmark() {
+  const logo = useLoader(THREE.TextureLoader, voxnipWordmark(true));
+  return (
+    <mesh position={[0, VOXNIP_POSTER.height / 2 + .26, 0]}>
+      <planeGeometry args={[.86, .86 * 128 / 617]} />
+      <meshBasicMaterial map={logo} map-colorSpace={THREE.SRGBColorSpace} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
 function Screen({ panel, videoUrl, active }: ScreenProps) {
   const [target, setTarget] = useState<THREE.Group | null>(null);
   const [near, setNear] = useState(false);
@@ -127,7 +137,7 @@ function Screen({ panel, videoUrl, active }: ScreenProps) {
         frameSize: [w + .084, h + .084, PRINT_FINISH.depth],
         archiveScreen: !isPrinting,
         disableExhibitHoverHighlight: true,
-        exhibitMaxDistance: isPrinting ? 7 : 15,
+        exhibitMaxDistance: panel === LIVE_SCREEN ? 15 : 7,
       }}
     >
       <mesh geometry={frame} receiveShadow>
@@ -136,6 +146,7 @@ function Screen({ panel, videoUrl, active }: ScreenProps) {
       {near && (
         <Suspense fallback={null}>
           <ScreenFace key={videoUrl ?? panel.id} panel={panel} videoUrl={videoUrl} active={active} />
+          {panel === VOXNIP_POSTER && <VoXnipWordmark />}
         </Suspense>
       )}
     </group>
@@ -151,6 +162,7 @@ export function GalleryScreens({
 }) {
   return (
     <>
+      <Screen panel={VOXNIP_POSTER} active={active} />
       <Screen
         panel={PRINTING_SCREEN}
         active={active}

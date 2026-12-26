@@ -3,6 +3,8 @@ import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } fro
 import test from "node:test";
 import * as THREE from "three";
 import { isRuntimePublicAsset } from "../../vite.public-assets.ts";
+import { generatedProfileByLanguage } from "../../src/generated/profile.generated.ts";
+import { generatedStartLobbyExhibitText } from "../../src/generated/startLobbyExhibitText.generated.ts";
 import { generatedMobileProjectItems } from "../../src/generated/mobileArchive.generated.ts";
 import { readGlbJson } from "../helpers/glb.mjs";
 import { importSourceModule, publicPath } from "../helpers/projectPaths.mjs";
@@ -12,7 +14,7 @@ const { games, gamePlinths, ARCHIVE_FLOOR_Y, inArchiveView } = await importSourc
 );
 const { hallNumbers, galleryLocationName, hallTitle, galleryLettering, entranceWordmark } = await importSourceModule("space/minimap/galleryWayfinding.ts");
 const { doorOpenings, hallGuides } = await importSourceModule("scenes/gallery/galleryGuides.ts");
-const { LIVE_SCREEN, PRINTING_SCREEN, workInProgressDoors } = await importSourceModule(
+const { LIVE_SCREEN, PRINTING_SCREEN, VOXNIP_POSTER, workInProgressDoors } = await importSourceModule(
   "scenes/gallery/galleryScreenLayout.ts",
 );
 const gallery = readGlbJson(publicPath("models/space_main.glb"));
@@ -84,6 +86,43 @@ test("the three upper openings remain doors and hold no artwork or film", () => 
     if (work.type === "model3d") assert.ok(existsSync(publicPath("particles", id + ".particles.bin")), id);
     if (work.media.videoUrl) assert.ok(existsSync(publicPath(work.media.videoUrl)), id);
   }
+});
+
+test("VoXnip keeps the author's own use visible across the label, project and profile", () => {
+  const id = "tool_voxnip";
+  const content = JSON.parse(readFileSync(publicPath("exhibits", id, "content.json"), "utf8"));
+  const mobile = generatedMobileProjectItems.find(item => item.id === id);
+  for (const lang of ["zh", "en"]) {
+    const label = generatedStartLobbyExhibitText[lang].find(item => item.exhibitId === id && item.kind === "subtitle");
+    assert.equal(label.text, content.subtitle[lang]);
+    assert.equal(mobile.subtitle[lang], label.text);
+    assert.equal(mobile.summary[lang], content.overview[lang]);
+    const profile = generatedProfileByLanguage[lang].sections.find(section => section.id === "profile-experiments");
+    for (const text of [label.text + " " + mobile.summary[lang], profile.summary]) {
+      assert.match(text, lang === "zh" ? /我.{0,8}做的截图/ : /I (?:also )?built/i, "Credit the author of VoXnip");
+      assert.match(text, lang === "zh" ? /一直在用/ : /used.*ever since/i, "Keep the author's continued use of VoXnip");
+      assert.match(text, lang === "zh" ? /顺手/ : /love/i, "Describe what makes VoXnip useful in practice");
+    }
+  }
+});
+
+test("VoXnip keeps the complete poster clear of the foyer and shares one silent demo with mobile", () => {
+  const { id, width, height, position, angle } = VOXNIP_POSTER;
+  assert.equal(id, "tool_voxnip");
+  assert.ok(Math.abs(width / height - 1040 / 620) < 1e-6);
+  assert.equal(angle, -Math.PI / 2);
+  assert.ok(position.z - width / 2 > 4.979 && position.z + width / 2 + .042 < 11.716);
+  const work = exhibits.find(item => item.exhibitId === id);
+  assert.equal(work.type, "video");
+  assert.equal(work.media.imageUrls, undefined);
+  assert.ok(existsSync(publicPath("covers", id + ".webp")));
+  assert.equal(generatedMobileProjectItems.find(item => item.id === id).videoUrl, work.media.videoUrl);
+  const clip = readFileSync(publicPath(work.media.videoUrl));
+  assert.ok(clip.length < 1_000_000);
+  const header = clip.indexOf("mvhd");
+  assert.ok(header > 0);
+  assert.equal(clip.readUInt32BE(header + 20) / clip.readUInt32BE(header + 16), 24);
+  assert.equal(clip.includes("soun"), false);
 });
 
 test("films face their audience, separate from the original door planes", () => {

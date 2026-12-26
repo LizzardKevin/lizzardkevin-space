@@ -19,7 +19,17 @@ export const PRINTING_SCREEN = {
   width: 3.255,
   height: (3.255 * 9) / 16,
 } as const;
-export type GalleryScreenLayout = typeof LIVE_SCREEN | typeof PRINTING_SCREEN;
+// The east wall ends at z = 11.716 where the screening foyer opens.
+// Keep the full marked-up frame on the wall. Playback belongs to the work page.
+export const VOXNIP_POSTER = {
+  id: "tool_voxnip",
+  position: new Vector3(-5.06, 26.78, 8.85),
+  direction: new Vector3(-1, 0, 0),
+  angle: -Math.PI / 2,
+  width: 3.12,
+  height: 1.86,
+} as const;
+export type GalleryScreenLayout = typeof LIVE_SCREEN | typeof PRINTING_SCREEN | typeof VOXNIP_POSTER;
 
 // The short and tall openings already have matching colliders in the model.
 export const workInProgressDoors = ["TEMP_BLOCKER_004", "TEMP_BLOCKER_005", "TEMP_BLOCKER_006"] as const;

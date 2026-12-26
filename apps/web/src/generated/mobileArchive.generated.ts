@@ -114,8 +114,8 @@ export const generatedMobileTerminalCopy = {
         {
           "id": "profile-experiments",
           "title": "Experiments",
-          "meta": "Game worlds · Shenzhen and a snowbound manor",
-          "summary": "I built three stretches of Shenzhen’s waterfront for a fishing game. In a second game, a desk and a bookcase become clues, and an AI detective has to make sense of the player’s choices.",
+          "meta": "Game worlds and a screenshot tool",
+          "summary": "I built three stretches of Shenzhen’s waterfront for a fishing game. In a second game, a desk and a bookcase become clues for an AI detective. I also built VoXnip, a little screenshot tool for myself. I’ve used it ever since. I love being able to point out a detail and talk through the change as I draw.",
           "details": []
         }
       ]
@@ -266,8 +266,8 @@ export const generatedMobileTerminalCopy = {
         {
           "id": "profile-experiments",
           "title": "交互实验",
-          "meta": "游戏空间 · 深圳水岸与雪夜庄园",
-          "summary": "我把深圳的三段水岸做成可以散步和垂钓的游戏场景。在另一款推理游戏里，玩家从书房寻找线索，交给 AI 侦探推演案情。",
+          "meta": "游戏空间与截图工具",
+          "summary": "我把深圳的三段水岸做成可以散步和垂钓的游戏场景。在另一款推理游戏里，玩家从书房寻找线索，交给 AI 侦探推演案情。截语是我给自己做的截图小工具，做好以后就一直在用。能一边圈出要改的地方，一边说怎么改，特别顺手。",
           "details": []
         }
       ]
@@ -1614,6 +1614,60 @@ export const generatedMobileProjectItems = [
         "调查上锁的抽屉",
         "查看盖有火漆印的信件",
         "侦探陈述推理"
+      ]
+    }
+  },
+  {
+    "id": "tool_voxnip",
+    "title": "VoXnip",
+    "titleZh": "VoXnip 截语",
+    "indexLabel": {
+      "en": "2026 · Screenshot tool",
+      "zh": "2026 · 截图工具"
+    },
+    "category": "Experiment",
+    "stageId": "stage-explore",
+    "stageLabel": "Explore",
+    "summary": {
+      "en": "I’ve used VoXnip ever since I built it. What I love is talking as I mark up a screenshot. I circle the headline and say “Make this bigger,” then number the button and say “Turn it blue.” Each note stays with its mark, and the recipient can replay them in order.",
+      "zh": "写完截语，我就一直在用。提修改意见时，边圈边说特别顺手。圈住标题，说“再大一点”，给按钮标个号，说“换成蓝色”。每句话都跟着对应的标记，对方看一眼就知道我指哪儿，还能按顺序回放。"
+    },
+    "signal": {
+      "en": "Capture, annotation and replay",
+      "zh": "截图、标注与回放"
+    },
+    "spaceLayer": {
+      "en": "Screening Hall · East wall",
+      "zh": "放映厅 · 东墙"
+    },
+    "archiveNote": {
+      "en": "0.1.2 · 25 Dec 2026",
+      "zh": "0.1.2 · 2026 年 12 月 25 日"
+    },
+    "mediaKind": "video",
+    "mediaStatus": {
+      "en": "24-second silent demo",
+      "zh": "24 秒无声演示"
+    },
+    "subtitle": {
+      "en": "A little screenshot tool I built for myself.",
+      "zh": "我给自己做的截图小工具。"
+    },
+    "story": {
+      "en": "The replay rebuilds only the marks you keep, without the original audio by default. Where attachments are supported, VoXnip tries to add the image, replay and notes to your draft. Edit the text or remove attachments before you press Send.",
+      "zh": "回放只重建保留的标注，默认不带原声。在支持附件的输入框里，截语会尝试把成图、回放和说明放回草稿。你可以改字、删附件，最后自己点发送。"
+    },
+    "videoUrl": "/exhibits/tool_voxnip/video/showcase.mp4",
+    "tags": {
+      "en": [
+        "Windows 11 x64",
+        "Portable",
+        "MIT"
+      ],
+      "zh": [
+        "Windows 11 x64",
+        "便携版",
+        "MIT"
       ]
     }
   }

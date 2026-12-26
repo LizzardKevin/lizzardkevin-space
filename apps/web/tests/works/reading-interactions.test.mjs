@@ -10,12 +10,14 @@ import { packCloud } from "../../vite.point-clouds.ts";
 
 test("catalogue keeps one clear focal row and a symmetric falloff across the loop seam", async () => {
   const { wheelRow, distance } = await importSourceModule("pages/works/catalogueMotion.ts");
+  const { generatedExhibitLabels } = await importSourceModule("generated/exhibitLabels.generated.ts");
+  const size = Object.keys(generatedExhibitLabels).length;
   const centre = wheelRow(0);
   assert.equal(centre.scale, 1);
   assert.equal(centre.opacity, 1);
   for (let i = 1; i <= 5; i++) {
     const row = wheelRow(i);
-    assert.deepEqual(row, wheelRow(distance(15 - i, 0, 15)));
+    assert.deepEqual(row, wheelRow(distance(size - i, 0, size)));
     assert.ok(row.scale < wheelRow(i - 1).scale && row.opacity < wheelRow(i - 1).opacity);
   }
   assert.doesNotMatch(readSourceFile("pages/works/WorkLoop.tsx"), /<h1/, "The header already names the catalogue");
@@ -142,7 +144,7 @@ test("Tree Habitat has three horizontal moves above one fixed podium and lift co
 test("single images do not split into strips", async () => {
   const { createStudy } = await importSourceModule("pages/works/catalogueStudies.ts");
   const data = Int16Array.from({ length: 80000 }, (_, i) => (i * 127) % 65535 - 32767);
-  for (const id of ["arch_storyline_studio", "photo_nyc_storybook"]) {
+  for (const id of ["arch_storyline_studio", "photo_nyc_storybook", "tool_voxnip"]) {
     const study = createStudy(id, data, 16/9), frame = study.model.slice();
     study.apply(frame, 1, 3);
     assert.deepEqual(frame, study.model);
@@ -223,8 +225,8 @@ test("catalogue wraps in both directions and morphs the same points from an inte
   const { views } = await importSourceModule("mobile/cloudSource.ts");
   const ids = Object.keys(generatedExhibitLabels);
   const size = ids.length;
-  assert.deepEqual(ids.filter(id => !views[id]), ["photo_nyc_storybook", "arch_storyline_studio", "music_peekaboo_live"],
-    "Every new model needs a catalogue view. Only stills and films should use their covers.");
+  assert.deepEqual(ids.filter(id => !views[id]), ["photo_nyc_storybook", "arch_storyline_studio", "music_peekaboo_live", "tool_voxnip"],
+    "Every new model needs a catalogue view. Keep flat works on their own images or wordmarks.");
   for (let i = -size * 3; i < size * 3; i++) {
     assert.equal(distance(wrap(i + 1, size), i, size), 1);
     assert.equal(distance(wrap(i - 1, size), i, size), -1);
@@ -271,6 +273,43 @@ function component(file, name) {
 }
 
 const WorkTitleText = vm.runInNewContext(component("pages/works/WorkTitleText.tsx", "WorkTitleText"), { React });
+
+test("VoXnip plays on request and releases its silent demo when leaving the work", () => {
+  const file = "pages/works/VoXnip.tsx";
+  const document = new EventTarget();
+  const observeDemo = vm.runInNewContext(component(file, "observeDemo"), { document });
+  const source = "/exhibits/tool_voxnip/video/showcase.mp4";
+  for (const language of ["zh", "en"]) {
+    const video = {
+      async play() { this.playing = true; },
+      pauses: 0, pause() { this.pauses++; }, removeAttribute(name) { delete this[name]; },
+      load() { assert.equal(this.src, undefined); this.released = true; },
+    };
+    let detach, started = false;
+    const demo = vm.runInNewContext(component(file, "VoXnipDemo"), {
+      React, observeDemo, workVideoPoster: id => "/covers/" + id + ".webp",
+      useRef: () => ({ current: video }), useEffect: setup => { detach = setup(); },
+      useState: () => [started, value => { started = value; }],
+    });
+    const [stage, caption] = demo({ language, source }).props.children;
+    const [player, button] = stage.props.children;
+    assert.equal(player.props.poster, "/covers/tool_voxnip.webp");
+    assert.equal(player.props.preload, "none");
+    assert.ok(player.props.playsInline && !player.props.autoPlay);
+    assert.match(caption.props.children, /模拟|simulated/);
+    assert.equal(video.src, undefined);
+    button.props.onClick();
+    assert.ok(started && video.playing);
+    assert.equal(video.src, source);
+    document.hidden = true;
+    document.dispatchEvent(new Event("visibilitychange"));
+    assert.equal(video.pauses, 1);
+    detach();
+    assert.equal(video.released, true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    assert.equal(video.pauses, 2);
+  }
+});
 
 test("a journal language switch updates the tab, description and sharing tags together", async () => {
   const preview = await import("../../src/app/sitePreview.ts");

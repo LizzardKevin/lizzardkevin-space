@@ -9,7 +9,7 @@ type WorkId = keyof typeof generatedExhibitLabels;
 const chapters: Record<string, readonly WorkId[]> = {
   photo: ["photo_nyc_storybook"],
   band: ["music_peekaboo_live"],
-  experiments: ["game_shenzhen_waters", "game_detective_study"],
+  experiments: ["game_shenzhen_waters", "game_detective_study", "tool_voxnip"],
 };
 
 export function ProfileWorks({ stage, language }: { stage: string; language: SupportedLanguage }) {
@@ -22,7 +22,7 @@ export function ProfileWorks({ stage, language }: { stage: string; language: Sup
           key={id}
           to={workRoute(id)}
           state={{ workSource: "profile" }}
-          data-profile-game={stage === "experiments" ? id : undefined}
+          data-profile-game={id.startsWith("game_") ? id : undefined}
           className="profile-workLink"
         >
           <img loading="lazy" decoding="async" src={workCover(id)} alt="" />
