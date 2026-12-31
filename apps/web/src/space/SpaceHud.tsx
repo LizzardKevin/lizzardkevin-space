@@ -9,7 +9,7 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { Object3D } from "three";
 import { bindFrameCaption } from "./frameCaption";
 import type { ProjectorReadout } from "../scenes/projector/projectorSlides";
-import { normalizeSupportedLanguage } from "../i18n/resolveInitialLanguage";
+import { usePageLanguage } from "../i18n/usePageLanguage";
 import { SpaceQuestHud } from "./quests/SpaceQuestHud";
 import { SpaceMinimap } from "./minimap/SpaceMinimap";
 import type { SpacePlayerPose } from "./spaceDailyResume";
@@ -44,8 +44,8 @@ type SpaceHudProps = {
 function FocusLabel({
   aimObject, exhibitHint, projectorHintVisible, projectorReadout, selectorHint, selectorBusy,
 }: Pick<SpaceHudProps, "aimObject" | "exhibitHint" | "projectorHintVisible" | "projectorReadout" | "selectorHint" | "selectorBusy">) {
-  const { t, i18n } = useTranslation();
-  const language = normalizeSupportedLanguage(i18n.resolvedLanguage);
+  const { t } = useTranslation();
+  const language = usePageLanguage();
   const caption = projectorHintVisible ? projectorReadout?.caption : undefined;
   const turning = selectorHint && selectorBusy;
   const work = turning ? null : exhibitHint;

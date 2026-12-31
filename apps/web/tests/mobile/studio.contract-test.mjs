@@ -18,7 +18,7 @@ for (const file of [shell, reader, studio, player, style, readSourceFile("styles
 }
 assert.match(shell, /<MobileExperience/);
 assert.match(reader, /<Studio visible=\{visible\}/);
-assert.match(reader, /normalizeSupportedLanguage/);
+assert.match(reader, /usePageLanguage\(\)/, "Phone language changes must render immediately without another tap");
 assert.match(reader, /i18n\.changeLanguage/);
 assert.match(reader, /save\("lang", next\)/);
 assert.doesNotMatch([reader, shell, player, studio].join("\n"), /\/scroll\/|\/works\/[A-Z]|\/archive\/|mobileArchive|MobileProjectItem/);

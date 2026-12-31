@@ -138,6 +138,21 @@ try {
   await shot('work-menu-narrow');
   const last=await entries.last().boundingBox();
   assert.ok(last.y+last.height<820);
+  await page.goto(new URL('works/tool_voxnip/',url).href);
+  await active();
+  await page.locator('.studio-enlarge').filter({hasText:'VoXnip 截语'}).waitFor();
+  const playerBefore=player();
+  const description=page.locator('meta[name=description]');
+  const zhNote=await description.getAttribute('content');
+  await settings.click();
+  const languages=page.locator('.topbar__settingsSegment').first();
+  await languages.getByText('EN',{exact:true}).click();
+  await page.waitForFunction(()=>document.title.startsWith("VoXnip ·"),null,{timeout:3000});
+  assert.notEqual(await description.getAttribute('content'),zhNote);
+  await languages.getByText('中',{exact:true}).click();
+  await page.waitForFunction(()=>document.title.startsWith("VoXnip 截语 ·"),null,{timeout:3000});
+  assert.equal(await description.getAttribute('content'),zhNote);
+  assert.equal(player(),playerBefore,"Switch languages without recreating the machine");
   assert.deepEqual(issues,[]);
   console.log("15 works, escape, real range drag, persistence, reset",custom);
 } finally {await browser.close();}

@@ -12,12 +12,8 @@ import { SmokeMark } from "./SmokeMark";
 import { MACHINE_NAME } from "../space/roomMotion";
 import { WorkDirectory } from "../desktop/WorkDirectory";
 import { StudioLens } from "../desktop/StudioLens";
-
-type SupportedLanguage = "zh" | "en";
-
-function normalizeLanguage(language: string | undefined): SupportedLanguage {
-  return language?.toLowerCase().startsWith("zh") ? "zh" : "en";
-}
+import type { SupportedLanguage } from "../i18n/resolveInitialLanguage";
+import { usePageLanguage } from "../i18n/usePageLanguage";
 
 function writeStoredLanguage(language: SupportedLanguage) {
   try {
@@ -67,9 +63,7 @@ export function TopBar({
     onSound(enabled);
   }
   const { settings, setQualityPreset, setMotionBlurEnabled } = useSpaceVisualSettings();
-  const [activeLanguage, setActiveLanguage] = useState<SupportedLanguage>(() =>
-    normalizeLanguage(i18n.resolvedLanguage ?? i18n.language),
-  );
+  const activeLanguage = usePageLanguage();
   const [isChangingLanguage, setIsChangingLanguage] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [motionOpen, setMotionOpen] = useState(false);
@@ -132,20 +126,6 @@ export function TopBar({
     };
   }, [settingsOpen]);
 
-  useEffect(() => {
-    const syncLanguage = (language: string) => {
-      const next = normalizeLanguage(language);
-      setActiveLanguage(next);
-      document.documentElement.lang = next;
-    };
-
-    syncLanguage(i18n.resolvedLanguage ?? i18n.language);
-    i18n.on("languageChanged", syncLanguage);
-    return () => {
-      i18n.off("languageChanged", syncLanguage);
-    };
-  }, [i18n]);
-
   const changeLanguage = useCallback(
     async (next: SupportedLanguage) => {
       if (isChangingLanguage || next === activeLanguage) return;
@@ -153,8 +133,6 @@ export function TopBar({
       try {
         await i18n.changeLanguage(next);
         writeStoredLanguage(next);
-        document.documentElement.lang = next;
-        setActiveLanguage(next);
       } finally {
         setIsChangingLanguage(false);
       }

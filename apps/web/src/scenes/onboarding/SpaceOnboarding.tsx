@@ -3,7 +3,7 @@ import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import * as THREE from "three";
-import { usePageLanguage } from "../../scroll/usePageLanguage";
+import { usePageLanguage } from "../../i18n/usePageLanguage";
 import {
   SPACE_ONBOARDING_COMPLETE_FADE_MS,
   SPACE_ONBOARDING_SIGNS,

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { normalizeSupportedLanguage } from "../i18n/resolveInitialLanguage";
+import { usePageLanguage } from "../i18n/usePageLanguage";
 import { usePageTitle } from "../app/usePageTitle";
 import { Studio, Icon, WorkIndex } from "../mobile/Studio";
 import type { MobileRouteView } from "../mobile/mobileRouteView";
@@ -20,7 +20,7 @@ function save(key: string, value: string) {
 
 export function MobileExperience({ routeView }: { routeView: MobileRouteView }) {
   const { i18n, t } = useTranslation();
-  const language = normalizeSupportedLanguage(i18n.resolvedLanguage ?? i18n.language);
+  const language = usePageLanguage();
   const zh = language === "zh";
   const navigate = useNavigate();
   const { state } = useLocation();

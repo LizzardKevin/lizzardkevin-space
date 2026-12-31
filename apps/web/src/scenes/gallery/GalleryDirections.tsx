@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useCanvasFamily } from "./useCanvasFamily";
 import { inkFont, inkLine } from "../../styles/spaceInk";
-import { usePageLanguage } from "../../scroll/usePageLanguage";
+import { usePageLanguage } from "../../i18n/usePageLanguage";
 import {
   BoxGeometry,
   BufferGeometry,

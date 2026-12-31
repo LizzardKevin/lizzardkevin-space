@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { useTranslation } from "react-i18next";
+import { usePageLanguage } from "../i18n/usePageLanguage";
 import { inkFont, spaceInkFamily } from "../styles/spaceInk";
 import { generatedStartLobbyExhibitText } from "../generated/startLobbyExhibitText.generated.ts";
 import {
@@ -67,10 +67,6 @@ type BarrageRuntime = Omit<StartLobbyBarrageHandle, "field"> & {
 function seededUnit(seed: number) {
   const value = Math.sin(seed * 91.713) * 43_758.5453;
   return value - Math.floor(value);
-}
-
-function resolveLanguage(language: string | undefined) {
-  return language?.startsWith("zh") ? "zh" : "en";
 }
 
 function createBarrageRuntime(
@@ -475,8 +471,7 @@ export const StartLobbyBarrage = forwardRef<StartLobbyBarrageHandle, StartLobbyB
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const pointerRef = useRef<HTMLDivElement>(null);
     const runtimeRef = useRef<BarrageRuntime | null>(null);
-    const { i18n } = useTranslation();
-    const language = resolveLanguage(i18n.resolvedLanguage ?? i18n.language);
+    const language = usePageLanguage();
 
     useImperativeHandle(
       forwardedRef,

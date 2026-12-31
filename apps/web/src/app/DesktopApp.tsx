@@ -14,7 +14,7 @@ import { flushSync } from "react-dom";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { usePageTitle } from "./usePageTitle";
-import { normalizeSupportedLanguage } from "../i18n/resolveInitialLanguage";
+import { usePageLanguage } from "../i18n/usePageLanguage";
 import { useAudioDirector } from "../audio/useAudioDirector";
 import {
   SPACE_POINTER_LOCK_FAILED_EVENT,
@@ -73,7 +73,7 @@ export default function DesktopApp() {
   const location = useLocation();
   const navigate = useNavigate();
   const audio = useAudioDirector();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const boot = useSpaceBootController();
   const [handoff, dispatchHandoff] = useReducer(
     reduceStartLobbyHandoff,
@@ -105,7 +105,7 @@ export default function DesktopApp() {
       setWarm(false);
     }
   }
-  const language = normalizeSupportedLanguage(i18n.resolvedLanguage ?? i18n.language);
+  const language = usePageLanguage();
   const zh = language === "zh";
   const work = route.kind === "space" && route.target === "work"
     ? exhibitSummary(route.selection, language) : null;

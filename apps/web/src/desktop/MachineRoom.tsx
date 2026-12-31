@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MACHINE_NAME, WHITE_MS, type GalleryDeparture } from "../space/roomMotion";
-import { usePageLanguage } from "../scroll/usePageLanguage";
+import { usePageLanguage } from "../i18n/usePageLanguage";
 import { useAudioDirector } from "../audio/useAudioDirector";
 import { playGatewaySound } from "../lobby/gatewaySound";
 import { rememberRecords } from "../space/studioRecords";

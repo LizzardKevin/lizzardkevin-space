@@ -9,7 +9,7 @@ import {
   type RefObject,
 } from "react";
 import * as THREE from "three";
-import { usePageLanguage } from "../../scroll/usePageLanguage";
+import { usePageLanguage } from "../../i18n/usePageLanguage";
 import { useGLTF } from "@react-three/drei";
 import type { WebGPURenderer } from "three/webgpu";
 import { createWebGPURenderer } from "../../rendering/createWebGPURenderer";

@@ -101,7 +101,12 @@ assert(!files.topbar.includes(" disabled={isChangingLanguage}"), "Changing langu
 assert(files.topbar.includes('document.addEventListener("keydown", closeOnEscape)'), "Close the language panel even after focus leaves the language switch");
 assert(files.topbar.includes("isChangingLanguage"), "language toggle must guard against repeated async changes");
 assert(files.topbar.includes("await i18n.changeLanguage(next)"), "language toggle must await i18n language changes");
-assert(files.topbar.includes("document.documentElement.lang = next"), "language toggle must sync document language");
+const languageRuntime = readProjectFile("apps/web/src/i18n/i18n.ts");
+assert.match(languageRuntime, /document\.documentElement\.lang = [\s\S]*i18n\.on\("languageChanged", syncDocumentLanguage\)/,
+  "Keep the document language in sync from both desktop and phone controls");
+for (const file of ["components/TopBar.tsx", "app/DesktopApp.tsx", "pages/SpaceDesktopExperience.tsx", "desktop/MachineRoom.tsx"]) {
+  assert.match(readProjectFile("apps/web/src/" + file), /usePageLanguage\(\)/, file + " must refresh with the selected language");
+}
 assert(files.topbar.includes("topbar__settingsButton"), "TopBar must expose a compact settings icon button");
 assert(files.topbar.includes("topbar__settingsPanel"), "TopBar must render language and visual controls in a settings panel");
 assert(files.topbar.includes("setQualityPreset"), "settings panel must update the SPACE renderer profile");

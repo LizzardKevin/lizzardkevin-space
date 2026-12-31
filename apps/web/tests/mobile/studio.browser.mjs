@@ -57,6 +57,12 @@ try {
   await page.waitForURL("**/works/arch_sky_village");
   const details = page.locator(".studio-selection");
   await details.filter({hasText:'06A'}).waitFor();
+  await page.getByRole("button", { name: "切换到英文" }).tap();
+  await details.filter({hasText:"View"}).waitFor({timeout:3000});
+  assert.equal(await page.locator(".studio-about").innerText(),"About");
+  await page.getByRole("button", { name: "Switch to Chinese" }).tap();
+  await details.filter({hasText:"详情"}).waitFor({timeout:3000});
+  assert.equal(await page.locator(".studio-about").innerText(),"关于我");
   await page.getByRole("button", { name: "下一件" }).tap();
   await page.waitForURL("**/works/photo_nyc_storybook");
   await details.filter({hasText:'SD 01'}).waitFor();
@@ -85,6 +91,10 @@ try {
   await details.tap();
   await page.waitForURL("**/devstories");
   await checkFrame();
+  await page.getByRole("button", { name: "切换到英文" }).tap();
+  await page.waitForFunction(()=>document.title.startsWith("Dev Stories"),null,{timeout:3000});
+  await page.getByRole("button", { name: "Switch to Chinese" }).tap();
+  await page.waitForFunction(()=>document.title.startsWith("开发日志"),null,{timeout:3000});
   assert.equal(frames, 1, "Keep one machine through reading, history and rotation");
 
   await page.route("**/studio/touch.html", route =>

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { CanvasTexture, MathUtils, SRGBColorSpace, Vector3, type Group, type Mesh, type MeshBasicMaterial } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { banyanLabel } from "../../content/banyanLabel";
-import { usePageLanguage } from "../../scroll/usePageLanguage";
+import { usePageLanguage } from "../../i18n/usePageLanguage";
 import { ARCHIVE_FLOOR_Y, canSeeArchiveShelf } from "./archiveRoom";
 import { banyanClay } from "./banyanClay";
 import { useCanvasFamily } from "./useCanvasFamily";

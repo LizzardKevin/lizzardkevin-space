@@ -7,6 +7,7 @@ import { loadManifest } from "../exhibits/manifest";
 import type { ExhibitManifestItem } from "../exhibits/manifest";
 import type { ProjectorReadout, ProjectorSlideCommand, ProjectorSlideDirection } from "../scenes/projector/projectorSlides";
 import { useTranslation } from "react-i18next";
+import { usePageLanguage } from "../i18n/usePageLanguage";
 import { useSearchParams } from "react-router-dom";
 import { SpaceCanvasHost } from "../space/SpaceCanvasHost";
 import { SpaceHud } from "../space/SpaceHud";
@@ -95,7 +96,8 @@ export function SpaceDesktopExperience({
   const [volume, setVolume] = useState<DisplayWork | null>(null);
   if (routeBlocked && volume) setVolume(null);
   const [exhibitTarget, setExhibitTarget] = useState<ExhibitTarget | null>(null);
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const language = usePageLanguage();
   const audio = useAudioDirector();
   const [manifestResult, setManifestResult] = useState<{
     attemptId: number;
@@ -255,7 +257,7 @@ export function SpaceDesktopExperience({
   }, [exhibitTarget]);
 
   const exhibitHintForTarget = exhibitTarget?.interactionKind === "exhibit"
-    ? exhibitSummary(exhibitTarget.exhibitId, i18n.resolvedLanguage ?? i18n.language)
+    ? exhibitSummary(exhibitTarget.exhibitId, language)
     : null;
 
   const handleSpacePoseSample = useCallback(
@@ -481,7 +483,7 @@ export function SpaceDesktopExperience({
           </>
         )}
       />
-      {volume && <WorkVolume work={volume} language={i18n.resolvedLanguage ?? i18n.language} onClose={() => setVolume(null)} />}
+      {volume && <WorkVolume work={volume} language={language} onClose={() => setVolume(null)} />}
     </>
   );
 }
