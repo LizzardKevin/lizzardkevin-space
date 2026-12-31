@@ -569,6 +569,27 @@
       }
     },
     {
+      "exhibitId": "game_twin_gallery",
+      "type": "video",
+      "media": {
+        "imageUrls": [
+          "/exhibits/game_twin_gallery/img/irena-koval.webp",
+          "/exhibits/game_twin_gallery/img/lida.webp"
+        ],
+        "imageCaptions": {
+          "en": [
+            "Concept art · Irena Koval, the curator",
+            "Concept art · Lida"
+          ],
+          "zh": [
+            "角色概念设定 · 馆长伊蕾娜·科瓦尔",
+            "角色概念设定 · 莉妲"
+          ]
+        },
+        "videoUrl": "/exhibits/game_twin_gallery/video/black-market.mp4"
+      }
+    },
+    {
       "exhibitId": "arch_storyline_studio",
       "type": "image",
       "media": {

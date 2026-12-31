@@ -2,9 +2,8 @@ import collection from "../space/volume/collection.json" with { type: "json" };
 import { exhibitIndexLabels, generatedExhibitLabels } from "../generated/exhibitLabels.generated.ts";
 
 // Use the same physical order, titles and selected photographs as the gallery.
-// The reserved 06B face has no entry.
 const vinyl = ["#b8d75c", "#544897", "#e86650", "#68ceb9", "#6353b6", "#ecd366",
-  "#c96391", "#8ed4e6", "#eea853", "#276d61", "#e97b92"];
+  "#c96391", "#8ed4e6", "#eea853", "#276d61", "#e97b92", "#3854a2"];
 const usb = ["#8872be", "#65afe1", "#f68041"];
 
 export const catalogue = (Object.keys(collection) as (keyof typeof collection)[]).map(id => {

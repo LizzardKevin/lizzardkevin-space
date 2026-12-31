@@ -2,12 +2,14 @@ import type { Camera, PerspectiveCamera, Scene, WebGLRenderer } from "three";
 import { sampleMachineApproach, sampleMachineWithdrawal } from "../space/roomMotion";
 import { setStudioLanguage } from "../space/studioLanguage";
 import { connectRecords } from "../space/studioRecords";
+import { connectProjection } from "../media/projectionFrames";
 
 /** Runs inside the isolated STUDIO frame. The camera rig, media, pointer
  * picking and idle motion continue to belong to the current artwork. */
 function connectMachine() {
   const { port1: port, port2 } = new MessageChannel();
   connectRecords(port);
+  connectProjection(port);
   parent.postMessage("space:machine-frame", location.origin, [port2]);
   const frame = window as Window & { __THREE_DEVTOOLS__?: EventTarget };
   const observed = frame.__THREE_DEVTOOLS__ = new EventTarget();
@@ -169,6 +171,8 @@ function connectMachine() {
       frame.dispatchEvent(new CustomEvent("studio-preview", { detail: data.id }));
     } else if (data?.type === "directory" && live && !retreating) {
       frame.dispatchEvent(new CustomEvent("studio-directory", { detail: data.open }));
+    } else if (data?.type === "screening" && live && !retreating) {
+      roomActive(!data.open);
     } else if (data?.type === "work-lens") {
       frame.dispatchEvent(new CustomEvent("studio-lens", { detail: data.lens }));
     } else if (typeof data?.sound === "boolean") {

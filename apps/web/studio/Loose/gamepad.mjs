@@ -857,5 +857,10 @@ export function bindGamepad(a,fx) {
     shadow.position.x=root.position.x;shadow.position.z=root.position.z
     return true
   }
-  return {root,parts,sticker,tick,home,get airborne(){return airborne},get bounces(){return bounces},get hovered(){return !!hot},get held(){return down.size>0},get active(){return down.values().next().value?.part.name??hot?.name??null},get inspecting(){return inspect}}
+  // Only the displayed rest height changes, never the grab target or throw.
+  function cableSupport(height){
+    if(inspect||anim||drag)return
+    root.position.y=airborne||carrying.lengthSq()?Math.max(root.position.y,home.y+height):home.y+height
+  }
+  return {root,parts,sticker,tick,home,cableSupport,get cableActive(){return !inspect&&!anim},get airborne(){return airborne},get bounces(){return bounces},get hovered(){return !!hot},get held(){return down.size>0},get active(){return down.values().next().value?.part.name??hot?.name??null},get inspecting(){return inspect}}
 }

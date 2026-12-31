@@ -8,7 +8,7 @@ import { fragmentShader, vertexShader } from "./cloudShaders";
 
 const { clamp, damp } = MathUtils;
 const initialYaw: Record<string, number> = {
-  arch_antarctic_station: .94, arch_sovereignty_of_voices: -.91, arch_sky_village: -.36,
+  arch_antarctic_station: .94, arch_sovereignty_of_voices: -.91, arch_sky_village: -.36, game_twin_gallery: 2.48,
   arch_mongolia_new_city: -.56, arch_treehabitat: -.53, game_shenzhen_waters: -.46,
   photo_nyc_storybook: -.48, tool_voxnip: -.33, music_peekaboo_live: -.26,
 };

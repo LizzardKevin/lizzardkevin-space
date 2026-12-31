@@ -82,7 +82,7 @@ Windows 用「启动试玩-windows.bat」，macOS 用「启动试玩-mac.command
 对准画框、展台或屏幕，单击或按回车打开作品。看向转台、摄影书或照片投影时，按 Q 或 E 切换。
 按 Esc 使用顶部导航，再点展厅画面继续行走。
 
-本机已配置播放器时，选择「进入 STUDIO」可直接操作机箱。作品目录仍可通过 /works 访问。
+选择「进入 STUDIO」操作机箱。打开右上角的作品目录，选择「双生画廊」或翻到第六张唱片的 B 面，点「实机」观看完整片段。
 `;
 
 const startMacSh = `#!/usr/bin/env bash
@@ -121,6 +121,14 @@ mkdirSync(releaseDir, { recursive: true });
 
 copyDirectory(distDir, releaseDir);
 copyFileSync(join(root, "scripts", "preview-space.py"), join(releaseDir, "preview-space.py"));
+// The Node launcher serves the same public resources to the isolated player.
+writeFileSync(join(releaseDir, "serve.json"), JSON.stringify({
+  directoryListing: false,
+  headers: [{
+    source: "/{assets,fonts,audio,studio,exhibits,volumes,covers}/**",
+    headers: [{ key: "Access-Control-Allow-Origin", value: "null" }],
+  }],
+}), "utf8");
 writeFileSync(join(releaseDir, "测试说明.txt"), readme, "utf8");
 writeFileSync(join(releaseDir, "启动试玩-mac.sh"), startMacSh, { utf8: true, mode: 0o755 });
 writeFileSync(join(releaseDir, "启动试玩-mac.command"), startMacCommand, { utf8: true, mode: 0o755 });

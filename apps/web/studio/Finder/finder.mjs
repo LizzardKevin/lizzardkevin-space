@@ -155,7 +155,18 @@ export function bindFinder(a,fx,options={}){
    const exposing=view.tick(now,dt,focus,parts.ScreenTilt.amount)
    return previous||mechanical||changed||exposing
  }
- return {root,nodes,eye:view.eye,home:pose.home,hit,hover,press,move,release,wheel,tick,
+ let shifted=false
+ function cableSupport(height,shift=0){
+   if(pose.fraction>.04||pose.inspecting)return
+   root.position.y=pose.falling||held||pose.fraction?Math.max(root.position.y,pose.home.y+height):pose.home.y+height
+   // Only a resting camera yields when its open monitor meets a fixed plug.
+   if(!held&&!pose.falling&&!pose.fraction){
+     if(shift||shifted)root.position.x=pose.home.x-shift
+     shifted=shift>0
+   }
+ }
+ return {root,nodes,eye:view.eye,home:pose.home,hit,hover,press,move,release,wheel,tick,cableSupport,
+   get cableActive(){return !pose.inspecting&&pose.fraction<=.04},
    beforeRender:view.beforeRender,open,close,
    get inspecting(){return pose.inspecting},get falling(){return pose.falling},get held(){return !!held},get active(){return held?.part||hovered},
    get powered(){return view.powered},get playing(){return view.playing},get shots(){return view.shots},

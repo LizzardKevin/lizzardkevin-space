@@ -5,9 +5,9 @@ import {shuffledDeck} from './shuffle.mjs'
 import {$,notice} from './params.mjs'
 
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x))
-import {AudioEngine, soundFile, contacts, music} from './audio.mjs'
-const gap={focus:.116,dial:.032,browse:.041,press:.026,type:.031,cord:.25,flutter:.19,align:.14,sdDrop:.044,usbDrop:.05,air:.11,release:.026,touch:.08,shelf:.14}
-const pan={dial:.39,press:.12,browse:-.28,confirm:-.22,pause:.33,advance:.36,doorOpen:.42,doorClose:.42,motor:.42,motorBack:.42,spindle:.42,jackIn:-.4,jackOut:-.4,usbIn:-.28,usbOut:-.28,sdIn:-.32,sdOut:-.32,cord:-.55,cushion:-.55,project:-.48,lightOut:-.48,dust:.36,type:.38}
+import {AudioEngine, soundFile, contacts, objectContacts, music} from './audio.mjs'
+const gap={focus:.116,dial:.032,browse:.041,press:.026,type:.031,flutter:.19,align:.14,sdDrop:.044,usbDrop:.05,air:.11,release:.026,touch:.08,shelf:.14}
+const pan={dial:.39,press:.12,browse:-.28,confirm:-.22,pause:.33,advance:.36,doorOpen:.42,doorClose:.42,motor:.42,motorBack:.42,spindle:.42,jackIn:-.4,jackOut:-.4,usbIn:-.28,usbOut:-.28,sdIn:-.32,sdOut:-.32,project:-.48,lightOut:-.48,dust:.36,type:.38}
 
 // One calibrated bank of non-overlapping PCM slices. Start and stop on actual
 // sample boundaries; the first click doesn't have to wait for a codec.
@@ -148,7 +148,8 @@ export function mixer(bank,strings){
           return {analyzer,wave:new Float32Array(analyzer.fftSize),bins:new Uint8Array(analyzer.frequencyBinCount)}
        })
        foley=bufferOf(ctx,bank,contacts)
-       mediaVoice=createMediaFoley(ctx,output,foley,bank)
+       const objects=objectContacts&&bufferOf(ctx,bank,objectContacts)
+       mediaVoice=createMediaFoley(ctx,output,foley,bank,objects)
     }
     if(roomActive&&!document.hidden){
        if(ctx.state==='suspended')ctx.resume().catch(()=>{})

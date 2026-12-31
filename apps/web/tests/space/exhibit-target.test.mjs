@@ -102,9 +102,10 @@ test("every gallery work has a cloud, photographs and a unique STUDIO address", 
     "Keep only mounted clouds and their selected frames under public/volumes");
   assert.deepEqual(addresses, new Set([
     "vinyl01A","vinyl01B","vinyl02A","vinyl02B","vinyl03A","vinyl03B",
-    "vinyl04A","vinyl04B","vinyl05A","vinyl05B","vinyl06A","sd01","usb01","usb02","usb03",
+    "vinyl04A","vinyl04B","vinyl05A","vinyl05B","vinyl06A","vinyl06B","sd01","usb01","usb02","usb03",
   ]));
   assert.equal(items.arch_sky_village.number, "06A");
+  assert.equal(items.game_twin_gallery.number, "06B");
   assert.equal(items.photo_nyc_storybook.medium, "sd");
   assert.deepEqual(["game_shenzhen_waters", "tool_voxnip", "game_detective_study"].map(id => items[id].number), ["01", "02", "03"]);
 });

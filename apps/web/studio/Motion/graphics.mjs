@@ -1,3 +1,4 @@
+import shelf from '../shelf.json' with { type: 'json' }
 import {sampleField} from './card.mjs'
 export const palette=['#3153ae','#238dbc','#33bfae','#abd36e','#ffbc43','#fc725a','#ce5182','#784cc5']
 export function imprint(text,variant=0,time=0){
@@ -19,8 +20,9 @@ export function nextSource(source,direction){
     ? sources.findLast(i=>i<source)??sources.at(-1)
     : sources.find(i=>i>source)??sources[0]
 }
+const doubleSided = new Set(shelf.filter(row=>row.side===1).map(row=>row.slot))
 export function hasSideB(slot){
-  return sourceForSlot(slot)===0&&slot<5
+  return doubleSided.has(slot)
 }
 export function sourceForSlot(slot){
   if(!Number.isInteger(slot))return -1

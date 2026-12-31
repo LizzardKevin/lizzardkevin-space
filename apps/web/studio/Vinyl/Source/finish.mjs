@@ -1,28 +1,5 @@
 // Local detail for the Player. Keep the main scene's light rig, wear masks,
 // transmission controls and tone mapper. All distances in the shader are mm.
-const clear = `
-  vec3 vv=normalize(vViewPosition);
-  vec3 re=inverseTransformDirection(reflect(-vv,normal),viewMatrix);
-  float f=pow(1.-max(0.,dot(vv,normal)),2.6);
-  vec3 q=playerP / 60.;
-  float height=q.y+.27*q.z+.18*q.x;
-  float bar=height+.57*re.x+.26*re.z-.25*re.y;
-  float broad=1.-smoothstep(.02,.28,abs(bar-.46));
-  float strip=1.-smoothstep(.006,.042,abs(bar-.55));
-  float shade=1.-smoothstep(.055,.235,abs(bar+.31));
-  float bounce=1.-smoothstep(.008,.062,abs(bar+.89));
-  float frame=max(abs(playerP.y),abs(playerP.z));
-  float edge=smoothstep(56.6,59.8,frame);
-  float bead=(1.-smoothstep(.22,1.24,abs(frame-58.5)))*.83;
-  float glint=.089*broad+.14*strip+.1*bounce+.18*f+.34*bead;
-  outgoingLight=mix(outgoingLight,vec3(.11,.16,.21),shade*.26+edge*.19);
-  outgoingLight+=glint*vec3(.97,.995,1.04);
-  diffuseColor.a=min(.92,diffuseColor.a+glint*.51+edge*.136+shade*.072);
-  // The nearly edge-on return bends can be finer than one fragment.
-  // Weight them by projected area to prevent a bright sliver over the ink.
-  float footprint=length(fwidth(playerP));
-  diffuseColor.a*=smoothstep(0.,.2,dot(normal,vv))*(1.-smoothstep(4.,24.,footprint));
-`
 const resin = `
   vec2 uv=playerP.zy;
   vec2 direction=normalize(uv);
@@ -156,11 +133,7 @@ export function finishVinyl(root){
   root.traverse(o=>{
     if(!o.isMesh)return
     const n=o.name
-    if(/^VR_(Right|Left|Spine|Lip|Seat|Recess|Liner|Guide|Pivot|Catch|Hub|Saddle)/.test(n)) {
-      // Right leaf geometry is relative to the hinge at the rear of the case.
-      const moving=/^VR_(Right|Lip|Recess)_/.test(n)
-      coat(o,moving?'lid':'sheet',moving?clear.replace('vec3 q=playerP /','vec3 q=(playerP+vec3(4.16,0.,-60.)) /').replace('abs(playerP.z)','abs(playerP.z-60.)'):clear)
-    } else if(/^VD_Press_/.test(n))coat(o,'press',resin,dye)
+    if(/^VD_Press_/.test(n))coat(o,'press',resin,dye)
     else if(/^VD_Rim_/.test(n))coat(o,'vinyl-edge','',dye)
     else if(/^VP_Window$/.test(n))coat(o,'reader-glass',windowLight)
     else if(n==='VP_Eject_Cap'){

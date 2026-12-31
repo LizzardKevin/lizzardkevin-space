@@ -5,6 +5,7 @@ import { webPath } from "../helpers/projectPaths.mjs";
 import { previousWorkIds } from "../../src/app/previousWorks.ts";
 import { pagePath, siteSections } from "../../src/app/sitePreview.ts";
 import collection from "../../src/space/volume/collection.json" with { type: "json" };
+import { music, soundPath } from "../../studio/Web/audio.mjs";
 
 const distDir = webPath("dist");
 const assetsDir = webPath("dist/assets");
@@ -138,16 +139,26 @@ assert.match(entryScriptMatch[1], /^\//,
 const entryAssetPath = assetPathFromHtmlPath(entryScriptMatch[1]);
 const entryJs = readText(join(distDir, entryAssetPath));
 
-for (const [id, { images }] of Object.entries(collection)) {
+for (const [id, { images, film }] of Object.entries(collection)) {
   for (const image of images) {
     const file = join(distDir, image);
     assert(existsSync(file) && statSync(file).size > 0,
       id + " is missing a selected image in the deployed files. Check vite.public-assets.ts for " + image);
   }
+  if (film) {
+    for (const clip of [film.preview, ...film.parts.map(part=>part.src)]) {
+      assert(existsSync(join(distDir,clip)), id+" is missing a published film "+clip);
+      assert(!indexHtml.includes(clip), "Do not preload a work's video in the lobby");
+    }
+  }
 }
-for(const file of ["studio/index.html","studio/touch.html","studio/desk.bin","studio/Foley.wav"]) {
+for(const file of ["studio/index.html","studio/touch.html","studio/desk.bin",soundPath("foley"),soundPath("objects")]) {
   assert(existsSync(join(distDir,file)), "The public STUDIO needs "+file);
 }
+const previews = [...music.map(([id])=>id), "cabin", "knightMusic"].map(soundPath);
+assert(!indexHtml.includes("studio/samples/"), "The lobby should never preload the record collection");
+assert.deepEqual(readdirSync(join(distDir,"studio/samples")).map(name=>"studio/samples/"+name).sort(),
+  previews.sort(), "Publish only the STUDIO excerpts, including the two hover tracks");
 assert(!assetFiles.some(name=>/^(?:WorkDetailPage|ArchiveHub|ScrollPageShell|WorksIndex|ProfileParticleHost)-/.test(name)));
 assert(!existsSync(join(distDir,"particles")));
 assert(!existsSync(join(distDir,"clouds")));

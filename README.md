@@ -24,7 +24,7 @@ npm run package:test # 本地试玩 zip → release/
 |------|------|
 | `apps/web/` | Vite 前端 |
 | [STUDIO 模型与交互](apps/web/studio) | [整机 GLB](apps/web/studio/models/SPACE-B.glb)、手柄、相机、贝斯、树和手记本 |
-| [作品选片](apps/web/src/space/volume/collection.json) | SPACE 和 STUDIO 共用的 15 件作品、照片顺序及双语介绍 |
+| [作品选片](apps/web/src/space/volume/collection.json) | SPACE 和 STUDIO 共用的 16 件作品、照片顺序及双语介绍 |
 | `apps/web/public/models/` | 主场景、中庭模型和静态光照 |
 | `apps/web/public/exhibits/` | 作品清单、模型、双语图注、照片和原声片段 |
 | `docs/` | 命名规范、部署、DevLog（[`docs/devlog/`](docs/devlog/)） |

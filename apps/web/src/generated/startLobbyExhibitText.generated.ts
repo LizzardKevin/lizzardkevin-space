@@ -103,6 +103,16 @@ export const generatedStartLobbyExhibitText = {
       "text": "Co-housing in Brooklyn"
     },
     {
+      "exhibitId": "game_twin_gallery",
+      "kind": "title",
+      "text": "Twin Gallery"
+    },
+    {
+      "exhibitId": "game_twin_gallery",
+      "kind": "subtitle",
+      "text": "When the gallery closes, the auction begins"
+    },
+    {
       "exhibitId": "arch_storyline_studio",
       "kind": "title",
       "text": "Storyline Studio"
@@ -253,6 +263,16 @@ export const generatedStartLobbyExhibitText = {
       "exhibitId": "arch_sky_village",
       "kind": "subtitle",
       "text": "布鲁克林的多代共居住宅"
+    },
+    {
+      "exhibitId": "game_twin_gallery",
+      "kind": "title",
+      "text": "双生画廊"
+    },
+    {
+      "exhibitId": "game_twin_gallery",
+      "kind": "subtitle",
+      "text": "画廊闭馆，黑市开场"
     },
     {
       "exhibitId": "arch_storyline_studio",

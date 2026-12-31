@@ -1,6 +1,7 @@
 import {bindMusicLabel} from '../Controls/Glass/Source/music-label.mjs'
 import {acrylicKey,keySpill} from '../Controls/Glass/Source/key-optics.mjs'
 import {bindDirection} from '../Controls/Glass/Source/direction.mjs'
+import {bindButton} from '../Controls/Glass/Source/button-motion.mjs'
 import * as THREE from 'three'
 import {drawCard,field} from './card.mjs'
 import {bindEmitters} from './emitters.mjs'
@@ -30,7 +31,7 @@ export function bindControls(root,{invalidate=()=>{},onPrint,onMedia,text='SPACE
   const oldQ=document.createElement('canvas')
   oldQ.width=640;oldQ.height=420
   let qMode='',qStart=-1,qHover=null,previewURL=null
-  const disposers=[],ticks=new Map(),springs=new Map(),rest={}
+  const disposers=[],ticks=new Map(),buttons=new Map(),angles={}
   const music=bindMusicLabel(root,invalidate,reduced)
   disposers.push(music.dispose)
   const startTime=performance.now()
@@ -122,7 +123,7 @@ export function bindControls(root,{invalidate=()=>{},onPrint,onMedia,text='SPACE
       shell.dispose();material.dispose();tex.dispose()
     })
     return {
-      contact(pos){material.uniforms.brightness.value=1-.37*Math.max(0,pos)},
+      contact(up,down){material.uniforms.brightness.value=1+.44*up-.52*down},
       // Swap on the transport state change. Crossfading would light both glyphs at once.
       playing(on){paint(Number(on))},
       advance(){
@@ -260,56 +261,65 @@ export function bindControls(root,{invalidate=()=>{},onPrint,onMedia,text='SPACE
     const now=performance.now()
     dialLight.pulse(dir,now)
     dialTarget-=dir*Math.PI/12
+    if(reduced){o.rotation.x=dialTarget;invalidate();return}
     animate('dial',130,p=>{
       o.rotation.x=angle+(dialTarget-angle)*(1-(1-p)**3)
     })
   }
   function hover(name){
     music.hover(name==='musicLabel')
-    active=springs.has(name)?name:null
+    const next=buttons.get(name)
+    if(active===next)return
+    active?.hover(false)
+    active=next
+    active?.hover(true)
+    invalidate()
   }
   for(const [id,o] of Object.entries(parts)){
-    rest[id]={position:o.position.clone(),rotation:o.rotation.clone(),angle:o.rotation.z}
-    if(id!=='K_Dial')springs.set(id,{pos:0,velocity:0,press:-Infinity,axis:new THREE.Vector3().fromArray(o.userData.pressDeltaGLB)})
-    disposers.push(()=>{o.position.copy(rest[id].position);o.rotation.copy(rest[id].rotation)})
+    const rotation=o.rotation.clone()
+    angles[id]=rotation.z
+    let paint=displays[id]?.contact
+    if(id==='K_Dial'){
+      // The brushed metal colour is recalculated by the material controls.
+      const rim=find('K_KnobFace').material.emissive,base=rim.clone()
+      paint=up=>rim.copy(base).addScalar(.17*up)
+    }else if(!paint){
+      const face=find(id+(id==='T_Confirm'?'Cap':'_Face'))
+      // The two white selectors share the factory material with other parts.
+      if(id==='Q_Knob1'||id==='Q_Knob2'){
+        const shared=face.material,local=shared.clone()
+        face.material=local
+        disposers.push(()=>{face.material=shared;local.dispose()})
+      }
+      const color=face.material.color,base=color.clone()
+      paint=(up,down)=>color.copy(base).multiplyScalar(1+.35*up-.32*down)
+    }
+    const button=bindButton(o,reduced,paint)
+    buttons.set(id,button)
+    disposers.push(()=>{button.dispose();o.rotation.copy(rotation)})
   }
   function depress(name,on){
-    const button=springs.get(name)
+    const button=buttons.get(name)
     if(!button)return
-    button.held=on
-    if(on)button.press=performance.now()
-    else button.lastLift=performance.now()
+    button.depress(on,performance.now()*.001)
     invalidate()
   }
   function feedback(name,direction=1,press=true){
     if(name==='K_Dial')return turn(direction)
-    if(!springs.has(name))return
-    const button=springs.get(name)
+    const button=buttons.get(name)
+    if(!button)return
     if(name==='K_Next'&&press)displays.K_Next.advance()
-    if(press&&!button.held&&performance.now()-(button.lastLift||-Infinity)>32)button.press=null
+    if(press)button.pulse(performance.now()*.001)
     if((name==='Q_Knob1'||name==='Q_Knob2')&&!press){
       const o=parts[name],before=o.rotation.z
-      rest[name].angle-=(direction<0?-1:1)*.53
-      animate(name,212,p=>{o.rotation.z=before+(rest[name].angle-before)*ease(p)})
+      angles[name]-=(direction<0?-1:1)*.53
+      if(reduced){o.rotation.z=angles[name];invalidate();return}
+      animate(name,164,p=>{o.rotation.z=before+(angles[name]-before)*ease(p)})
     }
   }
   function contacts(now,dt){
     let dirty=false
-    for(const [id,s] of springs){
-      if(s.press===null)s.press=now
-      const elapsed=now-s.press
-      const target=s.held||elapsed<122?1:active===id?.24:0
-      if(s.pos===target&&!s.velocity)continue
-      const count=Math.max(1,Math.ceil(dt/.006)),d=dt/count
-      for(let i=0;i<count;i++){
-        s.velocity+=(2100*(target-s.pos)-53*s.velocity)*d
-        s.pos+=s.velocity*d
-        if(s.pos>1){s.pos=1;s.velocity=0}
-      }
-      if(Math.abs(s.pos-target)<.0006&&Math.abs(s.velocity)<.012){s.pos=target;s.velocity=0}
-      parts[id].position.copy(rest[id].position).addScaledVector(s.axis,s.pos)
-      displays[id]?.contact(s.pos);dirty=true
-    }
+    for(const button of buttons.values())if(button.tick(now*.001,dt))dirty=true
     return dirty
   }
   // The axles are embedded in world space in the source file. Retain that origin while rotating.

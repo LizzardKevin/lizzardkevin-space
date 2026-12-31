@@ -8,6 +8,7 @@ import type { SupportedLanguage as Language } from "../i18n/resolveInitialLangua
 import { projectionPath } from "./mobileRouteView";
 import { catalogue, neighbour, type StudioItem } from "./studioCatalogue";
 import { StudioPlayer } from "./StudioPlayer";
+import { Screening } from "../media/Screening";
 import "./studio.css";
 import "./reading.css";
 
@@ -56,7 +57,9 @@ export function Studio({ visible, language, dark, tools, work, archive, anchor, 
   }
   useEffect(() => {
     if (!opened || !visible) return;
-    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") onBack(); };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) onBack();
+    };
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, [opened, visible, onBack]);
@@ -96,6 +99,7 @@ export function Studio({ visible, language, dark, tools, work, archive, anchor, 
         <strong>{archive === "profile" ? profile : journal}</strong>
         <span>{nextArchive === "journal" ? journal : profile} <Icon name="arrow" /></span>
       </button>}
+      {work && "film" in work && <Screening film={work.film} title={work.title[language]} zh={zh} sound={sound !== false} />}
       {work && !reading && <button onClick={() => select(neighbour(selection, 1))} aria-label={zh ? "下一件" : "Next work"}><Icon name="next" /></button>}
     </nav>}
   </section>;

@@ -43,16 +43,16 @@ try {
   const rect=await list.boundingBox();
   assert.ok(rect.y<115&&rect.x>2000&&rect.height<900);
   assert.equal(await list.evaluate(el=>getComputedStyle(el,"::backdrop").backgroundColor),"rgba(0, 0, 0, 0)");
-  assert.equal(await entries.count(),15);
+  assert.equal(await entries.count(),16);
   await entries.nth(10).hover();
   await pause(430);
   assert.equal((await trace()).events.at(-1),"arch_sky_village");
   await shot('work-menu');
-  for (const i of [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14]) {
+  for (let i=0;i<16;i++) {
     await entries.nth(i).hover();
     await pause(58);
   }
-  assert.equal(new Set((await trace()).events.filter(Boolean)).size,15);
+  assert.equal(new Set((await trace()).events.filter(Boolean)).size,16);
   await page.keyboard.press("Escape");
   await list.waitFor({state:"hidden"});
   await pause(110);
@@ -81,7 +81,7 @@ try {
   await settings.click();
   const prior = await page.locator('.studio-enlarge').innerText();
   await index.click();
-  await entries.nth(12).hover();
+  await entries.nth(13).hover();
   await pause(1040);
   assert.equal((await trace()).browsing,true);
   assert.equal((await trace()).events.at(-1),"game_shenzhen_waters");
@@ -154,5 +154,5 @@ try {
   assert.equal(await description.getAttribute('content'),zhNote);
   assert.equal(player(),playerBefore,"Switch languages without recreating the machine");
   assert.deepEqual(issues,[]);
-  console.log("15 works, escape, real range drag, persistence, reset",custom);
+  console.log("16 works, escape, real range drag, persistence, reset",custom);
 } finally {await browser.close();}

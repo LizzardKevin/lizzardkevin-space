@@ -9,6 +9,7 @@ export function pointerInput(a,rig,spec){
  const cursor=a.cursor=spacePointer(a,rig.lead)
  let lastFlight=null,down=null,lastWheel=-500,skip=false,queue=null,lastViewSample=-1
  const buttons=spec.controls.controls
+ let brushed
  function find(x,y){
    const ray=a.pointer(x,y)
    const instrument=rig.props.inspecting
@@ -25,6 +26,8 @@ export function pointerInput(a,rig,spec){
    rig.props.hits(ray,hits)
    const music=rig.hand.musicHit(ray)
    if(music)hits.push(music)
+   const sticker=rig.idSticker.hit(ray)
+   if(sticker)hits.push(sticker)
    const stand=rig.stand.hit(ray)
    if(stand)hits.push(stand)
    const tail=rig.lead.jack.position,tip=rig.lead.tip()
@@ -95,7 +98,7 @@ export function pointerInput(a,rig,spec){
      const key=ray.intersectObject(a.chosen(k.node),true)[0]
      if(key)hits.push({id:k.node,d:key.distance})
    }
-   test('label',new V(.354,.350,-.004),[.081,.044,.003])
+   if(!sticker)test('label',new V(.354,.350,-.004),[.081,.044,.003])
    test('speaker',new V(.189,.096,-.004),[.194,.18,.003])
    if(rig.loaded>=0||a.turnCabinet)test('show',new V(.144,.291,-.004),[.285,.165,.005])
    if(rig.ports[0]>=0)test('disc',new V(.404,.123,-.068),[.005,.119,.12])
@@ -105,9 +108,11 @@ export function pointerInput(a,rig,spec){
  function over(hit,keepCursor=false){
    if(!keepCursor)cursor.hover(hit)
    if(!keepCursor)rig.fx.space.focus(hit?.id)
+   if(!hit)brushed=null
    rig.props.over(hit)
    rig.finder.hover(hit)
    rig.stand.hover(hit?.id==='standee')
+   rig.idSticker.hover(hit?.id==='idSticker')
    rig.hand.hover(hit?.id||null);rig.vinyl.hover(hit?.id||null)
    rig.lead.over(hit)
    rig.lead.hover(hit?.id==='jack')
@@ -166,7 +171,14 @@ export function pointerInput(a,rig,spec){
    if(down)return
    if(!rig.props.inspecting&&!rig.finder.inspecting&&(rig.pad.hovered||rig.pad.held||rig.pad.inspecting)){over(null,true);return}
    if(a.moving||rig.paper.picked||rig.motionUI.active){over(null);return}
-   over(find(x,y))
+   const hit=find(x,y)
+   if(hit?.id!==brushed){
+      brushed=hit?.id
+      if(brushed==='banyan'||(brushed==='bass'||brushed==='sugi')&&!rig.props.inspecting){
+         rig.fx.medium(brushed,'hover',{pan:2*x/a.size[0]-1})
+      }
+   }
+   over(hit)
  }
  function stop(e){e.preventDefault();e.stopImmediatePropagation()}
  function capture(e){
@@ -177,10 +189,14 @@ export function pointerInput(a,rig,spec){
        if(!rig.paper.contains(x,y))rig.paper.close()
        return
     }
-    if(rig.motionUI.active){stop(e);if(rig.motionUI.editing)rig.motionUI.input.focus({preventScroll:true});return}
+    if(rig.motionUI.editing){stop(e);rig.motionUI.input.focus({preventScroll:true});return}
     const obj=find(x,y)
+    // Submit has already committed the new label. A tap on Print during
+    // the particle animation should feed that label, even on a quick tap.
+    if(rig.motionUI.active&&obj?.id!=='T_Confirm'){stop(e);return}
     if(obj?.id!=='station')rig.props.subway.close()
     if(obj?.id!=='musicLabel')rig.hand.closeMusic()
+    if(obj?.id!=='idSticker')rig.idSticker.close()
     // Mobile owns drags on the cabinet. Movable props, dials, media and the
     // hologram keep their native grab, scroll and tap handlers.
     if(a.turnCabinet&&!rig.props.inspecting&&!rig.finder.inspecting&&
@@ -207,7 +223,7 @@ export function pointerInput(a,rig,spec){
     canvas.setPointerCapture(e.pointerId)
     controls.enabled=false
     const act=down={...obj,x,y,pid:e.pointerId,rotated:0,time:performance.now(),last:[x,y],grip:null,drag:false}
-    if(obj.id==='jack'||obj.id==='journal'||obj.bass||obj.id==='medium'&&obj.index>=10){
+    if(obj.id==='jack'||obj.id==='journal'||obj.bass||obj.id==='medium'){
        act.wrist=wrist(x,y,Math.min(...a.size))
     }
     if(obj.id==='jack'||obj.id==='paper'||obj.id==='medium'&&obj.index>=10)act.stroke=stroke(x,y,e.timeStamp)
@@ -220,14 +236,14 @@ export function pointerInput(a,rig,spec){
     if(obj.id==='alpha'){rig.finder.press(act,x,y);return}
     if(rig.props.press(act,x,y))return
     if(rig.lead.press(act,a.camera)){
-       rig.fx.play(obj.id==='cable'?'cord':'touch',{pan:-.5})
+       if(obj.id==='cable')rig.fx.medium('cable','pick',{pan:2*x/a.size[0]-1})
        a.invalidate();return
     }
     if(obj.id==='cans'){
-       rig.lead.pressHead();rig.fx.play('cushion',{gain:.58});a.invalidate();return
+       rig.lead.pressHead();rig.fx.medium('cans','pick',{pan:2*x/a.size[0]-1});a.invalidate();return
     }
     if(obj.id==='jack'){
-       rig.fx.play('touch',{gain:.6,pan:-.4})
+       rig.fx.medium('jack','pick',{pan:2*x/a.size[0]-1})
        act.plane=a.camera.getWorldDirection(new V())
        act.tip=rig.lead.tip()
        const pt=a.project(act.tip)
@@ -267,11 +283,17 @@ export function pointerInput(a,rig,spec){
     }
     const act=down
     if(e.pointerId!==act.pid)return
+    const shift=Math.hypot(x-act.last[0],y-act.last[1])
     stop(e);act.last=[x,y];act.stroke?.sample(x,y,e.timeStamp)
     const dx=x-act.x,dy=act.y-y
     const travel=Math.hypot(dx,dy)
     if(travel>6)act.drag=true
     if(act.committed)return
+    if(act.drag&&shift>0&&(act.id==='cable'||act.id==='cans'||act.id==='jack'&&!rig.lead.plugged)){
+       const speed=shift/Math.max(5,e.timeStamp-(act.rubAt??act.time))
+       act.rubAt=e.timeStamp
+       rig.fx.medium(act.id==='cans'?'cans':'cable','drag',{gain:Math.min(1,.18+speed),pan:2*x/a.size[0]-1})
+    }
     if(act.wrist&&act.drag)act.twist=act.wrist(x,y)
     if(act.id==='preview'||act.id==='archive'){
        if(act.reader&&(act.rail||act.drag)){
@@ -320,6 +342,10 @@ export function pointerInput(a,rig,spec){
  }
  function release(e){
     if(!down||e.pointerId!==down.pid)return
+    if(e.type==='pointerup'&&down.grip?.i<10){
+       down.last=a.local(e)
+       ;[down.grip.x,down.grip.y]=down.last
+    }
     if(e.type==='pointerup'&&(down.id==='journal'||down.id==='banyan'||down.bass)){
        const [x,y]=a.local(e)
        down.last=[x,y]
@@ -374,7 +400,7 @@ export function pointerInput(a,rig,spec){
     else rig.handleButton(act.id)
  }
  document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&down?.id==='journal'){stop(e);finish(true)}
+    if(e.key==='Escape'&&(down?.id==='journal'||down?.id==='medium'&&down.index<10)){stop(e);finish(true)}
  },true)
  window.addEventListener('blur',()=>{
     if(down)finish(true)

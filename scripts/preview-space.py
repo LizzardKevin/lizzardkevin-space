@@ -24,11 +24,13 @@ class SpacePreview(SimpleHTTPRequestHandler):
     }
 
     def end_headers(self):
-        # The sandboxed STUDIO reads only the package's published assets.
-        if self.headers.get("Origin") == "null" and self.path.startswith((
+        # The site and sandboxed STUDIO share cached modules and fonts.
+        if self.path.startswith((
             "/assets/", "/fonts/", "/audio/", "/studio/", "/exhibits/", "/volumes/", "/covers/",
         )):
-            self.send_header("Access-Control-Allow-Origin", "null")
+            self.send_header("Vary", "Origin")
+            if self.headers.get("Origin") == "null":
+                self.send_header("Access-Control-Allow-Origin", "null")
         super().end_headers()
 
     def send_head(self):

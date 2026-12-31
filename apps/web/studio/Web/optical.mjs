@@ -120,8 +120,8 @@ function surface(o,kind){
     }else if(lens){
         m.clearcoat=.01+.98*v.gloss;m.roughness=.038+.114*v.veil;m.envMapIntensity=.72+v.gloss*.46
     }else{
-        m.color.set(kind==='VR_Acrylic'?0xcfdce4:0xe6edf0)
-        m.opacity=1-(kind==='VR_Acrylic'?v.sleeve:kind==='VR_Rail'?v.sleeve*.84:kind==='VP_Optic'?v.door:kind==='VP_Lens'?v.door*.87:v.tray)
+        m.color.set(0xe6edf0)
+        m.opacity=1-(kind==='VP_Optic'?v.door:kind==='VP_Lens'?v.door*.87:v.tray)
         m.roughness=.055+v.roughness*.54;m.clearcoat=.01+v.coat*.92
     }
  }
@@ -210,7 +210,7 @@ export function style(root,spec){
    if(/^(VP_Display_[LR])$/.test(n)){o.material=new T.MeshBasicMaterial({color:0x050607,toneMapped:false});return}
    if(k==='Clear'&&!n.startsWith('Carry_')){
       const a=clearShell(o);o.material=a.m;params.push(a.set);adjustable.add(n)
-   }else if(k==='LensCrystal'||['VR_Acrylic','VR_Rail','VP_Optic','VP_Lens','Clear'].includes(k)||
+   }else if(k==='LensCrystal'||['VP_Optic','VP_Lens','Clear'].includes(k)||
         (n==='S_Porcelain'||n==='S_OpenGrille'||/^(K_DialFace|K_KnobFace|K_Grip|VP_Platter|A_Casting)$/.test(n))){
       const a=surface(o,n==='S_OpenGrille'?'Enamel':k)
       o.material=a.m;params.push(a.set);adjustable.add(n)

@@ -88,6 +88,14 @@
   "caption": ""
  },
  {
+  "id": "game_twin_gallery",
+  "slot": 5,
+  "side": 1,
+  "title": "双生画廊",
+  "label": "Twin Gallery",
+  "caption": ""
+ },
+ {
   "id": "photo_nyc_storybook",
   "slot": 10,
   "side": 0,

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {inkVertex,inkFragment,setInkGrid} from './ink.mjs'
+import {opening} from './opening.mjs'
 
 const {clamp,smoothstep}=T.MathUtils
 const slideSeconds=6,dissolve=.62
@@ -17,13 +18,15 @@ const fragmentShader=inkFragment+`
   uniform vec2 fitA,fitB,grid,typeGrid;
   uniform vec4 atlas,rail;
   uniform float ratio,phase,amount,blend,read,paperLight;
+  uniform bool playingFilm,spread;
   float grain(vec2 p){
     return fract(52.982*fract(dot(p,vec2(.06711,.005837))));
   }
   vec4 expose(sampler2D frame,vec2 fit,vec2 uv){
     vec2 q=(uv-.5)*fit+.5;
     vec2 edge=min(q,1.-q)/fit;
-    float w=smoothstep(.0,.136,edge.x*ratio)*smoothstep(.0,.134,edge.y);
+    vec2 feather=spread?vec2(.10,.068):vec2(.136,.134);
+    float w=smoothstep(.0,feather.x,edge.x*ratio)*smoothstep(.0,feather.y,edge.y);
     vec4 c=texture2D(frame,q);
     return vec4(c.rgb,c.a*w);
   }
@@ -41,7 +44,8 @@ const fragmentShader=inkFragment+`
     vec3 c=vec3(0.);
     float a=0.;
     if(read<1.){
-      vec4 photo=expose(photoA,fitA,uv);
+      // Transferred ImageBitmaps use a top-left origin.
+      vec4 photo=expose(photoA,fitA,playingFilm?vec2(uv.x,1.-uv.y):uv);
       if(blend>0.){
         float f=smoothstep(-.09,.09,blend*1.22-.09-n*.78-local.x*.22);
         vec4 next=expose(photoB,fitB,uv);
@@ -57,7 +61,8 @@ const fragmentShader=inkFragment+`
       c=c*vec3(.945,1.,1.026)*(.83+.23*power)+vec3(.004,.012,.019);
       c+=vec3(.096,.166,.211)*(scan*.24+(1.-sweep)*.54)*power;
       c+=vec3(.011,.024,.027)*max(.0,wave)*(.36+.59*power);
-      a=photo.a*(.462+.486*power+.033*(n-.5));
+      float dots=(playingFilm||spread)?(.68+.29*power):(.462+.486*power);
+      a=photo.a*(dots+.033*(n-.5));
     }
     if(read>0.){
       float morph=smoothstep(-.13,.13,read*1.34-.17-local.x+.075*(n-.5));
@@ -170,23 +175,42 @@ function printIntro(text,ratio,width,u){
   }}
 }
 function loadPhoto(src){
+  if(Array.isArray(src)){
+    const image=document.createElement('canvas')
+    const loaded=Promise.all(src.map(url=>loadPhoto(url).loaded)).then(pages=>{
+      const h=image.height=Math.min(900,...pages.map(p=>p.naturalHeight))
+      const widths=pages.map(p=>Math.round(h*p.naturalWidth/p.naturalHeight))
+      image.width=widths.reduce((a,b)=>a+b,0)
+      const ink=image.getContext('2d')
+      let x=0
+      for(const [i,p] of pages.entries()){
+        ink.drawImage(p,x,0,widths[i],h)
+        x+=widths[i]
+      }
+      return image
+    })
+    return {src,image,loaded,texture:null}
+  }
   const image=new Image()
   image.crossOrigin='anonymous';image.decoding='async';image.src=src
   const photo={image,src,texture:null}
   photo.loaded=image.decode().then(()=>image)
   return photo
 }
+function contain(fit,ratio,image){
+  const aspect=image.width/image.height
+  fit.value.set(Math.max(1,ratio/aspect),Math.max(1,aspect/ratio))
+}
 function upload(photo,u,fit,ratio){
   const map=photo.texture=new T.Texture(photo.image)
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;map.needsUpdate=true
   u.value=map
-  const aspect=photo.image.naturalWidth/photo.image.naturalHeight
-  fit.value.set(Math.max(1,ratio/aspect),Math.max(1,aspect/ratio))
+  contain(fit,ratio,photo.image)
 }
 
 export function createGallery(a){
   const u={
-    paperLight:{value:1},photoA:{value:null},photoB:{value:null},letters:{value:null},
+    paperLight:{value:1},playingFilm:{value:false},spread:{value:false},photoA:{value:null},photoB:{value:null},letters:{value:null},
     fitA:{value:new T.Vector2(1,1)},fitB:{value:new T.Vector2(1,1)},
     grid:{value:new T.Vector2(168,112)},typeGrid:{value:new T.Vector2()},
     atlas:{value:new T.Vector4()},rail:{value:new T.Vector4()},
@@ -198,6 +222,18 @@ export function createGallery(a){
   let warm=null,item=null,current=null,next=null,open=false,ready=false,reading=false
   let index=0,elapsed=0,now=null,revision=0
   let page=null,offset=0,target=0
+  let film=null,foreground=true
+  function setForeground(value){
+    foreground=value
+    if(!value)film?.stop()
+    now=null
+    a.invalidate()
+  }
+  function endFilm(){
+    film?.dispose()
+    film=null
+    u.playingFilm.value=false
+  }
   function preload(work){
     const src=work.photos[0]
     if(current?.src===src)return current.loaded
@@ -209,6 +245,7 @@ export function createGallery(a){
   }
   function release(){
     revision++
+    endFilm()
     current?.texture?.dispose();next?.texture?.dispose();u.letters.value?.dispose()
     u.photoA.value=u.photoB.value=u.letters.value=null
     current=next=item=null
@@ -220,12 +257,15 @@ export function createGallery(a){
     release()
     item=work;open=true
     const id=revision,src=work.photos[0]
+    u.spread.value=Array.isArray(src)
     current=warm?.src===src?warm:loadPhoto(src);warm=null
     current.loaded.then(image=>{
       if(id!==revision||!open)return
-      const ratio=u.ratio.value=clamp(image.naturalWidth/image.naturalHeight,.86,1.61)
+      const ratio=u.ratio.value=clamp(image.width/image.height,.86,1.61)
       upload(current,u.photoA,u.fitA,ratio)
       u.photoB.value=u.photoA.value
+      u.fitB.value.copy(u.fitA.value)
+      if(work.preview&&!a.reduced)film=opening(work.id,a.invalidate)
       ready=true;a.invalidate()
     }).catch(e=>{if(id===revision)console.error('作品首图不可用',work.title,e)})
     a.invalidate()
@@ -250,6 +290,7 @@ export function createGallery(a){
     if(!open||!ready)return false
     if(!reading)typeset()
     reading=!reading
+    if(reading)film?.stop()
     now=null
     a.invalidate()
     return reading
@@ -283,7 +324,9 @@ export function createGallery(a){
   }
   function stage(){
     const id=revision
-    next=loadPhoto(item.photos[(index+1)%item.photos.length])
+    const nextIndex=(index+1)%item.photos.length
+    next=loadPhoto(item.photos[nextIndex])
+    next.index=nextIndex
     next.loaded.then(()=>{
       if(id!==revision||!open)return
       upload(next,u.photoB,u.fitB,u.ratio.value)
@@ -296,7 +339,7 @@ export function createGallery(a){
     u.amount.value=amount;panel.visible=amount>0
     const delta=now===null?0:Math.max(0,t-now)
     now=t
-    if(!panel.visible)return dirty
+    if(!panel.visible){film?.stop();return dirty}
     if(reading){
       typeset()
       if(offset!==target){
@@ -312,28 +355,54 @@ export function createGallery(a){
       dirty=true
     }
     const width=a.size[0]
-    const cols=clamp(Math.round(width*(width<700?.79:.393)/27)*8,80,304)
+    // Keep fine architectural details legible in a moving projection.
+    const cols=clamp(Math.round(width*(width<700?.79:.393)/27)*8,80,304)*((u.playingFilm.value||u.spread.value)?1.5:1)
     if(cols!==u.grid.value.x||u.grid.value.y!==Math.round(cols/u.ratio.value)){
       u.grid.value.set(cols,Math.round(cols/u.ratio.value));dirty=true
     }
     u.phase.value=a.reduced?0:t
-    if(open&&!reading&&u.read.value===0&&amount>=.995&&item.photos.length>1){
+    const presenting=open&&foreground&&!document.hidden&&!reading&&u.read.value===0&&amount>=.995&&u.paperLight.value===1
+    if(film){
+      film.update(presenting)
+      const frame=film.texture
+      if(frame&&presenting&&u.photoA.value!==frame){
+        u.photoA.value=frame
+        contain(u.fitA,u.ratio.value,frame.image)
+        u.playingFilm.value=true
+        dirty=true
+      }
+      if(!film.finished)return dirty
+      // B still holds the original spread, even while A plays widescreen
+      // frames. Crossfade back to it without a second image request.
+      if(u.playingFilm.value&&presenting){
+        elapsed+=Math.min(delta,.1)
+        u.blend.value=smoothstep(elapsed,0,dissolve)
+        dirty=true
+      }
+      if(u.playingFilm.value&&elapsed<dissolve)return dirty
+      endFilm()
+      u.photoA.value=current.texture;u.fitA.value.copy(u.fitB.value)
+      elapsed=u.blend.value=0
+      return true
+    }
+    if(presenting&&item.photos.length>1){
       elapsed+=delta
       if(!next&&elapsed>=slideSeconds-1.72)stage()
       if(next?.texture){
         const f=a.reduced?0:smoothstep(elapsed,slideSeconds-dissolve,slideSeconds)
         if(f!==u.blend.value){u.blend.value=f;dirty=true}
         if(elapsed>=slideSeconds){
+          endFilm()
           current.texture.dispose();current=next;next=null
           u.photoA.value=current.texture;u.fitA.value.copy(u.fitB.value)
-          u.blend.value=0;index=(index+1)%item.photos.length
+          u.blend.value=0;index=current.index
           elapsed=0;dirty=true
         }
       }
     }
     return dirty
   }
-  return {panel,preload,show,hide,tick,toggle,scroll,scrollTo,beginDrag,drag,hover(){},
+  return {panel,preload,show,hide,tick,toggle,scroll,scrollTo,beginDrag,drag,setForeground,hover(){},
     railHit(uv){return reading?page.railHit(uv):null},
     get reading(){return reading},get scrollable(){return reading&&page.max>0},
     get scrollTop(){return offset},get scrollMax(){return page?.max||0},

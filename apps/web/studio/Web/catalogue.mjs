@@ -22,5 +22,9 @@ export const books=slots.map(item=>{
   const photos=work.images.map(path=>import.meta.env.BASE_URL+path.slice(1))
   // Both projections use pale paper, even when the surrounding UI is dark.
   if(item.id==='tool_voxnip')photos[0]=voxnipWordmark(true)
-  return {...item, photos, image:photos[0], intro:work.note, en:{title:item.label,intro:work.noteEn}}
+  // The two portrait studies share a horizontal projection. The full-size
+  // gallery keeps both original sheets for individual inspection.
+  const slides=item.id==='game_twin_gallery'?[photos]:photos
+  return {...item, photos:slides, image:photos[0], intro:work.note, en:{title:item.label,intro:work.noteEn},
+    preview:work.film}
 })

@@ -41,6 +41,10 @@ export const generatedExhibitLabels = {
     "en": "Sky Village",
     "zh": "Sky Village"
   },
+  "game_twin_gallery": {
+    "en": "Twin Gallery",
+    "zh": "双生画廊"
+  },
   "arch_storyline_studio": {
     "en": "Storyline Studio",
     "zh": "Storyline Studio"
@@ -103,6 +107,10 @@ export const exhibitIndexLabels = {
   "arch_sky_village": {
     "en": "2019 · Brooklyn, New York",
     "zh": "2019 · 纽约布鲁克林"
+  },
+  "game_twin_gallery": {
+    "en": "2026 · Level prototype",
+    "zh": "2026 · 关卡原型"
   },
   "arch_storyline_studio": {
     "en": "2019 · Manhattan, New York",

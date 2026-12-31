@@ -20,7 +20,7 @@ try {
     await index.click();
     const list = page.locator(".work-list[open]");
     await list.waitFor();
-    assert.equal(await list.locator(".work-list__row").count(),15);
+    assert.equal(await list.locator(".work-list__row").count(),16);
     await shot("works-list");
     await list.getByRole("button", { name:title }).click();
     await list.waitFor({state:"hidden"});

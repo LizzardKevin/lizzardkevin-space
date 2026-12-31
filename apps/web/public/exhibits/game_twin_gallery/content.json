@@ -1,0 +1,86 @@
+{
+  "title": {
+    "en": "Twin Gallery",
+    "zh": "双生画廊"
+  },
+  "subtitle": {
+    "en": "When the gallery closes, the auction begins",
+    "zh": "画廊闭馆，黑市开场"
+  },
+  "overview": {
+    "en": "A pen redraws the section. The stairs beside the pool shift, rows of red seats rise, and the gallery becomes an auction hall.",
+    "zh": "制图机的笔尖从右向左，画出大厅的新剖面。水池边的楼梯开始移动，红色座椅一排排升起，画廊成了黑市拍卖场。"
+  },
+  "storyHtml": {
+    "en": "<p>Keep an eye on the pool as the stairs slide back and the seating rises. Then follow Lida to the sixth row. Which steps can she take only once the floor has settled?</p><p>The three in-engine clips show the changeover, the plotter redrawing the section, and the route to a seat in first person. The two character studies feature the curator, Irena Koval, and Lida.</p>",
+    "zh": "<p>换场时可以盯着水池看。两侧的楼梯退开，座席从脚下升起。再跟着莉妲走一次，看看从栏杆边到第六排，哪几步要等地面就位才能走。</p><p>三段实机分别记录了黑市换场、制图机改写剖面和第一人称入座。图集收录馆长伊蕾娜·科瓦尔和莉妲的角色设定。</p>"
+  },
+  "imageCaptions": {
+    "en": [
+      "Concept art · Irena Koval, the curator",
+      "Concept art · Lida"
+    ],
+    "zh": [
+      "角色概念设定 · 馆长伊蕾娜·科瓦尔",
+      "角色概念设定 · 莉妲"
+    ]
+  },
+  "tags": {
+    "en": [
+      "Level design",
+      "First person",
+      "Transforming architecture"
+    ],
+    "zh": [
+      "关卡设计",
+      "第一人称",
+      "空间变形"
+    ]
+  },
+  "metadata": {
+    "en": [
+      {
+        "label": "Year",
+        "value": "2026"
+      },
+      {
+        "label": "Type",
+        "value": "First-person level prototype"
+      },
+      {
+        "label": "Medium",
+        "value": "Unreal Engine 5"
+      },
+      {
+        "label": "Role",
+        "value": "Level design and spatial prototyping"
+      },
+      {
+        "label": "Status",
+        "value": "In development"
+      }
+    ],
+    "zh": [
+      {
+        "label": "年份",
+        "value": "2026"
+      },
+      {
+        "label": "类型",
+        "value": "第一人称关卡原型"
+      },
+      {
+        "label": "媒介",
+        "value": "虚幻引擎 5"
+      },
+      {
+        "label": "角色",
+        "value": "关卡设计与空间原型"
+      },
+      {
+        "label": "状态",
+        "value": "开发中"
+      }
+    ]
+  }
+}

@@ -5,13 +5,15 @@ import { catalogue, neighbour } from "../../src/mobile/studioCatalogue.ts";
 import { generatedExhibitLabels } from "../../src/generated/exhibitLabels.generated.ts";
 import { publicPath } from "../helpers/projectPaths.mjs";
 
-test("the STUDIO rack uses the same 15 physical sides and photographs as the gallery", () => {
+test("the STUDIO rack uses the same 16 work addresses and photographs as the gallery", () => {
   assert.deepEqual(catalogue.map(item => item.id).sort(), Object.keys(generatedExhibitLabels).sort());
   assert.deepEqual(catalogue.map(item => item.code), [
     "LP 01A","LP 01B","LP 02A","LP 02B","LP 03A","LP 03B","LP 04A","LP 04B",
-    "LP 05A","LP 05B","LP 06A","SD 01","USB 01","USB 02","USB 03",
+    "LP 05A","LP 05B","LP 06A","LP 06B","SD 01","USB 01","USB 02","USB 03",
   ]);
-  assert.equal(catalogue.flatMap(item => item.images).length, 66);
+  assert.deepEqual(catalogue.map(item => item.images.length), [
+    5,5, 4,5, 4,5, 5,5, 3,5, 4,2, 4, 4,3,5
+  ], "Keep the selected plates with their own side, including four on 06A and the two portraits on 06B");
   for (const { id, images, color } of catalogue) {
     assert.ok(existsSync(publicPath("covers", id + ".webp")), "Missing sleeve for " + id);
     assert.match(color, /^#[0-9a-f]{6}$/i);
@@ -19,7 +21,7 @@ test("the STUDIO rack uses the same 15 physical sides and photographs as the gal
   }
 });
 
-test("going forward then back traverses every physical side once and skips empty 06B", () => {
+test("going forward then back traverses every physical side once including the sixth B-side", () => {
   let id = "arch_treehabitat";
   for (const item of catalogue) {
     assert.equal(item.id, id);

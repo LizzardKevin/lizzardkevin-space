@@ -18,9 +18,13 @@ ffmpeg -i "SPACE - 玻璃在水下 B.wav" -filter_complex_script scripts/audio/s
 
 解码后每声道 5,963,378 个采样，时长 135.224 秒。成品大小 2,164,790 字节，整体响度 −25.6 LUFS，真峰值 −10.6 dBTP。文件首尾各 20 毫秒的均方根电平差在左右声道分别为 0.94 和 0.69 dB。网页实际重新起播的间隔还受浏览器影响。
 
-## STUDIO 保留曲《高窗漫步》 / Clerestory Walk
+## STUDIO 唱片与悬停试听
 
-`clerestory-walk.mp3` 保留给 STUDIO 手动播放。以下来源、旧版试听和浏览器记录均针对这首曲目。
+播放器按 `studio/records.json` 对应的原曲库随机播放，每首取连续一分钟，保留原来的逐曲音量。蓝色徽章对应《Athena, The Tireless One》，立牌对应《Ad astra》。这两段与播放器曲库分开，移开时淡出，再次悬停从上次位置继续。切换曲目和悬停时按需读取试听文件。
+
+## 早期配乐《高窗漫步》 / Clerestory Walk
+
+以下来源、旧版试听和浏览器记录均针对 `clerestory-walk.mp3`。
 
 ### 来源与使用范围
 

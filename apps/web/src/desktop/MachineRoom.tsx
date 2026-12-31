@@ -4,6 +4,7 @@ import { usePageLanguage } from "../i18n/usePageLanguage";
 import { useAudioDirector } from "../audio/useAudioDirector";
 import { playGatewaySound } from "../lobby/gatewaySound";
 import { rememberRecords } from "../space/studioRecords";
+import { acceptProjection } from "../media/projectionFrames";
 import { readStudioLens } from "./workLens";
 import { studioUrl, watchStudioConnection } from "../studioSource";
 import "./machineRoom.css";
@@ -37,6 +38,7 @@ export function MachineRoom({ open, initialWork, leaving, departure, sound, onSh
 
   useLayoutEffect(() => {
     if (frameFailed) return;
+    let stopFilm: (() => void) | undefined;
     const connected = watchStudioConnection(player.current!, () => setStatus({ revision, phase: "failed" }));
     function bind(event: MessageEvent) {
       if (event.source !== player.current?.contentWindow || event.origin !== "null" ||
@@ -44,6 +46,7 @@ export function MachineRoom({ open, initialWork, leaving, departure, sound, onSh
       window.removeEventListener("message", bind);
       connected();
       const port = session.current = event.ports[0];
+      stopFilm = acceptProjection(port);
       rememberRecords(port);
       port.onmessage = ({ data }) => {
         if (data?.type === "projection") {
@@ -67,6 +70,7 @@ export function MachineRoom({ open, initialWork, leaving, departure, sound, onSh
     window.addEventListener("message", bind);
     return () => {
       connected();
+      stopFilm?.();
       window.removeEventListener("message", bind);
       if (session.current) session.current.onmessage = null;
       session.current?.close();
@@ -83,14 +87,17 @@ export function MachineRoom({ open, initialWork, leaving, departure, sound, onSh
     const select = (e: Event) => session.current?.postMessage({ type: "select", id: (e as CustomEvent<string>).detail });
     const preview = (e: Event) => session.current?.postMessage({ type: "preview", id: (e as CustomEvent<string | null>).detail });
     const directory = (e: Event) => session.current?.postMessage({ type: "directory", open: (e as CustomEvent<boolean>).detail });
+    const screening = (e: Event) => session.current?.postMessage({ type: "screening", open: (e as CustomEvent<boolean>).detail });
     window.addEventListener("space:select-work", select);
     window.addEventListener("space:preview-work", preview);
     window.addEventListener("space:directory", directory);
+    window.addEventListener("space:screening", screening);
     window.addEventListener("space:work-lens", lens);
     return () => {
       window.removeEventListener("space:select-work", select);
       window.removeEventListener("space:preview-work", preview);
       window.removeEventListener("space:directory", directory);
+      window.removeEventListener("space:screening", screening);
       window.removeEventListener("space:work-lens", lens);
     };
   }, [open, initialWork, leaving, phase]);

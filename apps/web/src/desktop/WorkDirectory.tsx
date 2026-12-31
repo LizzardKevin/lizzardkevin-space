@@ -6,6 +6,7 @@ import { exhibitSummary } from "../space/exhibitContentSummary";
 import { releaseSpacePointerLock } from "../space/requestSpacePointerLock";
 import collection from "../space/volume/collection.json";
 import { DemoClip } from "./DemoClip";
+import { Screening } from "../media/Screening";
 import { ProjectLink } from "./ProjectLink";
 import { StudioProjection, type Projection } from "./studioProjection";
 import { exhibitIndexLabels } from "../generated/exhibitLabels.generated";
@@ -52,10 +53,18 @@ export function WorkDirectory({ studio, zh }: { studio: boolean; zh: boolean }) 
   const [locked, setLocked] = useState(() => !!document.pointerLockElement);
   const projection = useContext(StudioProjection);
   const shown = projection && Object.hasOwn(collection, projection.id) ? projection : null;
+  const selection = shown && collection[shown.id];
+  const film = selection && "film" in selection ? selection.film : undefined;
   const [zoom, setZoom] = useState<Projection | null>(null);
   const lang = zh ? "zh" : "en";
   const heading = zh ? "作品目录" : "Works";
   const name = (id: string) => exhibitSummary(id, lang)!.title;
+
+  useEffect(() => {
+    if (!zoom || !film) return;
+    window.dispatchEvent(new CustomEvent("space:screening", {detail:true}));
+    return () => { window.dispatchEvent(new CustomEvent("space:screening", {detail:false})); };
+  }, [zoom, film]);
 
   useLayoutEffect(() => {
     const dialog = menu.current!;
@@ -108,8 +117,9 @@ export function WorkDirectory({ studio, zh }: { studio: boolean; zh: boolean }) 
     {studio && shown && <div className="studio-enlarge">
       <button type="button" onClick={() => setZoom(shown)}>
         <span>{name(shown.id)}</span>
-        <span>{zh ? "放大图片" : "Enlarge image"} ↗</span>
+        <span>{film ? zh ? "图集" : "Stills" : zh ? "放大图片" : "Enlarge image"} ↗</span>
       </button>
+      {film && <Screening film={film} title={name(shown.id)} zh={zh} />}
       {shown.id === "tool_voxnip" && <DemoClip zh={zh} />}
       <ProjectLink id={shown.id} zh={zh} />
     </div>}

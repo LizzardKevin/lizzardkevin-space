@@ -297,11 +297,13 @@ export function printTable(a,source,fx,shadow){
      p.free=true
      p.speed=.241+.035*Math.cos(p.phase*1.27)
      const gust=Math.sqrt(.15+.85*Math.random())
-     const vx=-.116+.10*gust*Math.cos(p.phase)
-     const vz=.135+.074*gust*Math.sin(p.phase)
+     // Let the slip drift towards the clear patch in front of the speaker.
+     // The far edge must stay reachable even at the bottom of a wide view.
+     const vx=-.211+.071*gust*Math.cos(p.phase)
+     const vz=.100+.033*gust*Math.sin(p.phase)
      const range=travel((mouth.y-rest)/p.speed+.065)
      p.target.x=mouth.x+vx*range
-     p.target.z=baseline+vz*range
+     p.target.z=Math.max(body.max.z+radius+.0015,baseline+vz*range)
      p.spin=.64*Math.sin(p.phase*1.31)
      play('tear',p,.9)
    }

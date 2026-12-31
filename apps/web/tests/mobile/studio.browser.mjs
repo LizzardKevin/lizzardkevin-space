@@ -64,6 +64,9 @@ try {
   await details.filter({hasText:"详情"}).waitFor({timeout:3000});
   assert.equal(await page.locator(".studio-about").innerText(),"关于我");
   await page.getByRole("button", { name: "下一件" }).tap();
+  await page.waitForURL("**/works/game_twin_gallery");
+  await details.filter({hasText:"06B"}).waitFor();
+  await page.getByRole("button", { name: "下一件" }).tap();
   await page.waitForURL("**/works/photo_nyc_storybook");
   await details.filter({hasText:'SD 01'}).waitFor();
   await details.tap();
@@ -78,7 +81,7 @@ try {
   await page.locator(".studio-rack a").tap();
   const rows = page.locator(".studio-index a");
   await rows.first().waitFor();
-  assert.equal(await rows.count(), 15);
+  assert.equal(await rows.count(), 16);
   await rows.last().tap();
   await page.waitForURL("**/works/game_detective_study");
   await checkFrame();

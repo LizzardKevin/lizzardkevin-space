@@ -6,9 +6,14 @@ import {primeContacts} from './audio.mjs'
 export async function start(bridge){
  const [a]=await Promise.all([create(spec),document.fonts.load('400 48px "SPACE Ink"'),primeContacts()])
  const rig=machine(a,spec)
- let browsing=false,light=1
+ let browsing=false,light=1,active=true
+ function foreground(){
+    rig.project.gallery.setForeground(active&&!browsing&&!document.hidden)
+ }
+ document.addEventListener('visibilitychange',foreground)
  window.addEventListener('studio-directory',event=>{
     browsing=event.detail===true
+    foreground()
     if(!browsing){
        rig.previewWork(null)
        if(rig.archive.active)a.cam.frameArchive(true)
@@ -22,7 +27,11 @@ export async function start(bridge){
     a.workLens=event.detail
     a.invalidate()
  })
- window.addEventListener('studio-active',event=>rig.fx.setRoomActive(event.detail===true))
+ window.addEventListener('studio-active',event=>{
+    active=event.detail===true
+    rig.fx.setRoomActive(active)
+    foreground()
+ })
  window.addEventListener('studio-language',()=>{
     const en=document.documentElement.lang==='en'
     document.title=en?'STUDIO · LizzardKevin SPACE':'STUDIO · 作品展厅'

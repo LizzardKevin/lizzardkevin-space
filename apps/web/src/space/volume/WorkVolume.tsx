@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { documentTitle } from "../../app/sitePreview";
 import { loadExhibitContentPartial } from "../../exhibits/exhibitContent";
 import { DemoClip } from "../../desktop/DemoClip";
+import { Screening } from "../../media/Screening";
 import { ProjectLink } from "../../desktop/ProjectLink";
 import { normalizeSupportedLanguage } from "../../i18n/resolveInitialLanguage";
 import { publicAssetUrl } from "../../platform/publicAssets";
@@ -44,6 +45,7 @@ export function WorkVolume({ work, language, onClose }: {
   const zh = lang === "zh";
   const title = exhibitSummary(work.id, lang)!.title;
   const item = catalogue[work.id];
+  const selection = collection[work.id as keyof typeof collection];
   const medium = media[lang][item.medium];
   const note = zh ? item.note : item.noteEn;
   const [credit, setCredit] = useState("");
@@ -224,6 +226,7 @@ export function WorkVolume({ work, language, onClose }: {
           ))}
         </div>
       </footer>
+      {"film" in selection && <Screening film={selection.film} title={title} zh={zh} gallery />}
       <ProjectLink id={work.id} zh={zh} />
       <button className="work-volume__medium" type="button" aria-label={zh ? "在 STUDIO 装入" + medium + item.number : "Load " + medium + " " + item.number + " in STUDIO"}
         onClick={() => window.dispatchEvent(new CustomEvent("space:to-studio", { detail: work.id }))}>

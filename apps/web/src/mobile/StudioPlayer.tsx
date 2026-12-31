@@ -3,6 +3,7 @@ import type { SupportedLanguage } from "../i18n/resolveInitialLanguage";
 import { publicAssetUrl } from "../platform/publicAssets";
 import { voxnipWordmark } from "../content/voxnip";
 import { rememberRecords } from "../space/studioRecords";
+import { acceptProjection } from "../media/projectionFrames";
 import { studioUrl, watchStudioConnection } from "../studioSource";
 import lightDesk from "./studio-light.webp";
 import darkDesk from "./studio-dark.webp";
@@ -44,6 +45,7 @@ export function StudioPlayer({ view, visible, language, dark, selection, work, a
   useLayoutEffect(() => {
     if (!mounted) return;
     const frame = iframe.current!;
+    let stopFilm: (() => void) | undefined;
     const paint = () => {
       if (!frame.clientWidth || !frame.clientHeight || !channel.current) return;
       ++ticket.current;
@@ -57,15 +59,21 @@ export function StudioPlayer({ view, visible, language, dark, selection, work, a
       if (event.origin !== "null" || event.source !== iframe.current?.contentWindow ||
           event.data !== "space:touch-studio" || !event.ports[0]) return;
       connected();
+      stopFilm?.();
       channel.current?.close();
       channel.current = event.ports[0];
+      stopFilm = acceptProjection(channel.current);
       rememberRecords(channel.current);
       channel.current.onmessage = handleMessage;
       paint();
     };
     window.addEventListener("message", connect);
+    const screening = (e: Event) => channel.current?.postMessage({ type:"screening", open:(e as CustomEvent<boolean>).detail });
+    window.addEventListener("space:screening", screening);
     return () => {
+      window.removeEventListener("space:screening", screening);
       connected();
+      stopFilm?.();
       size.disconnect();
       window.removeEventListener("message", connect);
       channel.current?.close();

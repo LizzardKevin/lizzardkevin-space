@@ -1,4 +1,6 @@
+import {bindButton} from '../Controls/Glass/Source/button-motion.mjs'
 import {finishVinyl} from './Source/finish.mjs'
+import {mouldCases} from './Source/clear-case.mjs'
 // Call bindVinyl(root, Interface.json). Motion progress is normalized. Pass absolute
 // seconds to tick/levels; tick returns true when a frame needs painting.
 // For dragging use hold(i,u) then seat(i,releasePosition,u); reverse hold to cancel.
@@ -41,9 +43,8 @@ function glassStack(scene,slots,api,node){
     for(let i=0;i<stack.length;i++)stack[i].mesh.renderOrder=1+i/stack.length
   }
 }
-// The upright cases slide toward the viewer, over the neighbouring labels.
-// Pick the stationary shelf envelope once, partition it at the midpoint of
-// each pitch. Only accept a protruding edge when outside the whole envelope.
+// Keep stable slots across the rack, except where a raised spine is actually
+// under the pointer. Its clear side can project across several neighbours.
 function rackPicker(scene,slots,api) {
   const first=slots[0].sleeveCenter,last=slots.at(-1).sleeveCenter
   const pitch=(last[0]-first[0])/(slots.length-1)
@@ -67,12 +68,7 @@ function rackPicker(scene,slots,api) {
     // Keep distance in ray units so the other mechanisms can occlude a slot.
     scene.worldToLocal(ro.copy(ray.origin))
     scene.worldToLocal(rd.copy(ray.origin).add(ray.direction)).sub(ro)
-    const d=enter(near,far)
-    if(Number.isFinite(d)){
-      const x=ro.x+rd.x*d
-      const index=Math.max(0,Math.min(slots.length-1,Math.round((x-first[0])/pitch)))
-      return {index,d}
-    }
+    const d=enter(near,far),inside=Number.isFinite(d)
     let edge=null
     for(const [index,s] of slots.entries()){
       const center=s.box.position
@@ -81,10 +77,16 @@ function rackPicker(scene,slots,api) {
         lo[j]=center.getComponent(j)-half[j]
         hi[j]=center.getComponent(j)+half[j]
       }
+      // Inside the rack, intersect only the forward face. Outside it the
+      // entire exposed case can still be grabbed from above or the side.
+      if(inside)lo[2]=hi[2]
       const distance=enter(lo,hi)
-      if(Number.isFinite(distance)&&(!edge||distance<edge.d))edge={index,d:distance}
+      if(distance<d&&(!edge||distance<edge.d))edge={index,d:distance}
     }
-    return edge
+    if(edge||!inside)return edge
+    const x=ro.x+rd.x*d
+    const index=Math.max(0,Math.min(slots.length-1,Math.round((x-first[0])/pitch)))
+    return {index,d}
   }
 }
 export function bindVinyl(scene,api) {
@@ -95,16 +97,17 @@ export function bindVinyl(scene,api) {
     return obj
   }
   const slots=api.discs.map(s=>({...s,disc:node(s.node),box:node(s.sleeve),cover:node(s.lid)}))
+  const applyClarity=mouldCases(slots)
   const lid=node(api.door.node),arm=node(api.arm.node),rotor=node(api.spindle.node)
   const hitRack=rackPicker(scene,slots,api)
   const pitch=slots[1].sleeveCenter[0]-slots[0].sleeveCenter[0]
   const cameraAt=scene.position.clone()
   function highlight(i,value,camera){
-    const s=slots[i],k=s.hoverAmount=clamp(value)
+    const s=slots[i],k=s.hoverAmount=value
     const [x,y,z]=s.sleeveCenter
     // On an oblique view a long straight pull masks several printed spines.
     // Bound its intersection with the original fascia plane to 38% of a slot.
-    const forward=.034,allowance=pitch*.38
+    const forward=.034,allowance=pitch*.38/Math.max(1,k)
     let reach=forward
     if(k>0){
       camera.getWorldPosition(cameraAt)
@@ -114,7 +117,7 @@ export function bindVinyl(scene,api) {
       const limit=depth*allowance/(lateral+allowance)
       reach=forward*limit/Math.hypot(forward,limit)
     }
-    const up=k*(.0175-.005*reach/forward)+.0038*Math.sin(Math.PI*k)+(s.nudge||0)
+    const up=k*(.022-.004*reach/forward)
     s.box.position.set(x,y+up,z+reach*k)
     if(!s.caseOnly)s.disc.position.set(s.center[0],s.center[1]+up,s.center[2]+reach*k)
   }
@@ -124,10 +127,11 @@ export function bindVinyl(scene,api) {
     s.hoverAmount=0
     s.pickup=s.box.position.toArray().map((x,i)=>x-s.sleeveCenter[i])
   }
+  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const keys=api.keys.map(k=>{
-    const cap=node(k.node+'_Cap').material
-    return {...k,button:node(k.node),cap,base:cap.color.clone(),x:0,v:0,hovered:false,
-            held:false,direct:false,skip:false,until:-Infinity,press:0}
+    const button=node(k.node),color=node(k.node+'_Cap').material.color,base=color.clone()
+    const contact=bindButton(button,reduced,(up,down)=>color.copy(base).multiplyScalar(1+.33*up-.34*down),k.travel)
+    return {...k,button,contact,direct:false,skip:false,press:0}
   })
   const gears=api.gears.map(g=>({...g,object:node(g.node)}))
   const channels=api.meters.map(m=>({...m,strip:m.levels.map(node),count:0,peakAt:0,holdUntil:0,painted:-1}))
@@ -167,6 +171,7 @@ export function bindVinyl(scene,api) {
   function sortGlass(camera,settings){
     if(settings){
       applyDye(settings)
+      applyClarity(settings)
       if(settings.pointHeat!=null){
         const light=.12+settings.pointHeat*1.14
         if(orange.emissive)orange.emissiveIntensity=light
@@ -232,41 +237,20 @@ export function bindVinyl(scene,api) {
   }
   // The hover spring retains velocity when the pointer changes direction.
   function hover(key){
-    for(const k of keys)k.hovered=key===k.node||key===k.action||key===k.button
+    for(const k of keys)k.contact.hover(key===k.node||key===k.action||key===k.button)
   }
   function pressKey(id,down,now=seconds()){
     const k=keys.find(item=>item.node===id||item.action===id)
-    if(!k||k.held===down)return
-    k.held=down
-    if(down){
-      k.direct=true
-      k.until=now+.062
-      k.v=Math.max(0,k.v)
-      k.x=Math.max(.54,k.x)
-    }
-    updateKey(k)
-  }
-  function updateKey(k){
-    const depth=Math.max(-.12,Math.min(1,k.press+k.x*(1-k.press)))
-    const displacement=k.travel*depth
-    k.cap.color.copy(k.base).multiplyScalar(1-.26*depth)
-    k.button.position.set(k.center[0]-displacement,k.center[1],k.center[2])
+    if(!k)return
+    if(down)k.direct=true
+    k.contact.depress(down,now)
   }
   function tick(now=seconds()){
     let changed=meters(now)||volumeDirty
     volumeDirty=false
     const dt=previous===null?1/60:Math.max(0,now-previous)
     previous=now
-    for(const k of keys){
-      const target=(k.held||now<k.until) ? 1 : k.hovered ? .38 : 0
-      if(target===k.x&&k.v===0)continue
-      const a=k.x-target,b=(k.v+23*a)/37
-      const c=Math.cos(37*dt),s=Math.sin(37*dt),decay=Math.exp(-23*dt)
-      const x=decay*(a*c+b*s)
-      k.x=target+x;k.v=37*decay*(b*c-a*s)-23*x
-      if(Math.abs(x)<.0003&&Math.abs(k.v)<.006){k.x=target;k.v=0}
-      updateKey(k);changed=true
-    }
+    for(const k of keys)if(k.contact.tick(now,dt,k.press))changed=true
     // The outer controller can brake the spindle directly.
     for(const g of gears)g.object.rotation[g.axis[0]?'x':'z']=rotor.rotation.x*g.ratio
     return changed
@@ -280,25 +264,25 @@ export function bindVinyl(scene,api) {
         k.direct=false
       }
       k.press=!k.skip&&action===k.action?step(t,0,.042)-step(t,.042,.12)-.09*(step(t,.085,.121)-step(t,.121,.17)):0
-      updateKey(k)
     }
   }
   function spin(angle){
     rotor.rotation.x=angle
     for(const g of gears)g.object.rotation[g.axis[0]?'x':'z']=angle*g.ratio
   }
-  function transit(index,t,side){
+  function transit(index,t,side,caseTime=t){
     const s=slots[index],[lift,above,entry,hub]=s.path
     s.hoverAmount=0
-    const liftK=step(t,0,.16)-step(t,.48,.64)
-    const lidK=step(t,.16,.255)-step(t,.375,.48)
+    const liftK=step(caseTime,0,.16)-step(caseTime,.48,.64)
+    const lidK=step(caseTime,.16,.255)-step(caseTime,.375,.48)
     const casePoint=s.sleeveCenter.map((x,i)=>x+liftK*s.caseLift[i])
-    // The spine floats toward the viewer just as it clears the rack.
+    // Start at the exact hover pose, then clear the adjacent sleeves in
+    // front of the rack before opening. Keep the original camera framing.
     if(t>=.16)s.pickup=null
     const offset=s.pickup
     const pull=offset?offset[2]:0
     if(offset)casePoint[1]+=offset[1]*(1-liftK)
-    casePoint[2]+=pull*(1-step(liftK,.18,1))+.016*(1-clamp(pull/.044))*Math.sin(Math.PI*liftK)**2
+    casePoint[2]+=pull*(1-liftK)
     put(s.box,casePoint)
     s.cover.rotation.y=lidK*s.lidOpenDegrees*rad
     let p
@@ -308,9 +292,9 @@ export function bindVinyl(scene,api) {
       p=mix(lift,above,k)
       // First leave the saddle axially, then sweep above and in front of the rail.
       const bow=Math.sin(Math.PI*clamp((k-.04)/.96))**2
-      p[1]+=.042*bow;p[2]+=.058*bow
+      p[1]+=.019*bow;p[2]+=.042*bow
     }else if(t<.70){
-      p=curve(above,[.557,.546,.082],[.544,.179,.052],entry,step(t,.47,.70))
+      p=curve(above,[.557,.436,.084],[.544,.179,.052],entry,step(t,.47,.70))
     }else p=mix(entry,hub,step(t,.775,.885))
     put(s.disc,p)
     s.disc.rotation.set(0,side==='B'?Math.PI*step(t,.70,.775):0,0,'YXZ')
@@ -322,11 +306,15 @@ export function bindVinyl(scene,api) {
   function mount(i,t,side='A'){press('',0);transit(i,clamp(t),side)}
   function eject(i,t,side='A'){emptyAngle=0;press('eject',t);transit(i,1-clamp(t),side)}
   function hold(i,t){
-    mount(i,Math.min(.47,t*.74))
-    if(t>.47/.74)put(slots[i].disc,curve(slots[i].path[1],[.498,.631,-.015],[.441,.565,.175],[.378,.466,.175],step(t,.47/.74,1)))
+    // Once the disc has cleared the lid, let the empty sleeve return to
+    // the rack. A cancelled grab retraces the same path to meet the disc.
+    press('',0)
+    transit(i,Math.min(.47,t*.74),'A',t*.74)
+    if(t>.47/.74)put(slots[i].disc,curve(slots[i].path[1],[.498,.491,.139],[.441,.49,.175],[.378,.466,.175],step(t,.47/.74,1)))
   }
   function seat(i,start,t){
-    mount(i,.47+.53*t)
+    press('',0)
+    transit(i,.47+.53*t,'A',1)
     if(t<.55)put(slots[i].disc,curve(start,[.484,start[1],.175],[.522,.16,.137],outside,step(t,0,.55)))
     else put(slots[i].disc,mix(outside,center,step(t,.60,.78)))
   }

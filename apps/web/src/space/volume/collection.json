@@ -137,6 +137,143 @@
     "note": "这个是大二时期的课设，讲的是社区的共享住宅。设计的根本逻辑是画出几条不同的隐私到公共的边界线，有什么事情是版隐私的，有什么活动可以是半公共的，什么是可以共享的？在布鲁克林这片多代共居住宅里，我爸接到面在二楼重新引入到场地之中，让整个场地在内部形成了一个局部的街道和社区，以及自己的共享功能，比如健身房等。",
     "noteEn": "This was a second-year studio project on cohousing. I started by drawing a series of lines between private and public life. What do you want to keep semi-private? What activities could be semi-public? What would you be happy to share? For this multigenerational housing project in Brooklyn, I brought the street back into the site one floor above ground. That gave the residents a little street and a neighborhood of their own inside the complex, with shared facilities like a gym."
   },
+  "game_twin_gallery": {
+    "medium": "vinyl",
+    "number": "06B",
+    "images": [
+      "/exhibits/game_twin_gallery/img/irena-koval.webp",
+      "/exhibits/game_twin_gallery/img/lida.webp"
+    ],
+    "note": "我想让玩家站在原地，看一座画廊变成黑市拍卖场。先看水池。原来横在水面上的通道收了回去，台阶和红色座椅从脚下一排排升起来。\n制图机上的笔尖先走了一遍，画的就是这座大厅的新剖面。最后一段换到莉妲的视角，等看台停稳，跳上台阶，再沿过道走进第六排。",
+    "noteEn": "I wanted the player to stand still and watch a gallery become an auction hall. Watch the pool. The walkway retracts, and tiers of red seats rise from the floor.\nThe plotter draws the new section of the hall before it moves. In the last clip, you see it from Lida’s side of the railing. Wait for the tiers to settle, jump across and follow the aisle to the sixth row.",
+    "film": {
+      "preview": "/exhibits/game_twin_gallery/video/changeover.mp4",
+      "fps": 60,
+      "parts": [
+        {
+          "src": "/exhibits/game_twin_gallery/video/black-market.mp4",
+          "zh": "黑市换场",
+          "en": "Changeover",
+          "cues": [
+            {
+              "frame": 0,
+              "zh": "画廊中庭",
+              "en": "The gallery atrium"
+            },
+            {
+              "frame": 61,
+              "zh": "换场开关启动",
+              "en": "The changeover begins"
+            },
+            {
+              "frame": 240,
+              "zh": "中央通道收起",
+              "en": "The central walkway retracts"
+            },
+            {
+              "frame": 720,
+              "zh": "水面向两侧展开",
+              "en": "The pool widens"
+            },
+            {
+              "frame": 960,
+              "zh": "看台从地面升起",
+              "en": "The seating tiers rise"
+            },
+            {
+              "frame": 1290,
+              "zh": "红色座椅逐排就位",
+              "en": "Red seats slide into place"
+            },
+            {
+              "frame": 1560,
+              "zh": "包厢降到水面上方",
+              "en": "The boxes descend over the pool"
+            },
+            {
+              "frame": 1805,
+              "zh": "水上舞台就位",
+              "en": "The stage settles over the water"
+            }
+          ]
+        },
+        {
+          "src": "/exhibits/game_twin_gallery/video/plotter.mp4",
+          "zh": "制图机",
+          "en": "Plotter",
+          "cues": [
+            {
+              "frame": 0,
+              "zh": "红线标出原来的剖面",
+              "en": "The red line marks the old section"
+            },
+            {
+              "frame": 127,
+              "zh": "笔尖从右向左重画剖面",
+              "en": "The pen redraws the section from right to left"
+            },
+            {
+              "frame": 334,
+              "zh": "新剖面绘制完成",
+              "en": "The new section is complete"
+            },
+            {
+              "frame": 400,
+              "zh": "镜头移向传动轮",
+              "en": "The drive gears come into view"
+            }
+          ]
+        },
+        {
+          "src": "/exhibits/game_twin_gallery/video/row-six.mp4",
+          "zh": "第六排",
+          "en": "Row six",
+          "cues": [
+            {
+              "frame": 0,
+              "zh": "在西侧观展台拉闸",
+              "en": "The switch on the west balcony"
+            },
+            {
+              "frame": 420,
+              "zh": "脚下的通道开始收回",
+              "en": "The walkway starts to retract"
+            },
+            {
+              "frame": 1110,
+              "zh": "看台从水池边升起",
+              "en": "The tiers rise beside the pool"
+            },
+            {
+              "frame": 1680,
+              "zh": "座椅逐排展开",
+              "en": "Seats unfold row by row"
+            },
+            {
+              "frame": 2220,
+              "zh": "水上舞台亮起",
+              "en": "The stage lights up over the water"
+            },
+            {
+              "frame": 2694,
+              "zh": "看台就位",
+              "en": "The tiers settle"
+            },
+            {
+              "frame": 2772,
+              "zh": "跳上看台，沿过道前行",
+              "en": "Jump across and follow the aisle"
+            },
+            {
+              "frame": 3102,
+              "zh": "在第六排入座",
+              "en": "Take a seat in the sixth row"
+            }
+          ]
+        }
+      ]
+    }
+  },
   "photo_nyc_storybook": {
     "medium": "sd",
     "number": "01",

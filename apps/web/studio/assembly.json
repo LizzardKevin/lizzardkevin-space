@@ -2918,8 +2918,8 @@
     ],
     "caseLift": [
      0,
-     0.1381373,
-     0
+     0.03,
+     0.174
     ],
     "color": "#B8D75C",
     "labelA": "#B8D75C",
@@ -2927,13 +2927,13 @@
     "path": [
      [
       0.0654615,
-      0.58,
-      -0.0788687
+      0.4718627,
+      0.0951313
      ],
      [
       0.478,
-      0.58,
-      -0.0788687
+      0.4718627,
+      0.0951313
      ],
      [
       0.478,
@@ -3024,8 +3024,8 @@
     ],
     "caseLift": [
      0,
-     0.1381373,
-     0
+     0.03,
+     0.174
     ],
     "color": "#E86650",
     "labelA": "#E86650",
@@ -3033,13 +3033,13 @@
     "path": [
      [
       0.0804615,
-      0.58,
-      -0.0788687
+      0.4718627,
+      0.0951313
      ],
      [
       0.478,
-      0.58,
-      -0.0788687
+      0.4718627,
+      0.0951313
      ],
      [
       0.478,
@@ -3130,8 +3130,8 @@
     ],
     "caseLift": [
      0,
-     0.1381373,
-     0
+     0.03,
+     0.174
     ],
     "color": "#6353B6",
     "labelA": "#6353B6",
@@ -3139,13 +3139,13 @@
     "path": [
      [
       0.0954615,
-      0.58,
-      -0.0788687
+      0.4718627,
+      0.0951313
      ],
      [
       0.478,
-      0.58,
-      -0.0788687
+      0.4718627,
+      0.0951313
      ],
      [
       0.478,
@@ -3236,8 +3236,8 @@
     ],
     "caseLift": [
      0,
-     0.1381373,
-     0
+     0.03,
+     0.174
     ],
     "color": "#C96391",
     "labelA": "#C96391",
@@ -3245,13 +3245,13 @@
     "path": [
      [
       0.1104615,
-      0.58,
-      -0.0788687
+      0.4718627,
+      0.0951313
      ],
      [
       0.478,
-      0.58,
-      -0.0788687
+      0.4718627,
+      0.0951313
      ],
      [
       0.478,
@@ -3342,8 +3342,8 @@
     ],
     "caseLift": [
      0,
-     0.1381373,
-     0
+     0.03,
+     0.174
     ],
     "color": "#EEA853",
     "labelA": "#EEA853",
@@ -3351,13 +3351,13 @@
     "path": [
      [
       0.1254615,
-      0.58,
-      -0.0788687
+      0.4718627,
+      0.0951313
      ],
      [
       0.478,
-      0.58,
-      -0.0788687
+      0.4718627,
+      0.0951313
      ],
      [
       0.478,
@@ -3408,6 +3408,24 @@
        "color": "#E97B92",
        "ink": "VR_Ink",
        "family": "loop"
+      },
+      {
+       "side": "B",
+       "index": 5,
+       "projectId": "game_twin_gallery",
+       "title": "Twin Gallery",
+       "printTitle": "TWIN GALLERY",
+       "emblem": "portal",
+       "zh": "双生画廊",
+       "media": "video",
+       "image": "/covers/game_twin_gallery.webp",
+       "urls": [
+        "/covers/game_twin_gallery.webp"
+       ],
+       "empty": false,
+       "color": "#3854A2",
+       "ink": "VR_Ivory",
+       "family": "loop"
       }
      ]
     },
@@ -3425,12 +3443,13 @@
     "lidOpenDegrees": 90,
     "spine": "VR_Title_A_06",
     "spines": [
-     "VR_Title_A_06"
+     "VR_Title_A_06",
+     "VR_Title_B_06"
     ],
     "caseLift": [
      0,
-     0.1381373,
-     0
+     0.03,
+     0.174
     ],
     "color": "#E97B92",
     "labelA": "#E97B92",
@@ -3438,13 +3457,13 @@
     "path": [
      [
       0.1404615,
-      0.58,
-      -0.0788687
+      0.4718627,
+      0.0951313
      ],
      [
       0.478,
-      0.58,
-      -0.0788687
+      0.4718627,
+      0.0951313
      ],
      [
       0.478,
@@ -3489,7 +3508,7 @@
     -0.0688687
    ],
    "flipDegrees": 180,
-   "instructions": "Lift the closed case and disc together to the first waypoint. Rotate the lid on its local +Y hinge 90 degrees, then move the disc along +X to waypoint two. Close and return the empty case. Reverse these steps on return. Open the reader fully before inserting. Remove along +X to flipCenter for a flip. Reset disc to A before returning to sleeve. Rotate disc at its node. Disc nodes are siblings of the empty sleeves."
+   "instructions": "Slide the closed case and disc forward, lifting them together to the first waypoint. Rotate the lid on its local +Y hinge 90 degrees, then move the disc along +X to waypoint two. Close and return the empty case. Reverse these steps on return. Open the reader fully before inserting. Remove along +X to flipCenter for a flip. Reset disc to A before returning to sleeve. Rotate disc at its node. Disc nodes are siblings of the empty sleeves."
   },
   "door": {
    "node": "VP_Door",

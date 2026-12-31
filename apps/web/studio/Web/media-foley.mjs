@@ -1,3 +1,5 @@
+import {createObjectFoley} from './object-foley.mjs'
+
 // Captured contacts are measured from the start of their Foley bank slice,
 // in ms. Use different parts of a gesture for the shell and the trailing rub.
 // [cue, take, start, length, speed]
@@ -32,11 +34,11 @@ const objects=new Map([
 // Same 35 ms loudness reference as Sound/design.py, before mixer output.
 const actions={
  // duration ms, minimum repeat interval s, sleeve dB, portable dB, rub amount
- hover:[141,.105,-38,-41,.93],
- pick:[264,.065,-29,-31,1.36],
+ hover:[141,.105,-42,null,.93],
+ pick:[264,.065,-29,null,1.36],
  insert:[245,.085,-22,-23,.29],
  eject:[227,.085,-24,-25,.87],
- land:[178,.042,-26,-25,.12],
+ land:[178,.042,-26,null,.12],
  flip:[213,.09,-27,-28,.92]
 }
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
@@ -53,7 +55,8 @@ function level(samples,window){
  return Math.max(Math.sqrt(max/window),peak/8,1e-7)
 }
 
-export function createMediaFoley(ctx,output,foley,bank){
+export function createMediaFoley(ctx,output,foley,bank,materials){
+ const contact=createObjectFoley(ctx,output,materials)
  const pcm=foley.getChannelData(0),ms=bank.rate/1000
  const cuts=new Map(),last=new Map()
  function cut(name){
@@ -65,9 +68,14 @@ export function createMediaFoley(ctx,output,foley,bank){
     }
     return cuts.get(name)
  }
- return (slot,action,{gain=1,pan=0,delay=0,rate=1,side='A'}={})=>{
+ return (slot,action,opt={})=>{
+    if(typeof slot==='string')return contact(slot,action,opt)
+    const {gain=1,pan=0,delay=0,rate=1,side='A'}=opt
     const model=objects.get(slot)
     if(!model||!Object.hasOwn(actions,action)||gain<=0)return false
+    if(slot>=10&&(action==='hover'||action==='pick'||action==='land')){
+       return contact(slot===10?'sd':'usb',action,opt)
+    }
     const [duration,gap,discDB,cardDB,rub]=actions[action]
     const at=ctx.currentTime+Math.max(0,delay),key=slot+action
     const dt=at-(last.get(key)??-1)
@@ -93,7 +101,7 @@ export function createMediaFoley(ctx,output,foley,bank){
     const speed=hover?1.18:action==='land'?.89:slip?1.08:1
     const pressure=vary(.12)*(reverse?.94:1)
     // A moving grip closes after the rub. On removal the socket lets go first.
-    const lift=eject?54:pick?(disc?36:15):0
+    const lift=eject?54:pick?36:0
     for(const [name,offset,amount] of hits){
        layer(name,lift+offset*pressure/speed,amount,speed)
     }
@@ -111,8 +119,8 @@ export function createMediaFoley(ctx,output,foley,bank){
        const socket=disc?'spindle':slot===10?'sd'+(slip?'Out':'In'):'usb'+(slip?'Out':'In')
        layer(socket,eject?0:24,disc?1.24:1.05,eject?1.08:1)
     }else if(action==='land'){
-       layer(disc?'lid':slot===10?'sdDrop':'usbDrop',2,.54,.96)
-       layer(hits[0][0],(disc?61:47)*vary(.16),.22,1.13)
+       layer('lid',2,.54,.96)
+       layer(hits[0][0],61*vary(.16),.22,1.13)
     }else if(action==='flip'){
        layer('tongue',92*vary(.09),.58,1.1)
     }

@@ -2,6 +2,7 @@ import type { Mesh, PerspectiveCamera, Vector3 } from "three";
 import { beginTurn, centre, combineView } from "./studioView";
 import { setStudioLanguage } from "../space/studioLanguage";
 import { connectRecords } from "../space/studioRecords";
+import { connectProjection } from "../media/projectionFrames";
 
 // Runs exclusively in the sandboxed STUDIO frame. The parent can select a public
 // work ID, never a file, an audio track, a player object or a script.
@@ -30,6 +31,7 @@ type Desk = {
 };
 const { port1: port, port2 } = new MessageChannel();
 connectRecords(port);
+connectProjection(port);
 parent.postMessage("space:touch-studio", location.origin, [port2]);
 export const fail = () => port.postMessage({ type: "failed" });
 window.addEventListener("error", fail, { once: true });
@@ -43,7 +45,7 @@ export function attach(desk: Desk, rig: Machine) {
   const sound = document.querySelector<HTMLButtonElement>("#sound")!;
   const lens = desk.settings.lens;
   const projection = () => rig.archive.active || (rig.project.visible && rig.project.item?.id) || "";
-  let reported = "", active = true;
+  let reported = "", active = true, screening = false;
   let pendingPaint = 0, lastPhoto = -1;
   let lastWork: string | undefined;
   let pendingSelection: string | undefined;
@@ -197,13 +199,18 @@ export function attach(desk: Desk, rig: Machine) {
       desk.invalidate();
     }
     if (data.type === "sound" && data.enabled !== audio) sound.click();
+    if (data.type === "screening") {
+      screening = data.open;
+      window.dispatchEvent(new CustomEvent("studio-active", {detail:active && !screening}));
+      desk.invalidate();
+    }
     if (data.type === "view") {
       setStudioLanguage(data.zh);
       canvas.setAttribute("aria-description", data.zh
         ? "拖动机身转动视角，点屏幕看作品，点空白处回正"
         : "Drag to rotate. Tap the display to open the work or the background to reset.");
       active = data.active;
-      rig.fx.setRoomActive(active);
+      window.dispatchEvent(new CustomEvent("studio-active", {detail:active && !screening}));
       desk.canvas.setAttribute("aria-label", data.zh ? "点唱片看作品，点小树看简介，手记本可拖放、点开看日志" : "Tap a record to see a work or the tree for a profile. Drag the journal or tap to read it.");
       // The projection uses black ink. Always keep its paper light.
       desk.renderer.setClearColor(data.dark ? 0x272829 : 0xededea);
@@ -213,7 +220,7 @@ export function attach(desk: Desk, rig: Machine) {
   return (now: number, dt: number) => {
     // Returning from the directory can post a selection before the scene's
     // ResizeObserver restores its width. The mixer pans from that width.
-    if (!active) return false;
+    if (!active || screening) return false;
     const [width, height] = desk.size;
     if (!width || !height) return false;
     if (pendingSelection !== undefined) {

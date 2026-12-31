@@ -3,7 +3,7 @@ import records from "../../studio/records.json" with { type: "json" };
 // The opaque player cannot access storage. Store only track numbers on its
 // existing private channel, never track names, file paths or audio.
 const key = "studio-records";
-const edition = "studio-gallery-records";
+const edition = "studio-gallery-records-" + records.length;
 
 export function rememberRecords(port: MessagePort) {
   port.addEventListener("message", ({ data }) => {
