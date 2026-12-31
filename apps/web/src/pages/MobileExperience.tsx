@@ -6,12 +6,13 @@ import { usePageTitle } from "../app/usePageTitle";
 import { Studio, Icon, WorkIndex } from "../mobile/Studio";
 import type { MobileRouteView } from "../mobile/mobileRouteView";
 
+const systemTheme = "(prefers-color-scheme: dark)";
 function initialDark() {
   try {
     const theme = localStorage.getItem("studioTheme");
     if (theme === "light" || theme === "dark") return theme === "dark";
   } catch { /* Respect the display preference without storage. */ }
-  return matchMedia("(prefers-color-scheme: dark)").matches;
+  return matchMedia(systemTheme).matches;
 }
 
 function save(key: string, value: string) {
@@ -29,6 +30,15 @@ export function MobileExperience({ routeView }: { routeView: MobileRouteView }) 
   const [visited, setVisited] = useState(visible);
   if (visible && !visited) setVisited(true);
   const [dark, setDark] = useState(initialDark);
+  useLayoutEffect(() => {
+    const media = matchMedia(systemTheme);
+    const followSystem = () => {
+      save("studioTheme", "system");
+      setDark(media.matches);
+    };
+    media.addEventListener("change", followSystem);
+    return () => media.removeEventListener("change", followSystem);
+  }, []);
   const work = routeView.kind === "work" ? routeView.work : undefined;
   const archive = kind === "profile" || kind === "journal" ? kind : undefined;
   const heading = work ? work.title[language]
@@ -52,7 +62,11 @@ export function MobileExperience({ routeView }: { routeView: MobileRouteView }) 
     <button onClick={() => { const next = zh ? "en" : "zh"; save("lang", next); void i18n.changeLanguage(next); }}
       aria-label={zh ? "切换到英文" : "Switch to Chinese"}>{zh ? "EN" : "中"}</button>
     <button className="studio-theme" aria-label={zh ? "深色模式" : "Dark mode"} aria-pressed={dark}
-      onClick={() => { save("studioTheme", dark ? "light" : "dark"); setDark(!dark); }}>
+      onClick={() => {
+        const next = !dark;
+        save("studioTheme", next === matchMedia(systemTheme).matches ? "system" : next ? "dark" : "light");
+        setDark(next);
+      }}>
       <svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true">
         <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="2" fill="none"/>
         <path d="M10 2a8 8 0 0 0 0 16Z" fill="currentColor"/>

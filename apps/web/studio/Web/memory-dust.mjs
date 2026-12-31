@@ -37,6 +37,7 @@ const vertexShader=`
  }`
 const fragmentShader=`
  uniform sampler2D writing;
+ uniform vec3 inkColor;
  uniform float reveal;
  uniform bool outlined;
  varying vec2 sampleUV;
@@ -45,7 +46,7 @@ const fragmentShader=`
     vec4 ink=texture2D(writing,sampleUV,outlined?0.:-.55);
     if(!outlined)ink.a=smoothstep(.08,.91,ink.a);
     ink.a*=fade*(1.-smoothstep(reveal-.038,reveal+(outlined?.015:0.),sampleUV.x));
-    gl_FragColor=ink;
+    gl_FragColor=vec4(inkColor,ink.a);
     #include <colorspace_fragment>
  }`
 
@@ -59,7 +60,7 @@ export function memoryDust(a,text,reveal,outlined=false){
  geometry.instanceCount=grid.x*grid.y
  const layers=[]
  function layer(){
-    const uniforms={writing:{value:text.material.map},grid:{value:grid},origin:{value:new T.Vector2(text.geometry.attributes.position.getX(0),-height/2)},height:{value:height},
+    const uniforms={writing:{value:text.material.map},inkColor:{value:text.material.color.clone()},grid:{value:grid},origin:{value:new T.Vector2(text.geometry.attributes.position.getX(0),-height/2)},height:{value:height},
        progress:{value:0},reveal:{value:0},outlined:{value:outlined}}
     const mat=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,
        transparent:true,depthTest:false,depthWrite:false,toneMapped:false})
@@ -81,6 +82,7 @@ export function memoryDust(a,text,reveal,outlined=false){
     mesh.quaternion.copy(text.quaternion)
     mesh.scale.copy(text.scale)
     mesh.material.uniforms.reveal.value=reveal.value
+    mesh.material.uniforms.inkColor.value.copy(text.material.color)
     mesh.material.uniforms.progress.value=0
     mesh.userData.start=performance.now()
     mesh.visible=true
@@ -99,5 +101,9 @@ export function memoryDust(a,text,reveal,outlined=false){
  function clear(){
     for(const m of layers)if(m.visible){m.visible=false;a.invalidate()}
  }
- return {release,tick,clear}
+ function dispose(){
+    for(const m of layers){m.removeFromParent();m.material.dispose()}
+    geometry.dispose()
+ }
+ return {release,tick,clear,dispose}
 }

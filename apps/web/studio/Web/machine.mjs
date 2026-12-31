@@ -42,7 +42,7 @@ export function machine(a,spec){
     fx.medium(spec.cards[i].slot,slot?'insert':'land',{gain:slot?.96:Math.min(1.25,.17+v*.91),pan:pan(loose.node(i).position)})
  })
  const paper=printTable(a,spec.controls.paper,fx,shadows)
- const hand=bindControls(a.root,{invalidate:a.invalidate,onPrint:paper.put})
+ const hand=bindControls(a.root,{desk:a,invalidate:a.invalidate,onPrint:paper.put})
  const motionUI=bindMotion(a,hand,spec)
  const idSticker=bindIDSticker(a,fx)
  const vinyl=bindVinyl(a.root,spec.vinyl)
@@ -104,7 +104,13 @@ export function machine(a,spec){
  // The pad captures pointer events before the scene handler. Its normal
  // chassis intersection excludes the loose models attached directly to scene.
  a.deskInFront=(ray,d)=>project.hit(ray)?.d<d||archive.pageHit(ray)?.d<d||archive.journalHit(ray)?.d<d||finder.hit(ray)?.d<d||props.instruments.some(b=>b.hit(ray)?.d<d)
- const pad=bindGamepad(a,fx)
+ const pad=bindGamepad(a,fx,closeCaptions)
+ function closeCaptions(keep){
+    if(keep!=='station')props.subway.close()
+    if(keep!=='musicLabel')hand.closeMusic()
+    if(keep!=='idSticker')idSticker.close()
+    if(keep!=='knight')pad.sticker.close()
+ }
  lead.collideWith(pad,finder)
  const occupied=()=>ports.map((v,i)=>v<0?-1:v-base[i])
  function sync(){
@@ -488,7 +494,7 @@ export function machine(a,spec){
  sync()
  return {hand,fx,idSticker,stand,props,archive,finder,pad,paper,vinyl,lead,loose,cardIndex,motionUI,project,landing,frame,mount,eject,flip,grab,release,inZone,aim,handleButton,hideCard:project.hide,content,busy,
   get ports(){return ports.slice()},get loaded(){return loaded},get side(){return side()},get pending(){return !!jobs.size},get grip(){return armed},
-  previewWork,get chosen(){return selected},hover(i){
+  previewWork,closeCaptions,get chosen(){return selected},hover(i){
      if(preview)return
      const next=i>=0&&content(i)&&!busy(i)&&ports[kind(i)]!==i?i:-1
      if(next===hover)return

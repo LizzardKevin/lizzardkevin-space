@@ -3,6 +3,7 @@ import {alphaPlacement,playerBounds} from '../Camera/placement.mjs'
 import {bindStrap} from '../Camera/dynamics.mjs'
 import {grip} from './grip.mjs'
 import {trace} from '../Web/contact.mjs'
+import {deskShadow} from '../Web/desk-tone.mjs'
 
 const {clamp,lerp,smoothstep}=T.MathUtils
 const V=T.Vector3,Q=T.Quaternion
@@ -36,6 +37,7 @@ function shade(a,strap,scale,floor){
    shader.fragmentShader='uniform float softShadow;\n'+shader.fragmentShader.replace(
      '#include <map_fragment>','diffuseColor *= texture2D(map,vMapUv,softShadow);')
  }
+ deskShadow(mesh.material)
  mesh.name='A7 / contact';mesh.rotation.x=-Math.PI/2;mesh.position.set(.048,.00003,.051)
  mesh.renderOrder=-6;mesh.raycast=()=>{}
  const pad=new T.Group(),base=new T.Group()

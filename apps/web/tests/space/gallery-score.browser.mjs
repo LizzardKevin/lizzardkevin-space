@@ -127,7 +127,7 @@ try {
     if (path !== "profile") await navigate(path);
     await page.locator('.machine-room[data-stage="active"]').waitFor();
     if (path.startsWith("works/")) {
-      await page.locator('.studio-enlarge .work-share[href$="/' + path + '"]').waitFor();
+      await page.locator('.studio-enlarge[data-project="' + path.slice("works/".length) + '"]').waitFor();
     }
     await waitForLevel(studioGain);
     await waitForRoom(false);

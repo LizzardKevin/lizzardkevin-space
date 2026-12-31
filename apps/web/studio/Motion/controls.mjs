@@ -19,7 +19,7 @@ export function artwork(text,algorithm=0,time=0){
 const wrap=(i,n)=>((i%n)+n)%n
 const ease=x=>1-(1-x)**3
 // All local graphics, detents and contact springs share a single clock.
-export function bindControls(root,{invalidate=()=>{},onPrint,onMedia,text='SPACE',source=0,item=0,skin=2}={}){
+export function bindControls(root,{desk,invalidate=()=>{},onPrint,onMedia,text='SPACE',source=0,item=0,skin=2}={}){
   const find=name=>root.getObjectByName(name)
   const parts=Object.fromEntries(nodes.map(n=>[n,find(n)]))
   const initial=field(text),history=[]
@@ -32,7 +32,7 @@ export function bindControls(root,{invalidate=()=>{},onPrint,onMedia,text='SPACE
   oldQ.width=640;oldQ.height=420
   let qMode='',qStart=-1,qHover=null,previewURL=null
   const disposers=[],ticks=new Map(),buttons=new Map(),angles={}
-  const music=bindMusicLabel(root,invalidate,reduced)
+  const music=bindMusicLabel(root,invalidate,reduced,desk)
   disposers.push(music.dispose)
   const startTime=performance.now()
   let imageSerial=0,raf=0,dead=false,active=null,lastT=-Infinity,lastQ=-Infinity,previewImage=null,previewShown=false

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {stroke,viewport} from '../Web/throw.mjs'
 import {bindKnight} from './knight.mjs'
+import {deskShadow} from '../Web/desk-tone.mjs'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -429,6 +430,7 @@ function shade(scene){
   const obj=mesh(scene,new T.PlaneGeometry(.245,.187),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false}))
   obj.rotation.order='YXZ';obj.rotation.x=-PI/2;obj.renderOrder=-5
   obj.name='Pad_Shadow';obj.raycast=()=>{}
+  deskShadow(obj.material)
   return obj
 }
 function spring(x,v,dest,dt,k=22,f=25){
@@ -460,7 +462,7 @@ function approach(part,dt,reduced){
   return moving
 }
 
-export function bindGamepad(a,fx) {
+export function bindGamepad(a,fx,closeCaptions) {
   const {root,parts,casing}=buildPad()
   const sticker=bindKnight(a)
   const {scene,canvas,camera,controls}=a
@@ -681,8 +683,8 @@ export function bindGamepad(a,fx) {
   function capture(e) {
     if(e.button!==0||busy()||drag||(!controls.enabled&&!inspect&&!down.size))return
     const [x,y]=a.local(e),part=find(x,y)
-    if(part!==sticker)sticker.close()
     if(!part && !inspect)return
+    closeCaptions(part===sticker?'knight':null)
     if(!part&&inspect){if(!down.size)show(false);e.stopImmediatePropagation();return}
     e.preventDefault();e.stopImmediatePropagation()
     if([...down.values()].some(g=>g.part===part) || (down.size && part===shell))return

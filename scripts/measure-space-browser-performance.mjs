@@ -83,11 +83,11 @@ export function summarizeMetric(samples, path) {
 }
 
 // Preserve the exported probe and report fields for existing baseline consumers.
-// A projection is ready only when its own share link is present in live STUDIO.
+// Wait for the selected work's projection and the room to be ready together.
 export function readWorkParticleState() {
   if (document.querySelector('.machine-room[data-stage="failed"]')) return "failed";
   if (document.querySelector('.machine-room[data-stage="active"]') &&
-      document.querySelector('.studio-enlarge .work-share[href$="/works/arch_treehabitat"]')) return "ready";
+      document.querySelector('.studio-enlarge[data-project="arch_treehabitat"]')) return "ready";
   return null;
 }
 

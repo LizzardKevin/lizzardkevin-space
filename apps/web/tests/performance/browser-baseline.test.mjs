@@ -197,7 +197,7 @@ test("both journeys wait for the live player and use public route and return con
   for (const selector of ['.mobile-studio[data-page="work"]', '.studio-stage[data-phase="live"]',
     '.studio-index a[href$="/works/arch_treehabitat"]', '.studio-photos img',
     '.mobile-studio[data-page="journal"]', '.start-lobby__enter[data-room="space"]',
-    '.machine-room[data-stage="active"]', '#works-menu[open]', '.studio-enlarge .work-share',
+    '.machine-room[data-stage="active"]', '#works-menu[open]', '.studio-enlarge[data-project="arch_treehabitat"]',
     '#space-canvas canvas', 'studio/index.html', 'studio/touch.html']) {
     assert.ok(source.includes(selector), "Missing current runtime selector or entry " + selector);
   }
@@ -216,14 +216,14 @@ test("split Three core vendor chunks count as desktop 3D traffic", async () => {
   assert.equal(classifyRequestUrl("https://example.com/lizzardkevin-space/assets/three-core-vendor-abc123.js").threeDimensional, true);
 });
 
-test("projection readiness waits for the correct shared work in an active room or an explicit failure", async () => {
+test("projection readiness waits for the selected work in an active room or an explicit failure", async () => {
   const { readWorkParticleState, waitForWorkParticleState } = await import(harnessUrl);
   const previousDocument = globalThis.document;
   let active = false, ready = false, failed = false;
   globalThis.document = { querySelector: selector => {
     if (selector.includes('"failed"')) return failed;
     if (selector.includes('"active"')) return active;
-    return selector.includes('/works/arch_treehabitat') && ready;
+    return selector.includes('[data-project="arch_treehabitat"]') && ready;
   } };
   try {
     assert.equal(readWorkParticleState(), null);

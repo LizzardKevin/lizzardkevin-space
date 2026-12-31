@@ -4,6 +4,7 @@ import {makeReader} from './reader.mjs'
 import {bindCarry} from './carry.mjs'
 import {bindMotes} from './motes.mjs'
 import {surface} from '../Web/surface.mjs'
+import {deskShadow} from '../Web/desk-tone.mjs'
 const {clamp}=T.MathUtils
 
 function tableShadow(kind){
@@ -17,7 +18,7 @@ function tableShadow(kind){
     g.beginPath();g.roundRect(53+x,58+y,150,204,kind==='book'?6:17);g.fill()
  }
  const m=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,toneMapped:false,depthWrite:false})
- const o=new T.Mesh(new T.PlaneGeometry(w*256/150,d*320/204),m)
+ const o=new T.Mesh(new T.PlaneGeometry(w*256/150,d*320/204),deskShadow(m))
  o.rotation.x=-Math.PI*.5;o.position.set(0,.00001,kind==='recorder'?.014:0)
  o.name='Archive contact';o.renderOrder=-7
  return o

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {darkDesk} from './desk-tone.mjs'
 const V=T.Vector3
 const floor=-.022
 // Integrate soft contact along the ground projection. Each small sample
@@ -12,9 +13,9 @@ export function trace(scene,name,capacity){
  samples.setUsage(T.DynamicDrawUsage)
  g.setAttribute('stamp',samples)
  g.instanceCount=0
- const strength={value:0}
+ const strength={value:0},night={value:false}
  const material=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,toneMapped:false,uniforms:{strength},
+    transparent:true,depthWrite:false,toneMapped:false,uniforms:{strength,night},
     vertexShader:`attribute vec4 stamp;
     varying vec2 local;
     varying float density;
@@ -27,12 +28,14 @@ export function trace(scene,name,capacity){
     fragmentShader:`varying vec2 local;
     varying float density;
     uniform float strength;
+    uniform bool night;
     void main(){
       float r2=dot(local,local);
       float kernel=exp(-5.12*r2)*(1.-smoothstep(.75,1.,r2));
-      gl_FragColor=vec4(.075,.065,.058,1.-exp(-strength*density*kernel));
+      gl_FragColor=vec4(night?vec3(0.):vec3(.075,.065,.058),1.-exp(-strength*density*kernel*(night?2.:1.)));
     }`
  })
+ material.onBeforeRender=renderer=>{night.value=darkDesk(renderer)}
  const shade=new T.Mesh(g,material)
  shade.position.y=floor+.00001
  shade.frustumCulled=false
@@ -98,15 +101,19 @@ export function contacts(a,lead,cards){
  const wire=cableShadow(a.scene,lead)
  const geo=new T.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2)
  function stain(w,h,name){
-   const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,uniforms:{amount:{value:0.}},
+   const night={value:false}
+   const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,uniforms:{amount:{value:0.},night},
      vertexShader:`varying vec2 pt;
       void main(){pt=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
      fragmentShader:`varying vec2 pt;
       uniform float amount;
+      uniform bool night;
       void main(){
         vec2 q=max(abs(pt)-vec2(.18,.225),vec2(0.));
-        gl_FragColor=vec4(.09,.082,.069,exp(-52.*dot(q,q))*amount);
+        float opacity=exp(-52.*dot(q,q))*amount;
+        gl_FragColor=night?vec4(0.,0.,0.,opacity*(2.-opacity)):vec4(.09,.082,.069,opacity);
       }`})
+   mat.onBeforeRender=renderer=>{night.value=darkDesk(renderer)}
    const sh=new T.Mesh(geo,mat);sh.name=name;sh.renderOrder=-7;sh.raycast=()=>{}
    a.scene.add(sh)
    return (p,angle,height,opacity)=>{

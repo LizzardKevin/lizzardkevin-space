@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {deskShadow} from './desk-tone.mjs'
 export function panel(root,s){
  const count=s.cols*s.rows
  for(const key of s.meshNames)root.getObjectByName(key).visible=false
@@ -76,5 +77,5 @@ export function ground(scene,cable){
  const mat=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false})
  const plane=new T.Mesh(new T.PlaneGeometry(1.44,.90),mat)
  plane.rotation.x=-Math.PI/2;plane.position.set(.116,-.02204,.006);plane.renderOrder=-10;scene.add(plane)
- return mat
+ return deskShadow(mat)
 }

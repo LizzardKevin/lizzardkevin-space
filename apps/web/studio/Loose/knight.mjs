@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {memoryDust} from '../Web/memory-dust.mjs'
+import {memoryType} from '../Web/memory-type.mjs'
+import {memoryPlane} from '../Web/memory-plane.mjs'
 import icon from './knight-art.mjs'
 
 const V=T.Vector3, clamp=T.MathUtils.clamp
@@ -91,52 +92,18 @@ function makeSticker(a){
 
 export function bindKnight(a) {
   const {base,pivot,face,sh}=makeSticker(a)
-  const words=document.createElement('div')
-  words.setAttribute('role','status')
-  words.id='knight-memory';words.hidden=true
-  // Accessibility mirror only. The visible lettering shares the cabinet's
-  // world transform, camera, draw pass and lens distortion.
-  words.style.cssText='position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;pointer-events:none'
-  a.canvas.parentElement.appendChild(words)
+  const {words,text,reveal,dust,write}=memoryType(a,'Knight_Memory','knight-memory',1280,512,99)
+  const placeTouch=memoryPlane(a,text,base,'knight')
   const centre=new V(),rayDir=new V()
   let lift=0,vel=0,hot=false,pressed=false,opened=0,layoutKey=''
-  const reveal={value:0}
-  const canvas=document.createElement('canvas')
-  canvas.width=1280;canvas.height=512
-  const ink=canvas.getContext('2d')
-  ink.textBaseline='middle'
-  ink.fillStyle='#191918'
-  ink.shadowColor='rgba(241,241,237,.96)'
-  ink.shadowBlur=14
-  const map=new T.CanvasTexture(canvas)
-  map.colorSpace=T.SRGBColorSpace
-  map.anisotropy=a.renderer.capabilities.getMaxAnisotropy()
-  const paint=new T.MeshBasicMaterial({map,transparent:true,depthTest:false,depthWrite:false,toneMapped:false})
-  paint.onBeforeCompile=shader=>{
-    shader.uniforms.reveal=reveal
-    shader.fragmentShader='uniform float reveal;\n'+shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      'vec4 inkSample=texture2D(map,vMapUv,-.55); diffuseColor.rgb=inkSample.rgb; diffuseColor.a*=smoothstep(.08,.91,inkSample.a)*(1.0-smoothstep(reveal-.038,reveal,vMapUv.x));')
-  }
-  const text=new T.Mesh(new T.PlaneGeometry(1,.4).translate(.5,0,0),paint)
-  text.name='Knight_Memory'
-  text.visible=false;text.renderOrder=99;text.raycast=()=>{}
-  const dust=memoryDust(a,text,reveal)
   function language(){
-    dust.clear()
     const en=document.documentElement.lang==='en'
     const lines=en?['Once, in another world,','he wielded the gentle','power of darkness','to protect others…']
       :['他曾在另一个世界，','掌握温柔的黑暗力量，','去守护他人…']
-    text.userData.text=words.textContent=lines.join(en?' ':'')
-    ink.clearRect(0,0,canvas.width,canvas.height)
-    ink.font='400 '+(en?98:122)+'px "SPACE Ink","Microsoft YaHei","PingFang SC",sans-serif'
-    lines.forEach((line,i)=>ink.fillText(line,18,en?71+122*i:92+160*i))
-    map.needsUpdate=true
-    if(text.visible)a.invalidate()
+    write(lines,en?98:122,en?71:92,en?122:160)
   }
   language()
   window.addEventListener('studio-language',language)
-  a.root.add(text)
   function find(ray) {
     base.getWorldPosition(centre)
     if(ray.ray.distanceSqToPoint(centre)>.026**2)return false
@@ -219,7 +186,8 @@ export function bindKnight(a) {
   }
   function toggle(){
     if(text.visible){close();return}
-    layout()
+    if(a.turnCabinet)placeTouch()
+    else layout()
     opened=performance.now()
     reveal.value=0
     text.visible=true
@@ -229,7 +197,8 @@ export function bindKnight(a) {
   function tick(dt){
     let revealing=dust.tick()
     if(text.visible){
-      if(layoutKey!==a.size.join('x'))layout()
+      if(a.turnCabinet){if(placeTouch())revealing=true}
+      else if(layoutKey!==a.size.join('x'))layout()
       if(reveal.value<1.04){
         const t=clamp((performance.now()-opened)/(a.reduced?180:1060),0,1)
         reveal.value=1.04*t*t*(3-2*t)

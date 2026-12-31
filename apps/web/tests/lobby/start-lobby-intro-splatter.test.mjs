@@ -40,14 +40,14 @@ test("the sculpted title uses the approved SPACE Ink file, kerning and contextua
   const file = readFileSync(new URL("SPACE-Ink.woff2", root));
   assert.equal(createHash("sha256").update(file).digest("hex"), title.sha256,
     "Regenerate the physical title from the matching font with scripts/generate-space-ink-title.py");
-  assert.match(title.source, /SPACE Ink Version 1\.200/);
+  assert.match(title.source, /SPACE Ink Version 1\.320/);
   assert.match(readFileSync(new URL("OFL.txt", root), "utf8"), /SIL OPEN FONT LICENSE/i);
   assert.equal(Object.keys(title.rows).join(" "), "LizzardKevin SPACE");
   const shaped = title.rows.LizzardKevin;
   assert.equal(shaped.map(g => g.key[0]).join(""), "LizzardKevin");
   assert.deepEqual(shaped.slice(2,4).map(g => g.key), ["z","z.alt"]);
   assert.notDeepEqual(title.outlines.z, title.outlines["z.alt"]);
-  assert.deepEqual(shaped.map(g => g.x), [0,614,918,1505,2142,2744,3283,3913,4660,5262,5826,6114]);
+  assert.deepEqual(shaped.map(g => g.x), [0,614,918,1493,2080,2682,3221,3851,4598,5200,5764,6052]);
   for (const [key, bodies] of [["L", 2], ["i", 2], ["E", 3]]) assert.equal(inkShapes(key, 1).length, bodies);
   for (const key of ["P", "A", "a", "d", "e"]) assert.equal(inkShapes(key, 1)[0].holes.length, 1);
 });

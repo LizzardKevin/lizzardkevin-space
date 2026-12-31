@@ -12,6 +12,7 @@ type Machine = {
   readonly chosen: number;
   content(slot: number): { id: string } | undefined;
   handleButton(key: string): void;
+  closeCaptions(): void;
   archive: { panel: Mesh; active: Page | ""; close(): void };
   project: { panel: Mesh; gallery: { index: number }; visible: boolean; item: { id: string } | null; hide(): void };
   fx: { setRoomActive(active: boolean): void };
@@ -162,6 +163,9 @@ export function attach(desk: Desk, rig: Machine) {
   desk.turnCabinet = (event, hit) => {
     if (!active || !controls.enabled || projection() || turning) return false;
     const tap = () => {
+      // Keep the inscription on its face for the entire orbit, including
+      // the first few pixels before the movement becomes a drag.
+      rig.closeCaptions();
       if (hit === "speaker" && !sound.disabled) rig.handleButton(hit);
       else if (hit) {
         if (rig.loaded >= 0) rig.handleButton("show");

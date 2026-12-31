@@ -55,8 +55,6 @@
 }
 .studio-enlarge .demo-trigger { font-size: 12px; flex: none; }
 .topbar:has(.work-list[open]) .studio-enlarge { visibility: hidden; }
-.work-share { display: inline-flex; align-items: center; justify-content: center; color: inherit; min-width: 36px; }
-.work-share:hover { color: #40556b; }
 .work-demo { width: min(90vw, 1280px); padding: 0; border: 0; color: white; background: #16171a; }
 .work-demo::backdrop { background: #101114e8; }
 .work-demo video { display: block; width: 100%; max-height: 78vh; cursor: auto !important; }

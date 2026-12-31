@@ -60,7 +60,8 @@ try {
   assert.equal(await volume.getAttribute("data-reading"), "true");
   await volume.locator("h1 button").click();
   await pause(1050);
-  assert.match(await volume.locator(".work-share").getAttribute("href"), /\/works\/arch_storyline_studio$/);
+  assert.match(await volume.locator("h1").innerText(), /Storyline Studio/i);
+  assert.equal(await volume.locator("a").count(), 0);
   await volume.locator(".work-volume__medium").click();
   await volume.waitFor({state:"detached"});
   await page.locator('.machine-room[data-stage="active"]').waitFor({timeout:40000});
@@ -72,7 +73,8 @@ try {
   await pick(/VoXnip/i);
   const enlarge = page.locator('.studio-enlarge');
   await enlarge.filter({hasText:/VoXnip/i}).waitFor({timeout:11000});
-  assert.match(await enlarge.locator(".work-share").getAttribute("href"), /\/works\/tool_voxnip$/);
+  assert.equal(await enlarge.getAttribute("data-project"), "tool_voxnip");
+  assert.equal(await enlarge.locator("a").count(), 0);
   await page.mouse.move(680,375);
   await pause(810);
   await shot("studio-index-open");

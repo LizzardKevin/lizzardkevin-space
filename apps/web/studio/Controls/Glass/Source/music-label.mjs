@@ -1,8 +1,9 @@
 import * as T from 'three'
+import {memoryPlane,setMemoryInk} from '../../../Web/memory-plane.mjs'
 
 const clamp=T.MathUtils.clamp
 
-export function bindMusicLabel(root,invalidate,reduced){
+export function bindMusicLabel(root,invalidate,reduced,desk){
   const plate=root.getObjectByName('K_MusicLabel'),face=root.getObjectByName('K_Tape')
   const rest=plate.position.clone(),host=plate.parent
   const normal=new T.Vector3()
@@ -13,12 +14,11 @@ export function bindMusicLabel(root,invalidate,reduced){
   let open=false,hot=false,lift=0,velocity=0,started=0,camera=null
   const create=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}
   const image=create(1056,310),ink=image.getContext('2d')
-  ink.textBaseline='middle';ink.fillStyle='#181a1b'
-  ink.shadowColor='#f7f7f5';ink.shadowBlur=12
-  ink.strokeStyle='#f7f7f5';ink.lineJoin='round';ink.lineWidth=6
+  ink.textBaseline='middle';ink.fillStyle='#fff'
   const map=new T.CanvasTexture(image)
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
   const type=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,depthTest:false,toneMapped:false})
+  setMemoryInk(type)
   type.onBeforeCompile=s=>{
     s.uniforms.reveal=reveal
     s.fragmentShader='uniform float reveal;\n'+s.fragmentShader.replace('#include <map_fragment>',
@@ -27,6 +27,7 @@ export function bindMusicLabel(root,invalidate,reduced){
   type.customProgramCacheKey=()=>'SPACE / music label lettering'
   const caption=new T.Mesh(new T.PlaneGeometry(1,310/1056).translate(.5,0,0),type)
   caption.name='K_MusicMemory'
+  const placeTouch=memoryPlane(desk,caption,plate,'music')
   caption.visible=false;caption.renderOrder=101;caption.raycast=()=>{}
   function language(){
     const en=document.documentElement.lang==='en'
@@ -34,7 +35,6 @@ export function bindMusicLabel(root,invalidate,reduced){
     caption.userData.text=lines.join(en?' ':'')
     ink.clearRect(0,0,image.width,image.height)
     ink.font='400 '+(en?96:120)+'px "SPACE Ink","Microsoft YaHei","PingFang SC",sans-serif'
-    for(let j=0;j<2;j++)ink.strokeText(lines[j],28,j*134+89,998)
     for(let j=0;j<2;j++)ink.fillText(lines[j],28,j*134+89,998)
     map.needsUpdate=true
     if(open)invalidate()
@@ -103,6 +103,7 @@ export function bindMusicLabel(root,invalidate,reduced){
     p.x+=dx*2/w;p.y-=dy*2/h;p.applyMatrix4(inverse)
   }
   function layout(cam){
+    if(desk?.turnCabinet)return placeTouch()
     const vw=cam.view?.fullWidth||innerWidth,vh=cam.view?.fullHeight||innerHeight
     view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).multiply(host.matrixWorld)
     if(faceIndex>=0&&!travel&&vw===w&&vh===h&&previous.equals(view))return false

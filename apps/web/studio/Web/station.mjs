@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {memoryDust} from './memory-dust.mjs'
+import {memoryPlane,setMemoryInk} from './memory-plane.mjs'
 
 const faceW=.060,faceH=.0315,lip=.00024
 const stock=.00168,corner=.0018
@@ -155,11 +156,11 @@ export function bindStation(a,fx){
  const canvas=document.createElement('canvas')
  canvas.width=1120;canvas.height=324
  const pen=canvas.getContext('2d')
- pen.textBaseline='middle';pen.textAlign='center';pen.lineJoin='round'
- pen.strokeStyle='rgba(248,248,244,.87)';pen.lineWidth=8;pen.fillStyle='#141515'
+ pen.textBaseline='middle';pen.textAlign='center';pen.fillStyle='#fff'
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  const reveal={value:0}
  const mat=new T.MeshBasicMaterial({map,transparent:true,depthTest:false,depthWrite:false,toneMapped:false})
+ setMemoryInk(mat)
  mat.onBeforeCompile=s=>{
     s.uniforms.reveal=reveal
     s.fragmentShader='uniform float reveal;\n'+s.fragmentShader.replace('#include <map_fragment>',
@@ -169,6 +170,7 @@ export function bindStation(a,fx){
  caption.name='Columbia_Memory';caption.visible=false;caption.renderOrder=98
  caption.raycast=()=>{}
  const dust=memoryDust(a,caption,reveal,true)
+ const placeTouch=memoryPlane(a,caption,plate,'station')
  function language(){
     dust.clear()
     const en=document.documentElement.lang==='en'
@@ -178,7 +180,7 @@ export function bindStation(a,fx){
     pen.font='400 '+(en?80:121)+'px "SPACE Ink", "Microsoft YaHei", sans-serif'
     lines.forEach((line,j)=>{
        const y=en?111+j*103:94+j*136
-       pen.strokeText(line,560,y,1056);pen.fillText(line,560,y,1056)
+       pen.fillText(line,560,y,1056)
     })
     map.needsUpdate=true
     if(caption.visible)a.invalidate()
@@ -229,7 +231,9 @@ export function bindStation(a,fx){
  function press(k){down=k}
  function toggle(){
     if(caption.visible)return close()
-    layout();at=performance.now();reveal.value=a.reduced?1.06:0
+    if(a.turnCabinet)placeTouch()
+    else layout()
+    at=performance.now();reveal.value=a.reduced?1.06:0
     caption.visible=true;a.invalidate();fx.play('touch',{gain:.55,pan:-.32})
  }
  function close(){
@@ -251,7 +255,8 @@ export function bindStation(a,fx){
        dirty=true
     }
     if(caption.visible){
-       if(mode!==[a.pose,...a.size].join()){layout();dirty=true}
+       if(a.turnCabinet){if(placeTouch())dirty=true}
+       else if(mode!==[a.pose,...a.size].join()){layout();dirty=true}
        if(reveal.value<1.06){
           reveal.value=1.06*T.MathUtils.smoothstep(now-at,0,685)
           dirty=true

@@ -194,15 +194,13 @@ export function pointerInput(a,rig,spec){
     // Submit has already committed the new label. A tap on Print during
     // the particle animation should feed that label, even on a quick tap.
     if(rig.motionUI.active&&obj?.id!=='T_Confirm'){stop(e);return}
-    if(obj?.id!=='station')rig.props.subway.close()
-    if(obj?.id!=='musicLabel')rig.hand.closeMusic()
-    if(obj?.id!=='idSticker')rig.idSticker.close()
     // Mobile owns drags on the cabinet. Movable props, dials, media and the
     // hologram keep their native grab, scroll and tap handlers.
     if(a.turnCabinet&&!rig.props.inspecting&&!rig.finder.inspecting&&
        (!obj||obj.id==='show'||obj.id==='speaker'||obj.id==='disc')&&a.turnCabinet(e,obj?.id)){
        stop(e);return
     }
+    rig.closeCaptions(obj?.id)
     if(!obj){
        if(rig.props.close()){stop(e);return}
        if(rig.finder.inspecting){stop(e);rig.finder.close()}

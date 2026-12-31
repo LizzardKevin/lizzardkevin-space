@@ -67,12 +67,76 @@ async function exercise(touch) {
     }
     await page.mouse.click(...await project(target), {delay:65});
   }
-  const instructions = frame.locator("aside[role=note]");
+  const evidence = await frame.evaluate(() => {
+    const {scene} = window.printer;
+    const mark = scene.getObjectByName("T_IDSticker");
+    mark.geometry.computeBoundingBox();
+    const size = mark.geometry.boundingBox.getSize(mark.position.clone());
+    return [size.x,size.y,mark.rotation.z,mark.material.map.image.getContext("2d").font];
+  });
+  assert.ok(Math.abs(evidence[0]-evidence[1]) < .0001 && evidence[0] < .023, "Keep the upper-left badge small and square");
+  assert.ok(Math.abs(evidence[2]) > .08 && Math.abs(evidence[2]) < .5, "Keep the slight hand-applied angle");
+  assert.match(evidence[3], /SPACE Ink/);
+  const instructions = frame.locator("#printer-memory");
+  const visibleInk = async (id, hex) => frame.waitForFunction(([id,hex]) => {
+    const letters = window.printer.scene.getObjectByName(id);
+    return letters?.visible && letters.material.color.getHexString()===hex;
+  }, [id,hex], { timeout:5000 });
+  const pose = id => frame.evaluate(name => {
+    const {scene,camera} = window.printer;
+    const lettering = scene.getObjectByName(name);
+    const normal = lettering.getWorldDirection(camera.position.clone());
+    const v = lettering.getWorldPosition(camera.position.clone()).project(camera);
+    return { x:v.x, y:v.y, face:Math.abs(normal.x)>.9999 ? "side" : Math.abs(normal.z)>.9999 ? "front" : "tilted" };
+  }, id);
+  const label = "T_IDMemory";
+  assert.equal(await frame.locator("aside[role=note]").count(), 0);
   await hit("T_IDSticker");
-  await instructions.waitFor();
-  assert.match(await instructions.innerText(), touch ? /text box.*Done.*unique ID/is : /输入框.*回车键.*数字标签/s);
+  await visibleInk(label,touch?"f9f9f6":"191918");
+  assert.match(await instructions.textContent(), touch ? /Done.*orange/is : /输入.*回车.*橙键/s);
+  assert.ok((await instructions.textContent()).length < (touch ? 65 : 26), "Keep the two-line prompt brief");
+  assert.ok(await instructions.evaluate(node=>node.offsetWidth===1), "The accessible copy should not be a visible panel");
+  if (touch) {
+    const cdp = await page.context().newCDPSession(page);
+    const gestures = [
+      ["T_IDSticker",label],["K_Tape","K_MusicMemory"],
+      ["Knight_Print","Knight_Memory"],["Subway_Entrance","Columbia_Memory"]
+    ];
+    for (const [target, name] of gestures) {
+      if (name !== label) await hit(target);
+      await visibleInk(name,"f9f9f6");
+      const before = await pose(name);
+      assert.equal(before.face,"front");
+      await page.emulateMedia({ colorScheme:"light" });
+      await visibleInk(name,"191918");
+      await page.emulateMedia({ colorScheme:"dark" });
+      await visibleInk(name,"f9f9f6");
+      const [x,y] = await project([.144,.291,-.004]);
+      for (let i=0;i<=10;i++) {
+        await cdp.send("Input.dispatchTouchEvent",{type:i?"touchMove":"touchStart",touchPoints:[{x:x-i*8,y}]});
+        if (!i) await visibleInk(name,"f9f9f6");
+      }
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      await page.waitForTimeout(680);
+      await visibleInk(name,"f9f9f6");
+      assert.equal((await pose(name)).face,"side",name+" must follow the cabinet after a turn");
+      await page.touchscreen.tap(15,220);
+      await frame.waitForFunction(id=>!window.printer.scene.getObjectByName(id)?.visible,name,{timeout:3000});
+      await page.waitForTimeout(750);
+    }
+    await cdp.detach();
+    await hit("T_IDSticker");
+    await visibleInk(label,"f9f9f6");
+  } else {
+    const before = await pose(label);
+    await page.mouse.move(225,860);
+    await page.waitForTimeout(780);
+    const after = await pose(label);
+    assert.ok(Math.abs(after.y-before.y)>.05 && after.face==="front", "View movement must carry the ink with the front panel");
+  }
   await hit([.354,.348,-.004]);
-  await instructions.waitFor({state:"hidden"});
+  await frame.waitForFunction(() => !window.printer.scene.getObjectByName("T_IDMemory").visible);
+  assert.ok(await frame.evaluate(()=>!!window.printer.scene.getObjectByName("T_IDMemory_Dust")));
   await frame.locator("input[type=text]").fill("SPACE 06");
   await page.keyboard.press("Enter");
   // Hit Print before the 1.2 s particle animation has finished.

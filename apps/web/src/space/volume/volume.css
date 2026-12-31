@@ -73,14 +73,6 @@
   animation: volume-type .58s .51s both;
 }
 .work-volume .work-volume__medium:is(:hover,:focus-visible) { color: #40556b; text-decoration: underline; text-underline-offset: 5px; }
-.work-volume > .work-share {
-  position: absolute;
-  top: max(12px, 3vh);
-  right: var(--gutter);
-  min-height: 44px;
-  color: #373c3e;
-  font-size: clamp(14px, .92vw, 19px);
-}
 .work-volume footer {
   position: absolute;
   inset: auto 0 4.4%;

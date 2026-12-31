@@ -7,7 +7,6 @@ import { releaseSpacePointerLock } from "../space/requestSpacePointerLock";
 import collection from "../space/volume/collection.json";
 import { DemoClip } from "./DemoClip";
 import { Screening } from "../media/Screening";
-import { ProjectLink } from "./ProjectLink";
 import { StudioProjection, type Projection } from "./studioProjection";
 import { exhibitIndexLabels } from "../generated/exhibitLabels.generated";
 import "./workDirectory.css";
@@ -114,14 +113,13 @@ export function WorkDirectory({ studio, zh }: { studio: boolean; zh: boolean }) 
         {heading}
       </button>
     </div>
-    {studio && shown && <div className="studio-enlarge">
+    {studio && shown && <div className="studio-enlarge" data-project={shown.id}>
       <button type="button" onClick={() => setZoom(shown)}>
         <span>{name(shown.id)}</span>
         <span>{film ? zh ? "图集" : "Stills" : zh ? "放大图片" : "Enlarge image"} ↗</span>
       </button>
       {film && <Screening film={film} title={name(shown.id)} zh={zh} />}
       {shown.id === "tool_voxnip" && <DemoClip zh={zh} />}
-      <ProjectLink id={shown.id} zh={zh} />
     </div>}
     <dialog id="works-menu" className="work-list" ref={menu} aria-label={heading} onCancel={dismiss}
       onPointerLeave={() => preview(null)} onClick={e => { if (e.target === e.currentTarget) dismiss(); }}

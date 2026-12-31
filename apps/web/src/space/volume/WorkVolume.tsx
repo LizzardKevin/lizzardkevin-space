@@ -7,7 +7,6 @@ import { documentTitle } from "../../app/sitePreview";
 import { loadExhibitContentPartial } from "../../exhibits/exhibitContent";
 import { DemoClip } from "../../desktop/DemoClip";
 import { Screening } from "../../media/Screening";
-import { ProjectLink } from "../../desktop/ProjectLink";
 import { normalizeSupportedLanguage } from "../../i18n/resolveInitialLanguage";
 import { publicAssetUrl } from "../../platform/publicAssets";
 import { exhibitSummary } from "../exhibitContentSummary";
@@ -227,7 +226,6 @@ export function WorkVolume({ work, language, onClose }: {
         </div>
       </footer>
       {"film" in selection && <Screening film={selection.film} title={title} zh={zh} gallery />}
-      <ProjectLink id={work.id} zh={zh} />
       <button className="work-volume__medium" type="button" aria-label={zh ? "在 STUDIO 装入" + medium + item.number : "Load " + medium + " " + item.number + " in STUDIO"}
         onClick={() => window.dispatchEvent(new CustomEvent("space:to-studio", { detail: work.id }))}>
         STUDIO&emsp;{medium} {item.number} ↗
