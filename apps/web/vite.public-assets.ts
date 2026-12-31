@@ -7,7 +7,7 @@ export function isRuntimePublicAsset(path: string): boolean {
     !/^exhibits\/[^/]+\/focus_[^/]+\.glb$/.test(normalized) &&
     normalized !== "exhibits/arch_lunar_station/lunar_station_lowpoly.glb" &&
     normalized !== "exhibits/arch_3d_printing_architecture/video/final-clip-without-bgm.mp4" &&
-    !/^exhibits\/(?:game_detective_study|game_shenzhen_waters|photo_nyc_storybook)\/video\//.test(normalized) &&
+    !/^exhibits\/(?:game_detective_study|game_shenzhen_waters|photo_nyc_storybook)\/video\/[^/]+\.mp4$/.test(normalized) &&
     !/(?:^|\/)arch_waterfront_complex(?:[./]|$)/.test(normalized) &&
     normalized !== "exhibits/projector-selection/space selected/slide_033.webp" &&
     !normalized.endsWith(".source.glb") &&

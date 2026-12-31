@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { webPath } from "../helpers/projectPaths.mjs";
 import { previousWorkIds } from "../../src/app/previousWorks.ts";
 import { pagePath, siteSections } from "../../src/app/sitePreview.ts";
+import collection from "../../src/space/volume/collection.json" with { type: "json" };
 
 const distDir = webPath("dist");
 const assetsDir = webPath("dist/assets");
@@ -61,6 +62,13 @@ assert(existsSync(join(distDir,"fonts/ubuntu-mono/LICENSE.txt")), "Include the f
 const previewBase = indexHtml.includes('/lizzardkevin-space/assets/')
   ? 'https://lizzardkevin.github.io/lizzardkevin-space/' : '/';
 const { exhibits } = JSON.parse(readText(join(distDir, "exhibits/manifest.json")));
+for (const {exhibitId, scene, media, focusGlbUrl} of exhibits) {
+  for (const path of [scene?.modelUrl, focusGlbUrl, media?.videoUrl, media?.audioUrl, ...(media?.imageUrls ?? [])]) {
+    if (path?.startsWith("/")) {
+      assert(existsSync(join(distDir, decodeURIComponent(path))), exhibitId + " references a missing asset " + path);
+    }
+  }
+}
 const targets = [...Object.keys(siteSections), ...exhibits.map(work => work.exhibitId)];
 const descriptions = new Set();
 for (const key of targets) {
@@ -130,6 +138,13 @@ assert.match(entryScriptMatch[1], /^\//,
 const entryAssetPath = assetPathFromHtmlPath(entryScriptMatch[1]);
 const entryJs = readText(join(distDir, entryAssetPath));
 
+for (const [id, { images }] of Object.entries(collection)) {
+  for (const image of images) {
+    const file = join(distDir, image);
+    assert(existsSync(file) && statSync(file).size > 0,
+      id + " is missing a selected image in the deployed files. Check vite.public-assets.ts for " + image);
+  }
+}
 for(const file of ["studio/index.html","studio/touch.html","studio/desk.bin","studio/Foley.wav"]) {
   assert(existsSync(join(distDir,file)), "The public STUDIO needs "+file);
 }

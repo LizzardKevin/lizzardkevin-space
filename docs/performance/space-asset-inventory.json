@@ -15,12 +15,12 @@
       "bytes": 321018944
     },
     "publicShipping": {
-      "files": 372,
-      "bytes": 166129898
+      "files": 374,
+      "bytes": 166405310
     },
     "sourceOnly": {
-      "files": 65,
-      "bytes": 154889046
+      "files": 63,
+      "bytes": 154613634
     },
     "imageDecodedExposure": {
       "files": 322,
@@ -35,9 +35,9 @@
         "estimatedRgba8Bytes": 116190608
       },
       "focus/work": {
-        "files": 120,
-        "pixels": 431968673,
-        "estimatedRgba8Bytes": 1727874692
+        "files": 122,
+        "pixels": 433811873,
+        "estimatedRgba8Bytes": 1735247492
       },
       "projector/on-demand": {
         "files": 93,
@@ -50,9 +50,9 @@
         "estimatedRgba8Bytes": 406469568
       },
       "source-only": {
-        "files": 37,
-        "pixels": 64961182,
-        "estimatedRgba8Bytes": 259844728
+        "files": 35,
+        "pixels": 63117982,
+        "estimatedRgba8Bytes": 252471928
       }
     },
     "largestImages": [
@@ -141,8 +141,8 @@
         "bytes": 1063920
       },
       "focus/work": {
-        "files": 138,
-        "bytes": 70945956
+        "files": 140,
+        "bytes": 71221368
       },
       "mobile/cold": {
         "files": 16,
@@ -157,8 +157,8 @@
         "bytes": 21346737
       },
       "source-only": {
-        "files": 65,
-        "bytes": 154889046
+        "files": 63,
+        "bytes": 154613634
       }
     },
     "byType": {
@@ -3364,12 +3364,12 @@
     {
       "path": "apps/web/public/exhibits/game_detective_study/video/poster.webp",
       "type": "texture/image",
-      "phase": "source-only",
+      "phase": "focus/work",
       "bytes": 213366,
       "sha256": "d485a719a1caf031d7f348a3e8468ad17e1fa6b51f998ac3cdb06e36250dcf2e",
       "public": true,
-      "sourceOnly": true,
-      "shipping": false,
+      "sourceOnly": false,
+      "shipping": true,
       "exclusionCandidate": false,
       "image": {
         "width": 1280,
@@ -3949,12 +3949,12 @@
     {
       "path": "apps/web/public/exhibits/photo_nyc_storybook/video/cover.webp",
       "type": "texture/image",
-      "phase": "source-only",
+      "phase": "focus/work",
       "bytes": 62046,
       "sha256": "79b28a3539806e27c7a0dad1f308fbd52c86872e83b4f33962fb7e772babcdff",
       "public": true,
-      "sourceOnly": true,
-      "shipping": false,
+      "sourceOnly": false,
+      "shipping": true,
       "exclusionCandidate": false,
       "image": {
         "width": 1280,
