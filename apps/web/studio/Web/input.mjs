@@ -97,7 +97,7 @@ export function pointerInput(a,rig,spec){
    }
    test('label',new V(.354,.350,-.004),[.081,.044,.003])
    test('speaker',new V(.189,.096,-.004),[.194,.18,.003])
-   if(rig.loaded>=0)test('show',new V(.144,.291,-.004),[.285,.165,.005])
+   if(rig.loaded>=0||a.turnCabinet)test('show',new V(.144,.291,-.004),[.285,.165,.005])
    if(rig.ports[0]>=0)test('disc',new V(.404,.123,-.068),[.005,.119,.12])
    if(exhibit)hits.push(exhibit)
    return hits.sort((p,q)=>p.d-q.d)[0]
@@ -181,6 +181,12 @@ export function pointerInput(a,rig,spec){
     const obj=find(x,y)
     if(obj?.id!=='station')rig.props.subway.close()
     if(obj?.id!=='musicLabel')rig.hand.closeMusic()
+    // Mobile owns drags on the cabinet. Movable props, dials, media and the
+    // hologram keep their native grab, scroll and tap handlers.
+    if(a.turnCabinet&&!rig.props.inspecting&&!rig.finder.inspecting&&
+       (!obj||obj.id==='show'||obj.id==='speaker'||obj.id==='disc')&&a.turnCabinet(e,obj?.id)){
+       stop(e);return
+    }
     if(!obj){
        if(rig.props.close()){stop(e);return}
        if(rig.finder.inspecting){stop(e);rig.finder.close()}

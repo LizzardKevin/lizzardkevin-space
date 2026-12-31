@@ -1,4 +1,5 @@
 import type { Mesh, PerspectiveCamera, Vector3 } from "three";
+import { beginTurn, centre, combineView } from "./studioView";
 import { setStudioLanguage } from "../space/studioLanguage";
 import { connectRecords } from "../space/studioRecords";
 
@@ -6,6 +7,10 @@ import { connectRecords } from "../space/studioRecords";
 // work ID, never a file, an audio track, a player object or a script.
 type Page = "profile" | "journal";
 type Machine = {
+  readonly loaded: number;
+  readonly chosen: number;
+  content(slot: number): { id: string } | undefined;
+  handleButton(key: string): void;
   archive: { panel: Mesh; active: Page | ""; close(): void };
   project: { panel: Mesh; gallery: { index: number }; visible: boolean; item: { id: string } | null; hide(): void };
   fx: { setRoomActive(active: boolean): void };
@@ -14,11 +19,12 @@ type Machine = {
 type Desk = {
   canvas: HTMLCanvasElement;
   openWork(id: string): Promise<void>;
+  turnCabinet?: (event: PointerEvent, hit?: string) => boolean;
   readonly size: [number, number];
   reduced: boolean;
   camera: PerspectiveCamera;
   controls: { enabled: boolean; target: Vector3 };
-  settings: { lens: { distance: number; shiftX: number; yaw: number; pitchDeg: number } };
+  settings: { lens: { distance: number; shiftX: number; shiftY: number; yaw: number; pitchDeg: number; lag: number; follow: boolean } };
   renderer: { setClearColor(value: number): void; getContext(): WebGL2RenderingContext };
   invalidate(): void;
 };
@@ -63,6 +69,7 @@ export function attach(desk: Desk, rig: Machine) {
     requestAnimationFrame(check);
   }
   let audio: boolean | null = true;
+  let homeDistance = 0;
   function frameDesk(open: boolean) {
     // The authored camera reserves a wide desktop margin on square canvases.
     // Bring the sleeves within thumb reach and return space for the hologram.
@@ -70,9 +77,10 @@ export function attach(desk: Desk, rig: Machine) {
     const square = Math.min(1, Math.max(0, (ratio - .64) / .19), Math.max(0, (1.34 - ratio) / .24));
     const split = open && ratio >= .91;
     const portraitDistance = .92 + .08 * Math.max(0, Math.min(1, (ratio - .54) / .12));
-    lens.distance = split ? Math.max(.97, 2.38 / ratio) : open ? portraitDistance : .90 - .11 * square;
+    homeDistance = .90 - .11 * square;
+    lens.distance = split ? Math.max(.97, 2.38 / ratio) : open ? portraitDistance : homeDistance;
     lens.shiftX = split && !rig.archive.active ? -.17 : open ? 0 : -.02;
-    desk.invalidate();
+    applyView();
   }
   // On a wide phone the original oblique plane is almost edge-on. Keep
   // the real, pickable surface in the free half of the scene, at desk depth.
@@ -116,34 +124,70 @@ export function attach(desk: Desk, rig: Machine) {
     reported = projection();
     frameDesk(!!reported);
   }
-  // The artwork captures every interactive object first. Only a drag on
-  // the remaining background may tilt the camera. Let go to recenter.
   const { canvas } = desk;
-  const { yaw, pitchDeg } = lens;
-  let tilt: { x: number; y: number; pointer: number } | undefined;
-  canvas.addEventListener("pointerdown", e => {
-    if (!e.isPrimary || e.button !== 0 || !desk.controls.enabled || projection() || desk.reduced) return;
-    tilt = { x: e.clientX, y: e.clientY, pointer: e.pointerId };
-    canvas.setPointerCapture(e.pointerId);
-  });
-  canvas.addEventListener("pointermove", e => {
-    if (tilt?.pointer !== e.pointerId) return;
-    const clamp = (v: number) => Math.max(-1, Math.min(1, v));
-    lens.yaw = yaw - 26 * clamp((e.clientX - tilt.x) / (innerWidth * .45));
-    lens.pitchDeg = pitchDeg + 18 * clamp((e.clientY - tilt.y) / (innerHeight * .32));
+  // A second fingertip must not pick up a different prop while the first
+  // owns the camera. The gamepad and cabinet both listen on the canvas.
+  window.addEventListener("pointerdown", event => {
+    if (event.target === canvas && event.pointerType === "touch" && !event.isPrimary) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
+  const { yaw, pitchDeg, lag, follow } = lens;
+  let hand = centre, tilt = centre, turning = false;
+
+  function applyView() {
+    const open = !!projection();
+    const delta = open ? centre : combineView(hand, tilt);
+    // Reduced motion still permits direct manipulation, with no spring or idle sway.
+    lens.follow = follow && !turning && !desk.reduced;
+    lens.yaw = yaw + delta.yaw;
+    lens.pitchDeg = pitchDeg + delta.pitch;
+    lens.lag = open ? lag : .18;
+    if (!open) {
+      // Leave room for the gamepad on the left and the book on the right.
+      const left = Math.min(1, Math.max(0, -delta.yaw / 24));
+      const wide = innerWidth > innerHeight;
+      const low = wide ? Math.max(0, delta.pitch / 19) : 0;
+      lens.distance = homeDistance + Math.abs(delta.yaw) * .00086
+        + left * .22 + Math.abs(delta.pitch) * .0019 + low * .080;
+      lens.shiftX = -.02 + .045 * left;
+      lens.shiftY = .04 * low;
+    } else lens.shiftY = 0;
     desk.invalidate();
-  });
-  canvas.addEventListener("lostpointercapture", e => {
-    if (tilt?.pointer !== e.pointerId) return;
-    tilt = undefined;
-    lens.yaw = yaw;
-    lens.pitchDeg = pitchDeg;
-    desk.invalidate();
-  });
+  }
+
+  desk.turnCabinet = (event, hit) => {
+    if (!active || !controls.enabled || projection() || turning) return false;
+    const tap = () => {
+      if (hit === "speaker" && !sound.disabled) rig.handleButton(hit);
+      else if (hit) {
+        if (rig.loaded >= 0) rig.handleButton("show");
+        else {
+          const work = rig.content(rig.chosen);
+          if (work) void desk.openWork(work.id).catch(fail);
+        }
+      } else hand = centre;
+    };
+    return beginTurn(canvas, event, hand, value => {
+      turning = true;
+      hand = value;
+      applyView();
+    }, tap, () => {
+      turning = false;
+      applyView();
+      port.postMessage({ type: "hand", hand });
+    });
+  };
   canvas.addEventListener("webglcontextlost", fail, { once: true });
   window.addEventListener("resize", () => frameDesk(!!projection()));
   frameDesk(false);
   port.onmessage = ({ data }) => {
+    if (data.type === "angles" && !turning) {
+      hand = data.hand;
+      tilt = data.tilt;
+      if (controls.enabled && !projection()) applyView();
+    }
     if (data.type === "paint") {
       pendingPaint = data.ticket;
       desk.invalidate();
@@ -155,6 +199,9 @@ export function attach(desk: Desk, rig: Machine) {
     if (data.type === "sound" && data.enabled !== audio) sound.click();
     if (data.type === "view") {
       setStudioLanguage(data.zh);
+      canvas.setAttribute("aria-description", data.zh
+        ? "拖动机身转动视角，点屏幕看作品，点空白处回正"
+        : "Drag to rotate. Tap the display to open the work or the background to reset.");
       active = data.active;
       rig.fx.setRoomActive(active);
       desk.canvas.setAttribute("aria-label", data.zh ? "点唱片看作品，点小树看简介，手记本可拖放、点开看日志" : "Tap a record to see a work or the tree for a profile. Drag the journal or tap to read it.");

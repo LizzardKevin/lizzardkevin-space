@@ -6,13 +6,15 @@ import { rememberRecords } from "../space/studioRecords";
 import { studioUrl, watchStudioConnection } from "../studioSource";
 import lightDesk from "./studio-light.webp";
 import darkDesk from "./studio-dark.webp";
+import { Turntable } from "./Turntable";
+import type { StudioView } from "./studioView";
 import type { StudioItem } from "./studioCatalogue";
 
 const source = studioUrl(true);
 const ArchiveText = lazy(() => import("./ArchiveText"));
 
-export function StudioPlayer({ visible, language, dark, selection, work, archive, anchor, reading, sound, onSound, onDisplay, onLive }: {
-  visible: boolean; language: SupportedLanguage; dark: boolean; selection: string; work?: StudioItem;
+export function StudioPlayer({ view, visible, language, dark, selection, work, archive, anchor, reading, sound, onSound, onDisplay, onLive }: {
+  view: StudioView; visible: boolean; language: SupportedLanguage; dark: boolean; selection: string; work?: StudioItem;
   archive?: "profile" | "journal"; anchor?: string; reading: boolean;
   sound: boolean | null; onSound: (value: boolean | null) => void; onDisplay: (id: string) => void; onLive: (value: boolean) => void;
 }) {
@@ -20,6 +22,7 @@ export function StudioPlayer({ visible, language, dark, selection, work, archive
   const ticket = useRef(0);
   const [photo, setPhoto] = useState<{ work: string; index: number }>();
   const [painting, setPainting] = useState(true);
+  const [holdingPreview, setHoldingPreview] = useState(false);
   const channel = useRef<MessagePort | null>(null);
   const [phase, setPhase] = useState<"loading" | "live" | "paper">("loading");
   const active = visible && !reading;
@@ -32,6 +35,7 @@ export function StudioPlayer({ visible, language, dark, selection, work, archive
       setPainting(false);
       setPhase("live");
     }
+    if (data.type === "hand") view.setHand(data.hand);
     if (data.type === "sound") onSound(data.enabled);
     if (data.type === "photo") setPhoto({ work: data.work, index: data.index });
     if (active && data.type === "display" && data.id !== selection) onDisplay(data.id);
@@ -78,6 +82,10 @@ export function StudioPlayer({ visible, language, dark, selection, work, archive
   }, [active, mounted, live, painting]);
   useEffect(() => onLive(live), [live, onLive]);
   useEffect(() => {
+    if (!live || !active || selection) return;
+    return view.subscribe((hand, tilt) => channel.current?.postMessage({ type: "angles", hand, tilt }));
+  }, [live, active, selection, view]);
+  useEffect(() => {
     if (live) channel.current?.postMessage({ type: "view", active, zh: language === "zh", dark: dark && !selection });
   }, [live, active, language, dark, selection]);
   useEffect(() => {
@@ -87,16 +95,21 @@ export function StudioPlayer({ visible, language, dark, selection, work, archive
     if (active && live) channel.current?.postMessage({ type: "display", id: selection });
   }, [active, selection, live]);
 
-  return <div className="studio-stage" data-phase={live && painting ? "painting" : phase} data-reading={reading}>
-    {!reading && (mounted || !selection) && <img className="studio-poster" src={dark ? darkDesk : lightDesk}
+  // Replacing the canvas during a touch loses the captured finger. Keep
+  // forwarding its angles to the ready machine until release or cancellation.
+  const preview = visible && !selection && (!live || holdingPreview);
+  return <div className="studio-stage" data-phase={live && (painting || preview) ? "painting" : phase} data-reading={reading}>
+    {preview && <Turntable view={view} dark={dark} onSelect={onDisplay} onHold={setHoldingPreview}
+      loading={mounted} language={language} />}
+    {!reading && (!selection || live) && <img className="studio-poster" src={dark ? darkDesk : lightDesk}
       alt={language === "zh" ? "STUDIO 机箱与唱片架" : "STUDIO player and record rack"}
-      aria-hidden={live} fetchPriority="high" draggable={false} />}
+      aria-hidden="true" fetchPriority="high" draggable={false} />}
     {mounted && <iframe ref={iframe} title="STUDIO" src={source} allow="autoplay" sandbox="allow-scripts allow-downloads"
-      inert={!live || painting || !active} />}
-    {visible && work && (reading || !mounted)
+      inert={!live || painting || preview || !active} />}
+    {visible && work && (reading || !live)
       ? <PhotoSet key={work.id} work={work} language={language} dark={dark}
         start={photo?.work === work.id ? photo.index : 0} />
-      : visible && archive && !mounted
+      : visible && archive && !live
       ? <Suspense fallback={null}><ArchiveText section={archive} anchor={anchor} language={language} /></Suspense>
       : null}
   </div>;

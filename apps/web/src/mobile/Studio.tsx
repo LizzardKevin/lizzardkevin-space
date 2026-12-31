@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { StudioTilt } from "./StudioTilt";
+import { createView } from "./studioView";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { workRoute } from "../app/routeConfig";
 import { workCover } from "../content/workCover";
@@ -31,6 +33,7 @@ export function Studio({ visible, language, dark, tools, work, archive, anchor, 
   const navigate = useNavigate();
   const [sound, setSound] = useState<boolean | null>(true);
   const [live, setLive] = useState(false);
+  const [view] = useState(createView);
   const zh = language === "zh";
   const selection = work?.id ?? archive ?? "";
   const opened = !!selection;
@@ -66,6 +69,7 @@ export function Studio({ visible, language, dark, tools, work, archive, anchor, 
         <Icon name="back" />STUDIO
       </button> : <h1>STUDIO</h1>}
       <div className="studio-tools">
+        <StudioTilt view={view} active={visible && !opened} zh={zh} />
         {live && !reading && sound !== null && <button aria-pressed={sound} aria-label={zh ? "声音" : "Sound"} onClick={() => setSound(!sound)}>
           <Icon name={sound ? "sound" : "mute"} />
         </button>}
@@ -73,7 +77,7 @@ export function Studio({ visible, language, dark, tools, work, archive, anchor, 
         {!archive && <Link to="/profile" state={{ fromStudio: true }} className="studio-about">{zh ? "关于我" : "About"}</Link>}
       </div>
     </header>
-    <StudioPlayer visible={visible} selection={selection} work={work} archive={archive} anchor={anchor}
+    <StudioPlayer view={view} visible={visible} selection={selection} work={work} archive={archive} anchor={anchor}
       reading={reading} dark={dark} language={language}
       sound={sound} onSound={setSound} onLive={setLive} onDisplay={select} />
     <RecordShelf language={language} onSelect={select} selection={selection} />
