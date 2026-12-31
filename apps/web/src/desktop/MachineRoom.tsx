@@ -182,9 +182,18 @@ export function MachineRoom({ open, initialWork, onSelection, leaving, departure
   }, [crossed, phase]);
 
   useEffect(() => {
-    if (!open || leaving || phase === "active") return;
+    if (!open || leaving) return;
     function cancel(e: KeyboardEvent) {
-      if (e.key === "Escape") onExit({ fromEscape: true });
+      if (e.key !== "Escape" || e.defaultPrevented || e.repeat || e.isComposing) return;
+      if (phase !== "active") {
+        onExit({ fromEscape: true });
+        return;
+      }
+      // Directory choices and direct links can leave focus in this document.
+      // The player already handles Escape when the canvas has focus.
+      if (!selection.current || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      session.current?.postMessage({ type: "select", id: null });
     }
     window.addEventListener("keydown", cancel);
     return () => window.removeEventListener("keydown", cancel);
