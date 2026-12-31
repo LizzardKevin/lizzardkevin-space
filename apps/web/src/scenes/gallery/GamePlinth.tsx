@@ -36,7 +36,7 @@ export function GamePlinth({ id, shadow, floor }: { id: GameWork; shadow?: Textu
 }
 
 export function StudyModel() {
-  const { scene } = useGLTF(studyUrl);
+  const { scene } = useGLTF(studyUrl, false);
   const shade = useLoader(TextureLoader, shadeUrl);
   const floor = useLoader(GalleryImageLoader, studyFloorUrl);
   const { height, scale } = gamePlinths.game_detective_study;

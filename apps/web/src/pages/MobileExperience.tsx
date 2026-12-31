@@ -3,17 +3,12 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { usePageLanguage } from "../i18n/usePageLanguage";
 import { usePageTitle } from "../app/usePageTitle";
-import { Studio, Icon, WorkIndex } from "../mobile/Studio";
+import { changeStudioTheme } from "../mobile/StudioAtmosphere";
+import { Studio, Icon } from "../mobile/Studio";
 import type { MobileRouteView } from "../mobile/mobileRouteView";
 
 const systemTheme = "(prefers-color-scheme: dark)";
-function initialDark() {
-  try {
-    const theme = localStorage.getItem("studioTheme");
-    if (theme === "light" || theme === "dark") return theme === "dark";
-  } catch { /* Respect the display preference without storage. */ }
-  return matchMedia(systemTheme).matches;
-}
+function initialDark() { return matchMedia(systemTheme).matches; }
 
 function save(key: string, value: string) {
   try { localStorage.setItem(key, value); } catch { /* Preferences remain in this session. */ }
@@ -26,19 +21,21 @@ export function MobileExperience({ routeView }: { routeView: MobileRouteView }) 
   const navigate = useNavigate();
   const { state } = useLocation();
   const { kind } = routeView;
-  const visible = kind !== "works" && kind !== "not-found";
-  const [visited, setVisited] = useState(visible);
-  if (visible && !visited) setVisited(true);
+  const visible = kind !== "not-found";
+  const root = useRef<HTMLDivElement>(null);
   const [dark, setDark] = useState(initialDark);
   useLayoutEffect(() => {
     const media = matchMedia(systemTheme);
     const followSystem = () => {
-      save("studioTheme", "system");
       setDark(media.matches);
     };
     media.addEventListener("change", followSystem);
     return () => media.removeEventListener("change", followSystem);
   }, []);
+  useLayoutEffect(() => {
+    const tag = document.querySelector('meta[name="theme-color"]');
+    tag?.setAttribute("content", dark ? "#272829" : "#ededea");
+  }, [dark]);
   const work = routeView.kind === "work" ? routeView.work : undefined;
   const archive = kind === "profile" || kind === "journal" ? kind : undefined;
   const heading = work ? work.title[language]
@@ -48,24 +45,19 @@ export function MobileExperience({ routeView }: { routeView: MobileRouteView }) 
     : kind === "not-found" ? t("route.notFound") : "STUDIO";
   usePageTitle(language, heading, work ? { id: work.id, description: zh ? work.note : work.noteEn } : undefined);
 
-  const reader = useRef<HTMLElement>(null);
-  const indexPosition = useRef(0);
-  useLayoutEffect(() => {
-    if (kind === "works" && reader.current) reader.current.scrollTop = indexPosition.current;
-  }, [kind]);
-
   function back() {
     if (state?.reading || state?.fromStudio) navigate(-1);
     else navigate("/", { replace: true });
   }
   const tools = <>
-    <button onClick={() => { const next = zh ? "en" : "zh"; save("lang", next); void i18n.changeLanguage(next); }}
-      aria-label={zh ? "切换到英文" : "Switch to Chinese"}>{zh ? "EN" : "中"}</button>
+    <button className="studio-language" onClick={() => { const next = zh ? "en" : "zh"; save("lang", next); void i18n.changeLanguage(next); }}
+      aria-label={zh ? "切换到英文" : "Switch to Chinese"}><span key={language}>{zh ? "EN" : "中"}</span></button>
     <button className="studio-theme" aria-label={zh ? "深色模式" : "Dark mode"} aria-pressed={dark}
-      onClick={() => {
-        const next = !dark;
-        save("studioTheme", next === matchMedia(systemTheme).matches ? "system" : next ? "dark" : "light");
-        setDark(next);
+      onClick={event => {
+        const box = event.currentTarget.getBoundingClientRect();
+        const x = event.detail ? event.clientX : box.left + box.width / 2;
+        const y = event.detail ? event.clientY : box.top + box.height / 2;
+        changeStudioTheme(root.current!, x, y, !dark, () => setDark(!dark));
       }}>
       <svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true">
         <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="2" fill="none"/>
@@ -73,8 +65,8 @@ export function MobileExperience({ routeView }: { routeView: MobileRouteView }) 
       </svg>
     </button>
   </>;
-  return <div className="mobile-studio" data-theme={dark ? "dark" : "light"} data-page={kind} lang={language}>
-    {visited && <Studio visible={visible} language={language} dark={dark} tools={tools} onBack={back}
+  return <div ref={root} className="mobile-studio" data-theme={dark ? "dark" : "light"} data-page={kind} lang={language}>
+    {visible && <Studio visible={visible} directory={kind === "works"} language={language} dark={dark} tools={tools} onBack={back}
       work={work} archive={archive} anchor={"anchor" in routeView ? routeView.anchor : undefined} />}
     {!visible && <>
       <header className="studio-header">
@@ -82,14 +74,13 @@ export function MobileExperience({ routeView }: { routeView: MobileRouteView }) 
         <Link to="/" className="studio-wordmark">STUDIO</Link>
         <div className="studio-tools">{tools}</div>
       </header>
-      <main className="studio-reader" ref={reader} key={kind}
-        onScroll={e => { if (kind === "works") indexPosition.current = e.currentTarget.scrollTop; }}>
+      <main className="studio-reader">
         <div className="studio-page">
           <h1>{heading}</h1>
-          {kind === "works" ? <WorkIndex language={language} /> : <div className="studio-links" data-route-not-found>
+          <div className="studio-links" data-route-not-found>
             <Link to="/works">{t("route.browseWorks")}<Icon name="arrow"/></Link>
             <Link to="/profile">{t("route.viewProfile")}<Icon name="arrow"/></Link>
-          </div>}
+          </div>
         </div>
       </main>
     </>}

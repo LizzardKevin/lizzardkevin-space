@@ -56,10 +56,9 @@ function staticSpecifiers(source) {
 
 function resolveModule(importer, specifier) {
   const base = resolve(dirname(importer), specifier);
-  const candidates = extname(base)
-    ? [base]
-    : [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, `${base}.jsx`, resolve(base, "index.ts"), resolve(base, "index.tsx")];
-  return candidates.find(existsSync);
+  // A stem such as exhibitLabels.generated can still resolve to .generated.ts.
+  const candidates = [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, `${base}.jsx`, resolve(base, "index.ts"), resolve(base, "index.tsx")];
+  return candidates.find(path => existsSync(path) && statSync(path).isFile());
 }
 
 function collectStaticGraph(entry) {
@@ -95,6 +94,10 @@ test("asset audit is deterministic, content-addressed, and matches real files", 
   assert(first.assets.length > 0);
   assert(first.build.files.some((asset) => asset.path.includes("rapier-vendor")));
   const outputs = new Set(first.build.files.map(file => file.path));
+  const published = walk(resolve(repoRoot, "apps/web/dist"));
+  assert.deepEqual(outputs, new Set(published.map(file => relative(repoRoot,file).replaceAll("\\","/"))),
+    "Count the entire published directory, including clips, photos and every new output directory.");
+  assert.equal(first.build.totals.bytes, published.reduce((sum, file) => sum + statSync(file).size, 0));
   for (const entry of first.build.entrypoints) assert(outputs.has(entry), `Missing built entrypoint ${entry}`);
   const {exhibits} = JSON.parse(readFileSync(resolve(repoRoot, "apps/web/public/exhibits/manifest.json"), "utf8"));
   for (const {exhibitId} of exhibits) {
@@ -301,8 +304,8 @@ test("every public file is inventoried and build output follows the shipping pol
     const output = resolve(repoRoot, "apps/web/dist", asset.path.slice("apps/web/public/".length));
     assert.equal(existsSync(output), asset.shipping, `${asset.path} shipping state must match the build`);
   }
-  assert([...reported].some((path) => path.endsWith("draco_decoder.js")));
-  assert([...reported].some((path) => path.endsWith("draco_wasm_wrapper.js")));
+  assert(!inventory.build.files.some(file => file.path.startsWith("apps/web/dist/draco/")),
+    "Current gallery models use Meshopt. Do not ship the retired decoder.");
 });
 
 test("audit and check modes never mutate protected assets", () => {

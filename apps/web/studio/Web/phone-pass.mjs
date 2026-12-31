@@ -1,0 +1,184 @@
+import * as T from 'three'
+import {phoneBatches} from './phone-batch.mjs'
+import {phoneDetail} from './phone-detail.mjs'
+
+// One light rig for the whole desk. Reflections are evaluated against the
+// studio cards analytically, without sampling another render of the room.
+const vertexShader=`
+#include <color_pars_vertex>
+varying vec3 eyeNormal;
+varying vec3 toEye;
+#ifdef DESK_BATCH
+ attribute vec2 surface;
+ varying vec2 coating;
+#endif
+#ifdef USE_MAP
+ uniform mat3 atlas;
+ varying vec2 coord;
+#endif
+void main(){
+ #include <color_vertex>
+ #ifdef DESK_BATCH
+  coating=surface;
+ #endif
+ #include <beginnormal_vertex>
+ #include <defaultnormal_vertex>
+ eyeNormal=normalize(transformedNormal);
+ #ifdef USE_MAP
+  coord=(atlas*vec3(uv,1.)).xy;
+ #endif
+ #include <begin_vertex>
+ #include <project_vertex>
+ toEye=-mvPosition.xyz;
+}`
+
+const fragmentShader=`
+#include <color_pars_fragment>
+#include <alphatest_pars_fragment>
+#ifdef DESK_BATCH
+ varying vec2 coating;
+ const vec3 tint=vec3(1.),emission=vec3(0.);
+#else
+ uniform vec3 tint;
+ uniform vec3 emission;
+ uniform vec4 finish;
+#endif
+varying vec3 eyeNormal;
+varying vec3 toEye;
+#ifdef USE_MAP
+ uniform sampler2D map;
+ varying vec2 coord;
+#endif
+void main(){
+ #ifdef DESK_BATCH
+  vec4 finish=vec4(coating,0.,1.);
+ #endif
+ vec4 diffuseColor=vec4(tint,finish.a);
+ #include <color_fragment>
+ #ifdef USE_MAP
+  diffuseColor*=texture2D(map,coord);
+ #endif
+ #ifdef USE_ALPHATEST
+  if(diffuseColor.a<alphaTest)discard;
+ #endif
+ vec3 n=normalize(eyeNormal),v=normalize(toEye);
+ if(!gl_FrontFacing)n=-n;
+ float edge=1.-abs(dot(n,v));
+ float rim=edge*edge*edge;
+ vec3 r=reflect(-v,n)*mat3(viewMatrix);
+ vec3 world=n*mat3(viewMatrix);
+ float rough=finish.x,metal=finish.y;
+ float soft=.06+rough*.65;
+ float left=1.-smoothstep(.05,.05+soft,abs(r.x+.68-.16*r.y));
+ float right=1.-smoothstep(.04,.04+soft,abs(r.x-.86+.08*r.y));
+ float top=max(r.y,0.);
+ float cards=(left+right)*(1.-rough*.66)+top*top;
+ float key=max(0.,dot(world,vec3(-.32,.81,.48)));
+ float fill=max(0.,dot(world,vec3(.83,.42,.36)));
+ float light=.34+.19*world.y+.33*key+.29*fill;
+ float shine=.26+.18*rough+cards*(.92-.49*rough);
+ vec3 col=diffuseColor.rgb*mix(light,shine,metal);
+ col+=vec3(.033*cards+.038*rim)*(1.-metal)+emission;
+ if(finish.z>0.){
+   col=vec3(.34,.385,.43)+cards*.33+rim*.18;
+   diffuseColor.a*=min(.84,finish.z+.38*rim+.11*cards);
+ }
+ gl_FragColor=vec4(col,diffuseColor.a);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`
+
+function coating(source){
+ const key=source.customProgramCacheKey()
+ // These parts use their own printed ink or animated cutaway.
+ if(key.endsWith('::spine')||key.endsWith('|archive-peel'))return null
+ const lens=source.name==='Tactile / LensCrystal'
+ const glass=source.transmission>0||lens
+ const material=new T.ShaderMaterial({
+   vertexShader,fragmentShader,
+   uniforms:{
+     tint:{value:source.color},emission:{value:new T.Color()},
+     alphaTest:{value:source.alphaTest},
+     finish:{value:new T.Vector4()},map:{value:source.map},atlas:{value:source.map?.matrix},
+   },
+   alphaTest:source.alphaTest,vertexColors:source.vertexColors,side:source.side,transparent:glass||source.transparent,
+   depthTest:source.depthTest,depthWrite:!glass&&source.depthWrite,
+   polygonOffset:source.polygonOffset,polygonOffsetFactor:source.polygonOffsetFactor,
+   polygonOffsetUnits:source.polygonOffsetUnits,blending:source.blending,
+   toneMapped:source.toneMapped,forceSinglePass:true
+ })
+ material.map=source.map
+ source.addEventListener('dispose',()=>material.dispose())
+ return material
+}
+
+// The rig animates and sometimes replaces its original materials. Substitute
+// only for drawing, so picking, media, cutaways and moving parts stay intact.
+export function phonePass(scene,invalidate){
+ const coatings=new WeakMap(),parts=[],originals=[]
+ const combined=new T.ShaderMaterial({vertexShader,fragmentShader,vertexColors:true,defines:{DESK_BATCH:1}})
+ let batches,detail
+ let frame=0
+ function finish(m){
+   if(!m?.isMeshStandardMaterial||m.alphaMap)return m
+   let mat=coatings.get(m)
+   if(mat===undefined){
+      mat=coating(m)
+      coatings.set(m,mat)
+   }
+   if(!mat)return m
+   if(mat.userData.frame===frame)return mat
+   mat.userData.frame=frame
+   const u=mat.uniforms
+   u.emission.value.copy(m.emissive).multiplyScalar(m.emissiveIntensity)
+   const haze=m.transmission>0 ? .23 : m.name==='Tactile / LensCrystal' ? .13 : 0
+   u.finish.value.set(m.roughness,m.metalness,haze,m.opacity)
+   if(m.map){
+      if(m.map.matrixAutoUpdate)m.map.updateMatrix()
+      u.map.value=m.map
+      u.atlas.value=m.map.matrix
+   }
+   mat.visible=m.visible
+   return mat
+ }
+ // Enamel signage and the gamepad sticker have separate front, edge and
+ // backing materials. Leaving a physical face unlit hides the print.
+ const groups=new WeakMap()
+ function prepare(mesh){
+   const m=mesh.material
+   if(!m)return
+   let replacement
+   if(Array.isArray(m)){
+      replacement=groups.get(m)
+      if(!replacement){replacement=[];groups.set(m,replacement)}
+      for(let i=0;i<m.length;i++)replacement[i]=finish(m[i])
+   }else replacement=finish(m)
+   if(m===replacement)return
+   parts.push(mesh);originals.push(m)
+   mesh.material=replacement
+ }
+ function draw(renderer,camera,beforeRender){
+   frame++
+   // Evaluate transforms once, before picking a detail level. The finder
+   // and the main camera use the same pose, including all original hit meshes.
+   const auto=scene.matrixWorldAutoUpdate
+   if(auto)scene.updateMatrixWorld()
+   batches??=phoneBatches(scene,combined)
+   try{
+      scene.matrixWorldAutoUpdate=false
+      batches.apply()
+      detail??=phoneDetail(scene,invalidate)
+      scene.traverseVisible(prepare)
+      beforeRender()
+      detail.apply(renderer,camera)
+      renderer.render(scene,camera)
+   }finally{
+      scene.matrixWorldAutoUpdate=auto
+      for(let i=0;i<parts.length;i++)parts[i].material=originals[i]
+      parts.length=originals.length=0
+      detail?.restore()
+      batches.restore()
+   }
+ }
+ return {draw,stop(){detail?.stop()}}
+}

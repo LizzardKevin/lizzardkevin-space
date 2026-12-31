@@ -2,6 +2,7 @@ import {bindMusicLabel} from '../Controls/Glass/Source/music-label.mjs'
 import {acrylicKey,keySpill} from '../Controls/Glass/Source/key-optics.mjs'
 import {bindDirection} from '../Controls/Glass/Source/direction.mjs'
 import {bindButton} from '../Controls/Glass/Source/button-motion.mjs'
+import {bindSelectorMetal} from '../Controls/Glass/Source/button-metal.mjs'
 import * as THREE from 'three'
 import {drawCard,field} from './card.mjs'
 import {bindEmitters} from './emitters.mjs'
@@ -123,7 +124,7 @@ export function bindControls(root,{desk,invalidate=()=>{},onPrint,onMedia,text='
       shell.dispose();material.dispose();tex.dispose()
     })
     return {
-      contact(up,down){material.uniforms.brightness.value=1+.44*up-.52*down},
+      contact(preload,press){material.uniforms.brightness.value=1+.13*preload-.29*press},
       // Swap on the transport state change. Crossfading would light both glyphs at once.
       playing(on){paint(Number(on))},
       advance(){
@@ -275,6 +276,7 @@ export function bindControls(root,{desk,invalidate=()=>{},onPrint,onMedia,text='
     active?.hover(true)
     invalidate()
   }
+  const clearMetal=bindSelectorMetal(find)
   for(const [id,o] of Object.entries(parts)){
     const rotation=o.rotation.clone()
     angles[id]=rotation.z
@@ -282,22 +284,17 @@ export function bindControls(root,{desk,invalidate=()=>{},onPrint,onMedia,text='
     if(id==='K_Dial'){
       // The brushed metal colour is recalculated by the material controls.
       const rim=find('K_KnobFace').material.emissive,base=rim.clone()
-      paint=up=>rim.copy(base).addScalar(.17*up)
+      paint=light=>rim.copy(base).addScalar(.055*light)
     }else if(!paint){
       const face=find(id+(id==='T_Confirm'?'Cap':'_Face'))
-      // The two white selectors share the factory material with other parts.
-      if(id==='Q_Knob1'||id==='Q_Knob2'){
-        const shared=face.material,local=shared.clone()
-        face.material=local
-        disposers.push(()=>{face.material=shared;local.dispose()})
-      }
       const color=face.material.color,base=color.clone()
-      paint=(up,down)=>color.copy(base).multiplyScalar(1+.35*up-.32*down)
+      paint=(preload,press)=>color.copy(base).multiplyScalar(1+.12*preload-.17*press)
     }
     const button=bindButton(o,reduced,paint)
     buttons.set(id,button)
     disposers.push(()=>{button.dispose();o.rotation.copy(rotation)})
   }
+  disposers.push(clearMetal)
   function depress(name,on){
     const button=buttons.get(name)
     if(!button)return

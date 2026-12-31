@@ -1,3 +1,5 @@
+import {brushedKey} from '../../Controls/Glass/Source/button-metal.mjs'
+
 // Local detail for the Player. Keep the main scene's light rig, wear masks,
 // transmission controls and tone mapper. All distances in the shader are mm.
 const resin = `
@@ -136,11 +138,8 @@ export function finishVinyl(root){
     if(/^VD_Press_/.test(n))coat(o,'press',resin,dye)
     else if(/^VD_Rim_/.test(n))coat(o,'vinyl-edge','',dye)
     else if(/^VP_Window$/.test(n))coat(o,'reader-glass',windowLight)
-    else if(n==='VP_Eject_Cap'){
-      o.material=o.material.clone()
-      o.material.toneMapped=false
-      coat(o,'eject',label)
-    } else if(/^VP_(Platter|PivotBase|MotorShield|Lever|.*_Wheel|.*_Teeth|Flip_Cap)$/.test(n)){
+    else if(n==='VP_Eject_Cap'||n==='VP_Flip_Cap')brushedKey(o)
+    else if(/^VP_(Platter|PivotBase|MotorShield|Lever|.*_Wheel|.*_Teeth)$/.test(n)){
       o.material=o.material.clone()
       coat(o,'turned',turned)
     }

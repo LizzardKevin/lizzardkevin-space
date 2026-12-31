@@ -1,0 +1,111 @@
+:root[data-studio-wash] {
+  view-transition-name: none;
+  --wash-time: 540ms ease-out both;
+}
+:root[data-studio-wash="capture"] .mobile-studio { view-transition-name: studio-page; }
+:root[data-studio-wash]::view-transition {
+  pointer-events: none;
+}
+:root[data-studio-wash]::view-transition-group(studio-page),
+:root[data-studio-wash]::view-transition-group(studio-grain),
+:root[data-studio-wash]::view-transition-old(studio-page),
+:root[data-studio-wash]::view-transition-old(studio-grain) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+:root[data-studio-wash]::view-transition-group(studio-grain) {
+  z-index: 1;
+}
+:root[data-studio-wash]::view-transition-old(studio-page) {
+  animation: studio-reveal var(--wash-time);
+}
+:root[data-studio-wash]::view-transition-old(studio-grain) {
+  animation: studio-spray var(--wash-time);
+}
+.mobile-studio .studio-grain,
+.mobile-studio .studio-wash,
+.mobile-studio .studio-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mobile-studio .studio-grain {
+  view-transition-name: studio-grain;
+  z-index: -1;
+}
+.mobile-studio .studio-wash,
+.mobile-studio .studio-wash + .studio-grain {
+  animation: studio-wash 320ms linear both;
+}
+.mobile-studio .studio-wash + .studio-grain {
+  z-index: 101;
+  animation-name: studio-spray;
+}
+@keyframes studio-reveal {
+  from { clip-path: var(--wash-from); }
+  to { clip-path: var(--wash-to); }
+}
+@keyframes studio-wash {
+  from { clip-path: circle(0 at var(--wash-x) var(--wash-y)); }
+  to { clip-path: circle(var(--wash-radius) at var(--wash-x) var(--wash-y)); }
+}
+@keyframes studio-spray {
+  from { transform: translate(calc(var(--wash-x) - 50%), calc(var(--wash-y) - 50%)) scale(.01); }
+  to { transform: translate(calc(var(--wash-x) - 50%), calc(var(--wash-y) - 50%)) scale(var(--wash-scale)); }
+}
+
+.mobile-studio .studio-intro {
+  overflow: hidden;
+  background: var(--paper);
+  opacity: 1;
+  transition: opacity 250ms ease-out;
+}
+.mobile-studio .studio-intro[data-leaving="true"] { opacity: 0; }
+.studio-intro-title {
+  --start: calc(var(--flight) * 510ms);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  font: 400 min(11vmin, 64px)/1.2 var(--label);
+  white-space: pre;
+  translate: -50% -50%;
+  animation: studio-fly 2.15s linear var(--start) both;
+}
+.studio-intro-title:lang(en) { font-size: min(8.8vmin, 60px); }
+.studio-intro-title:nth-child(3n + 2) {
+  top: calc(50% - min(17vmin, 108px));
+  left: 43%;
+  font-size: min(6.2vmin, 38px);
+  color: var(--muted);
+  animation-direction: reverse;
+}
+.studio-intro-title:nth-child(3n) {
+  top: calc(50% + min(16vmin, 100px));
+  left: 56%;
+  font-size: min(7.2vmin, 44px);
+  color: var(--muted);
+  animation-direction: reverse;
+}
+.studio-intro-title > span {
+  display: inline-block;
+  animation: studio-glyph 1.83s ease-out calc(var(--start) + var(--glyph) * 18ms) both;
+}
+@keyframes studio-fly {
+  0% { transform: translateX(calc(-50vw - 55%)); opacity: 0; animation-timing-function: ease-out; }
+  26% { transform: translateX(-7vmin); opacity: 1; }
+  68% { transform: translateX(7vmin); opacity: 1; animation-timing-function: ease-in; }
+  100% { transform: translateX(calc(50vw + 55%)); opacity: 0; }
+}
+@keyframes studio-glyph {
+  0% { transform: translateY(.72em) rotate(12deg); opacity: 0; }
+  26%, 72% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-.55em) rotate(-7deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-studio .studio-intro { transition: none; }
+  .studio-intro-title, .studio-intro-title > span { animation: none; }
+  .studio-intro-title:not(:first-child) { display: none; }
+}

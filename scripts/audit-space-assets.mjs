@@ -99,6 +99,7 @@ function isSemanticSourceOnly(path) {
   const lower = path.toLowerCase();
   return lower.startsWith("blenderfile/")
     || lower.startsWith("docs/assets/")
+    || lower.startsWith("apps/web/studio/models/")
     || lower.endsWith(".blend")
     || lower.endsWith(".blend1")
     || lower.endsWith(".source.glb")
@@ -109,14 +110,15 @@ function isSemanticSourceOnly(path) {
 function inferPhase(path) {
   const lower = path.toLowerCase();
   if (isSemanticSourceOnly(path)) return "source-only";
+  if (lower.includes("/studio/samples/")) return "studio/on-demand";
+  if (lower.includes("/studio/desk.bin")) return "studio/interactive";
   if (lower.includes("/projector-selection/")) return "projector/on-demand";
   if (lower.includes("rapier-vendor")) return "rapier/build-chunk";
   if (lower.includes("three-vendor") || lower.includes("spacehost")) return "boot/world";
   if (lower.includes("focus") || lower.includes("/exhibits/photo_nyc_storybook/") || /\/exhibits\/[^/]+\/(?:img|video)\//.test(lower) || /\/exhibits\/[^/]+\/content\.json$/.test(lower)) return "focus/work";
   if (lower.includes("/audio/") || /\/exhibits\/[^/]+\/[^/]+\.mp3$/.test(lower)) return "audio";
-  if (lower.includes("/draco/")) return "decoder";
   if (lower.includes("/models/") || lower.includes("/onboarding/") || lower.includes("space_")) return "boot/world";
-  if (lower.includes("mobileapp") || lower.includes("/fonts/") || lower.endsWith("favicon.svg") || lower.endsWith("icons.svg")) return "mobile/cold";
+  if (lower.includes("mobileapp") || lower.includes("/fonts/") || lower.endsWith("favicon.svg")) return "mobile/cold";
   if (lower.includes("desktopapp") || lower.includes("appRoutes".toLowerCase()) || lower.includes("react-vendor") || /\/assets\/index-/.test(lower)) return "shared/app-shell";
   return "shared/other";
 }
@@ -326,7 +328,7 @@ function parseBuildEntrypoints(distRoot, repoRoot) {
 
 export function createSourceAssetInventory({ repoRoot = defaultRepoRoot } = {}) {
   const normalizedRoot = resolve(repoRoot);
-  const discoveryRoots = ["apps/web/public", "BlenderFile", "docs/assets"]
+  const discoveryRoots = ["apps/web/public", "apps/web/studio/models", "apps/web/src/mobile", "BlenderFile", "docs/assets"]
     .map((path) => resolve(normalizedRoot, path))
     .filter(existsSync);
   const assets = discoveryRoots
@@ -369,20 +371,7 @@ export function createBuildEvidence({ repoRoot = defaultRepoRoot, distRoot } = {
   if (!existsSync(indexPath) || !existsSync(assetsRoot)) {
     throw new Error("Build evidence is required for the full SPACE asset report. Run npm run build:chunks first.");
   }
-  // Include both STUDIO entries and the generated model alongside the gallery.
-  const buildPaths = [indexPath, ...walk(assetsRoot)];
-  for (const folder of ["studio", "volumes", "profile", "works", "devstories"]) {
-    const root = resolve(normalizedDistRoot, folder);
-    if (existsSync(root)) buildPaths.push(...walk(root));
-  }
-  for (const folder of ["models", "exhibits"]) {
-    const root = resolve(normalizedDistRoot, folder);
-    if (!existsSync(root)) continue;
-    for (const file of walk(root)) {
-      if (/(?:^|[\\/])space_[^\\/]+\.glb$/i.test(file)) buildPaths.push(file);
-    }
-  }
-  const buildFiles = buildPaths
+  const buildFiles = walk(normalizedDistRoot)
     .sort((left, right) => compareText(portablePath(normalizedRoot, left), portablePath(normalizedRoot, right)))
     .map((path) => inventoryBuildFile(normalizedRoot, path));
   const manifestPath = resolve(normalizedDistRoot, ".vite/manifest.json");

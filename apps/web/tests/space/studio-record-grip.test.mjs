@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Object3D, Ray, Vector3 } from "three";
+import { Object3D, PerspectiveCamera, Ray, Raycaster, Vector3 } from "three";
 import assembly from "../../studio/assembly.json" with { type: "json" };
 import { recordGrip } from "../../studio/Vinyl/record-grip.mjs";
+import { fallingRecord, recordFloor, support } from "../../studio/Vinyl/record-floor.mjs";
 import { wrist } from "../../studio/Web/wrist.mjs";
 
 const { disc: spec } = assembly.vinyl;
@@ -140,4 +141,137 @@ test("reduced motion follows the pointer without adding rotation or release reco
   assert.deepEqual(disc.rotation.toArray(), [0, 0, 0, "YXZ"]);
   const path = () => disc.position.copy(origin);
   assert.equal(handoff(.315, path), path);
+});
+
+test("letting go keeps both velocities and lands on the nearest face without burying the rim", () => {
+  for (const rate of [30, 60, 120]) {
+    for (const face of [-1, 1]) {
+      const disc = new Object3D();
+      disc.position.set(.23, .37, .18);
+      disc.rotation.set(.14, -.52, face * .29, "YZX");
+      const momentum = { velocity: new Vector3(.42, 0, 0), spin: new Vector3(0, 2, 0) };
+      const release = disc.quaternion.clone();
+      let hits = 0;
+      const fall = fallingRecord(disc, spec, momentum, () => hits++, () => {});
+      fall(1 / rate);
+      assert.ok(Math.abs(disc.position.x - .23 - .42 / rate) < 1e-6);
+      assert.ok(Math.abs(disc.quaternion.angleTo(release) - 2 / rate) < 1e-6);
+      const normal = new Vector3();
+      let asleep = false;
+      for (let frame = 0; frame < rate * 2 && !asleep; frame++) {
+        asleep = fall(1 / rate);
+        normal.set(1, 0, 0).applyQuaternion(disc.quaternion);
+        const bottom = disc.position.y - support(normal, spec.diameter / 2, spec.thickness / 2);
+        assert.ok(bottom >= -.0220001, "the bottom must remain above the table at every inclination");
+      }
+      assert.ok(asleep);
+      assert.equal(hits, 1);
+      assert.ok(Math.abs(normal.y - face) < 1e-6);
+      assert.ok(Math.abs(disc.position.y + .022 - spec.thickness / 2) < 1e-6);
+    }
+  }
+});
+
+test("releasing from rest falls vertically, retaining the actual grip pose at handoff", () => {
+  const disc = new Object3D();
+  disc.position.copy(origin);
+  const eye = new Vector3(.80, .98, 1.2);
+  const grip = recordGrip(disc, spec, eye);
+  const ray = new Ray(eye).lookAt(origin);
+  for (let i = 0; i < 240; i++) grip.drag(ray, 1 / 120);
+  const q = disc.quaternion.clone(), p = disc.position.clone();
+  const fall = fallingRecord(disc, spec, grip.momentum(), () => {}, () => {});
+  fall(.10);
+  assert.ok(disc.quaternion.angleTo(q) < .0001);
+  assert.ok(Math.abs(disc.position.y - p.y + .04905) < .003);
+  assert.ok(Math.abs(disc.position.x - p.x) < .0001);
+  assert.ok(Math.abs(disc.position.z - p.z) < .0001);
+});
+
+test("all six records remain separately reachable after repeated drops at the same point", () => {
+  const camera = new PerspectiveCamera(35, 4/3, .01, 8);
+  camera.position.set(.80, .90, 1.08);
+  camera.lookAt(.135, .23, -.057);
+  camera.updateMatrixWorld();
+  const ray = new Raycaster();
+  const view = {
+    reduced: true, camera, size: [1200, 900], settings: { active: { shadow: 1 } },
+    project(p) {
+      const ndc = p.clone().project(camera);
+      return [(1+ndc.x)*600, (1-ndc.y)*450];
+    },
+    pointer(x,y) {
+      ray.setFromCamera({x:x/600-1, y:1-y/450}, camera);
+      return ray;
+    },
+  };
+  const slots = assembly.vinyl.discs.map(() => ({ disc: new Object3D() }));
+  const floor = recordFloor(view, slots, spec, () => () => {}, () => [], () => {});
+  for (const [i,{disc}] of slots.entries()) {
+    disc.position.set(.26,.41,.175);
+    floor.drop(i, {velocity: new Vector3(), spin: new Vector3()});
+    floor.frame(1/60);
+  }
+  for (const [i,{disc}] of slots.entries()) {
+    const p = disc.position.clone();
+    const [x,y] = view.project(p);
+    assert.ok(x>0 && x<1200 && y>0 && y<900);
+    assert.ok(p.x>.464 || p.z>.063);
+    assert.equal(floor.hit(view.pointer(x,y).ray)?.index, i);
+    for (const {disc:other} of slots) {
+      if (other!==disc) assert.ok(p.distanceTo(other.position)>=spec.diameter);
+    }
+    const taken = floor.take(i);
+    assert.equal(floor.has(i), false);
+    assert.equal(floor.take(i), null);
+    disc.position.copy(origin);
+    floor.restore(i,taken);
+    assert.ok(disc.position.equals(p));
+    assert.equal(floor.hit(view.pointer(x,y).ray)?.index, i);
+  }
+});
+
+test("pinching into the player does not stack drops off screen after returning to the full desk", () => {
+  const camera = new PerspectiveCamera(35,390/844,.01,18);
+  camera.position.set(1.32,1.52,1.99);
+  camera.lookAt(.135,.23,-.057);
+  camera.updateMatrixWorld();
+  const lens={zoom:4.6,panX:.3,panY:.46};
+  const [w,h]=[390,844];
+  camera.setViewOffset(w*lens.zoom,h*lens.zoom,w*((lens.zoom-1)/2-lens.panX),h*((lens.zoom-1)/2-lens.panY),w,h);
+  const pointer = new Raycaster();
+  const view = {
+    reduced:true, camera, size:[w,h], settings:{active:{shadow:1},lens},
+    project(p){
+      const q=p.clone().project(camera);
+      return [(1+q.x)*w/2,(1-q.y)*h/2];
+    },
+    pointer(x,y){
+      pointer.setFromCamera({x:x*2/w-1,y:1-y*2/h},camera);
+      return pointer;
+    },
+  };
+  const slots=assembly.vinyl.discs.map(()=>({disc:new Object3D()}));
+  const floor=recordFloor(view,slots,spec,()=>()=>{},()=>[],()=>{});
+  for (const [i,{disc}] of slots.entries()){
+    disc.position.set(.225,.44,.175);
+    floor.drop(i,{velocity:new Vector3(),spin:new Vector3()});
+    floor.frame(1/60);
+    if(i===0){
+      const [x,y]=view.project(disc.position);
+      assert.equal(floor.nearby(x,y+15),0,"a near miss on the first record should be easy to pick up");
+      assert.equal(floor.nearby(x,y+25),null);
+    }
+  }
+  camera.clearViewOffset();
+  Object.assign(lens,{zoom:1,panX:0,panY:0});
+  for (const [i,{disc}] of slots.entries()){
+    const p=disc.position,[x,y]=view.project(p);
+    assert.ok(x>0 && x<w && y>0 && y<h,"returning to the full cabinet must show every dropped record");
+    assert.equal(floor.hit(view.pointer(x,y).ray)?.index,i);
+    assert.equal(floor.nearby(x,y),i);
+    for (const {disc:other} of slots){
+      if(other!==disc)assert.ok(p.distanceTo(other.position)>=spec.diameter);
+    }
+  }
 });

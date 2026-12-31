@@ -19,6 +19,7 @@ export function bindIDSticker(a,fx){
     caption.dust.release()
     caption.text.visible=false;caption.words.hidden=true
     a.invalidate()
+    if(a.touch)fx.space.silence()
     return true
   }
   function toggle(){

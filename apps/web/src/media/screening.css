@@ -1,4 +1,4 @@
-.studio-enlarge .screening-trigger, .work-volume > .screening-trigger, .studio-playhead .screening-trigger {
+.studio-enlarge .screening-trigger, .work-volume > .screening-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -11,7 +11,6 @@
 }
 .studio-enlarge .screening-trigger > span { font-size: inherit; }
 .studio-enlarge .screening-trigger:hover, .work-volume .screening-trigger:hover { color: #3854a2; }
-.studio-playhead .screening-trigger { padding-inline: 5px; }
 .work-volume > .screening-trigger {
   position: absolute;
   inset: max(12px,3vh) auto auto 50%;
@@ -72,10 +71,6 @@
   .screening header button { min-width: 36px; }
   .screening nav { padding-inline: 4px; gap: 0; }
   .screening nav button { flex: 1 0 auto; justify-content: center; flex-direction: column; gap: 2px; font-size: 12px; }
-}
-@media (max-width: 460px) {
-  .studio-playhead .studio-selection:has(+ .screening-trigger) { align-content: center; }
-  .studio-playhead .studio-selection:has(+ .screening-trigger) strong { flex-basis: 100%; order: -1; }
 }
 @media (max-width: 370px) {
   .screening h2 { display: none; }

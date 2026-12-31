@@ -6,6 +6,7 @@ are preserved in docs/assets; all other board sources are standalone HTML.
 from __future__ import annotations
 
 import html
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -14,7 +15,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "docs/design/lunar-station"
+SOURCE = Path(os.environ.get("LUNAR_OUTPUT_DIR", ROOT / "work/lunar-station"))
 PHOTO_SOURCE = ROOT / "docs/assets/lunar-station/photo-sources"
 EXHIBIT = ROOT / "apps/web/public/exhibits/arch_lunar_station"
 ANALYSIS = EXHIBIT / "analysis"
@@ -75,6 +76,8 @@ def photo_html(items: list[tuple[Path, str, bool]], grid: bool = False) -> str:
 
 
 def main() -> None:
+    if any(not (SOURCE / f"{slug}.html").is_file() for slug in BOARDS):
+        raise FileNotFoundError("Generate all boards first with python scripts/lunar-station-diagrams.py")
     for directory in (ANALYSIS, PAGES):
         directory.mkdir(parents=True, exist_ok=True)
     photos = [(slug, [(PHOTO_SOURCE / filename, caption, lower)], False)
@@ -145,7 +148,7 @@ def main() -> None:
                                                        1810*x_scale, (top+145)*y_scale),
                                      "uri": url})
         pdf.set_metadata({"title": "Lunar Station Analysis", "author": "LizzardKevin SPACE"})
-        pdf.save(EXHIBIT / "lunar_station_analysis.pdf", garbage=4, deflate=True)
+        pdf.save(SOURCE / "lunar_station_analysis.pdf", garbage=4, deflate=True)
     finally:
         pdf.close()
 

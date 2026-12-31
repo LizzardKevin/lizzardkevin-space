@@ -125,6 +125,12 @@ export function mixer(bank,strings){
    const en=document.documentElement.lang==='en'
    $('sound').setAttribute('aria-label',heard?(en?'Mute':'静音'):(en?'Unmute':'恢复声音'))
  }
+ // Mobile can display the desk before the contact sounds finish downloading.
+ function contactsReady(){
+    if(available||!contacts)return
+    available=enabled=true
+    gain()
+ }
  function unlock(){
     if(!available)return
     if(!ctx){
@@ -275,7 +281,7 @@ export function mixer(bank,strings){
     if(document.hidden){space.silence();ctx?.suspend().catch(()=>{})}
     else if(roomActive)unlock()
  })
- return {unlock,play,medium,toggle,next,adjust,sample,space,vibrations,setRoomActive,get standby(){return bed},get sounding(){return solos.get('instrument')?.id??[...solos.values()].find(sound=>sound.id.startsWith('strings'))?.id},get greeting(){return solos.has('speech')},get spoken(){return solos.get('speech')?.id},get volume(){return volume},get audible(){return running&&enabled&&volume>0},
+ return {contactsReady,unlock,play,medium,toggle,next,adjust,sample,space,vibrations,setRoomActive,get standby(){return bed},get sounding(){return solos.get('instrument')?.id??[...solos.values()].find(sound=>sound.id.startsWith('strings'))?.id},get greeting(){return solos.has('speech')},get spoken(){return solos.get('speech')?.id},get volume(){return volume},get audible(){return running&&enabled&&volume>0},
     get on(){return running},get active(){return enabled},get index(){return index},get channels(){return levels},get trackName(){return track?music[index][1].replace(/^.*? - /,''):''},
     get context(){return ctx},get mix(){return compressor}}
 }

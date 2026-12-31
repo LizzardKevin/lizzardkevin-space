@@ -1,6 +1,8 @@
 # LizzardKevin Space
 
-王天奕的[个人展厅](https://lizzardkevin.github.io/lizzardkevin-space/)。桌面可选 SPACE 第一人称漫游或 [STUDIO](https://lizzardkevin.github.io/lizzardkevin-space/#studio) 桌面机箱。手机直接进入 STUDIO，可拖动机箱或开启「陀螺仪」转动视角。点击彩胶、SD 卡或 U 盘看作品，点击小树或手记本看个人简介和开发日志。原有的作品、简介和日志链接直接打开对应投影。
+王天奕的[个人展厅](https://lizzardkevin.github.io/lizzardkevin-space/)。桌面可选 SPACE 第一人称漫游或 [STUDIO](https://lizzardkevin.github.io/lizzardkevin-space/#studio) 桌面机箱。点击彩胶、SD 卡或 U 盘看作品，点击小树或手记本看个人简介和开发日志。原有的作品、简介和日志链接直接打开对应投影。
+
+手机打开网页就能看见 STUDIO 机箱。单指拖动可以旋转，双指可以缩放或平移。点左下角的「作品」打开抽屉，滑动浏览。第一次点标签，机箱上对应的物件会抬起。再点一次，作品就会投影到屏幕上。
 
 ## 开发
 

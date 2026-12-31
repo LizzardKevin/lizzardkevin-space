@@ -154,7 +154,7 @@ export function bindBass(a,fx,options={}) {
     const point=act.point??instrument.localToWorld(new V(0,.05,0))
     const ray=a.pointer(x,y).ray
     const grip=pick(profile,instrument.worldToLocal(point.clone()),point,ray,scale)
-    held={...grip,act,x,y,elapsed:0,start:host,drag:false,away:false,furthest:0,target:null,
+    held={...grip,act,x,y,elapsed:act.hold?.32:0,start:host,drag:false,away:false,furthest:0,target:null,
       old:instrument.position.clone(),turn,tilt,roll,lift,flight,returning}
     held.last.copy(profile.centre).multiplyScalar(scale).applyQuaternion(instrument.quaternion).add(instrument.position)
     flight=null;returning=false

@@ -40,7 +40,7 @@ test("the sculpted title uses the approved SPACE Ink file, kerning and contextua
   const file = readFileSync(new URL("SPACE-Ink.woff2", root));
   assert.equal(createHash("sha256").update(file).digest("hex"), title.sha256,
     "Regenerate the physical title from the matching font with scripts/generate-space-ink-title.py");
-  assert.match(title.source, /SPACE Ink Version 1\.320/);
+  assert.match(title.source, /SPACE Ink Version 1\.321/);
   assert.match(readFileSync(new URL("OFL.txt", root), "utf8"), /SIL OPEN FONT LICENSE/i);
   assert.equal(Object.keys(title.rows).join(" "), "LizzardKevin SPACE");
   const shaped = title.rows.LizzardKevin;

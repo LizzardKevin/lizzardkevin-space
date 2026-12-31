@@ -52,7 +52,7 @@ export function sound(a,spec){
     const attack=Math.min(1,bass+.21*energy)
     if(energy-peak>.036&&t-trigger>265)trigger=t
     const age=(t-trigger)/500
-    wave.visible=running&&!phones&&age>=0&&age<1&&v.ripple>0&&!a.reduced
+    wave.visible=!a.touch&&running&&!phones&&age>=0&&age<1&&v.ripple>0&&!a.reduced
     ringing.value.set(.009+.049*age,Math.max(0,1-age)*v.ripple)
     amp.forEach((d,k)=>{d.object.position.z=d.z+(a.reduced||!running||phones?0:.001*d.strokeMM*v.beat*attack*Math.sin(t*(k?.083:.051)))})
     return true

@@ -11,6 +11,7 @@ export default function App({ platform }: { platform: ClientPlatform }) {
     <Suspense
       fallback={
         <div
+          className="studio-boot"
           role="status"
           aria-live="polite"
           style={{

@@ -67,7 +67,8 @@ export function bindStandee(a,spec,fx,voices){
     panel.updateMatrixWorld()
     return true
  }
- return {panel,base,tap,greet,hover,tick,hello:hello.mesh,caption:speech.mesh,get angle(){return z},hit(ray){
+ function close(){hello.mesh.visible=false;speech.mesh.visible=false;a.invalidate()}
+ return {panel,base,tap,greet,close,hover,tick,hello:hello.mesh,caption:speech.mesh,get angle(){return z},hit(ray){
     if(!panel.visible)return
     const face=ray.intersectObject(panel,true)[0]||ray.intersectObject(base,true)[0]
     return face?{id:'standee',d:face.distance}:null
@@ -109,7 +110,7 @@ function handwriting(a,spec){
  function frame(){
     if(!mesh.visible)return false
     const t=(performance.now()-startTime)*.001
-    if(t>2.22){mesh.visible=false;return true}
+    if(!a.touch&&t>2.22){mesh.visible=false;return true}
     const reveal=a.reduced?1:Math.min(1,t/.755)
     if(reveal!==last){
        let remain=length*reveal
@@ -120,7 +121,7 @@ function handwriting(a,spec){
        }
        last=reveal;map.needsUpdate=true
     }
-    ink.opacity=1-T.MathUtils.smoothstep(t,1.75,2.22)
+    ink.opacity=a.touch?1:1-T.MathUtils.smoothstep(t,1.75,2.22)
     const bounce=a.reduced?0:Math.exp(-5*t)*Math.sin(12*t)
     // Stay anchored above the head. Only limit the lettering when a macro
     // lens or the narrow side of a phone would cut off the exclamation mark.
@@ -131,7 +132,7 @@ function handwriting(a,spec){
     const margin=x>w-160?66:14
     const height=Math.max(1,y-top)
     const fitX=right>x?(w-14-x)/Math.max(1,right-x):(x-14)/Math.max(1,x-right)
-    const factor=T.MathUtils.clamp(Math.min(fitX,(y-margin+height*.31)/height),.22,w<630?.365:.39)
+    const factor=T.MathUtils.clamp(Math.min(fitX,(y-margin+height*.31)/height),.22,a.touch?.66:w<630?.365:.39)
     mesh.scale.setScalar(factor)
     const lower=Math.max(0,margin+factor*height-y)
     const spare=Math.max(0,y-margin-factor*height)
@@ -183,7 +184,7 @@ function subtitles(a,spec,fx){
  function frame(){
     if(!mesh.visible)return false
     const t=clock()-at
-    if(t>take.duration+.63){mesh.visible=false;return true}
+    if(!a.touch&&t>take.duration+.63){mesh.visible=false;return true}
     let n=0
     while(n+1<take.lines.length&&t>=take.lines[n+1][0])n++
     if(n!==index){
@@ -204,7 +205,7 @@ function subtitles(a,spec,fx){
     }
     const [w,h]=a.size,[x,y]=a.project(pos),[u]=a.project(pos.clone().addScaledVector(dir,.2))
     const pixels=Math.max(1,Math.abs(u-x))
-    const size=T.MathUtils.clamp(Math.min(.2*(w-13-x)/pixels,58/pixels),.061,.132)
+    const size=T.MathUtils.clamp(Math.min(.2*(w-13-x)/pixels,(a.touch?105:58)/pixels),.061,a.touch?.25:.132)
     mesh.scale.setScalar(size)
     const since=t-take.lines[n][0]
     mesh.position.copy(pos)
@@ -212,7 +213,7 @@ function subtitles(a,spec,fx){
     mesh.position.y+=Math.min(.036,.2*clearance/pixels)
     if(clearance<.12*pixels&&w-x-pixels*size/.2>pixels*.14)mesh.position.addScaledVector(dir,.029)
     if(!a.reduced)mesh.position.y-=.0025*Math.exp(-since*28)
-    mat.opacity=(a.reduced?1:T.MathUtils.smoothstep(since,0,.106))*(1-T.MathUtils.smoothstep(t,take.duration+.29,take.duration+.63))
+    mat.opacity=(a.reduced?1:T.MathUtils.smoothstep(since,0,.106))*(a.touch?1:1-T.MathUtils.smoothstep(t,take.duration+.29,take.duration+.63))
     return true
  }
  return {mesh,start,frame}

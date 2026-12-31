@@ -91,7 +91,7 @@ export function bindCarry(a,dock,journal,shadow){
        act,x,y,startX:x,startYaw:yaw,oldYaw:fall?.yaw??yaw,
        pivot:journal.worldToLocal(act.point.clone()),
        normal,depth:origin.subVectors(act.point,a.camera.position).dot(normal),
-       distance:act.point.distanceTo(a.camera.position),held:catchIt,age:0,lift:0,time:performance.now(),side:0
+       distance:act.point.distanceTo(a.camera.position),held:catchIt||!!act.hold,age:0,lift:0,time:performance.now(),side:0
     }
     fall=null
     a.invalidate()

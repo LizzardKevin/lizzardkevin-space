@@ -163,7 +163,7 @@ export function sensor(a,root,nodes,shade){
    return request||flashing||old!==light||refresh
  }
  function beforeRender(){
-   if(!primed)prime()
+   if(!primed&&!a.touch)prime()
    if(!power||busy)return
    const expose=request
    if(expose||refresh){

@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkPublicationSize } from "./publication-size.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const distRoot = path.join(repoRoot, "apps/web/dist");
@@ -33,5 +34,6 @@ for (const cssFile of cssFiles) {
 
 copyFileSync(indexPath, path.join(distRoot, "404.html"));
 writeFileSync(path.join(distRoot, ".nojekyll"), "");
+checkPublicationSize(repoRoot, distRoot);
 
 console.log(`Prepared GitHub Pages dist with SPA fallback and base ${expectedBase}`);

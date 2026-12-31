@@ -152,7 +152,7 @@ function windowSource() {
   }
 }
 
-export function mouldCases(slots){
+export function mouldCases(slots,touch=false){
   const clarity={value:.90},behind={value:null},capture=windowSource(),cam=new T.Vector3()
   const materials=new Map()
   function make(kind,lid){
@@ -178,7 +178,7 @@ export function mouldCases(slots){
       const right=mesh.parent===slot.cover
       mesh.material=make(kind,right)
       const inner=kind==='VR_Frost'
-      if(!inner&&kind!=='VR_Acrylic')return
+      if(touch||(!inner&&kind!=='VR_Acrylic'))return
       mesh.onBeforeRender=(renderer,scene,camera,geometry,material)=>{
         const u=material.uniforms
         u.lensPixels.value=0

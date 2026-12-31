@@ -51,7 +51,7 @@ function studioAssets(): Plugin {
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         if (req.headers.origin === 'null' && req.headers['sec-fetch-dest'] !== 'document' &&
-          /^\/(?:studio\/|audio\/|fonts\/|exhibits\/|volumes\/|covers\/|src\/|node_modules\/)/.test(req.url ?? '')) {
+          /^\/(?:@fs\/[^?]+\/node_modules\/vite\/dist\/client\/env\.mjs(?:$|[?])|@vite\/client(?:$|[?])|@react-refresh(?:$|[?])|studio\/|audio\/|fonts\/|exhibits\/|volumes\/|covers\/|src\/|node_modules\/)/.test(req.url ?? '')) {
           res.setHeader('Access-Control-Allow-Origin', 'null')
         }
         if (req.url !== server.config.base + fileName) return next()
@@ -82,6 +82,24 @@ function packGalleryGeometry(): Plugin {
         if(work.scene)paths.add(work.scene.modelUrl)
         if(work.focusGlbUrl && !isRuntimePublicAsset(work.focusGlbUrl))delete work.focusGlbUrl
         if(work.media?.videoUrl && !isRuntimePublicAsset(work.media.videoUrl))delete work.media.videoUrl
+        const photos: string[] | undefined = work.media?.imageUrls
+        if (!photos) continue
+        const keep = photos.map(isRuntimePublicAsset)
+        if (keep.every(Boolean)) continue
+        const selected = (_: unknown, i: number) => keep[i]
+        work.media.imageUrls = photos.filter(selected)
+        const copy = resolve(root, "exhibits", work.exhibitId, "content.json")
+        if (!copy.startsWith(root + sep)) throw new Error("Invalid exhibit path " + copy)
+        const content = JSON.parse(readFileSync(copy, "utf8"))
+        for (const { imageCaptions } of [work.media, content]) {
+          for (const lang of Object.keys(imageCaptions ?? {})) {
+            if (imageCaptions[lang].length !== photos.length) {
+              throw new Error("Match each " + lang + " caption with its source image in " + work.exhibitId)
+            }
+            imageCaptions[lang] = imageCaptions[lang].filter(selected)
+          }
+        }
+        writeFileSync(copy, JSON.stringify(content))
       }
       writeFileSync(resolve(root,"exhibits/manifest.json"),JSON.stringify(manifest))
       for(const url of paths) {

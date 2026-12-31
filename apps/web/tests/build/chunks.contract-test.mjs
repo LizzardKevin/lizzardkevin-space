@@ -6,6 +6,8 @@ import { previousWorkIds } from "../../src/app/previousWorks.ts";
 import { pagePath, siteSections } from "../../src/app/sitePreview.ts";
 import collection from "../../src/space/volume/collection.json" with { type: "json" };
 import { music, soundPath } from "../../studio/Web/audio.mjs";
+import { LIVE_SCREEN, PRINTING_SCREEN, VOXNIP_POSTER } from "../../src/scenes/gallery/galleryScreenLayout.ts";
+import { STORYBOOK_PAGES, storybookPageUrl } from "../../src/storybook/storybookAssets.ts";
 
 const distDir = webPath("dist");
 const assetsDir = webPath("dist/assets");
@@ -63,6 +65,25 @@ assert(existsSync(join(distDir,"fonts/ubuntu-mono/LICENSE.txt")), "Include the f
 const previewBase = indexHtml.includes('/lizzardkevin-space/assets/')
   ? 'https://lizzardkevin.github.io/lizzardkevin-space/' : '/';
 const { exhibits } = JSON.parse(readText(join(distDir, "exhibits/manifest.json")));
+const originals = JSON.parse(readText(webPath("public/exhibits/manifest.json"))).exhibits;
+const visibleImages = new Set([
+  ...Object.values(collection).flatMap(work => work.images),
+  LIVE_SCREEN.poster, PRINTING_SCREEN.poster, VOXNIP_POSTER.poster,
+  ...STORYBOOK_PAGES.map((_, i) => storybookPageUrl(i)),
+]);
+for (const url of visibleImages) assert(existsSync(join(distDir, url)), "Restore the visitor image " + url);
+for (const { exhibitId, media } of originals) {
+  if (!media?.imageUrls) continue;
+  const packed = exhibits.find(work => work.exhibitId === exhibitId).media;
+  const content = JSON.parse(readText(join(distDir, "exhibits", exhibitId, "content.json")));
+  const select = (_, i) => visibleImages.has(media.imageUrls[i]);
+  assert.deepEqual(packed.imageUrls, media.imageUrls.filter(select), exhibitId + " must only expose selected images.");
+  for (const [lang, all] of Object.entries(media.imageCaptions ?? {})) {
+    const labels = all.filter(select);
+    assert.deepEqual(packed.imageCaptions[lang], labels, exhibitId + " has misaligned " + lang + " captions.");
+    assert.deepEqual(content.imageCaptions[lang], labels, exhibitId + " must keep the same image order.");
+  }
+}
 for (const {exhibitId, scene, media, focusGlbUrl} of exhibits) {
   for (const path of [scene?.modelUrl, focusGlbUrl, media?.videoUrl, media?.audioUrl, ...(media?.imageUrls ?? [])]) {
     if (path?.startsWith("/")) {

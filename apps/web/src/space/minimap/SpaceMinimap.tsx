@@ -13,7 +13,7 @@ import { usePageLanguage } from "../../i18n/usePageLanguage";
 import { useGLTF } from "@react-three/drei";
 import type { WebGPURenderer } from "three/webgpu";
 import { createWebGPURenderer } from "../../rendering/createWebGPURenderer";
-import { GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH } from "../../scenes/gallery/galleryConfig";
+import { GALLERY_GLB_URL } from "../../scenes/gallery/galleryConfig";
 import { mountMapAfterCommit } from "./mapMount";
 import { buildWalkLayer } from "./walkLayer.ts";
 import type { SpacePlayerPose } from "../spaceDailyResume";
@@ -100,7 +100,7 @@ function SpaceMinimapCanvas({
   const visitorRef = useRef<HTMLSpanElement | null>(null);
   const [location, setLocation] = useState<GalleryLocation | null>(null);
   const language = usePageLanguage();
-  const galleryGltf = useGLTF(GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH);
+  const galleryGltf = useGLTF(GALLERY_GLB_URL, false);
   const holoGltf = useGLTF(SPACE_MINIMAP_GLB_URL, false);
   const activeRef = useRef(active);
   const syncMap = useRef<(() => void) | null>(null);

@@ -680,7 +680,7 @@ export function bindGamepad(a,fx,closeCaptions) {
       airborne=false;placed=true
     }
   }
-  function capture(e) {
+  function capture(e,hold=false) {
     if(e.button!==0||busy()||drag||(!controls.enabled&&!inspect&&!down.size))return
     const [x,y]=a.local(e),part=find(x,y)
     if(!part && !inspect)return
@@ -690,7 +690,7 @@ export function bindGamepad(a,fx,closeCaptions) {
     if([...down.values()].some(g=>g.part===part) || (down.size && part===shell))return
     if(!down.size&&!inspect)wasEnabled=controls.enabled
     controls.enabled=false
-    const g={x,y,part,dist:0,rx:turn.x,ry:turn.y}
+    const g={x,y,part,dist:hold&&part===shell?7:0,rx:turn.x,ry:turn.y}
     down.set(e.pointerId,g)
     canvas.setPointerCapture(e.pointerId)
     hovered(part)
@@ -864,5 +864,5 @@ export function bindGamepad(a,fx,closeCaptions) {
     if(inspect||anim||drag)return
     root.position.y=airborne||carrying.lengthSq()?Math.max(root.position.y,home.y+height):home.y+height
   }
-  return {root,parts,sticker,tick,home,cableSupport,get cableActive(){return !inspect&&!anim},get airborne(){return airborne},get bounces(){return bounces},get hovered(){return !!hot},get held(){return down.size>0},get active(){return down.values().next().value?.part.name??hot?.name??null},get inspecting(){return inspect}}
+  return {root,parts,sticker,tick,home,find,capture,cableSupport,get cableActive(){return !inspect&&!anim},get airborne(){return airborne},get bounces(){return bounces},get hovered(){return !!hot},get held(){return down.size>0},get active(){return down.values().next().value?.part.name??hot?.name??null},get inspecting(){return inspect}}
 }

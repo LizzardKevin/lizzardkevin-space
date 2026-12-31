@@ -53,31 +53,55 @@ export function bindArchive(a,fx,tree,project,data){
     src.root=journal
     journal.visible=src.p<1
     if(!a.reduced){
-       const batch=new T.Group()
        src.motes=bindMotes(a,journal,panel)
-       src.motes.prepare(batch)
-       if(!sources.profile.motes){
+       const first=!sources.profile.motes
+       if(first){
           sources.profile.motes=bindMotes(a,tree.root,panel)
-          sources.profile.motes.prepare(batch)
-          batch.add(new T.Mesh(panel.geometry,panel.material))
        }
-       const gl=a.renderer
-       gl.compile(batch,a.camera,a.scene)
-       // Transparent housing also draws opaque objects into a linear target.
-       // Prepare its shader variants once, without doing another scene render.
-       const previous=gl.getRenderTarget(),linear=new T.WebGLRenderTarget(1,1)
-       try{
-          batch.children=batch.children.filter(mesh=>!mesh.material.transparent)
-          gl.setRenderTarget(linear)
+       if(!a.touch){
+          const batch=new T.Group()
+          src.motes.prepare(batch)
+          if(first){
+             sources.profile.motes.prepare(batch)
+             batch.add(new T.Mesh(panel.geometry,panel.material))
+          }
+          const gl=a.renderer
           gl.compile(batch,a.camera,a.scene)
-       }finally{gl.setRenderTarget(previous);linear.dispose()}
+          // Transparent housing also draws opaque objects into a linear target.
+          // Prepare its shader variants once, without doing another scene render.
+          const previous=gl.getRenderTarget(),linear=new T.WebGLRenderTarget(1,1)
+          try{
+             batch.children=batch.children.filter(mesh=>!mesh.material.transparent)
+             gl.setRenderTarget(linear)
+             gl.compile(batch,a.camera,a.scene)
+          }finally{gl.setRenderTarget(previous);linear.dispose()}
+       }
        if(src.p>0)src.motes.set(src.p,performance.now()*.001,src.points)
     }
     a.invalidate()
  }
  chooseObject('book')
+ // The phone reads a front-facing sheet in the parent. Keep the real
+ // objects and their cloud here, with an invisible target at screen centre.
+ const focus=new T.Vector3()
+ function sourcePosition(kind){
+    const node=sources[kind].root
+    node.getWorldPosition(focus)
+    const [x,y]=a.project(focus)
+    return {x,y}
+ }
  function place(){
     const [w,h]=a.size,aspect=w/h,portrait=aspect<.91
+    if(a.touch){
+       const {camera}=a
+       const z=focus.copy(a.controls.target).project(camera).z
+       panel.position.set(0,.10,z).unproject(camera)
+       panel.quaternion.copy(camera.quaternion)
+       const unit=2*camera.position.distanceTo(panel.position)*Math.tan(camera.fov*Math.PI/360)/h
+       panel.scale.set(w*unit*.82,h*unit*.73,1)
+       panel.visible=false
+       return
+    }
     const ratio=portrait?clamp(aspect*2.83,1.09,1.57):clamp(.543*aspect,.70,1.14)
     const width=w*(portrait?.904:.368)
     const height=portrait?Math.min(h*.356,h*.412-68):h*.605
@@ -89,21 +113,21 @@ export function bindArchive(a,fx,tree,project,data){
  }
  function close(){
     if(!active)return false
-    if(!a.reduced&&sources[active].p===1)sources[active].points=reader.dots()
+    if(!a.touch&&!a.reduced&&sources[active].p===1)sources[active].points=reader.dots()
     active=''
-    a.cam.frameArchive(false)
+    if(!a.touch)a.cam.frameArchive(false)
     fx.play('lightOut',{gain:.57,pan:.29});a.invalidate()
     return true
  }
  function open(kind){
     if(!sources[kind]||kind===active)return
-    if(active&&!a.reduced&&sources[active].p===1)sources[active].points=reader.dots()
+    if(active&&!a.touch&&!a.reduced&&sources[active].p===1)sources[active].points=reader.dots()
     project.hide()
     active=kind
-    a.cam.frameArchive(true)
+    if(!a.touch)a.cam.frameArchive(true)
     place()
     const src=sources[kind]
-    if(!a.reduced&&!src.points)src.points=reader.dots()
+    if(!a.touch&&!a.reduced&&!src.points)src.points=reader.dots()
     fx.play('dust',{gain:.56,pan:kind==='journal'?.45:.14})
     a.invalidate()
  }
@@ -166,23 +190,37 @@ export function bindArchive(a,fx,tree,project,data){
     }
  }
  function tick(ms,dt){
+    if(a.touch){
+       for(const src of [sources.profile,sources.journal]){
+          src.root.position.y-=src.lift||0
+          src.lift=0
+       }
+    }
     let dirty=tree.tick(dt)
     if(!active&&!sources.journal.p&&!sources.profile.p)return carry.tick(dt,hover,0)||dirty
     place()
+    if(a.touch&&carry.tick(dt,hover,sources.journal.p))dirty=true
     for(const [key,src] of Object.entries(sources)){
        const incoming=key===active,last=src.p
        if(last===Number(incoming))continue
-       src.p=a.reduced?Number(incoming):clamp(last+dt*(incoming?1/1.46:-1/.88),0,1)
+       const duration=a.touch?(incoming?.90:.68):(incoming?1.46:.88)
+       src.p=a.reduced?Number(incoming):clamp(last+(incoming?dt:-dt)/duration,0,1)
+       if(a.touch){
+          const rise=Math.min(1,src.p/.38)
+          src.lift=(.5-.5*Math.cos(Math.PI*rise))*(key==='profile'?.088:.14)
+          src.root.position.y+=src.lift
+       }
        src.root.visible=src.p<1
        src.motes?.set(src.p,ms*.001,src.points)
        if(last<.5&&src.p>=.5)fx.play('project',{gain:.44,pan:.39})
        dirty=true
     }
+    if(a.touch)return dirty
     if(carry.tick(dt,hover,sources.journal.p))dirty=true
     const amount=sources[active||reader.kind].p
     return reader.tick(ms,dt,amount)||dirty
  }
- return {panel,reader,pageHit,journalHit,hit,open,close,over,press,move,release,tap,tick,dragV:plane.dragV,chooseObject,
+ return {panel,reader,sourcePosition,pageHit,journalHit,hit,open,close,over,press,move,release,tap,tick,dragV:plane.dragV,chooseObject,
    get held(){return carry.held},get placed(){return carry.placed},
    get active(){return active},get model(){return model},get object(){return journal},
    get progress(){return sources[active||reader.kind]?.p??0}}

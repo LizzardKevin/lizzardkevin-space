@@ -11,8 +11,8 @@ export const shadeUrl = publicAssetUrl("/exhibits/game_detective_study/study-sha
 export const studyFloorUrl = publicAssetUrl("/exhibits/game_detective_study/study-floor.webp");
 
 export function preloadArchive() {
-  useGLTF.preload(studyUrl);
-  useGLTF.preload(vesselUrl);
+  useGLTF.preload(studyUrl, false);
+  useGLTF.preload(vesselUrl, false);
   useLoader.preload(GalleryImageLoader, archivePlatesUrl);
   useLoader.preload(TextureLoader, shadeUrl);
   useLoader.preload(GalleryImageLoader, studyFloorUrl);

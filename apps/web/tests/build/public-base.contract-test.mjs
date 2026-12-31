@@ -21,7 +21,7 @@ test("public asset helper prefixes project pages base paths", async () => {
     withPublicAssetBase("/exhibits/manifest.json", "/lizzardkevin-space/"),
     "/lizzardkevin-space/exhibits/manifest.json",
   );
-  assert.equal(withPublicAssetBase("/draco/", "/lizzardkevin-space/"), "/lizzardkevin-space/draco/");
+  assert.equal(withPublicAssetBase("/models/", "/lizzardkevin-space/"), "/lizzardkevin-space/models/");
   assert.equal(
     withPublicAssetBase("/lizzardkevin-space/media/work_001.mp3", "/lizzardkevin-space/"),
     "/lizzardkevin-space/media/work_001.mp3",

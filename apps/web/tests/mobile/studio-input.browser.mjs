@@ -44,16 +44,16 @@ async function sample(gamma) {
 const session = isWebKit ? null : await page.context().newCDPSession(page);
 async function drag() {
   if (!session) {
-    await page.mouse.move(165, 260);
+    await page.mouse.move(165, 400);
     await page.mouse.down();
-    await page.mouse.move(273, 230, {steps:12});
+    await page.mouse.move(273, 370, {steps:12});
     await page.mouse.up();
     return;
   }
   for (let i=0; i<=12; i++) {
     await session.send("Input.dispatchTouchEvent", {
       type: i ? "touchMove" : "touchStart",
-      touchPoints: [{x:165 + 9*i, y:260 - 2.5*i}],
+      touchPoints: [{x:165 + 9*i, y:400 - 2.5*i}],
     });
   }
   await session.send("Input.dispatchTouchEvent", {type:"touchEnd",touchPoints:[]});
@@ -71,7 +71,8 @@ const currentImage = async () => {
     canvas.width = 40;
     canvas.height = 56;
     const ctx = canvas.getContext("2d");
-    ctx.drawImage(image, 0, 0, 40, 56);
+    const side = image.width;
+    ctx.drawImage(image, 0, (image.height - side) / 2, side, side, 0, 0, 40, 56);
     return [...ctx.getImageData(0, 0, 40, 56).data].filter((_,i) => i % 4 === 1);
   }, bytes.toString("base64"));
 };
@@ -82,6 +83,7 @@ try {
     if (mode === "paper") await page.route("**/studio/touch.html", r =>
       r.fulfill({contentType:"text/html",body:"<body></body>"}));
     await page.goto(base.href);
+    page.setDefaultTimeout(7000);
     const ready = page.locator('.studio-stage[data-phase="' + mode + '"]');
     await ready.waitFor({timeout:60000});
     await page.waitForTimeout(350);
@@ -118,25 +120,52 @@ try {
     else assert(sheets.length > 0);
     if (session && mode === "live") {
       const contact = (type, ...touchPoints) => session.send("Input.dispatchTouchEvent", { type, touchPoints });
+      // Opening the drawer on a close-up used to clip the image at both
+      // sides of the shrunken iframe, leaving strips ~24px wide on a phone.
+      await contact("touchStart", {x:124,y:312,id:1}, {x:229,y:416,id:2});
+      await contact("touchMove", {x:69,y:239,id:1}, {x:282,y:486,id:2});
+      await contact("touchEnd");
+      await page.waitForTimeout(300);
+      const zoomed = await currentImage();
+      await page.locator(".md-trigger").tap();
+      await page.locator('.media-drawer[data-mode="open"]').waitFor();
+      const frame = stage.locator("iframe");
+      const bounds = await frame.boundingBox();
+      assert.equal(bounds.x, 0, "Do not move the live player inside the left edge");
+      assert.equal(bounds.width, 390, "Reframe the camera, not the touch canvas");
+      const edge = await page.evaluate(() => [2,387].map(x => document.elementFromPoint(x,340)?.tagName));
+      assert.deepEqual(edge, ["IFRAME","IFRAME"], "Both edges must still accept gestures");
+      // Inspect both sides of the model, above the drawer, in the 40 × 56 sample.
+      const opened = await currentImage();
+      for (const x of [0,39]) {
+        const strip = Array.from({length:45}, (_,y) => opened[y*40+x]);
+        assert.ok(Math.max(...strip)-Math.min(...strip)>20, "The image must reach both screen edges");
+      }
+      await page.locator(".md-collapse").tap();
+      await page.waitForTimeout(300);
+      assert.ok(difference(zoomed, await currentImage()) < 6, "Closing must preserve zoom and pan");
+      await page.touchscreen.tap(345,90);
+      await page.waitForTimeout(420);
+
       const end = {x:214,y:255,id:1};
       await contact("touchStart", {x:162,y:267,id:1});
       await contact("touchMove", {x:195,y:260,id:1});
       await contact("touchMove", end);
       await page.waitForTimeout(310);
-      await contact("touchStart", end, {x:326,y:407,id:2});
+      await contact("touchStart", end, {x:326,y:600,id:2});
       await contact("touchEnd");
       await page.waitForTimeout(460);
       assert.equal(page.url(),base.href,"A second finger touching the journal must not open it mid-turn");
       await page.touchscreen.tap(345,90);
       await page.waitForTimeout(420);
     }
-    for (const [x, y, path] of [[165,266,"works/arch_treehabitat"], [241,205,"profile"], [304,460,"devstories"]]) {
+    for (const [x, y, path] of [[165,400,"works/arch_treehabitat"], [241,343,"profile"], [304,592,"devstories"]]) {
       await page.touchscreen.tap(x, y);
       await page.waitForURL(new URL(path, base).href);
-      await page.locator(".studio-playhead").waitFor();
+      await page.locator(".projection-reader").waitFor();
       await page.goBack();
       await ready.waitFor();
-      await page.locator(".studio-sleeves").waitFor();
+      await page.locator(".md-trigger").waitFor();
       await page.waitForTimeout(400);
     }
   }
@@ -148,8 +177,8 @@ try {
   await page.route("**/studio/desk.bin",async route=>{await gate;await route.continue()});
   await page.goto(base.href,{waitUntil:"domcontentloaded"});
   await page.locator("canvas.studio-turntable").waitFor();
-  if (session) await session.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:165,y:266}]});
-  else { await page.mouse.move(165,266); await page.mouse.down(); }
+  if (session) await session.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:165,y:400}]});
+  else { await page.mouse.move(165,400); await page.mouse.down(); }
   resume();
   await page.locator('.studio-stage[data-phase="painting"] canvas.studio-turntable').waitFor({timeout:45000});
   if (session) await session.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});

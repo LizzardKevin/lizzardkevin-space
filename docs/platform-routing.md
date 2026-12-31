@@ -6,7 +6,7 @@
 | --- | --- |
 | `/` | 桌面门厅或手机 STUDIO |
 | `/#studio` | STUDIO 机箱 |
-| `/works/` | 作品目录 |
+| `/works/` | 桌面作品目录或手机作品抽屉 |
 | `/works/:exhibitId` | 当前作品的机箱投影 |
 | `/profile/` | 小树的个人简介 |
 | `/devstories/` | 手记本的开发日志 |

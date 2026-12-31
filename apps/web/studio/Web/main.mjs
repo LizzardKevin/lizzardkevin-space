@@ -3,9 +3,12 @@ import {machine} from './machine.mjs'
 import {pointerInput} from './input.mjs'
 import {spec} from './catalogue.mjs'
 import {primeContacts} from './audio.mjs'
-export async function start(bridge){
- const [a]=await Promise.all([create(spec),document.fonts.load('400 48px "SPACE Ink"'),primeContacts()])
+export async function start(bridge,ink){
+ const touch=typeof bridge?.attach==='function'
+ const [a]=await Promise.all([create(spec,touch),ink??document.fonts.load('400 48px "SPACE Ink"'),touch?null:primeContacts()])
  const rig=machine(a,spec)
+ // On narrow links let the model finish transferring before starting Foley.
+ if(touch)void primeContacts().then(rig.fx.contactsReady)
  let browsing=false,light=1,active=true
  function foreground(){
     rig.project.gallery.setForeground(active&&!browsing&&!document.hidden)
@@ -38,7 +41,7 @@ export async function start(bridge){
     document.getElementById('view').setAttribute('aria-label',en?'Interactive studio':'交互整机')
     a.invalidate()
  })
- pointerInput(a,rig,spec)
+ const input=pointerInput(a,rig,spec)
  // An embedded studio can drive the same physical objects from its touch list.
  // Keep the controller in this document. Only public item IDs cross the frame.
  let lastItem=null,lastIndex=-1
@@ -67,6 +70,6 @@ export async function start(bridge){
     }
     return changed||fading
  }
- const frame=typeof bridge?.attach==='function'?bridge.attach(a,rig):desktopFrame
+ const frame=touch?bridge.attach(a,rig,input.press):desktopFrame
  a.run(frame,v=>{rig.hand.setSkin(v.skin);rig.hand.setLineBase(v.lineBase);rig.vinyl.sortGlass(a.camera,v)},rig.finder.beforeRender)
 }

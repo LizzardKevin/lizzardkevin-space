@@ -90,20 +90,24 @@ async function visit(touch) {
   if(touch){
     await page.getByRole("button",{name:"切换到英文"}).tap();
     await page.setViewportSize({width:320,height:640});
-    await page.locator(".studio-selection strong").filter({hasText:"Twin Gallery"}).waitFor();
+    await page.locator(".projection-title").filter({hasText:"Twin Gallery"}).waitFor();
     await page.locator(".screening-trigger span").filter({hasText:"Watch"}).waitFor();
-    const compact=await page.locator(".studio-selection").evaluate(button=>{
-      const [code,title,link]=[...button.children].map(c=>c.getBoundingClientRect());
-      return Math.abs(code.y-link.y)<2 && title.bottom<=link.y+1 && button.scrollWidth<=button.clientWidth+1;
-    });
-    assert.ok(compact,"On small screens, keep the disc number and View together under the title");
+    const compact=await page.locator(".projection-copy").evaluate(el=>el.scrollWidth<=el.clientWidth+1);
+    assert.ok(compact,"The title and player must fit a 320px reading area");
     await page.getByRole("button",{name:"Switch to Chinese"}).tap();
     await page.setViewportSize({width:390,height:844});
-    await page.locator(".studio-selection").tap();
-    await page.locator(".studio-photos").waitFor();
-    assert.equal(await page.locator(".studio-photos img").count(),2);
-    await page.goBack();
-    await page.getByRole("button",{name:"上一件"}).tap();
+    const photos=page.locator(".projection-frame img").first();
+    await photos.waitFor();
+    assert.equal(await page.locator(".projection-steps i").count(),2);
+    await page.locator(".projection-frame button").last().tap();
+    await page.locator(".projection-steps i:last-child[data-active=true]").waitFor();
+    await page.locator('.md-key[aria-current="true"]').tap();
+    const sky=page.locator('[data-project="arch_sky_village"]');
+    await page.keyboard.press("Tab");
+    await sky.focus();
+    await sky.tap();
+    await page.locator('[data-project="arch_sky_village"][aria-pressed=true]').waitFor();
+    await sky.tap();
     await page.waitForURL("**/works/arch_sky_village");
   }else{
     await page.locator(".work-directory [aria-haspopup=dialog]").click();

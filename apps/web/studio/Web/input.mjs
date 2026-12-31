@@ -9,6 +9,15 @@ export function pointerInput(a,rig,spec){
  const cursor=a.cursor=spacePointer(a,rig.lead)
  let lastFlight=null,down=null,lastWheel=-500,skip=false,queue=null,lastViewSample=-1
  const buttons=spec.controls.controls
+ // Keep the full travel of a drive key pickable. Its side edge recedes
+ // slightly on hover and must not slip out from under a stationary pointer.
+ const driveKeys=spec.vinyl.keys.map(({node})=>{
+   const button=a.chosen(node),cap=a.chosen(node+'_Cap')
+   const rest=new T.Mesh(cap.geometry,cap.material)
+   button.updateMatrix();cap.updateMatrix()
+   rest.matrix.multiplyMatrices(button.matrix,cap.matrix)
+   return {button,rest,origin:button.position.x}
+ })
  let brushed
  function find(x,y){
    const ray=a.pointer(x,y)
@@ -60,6 +69,8 @@ export function pointerInput(a,rig,spec){
    }
    const rack=rig.vinyl.hitRack(ray.ray)
    if(rack&&!rig.busy(rack.index))hits.push({...rack,id:'medium'})
+   const record=rig.floor?.hit(ray.ray)
+   if(record&&!rig.busy(record.index))hits.push({...record,id:'medium'})
    const picked=rig.loose.hit(ray)
    if(picked){
       const n=spec.cards[picked.index].slot
@@ -94,9 +105,13 @@ export function pointerInput(a,rig,spec){
    }else if(a.camera.position.x>.397&&!music&&!hits.some(h=>h.id==='K_Play'||h.id==='K_Next')){
       test('K_Dial',new V(...buttons.K_Dial.clickGLB),[.029,.068,.071])
    }
-   for(const k of spec.vinyl.keys){
-     const key=ray.intersectObject(a.chosen(k.node),true)[0]
-     if(key)hits.push({id:k.node,d:key.distance})
+   for(const {button,rest,origin} of driveKeys){
+     let hit=ray.intersectObject(button,true)[0]
+     if(!hit&&button.position.x!==origin){
+       rest.matrixWorld.multiplyMatrices(button.parent.matrixWorld,rest.matrix)
+       hit=ray.intersectObject(rest,false)[0]
+     }
+     if(hit)hits.push({id:button.name,d:hit.distance})
    }
    if(!sticker)test('label',new V(.354,.350,-.004),[.081,.044,.003])
    test('speaker',new V(.189,.096,-.004),[.194,.18,.003])
@@ -107,7 +122,7 @@ export function pointerInput(a,rig,spec){
  }
  function over(hit,keepCursor=false){
    if(!keepCursor)cursor.hover(hit)
-   if(!keepCursor)rig.fx.space.focus(hit?.id)
+   if(!keepCursor&&!a.touch)rig.fx.space.focus(hit?.id)
    if(!hit)brushed=null
    rig.props.over(hit)
    rig.finder.hover(hit)
@@ -117,7 +132,7 @@ export function pointerInput(a,rig,spec){
    rig.lead.over(hit)
    rig.lead.hover(hit?.id==='jack')
    rig.lead.hoverHead(hit?.id==='cans')
-   rig.hover(hit?.id==='medium'&&!hit.inserted?hit.index:-1)
+   rig.hover(hit?.id==='medium'&&!hit.inserted&&!hit.floor?hit.index:-1)
  }
  const turns=id=>id==='K_Dial'||id==='Q_Knob1'||id==='Q_Knob2'
  const key=id=>['K_Play','K_Next','Q_Knob1','Q_Knob2','Q_Knob3','T_Confirm','VP_Eject','VP_Flip'].includes(id)
@@ -181,7 +196,71 @@ export function pointerInput(a,rig,spec){
    over(hit)
  }
  function stop(e){e.preventDefault();e.stopImmediatePropagation()}
- function capture(e){
+ // On touch, defer picking until release or a stationary hold. Even a
+ // dense record stack should cost no raycasts on a camera swipe.
+ let memory=null
+ function closeMemory(){
+    if(!memory)return false
+    const {close}=memory
+    memory=null
+    close()
+    rig.fx.space.silence()
+    a.invalidate()
+    return true
+ }
+ function press(event,hold){
+    if(rig.paper.picked||rig.motionUI.active||rig.motionUI.editing){
+       if(!hold)capture(event)
+       return false
+    }
+    const [x,y]=a.local(event)
+    const pad=rig.pad.find(x,y)
+    let obj=pad?null:find(x,y)
+    if(hold&&!pad&&!obj){
+       const index=rig.floor?.nearby(x,y)
+       if(index!=null&&!rig.busy(index))obj={id:'medium',index,floor:true}
+    }
+    const id=pad===rig.pad.sticker?'knight':obj?.id
+    if(hold){
+       if(pad===rig.pad.sticker)return false
+       if(!pad&&!obj?.bass&&!obj?.grabbable&&!turns(id)&&
+          !['medium','paper','journal','jack','cable','cans'].includes(id))return false
+    }
+    const same=memory?.id===id
+    if(closeMemory()&&(same||(!pad&&!obj)))return false
+    const entries={
+       knight:[rig.pad.sticker.toggle,rig.pad.sticker.close],
+       station:[rig.props.subway.toggle,rig.props.subway.close],
+       standee:[rig.stand.greet,rig.stand.close],
+       musicLabel:[rig.hand.toggleMusic,rig.hand.closeMusic],
+       idSticker:[rig.idSticker.toggle,rig.idSticker.close]
+    }
+    if(Object.hasOwn(entries,id)){
+       const [open,close]=entries[id]
+       open()
+       memory={id,close}
+       rig.fx.space.pin(id)
+       a.invalidate()
+       return false
+    }
+    if(pad){
+       rig.pad.capture(event,hold)
+       return rig.pad.held
+    }
+    if(!obj||['show','speaker','disc'].includes(id)){
+       if(!hold)a.turnCabinet(id)
+       return false
+    }
+    capture(event,obj,hold)
+    return !!down
+ }
+ if(a.touch){
+    window.addEventListener('studio-active',e=>{if(!e.detail)closeMemory()})
+    window.addEventListener('blur',closeMemory)
+    window.addEventListener('studio-select',closeMemory)
+    document.addEventListener('shot',closeMemory)
+ }
+ function capture(e,picked,hold=false){
     if(e.button!==0||down)return
     const [x,y]=a.local(e)
     if(rig.paper.picked){
@@ -190,16 +269,10 @@ export function pointerInput(a,rig,spec){
        return
     }
     if(rig.motionUI.editing){stop(e);rig.motionUI.input.focus({preventScroll:true});return}
-    const obj=find(x,y)
+    const obj=picked??find(x,y)
     // Submit has already committed the new label. A tap on Print during
     // the particle animation should feed that label, even on a quick tap.
     if(rig.motionUI.active&&obj?.id!=='T_Confirm'){stop(e);return}
-    // Mobile owns drags on the cabinet. Movable props, dials, media and the
-    // hologram keep their native grab, scroll and tap handlers.
-    if(a.turnCabinet&&!rig.props.inspecting&&!rig.finder.inspecting&&
-       (!obj||obj.id==='show'||obj.id==='speaker'||obj.id==='disc')&&a.turnCabinet(e,obj?.id)){
-       stop(e);return
-    }
     rig.closeCaptions(obj?.id)
     if(!obj){
        if(rig.props.close()){stop(e);return}
@@ -220,7 +293,7 @@ export function pointerInput(a,rig,spec){
     stop(e)
     canvas.setPointerCapture(e.pointerId)
     controls.enabled=false
-    const act=down={...obj,x,y,pid:e.pointerId,rotated:0,time:performance.now(),last:[x,y],grip:null,drag:false}
+    const act=down={...obj,x,y,hold,pid:e.pointerId,rotated:0,time:performance.now(),last:[x,y],grip:null,drag:false}
     if(obj.id==='jack'||obj.id==='journal'||obj.bass||obj.id==='medium'){
        act.wrist=wrist(x,y,Math.min(...a.size))
     }
@@ -257,7 +330,8 @@ export function pointerInput(a,rig,spec){
           act.lifted=rig.paper.grab(act.paper,act.x,act.y)
           if(act.lifted)rig.paper.drag(...act.last)
        }
-       act.timer=setTimeout(act.acquire,225)
+       if(hold)act.acquire()
+       else act.timer=setTimeout(act.acquire,225)
     }
     if(obj.id==='medium'){
        if(obj.index>=10)setupPort(act,rig.aim(obj.index))
@@ -266,10 +340,14 @@ export function pointerInput(a,rig,spec){
           const grip=rig.grab(act.index,x,y)
           if(grip){act.grip=grip;grip.x=act.last[0];grip.y=act.last[1]}
        }
-       if(!act.inserted)act.timer=setTimeout(act.acquire,235)
+       if(!act.inserted){
+          if(hold)act.acquire()
+          else act.timer=setTimeout(act.acquire,235)
+       }
     }
  }
  function move(e){
+    if(a.touch&&!down&&e.pointerType==='touch')return
     const [x,y]=a.local(e)
     if(!down){
        if(e.buttons){queue=null;over(null);return}
@@ -430,5 +508,5 @@ export function pointerInput(a,rig,spec){
        hover(...queue)
     }
  })
- return {find,release,get lastFlight(){return lastFlight}}
+ return {press,find,release,get lastFlight(){return lastFlight}}
 }

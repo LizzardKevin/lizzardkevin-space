@@ -195,7 +195,7 @@ test("selected-work transfer classification includes the current volume, images 
 test("both journeys wait for the live player and use public route and return controls", () => {
   const source = readFileSync(harness, "utf8");
   for (const selector of ['.mobile-studio[data-page="work"]', '.studio-stage[data-phase="live"]',
-    '.studio-index a[href$="/works/arch_treehabitat"]', '.studio-photos img',
+    '.media-drawer[data-mode="open"] [data-project="arch_treehabitat"]', '.projection-frame img',
     '.mobile-studio[data-page="journal"]', '.start-lobby__enter[data-room="space"]',
     '.machine-room[data-stage="active"]', '#works-menu[open]', '.studio-enlarge[data-project="arch_treehabitat"]',
     '#space-canvas canvas', 'studio/index.html', 'studio/touch.html']) {

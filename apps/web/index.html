@@ -5,13 +5,23 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#17282a" />
+    <style>
+      @media (pointer: coarse) {
+        :root { --studio-entry: #ededea; }
+        html, body, #root { background: var(--studio-entry) !important; }
+        #root > .studio-boot { background: var(--studio-entry) !important; color: transparent !important; }
+      }
+      @media (pointer: coarse) and (prefers-color-scheme: dark) {
+        :root { --studio-entry: #272829; }
+      }
+    </style>
     <meta name="author" content="Tianyi Wang" />
     <meta name="description" content="Walk through Tianyi Wang’s architectural models, photographs, live music and interactive worlds in LizzardKevin SPACE." />
     <title>LizzardKevin SPACE</title>
   </head>
   <body>
     <div id="root">
-      <div
+      <div class="studio-boot"
         style="
           min-height: 100vh;
           display: grid;

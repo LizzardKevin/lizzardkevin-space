@@ -235,7 +235,7 @@ export function rigCamera(camera,canvas,settings,chosen,reduced,invalidate,outli
     const l=settings.lens
     const work=adjusting()?workLens():null
     const aim=work?work.yaw+'|'+work.pitch:''
-    const key=[aim,work?.scale,l.yaw,l.pitchDeg,l.reachX,l.reachY,l.follow,l.roll,l.shiftX,l.shiftY,l.fov,l.distance,view].join('|')
+    const key=[aim,work?.scale,l.yaw,l.pitchDeg,l.reachX,l.reachY,l.follow,l.roll,l.shiftX,l.shiftY,l.fov,l.distance,l.zoom,l.panX,l.panY,view].join('|')
     const changed=oldLens!==key
     if(changed){
        oldLens=key;retarget()
@@ -289,7 +289,10 @@ export function rigCamera(camera,canvas,settings,chosen,reduced,invalidate,outli
     camera.up.copy(up);camera.lookAt(look);camera.rotateZ(-rad(l.roll))
     camera.updateMatrixWorld()
     centerBody(w,h,k)
-    camera.setViewOffset(w,h,-w*(l.shiftX+correctionX+framing),h*(l.shiftY+correctionY-lower),w,h)
+    const zoom=l.zoom??1
+    const x=.5*(zoom-1)-(l.panX??0)-zoom*(l.shiftX+correctionX+framing)
+    const y=.5*(zoom-1)-(l.panY??0)+zoom*(l.shiftY+correctionY-lower)
+    camera.setViewOffset(w*zoom,h*zoom,w*x,h*y,w,h)
     return true
  }
  function resize(w,h){

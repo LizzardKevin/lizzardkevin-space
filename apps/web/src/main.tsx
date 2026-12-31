@@ -6,11 +6,13 @@ import { PlaybackProvider } from "./media/PlaybackContext";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { detectClientPlatform, type ClientPlatform } from "./platform/clientPlatform";
 import App from "./App";
+import { recoverDeployment } from "./app/recoverDeployment";
 import { normalizeRouterBasename } from "./app/routeConfig";
 import "./i18n/i18n";
 import "./styles/type.css";
 import "./styles/global.css";
 
+if (import.meta.env.PROD) window.addEventListener("vite:preloadError", recoverDeployment, { once: true });
 const platform: ClientPlatform = detectClientPlatform();
 
 createRoot(document.getElementById("root")!).render(

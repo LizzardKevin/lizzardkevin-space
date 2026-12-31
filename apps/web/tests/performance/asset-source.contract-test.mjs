@@ -4,6 +4,7 @@ import { dirname, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { checkPageBytes, sourceBytes } from "../../../../scripts/publication-size.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const auditScript = resolve(repoRoot, "scripts/audit-space-assets.mjs");
@@ -26,6 +27,19 @@ test("source/public inventory is build-independent and accounts for every public
     assert(source.assets.some((asset) => asset.path === relative(repoRoot, path).replaceAll("\\", "/")));
   }
   assert(!JSON.stringify(source).includes("apps/web/dist"));
+  for (const item of source.assets) {
+    if (item.shipping && item.path.endsWith(".glb")) {
+      assert.equal(item.glb?.compression?.draco, false,
+        item.path + " must be exported without Draco. Meshopt compression happens during the build.");
+    }
+  }
+});
+
+test("Pages checks the full site separately from Git's individual file limit", () => {
+  assert.equal(checkPageBytes(1_000_000_000), 0);
+  assert.throws(() => checkPageBytes(1_000_000_001), /Pages build exceeds/);
+  assert.equal(sourceBytes("31\tart/中 文.png\0"+ "104857600\tmain.glb\0"), 104857631);
+  assert.throws(() => sourceBytes("104857601\tmaster.mp4\0"), /master\.mp4.*100 MiB/);
 });
 
 test("quick contract wiring runs the build-independent source gate", () => {

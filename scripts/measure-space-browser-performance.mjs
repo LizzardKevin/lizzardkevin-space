@@ -406,12 +406,12 @@ const STUDIO_TIMEOUT = { timeout: 90_000 };
 async function openMobile(page, baseUrl) {
   await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
   await page.locator('.mobile-studio[data-page="studio"] ' + MOBILE_LIVE).waitFor(STUDIO_TIMEOUT);
-  await page.locator('.studio-rack [data-project="arch_treehabitat"]').waitFor();
+  await page.locator('.md-trigger').waitFor();
 }
 
 async function openIndex(page) {
-  await page.locator('.studio-rack a[href$="/works"]').click();
-  await page.locator('.studio-index a[href$="/works/arch_treehabitat"]').waitFor();
+  await page.locator('.md-trigger').click();
+  await page.locator('.media-drawer[data-mode="open"] [data-project="arch_treehabitat"]').waitFor();
 }
 
 async function primeMobile(context, baseUrl) {
@@ -474,12 +474,12 @@ async function measureMobile(context, baseUrl, cacheDisabled) {
   const web = await readPageMetrics(audit);
 
   const { page } = audit;
-  await page.locator('.studio-index a[href$="/works/arch_treehabitat"]').click();
+  await page.locator('.media-drawer[data-mode="open"] [data-project="arch_treehabitat"]').click();
+  await page.locator('.md-key[aria-pressed="true"][data-project="arch_treehabitat"]').click();
   await page.locator('.mobile-studio[data-page="work"] ' + MOBILE_LIVE).waitFor(STUDIO_TIMEOUT);
-  await page.locator(".studio-selection:enabled").click();
-  await page.locator(".studio-photos img").first().waitFor();
+  await page.locator(".projection-frame img").first().waitFor();
   await page.locator(".studio-about").click();
-  await page.locator('.mobile-studio[data-page="profile"] .studio-selection').click();
+  await page.locator('.mobile-studio[data-page="profile"] .projection-sections button:last-child').click();
   await page.locator('.mobile-studio[data-page="journal"] ' + MOBILE_LIVE).waitFor(STUDIO_TIMEOUT);
   await waitForNetworkIdle(page);
   const afterRoutesNetwork = await audit.snapshot();

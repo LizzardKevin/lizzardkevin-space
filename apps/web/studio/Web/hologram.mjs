@@ -8,20 +8,23 @@ export function hologram(a,fx){
  const plane=surface(a,panel,'work')
  let current=null,open=false,amount=0
  function preload(item){
-    if(item?.photos?.length)gallery.preload(item)
+    if(!a.touch&&item?.photos?.length)gallery.preload(item)
  }
  function show(item){
     if(!item?.photos?.length)return
     if(open&&current===item)return
     current=item;open=true;amount=0
     panel.visible=false
-    gallery.show(item)
+    if(a.touch)fx.play('project',{gain:.62,pan:-.32})
+    else gallery.show(item)
     a.invalidate()
  }
  function hide(){
     if(!open)return
     fx.play('lightOut',{gain:.62})
-    open=false;if(!amount)gallery.hide();a.cam.frameProject(false);a.invalidate()
+    open=false
+    if(!a.touch){if(!amount)gallery.hide();a.cam.frameProject(false)}
+    a.invalidate()
  }
  function reload(){
     if(!open)return
@@ -37,7 +40,7 @@ export function hologram(a,fx){
        (.53-.073*wide)*scale*w,.605*scale*h)
  }
  function frame(ms,dt,suspended){
-    if(!current||(!open&&!amount))return false
+    if(a.touch||!current||(!open&&!amount))return false
     if(!gallery.ready)return false
     const visible=open&&!suspended
     if(visible&&!amount){

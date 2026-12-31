@@ -5,10 +5,14 @@ const scenes={
  standee:{id:'cabin',level:.295,pan:.105,offset:0},
  knight:{id:'knightMusic',level:.32,pan:-.13,offset:0}
 }
+const labels={
+ musicLabel:{id:'record-2',level:.26,pan:-.12,offset:0},
+ idSticker:{id:'record-3',level:.26,pan:.12,offset:0}
+}
 export function soundscape(read,context,output,unlock){
  const decoded=new Map(),progress=new Map()
  let wanted=null,at=0,playing=null,pending=null,until=Infinity
- let allowed=false
+ let allowed=false,pinned=false
  function end(){
     if(!playing)return
     const {spec,source,fader,start,offset}=playing,now=context().currentTime
@@ -19,6 +23,7 @@ export function soundscape(read,context,output,unlock){
     playing=null
  }
  function focus(id,touch=false,immediate=false){
+    if(pinned)return
     const choice=scenes[id]??null
     // Ignore a touch's synthetic leave, but not an explicit change of object.
     if(!id&&performance.now()<until&&Number.isFinite(until))return
@@ -29,7 +34,15 @@ export function soundscape(read,context,output,unlock){
     if(!choice)return
     if(!context())unlock()
  }
+ function pin(id){
+    silence()
+    wanted=labels[id]??scenes[id]
+    pinned=true
+    at=performance.now()
+    if(!context())unlock()
+ }
  function silence(){
+    pinned=false
     wanted=null;until=Infinity
     end()
  }
@@ -37,7 +50,7 @@ export function soundscape(read,context,output,unlock){
     const now=performance.now()
     if(now>=until){wanted=null;until=Infinity}
     const ctx=context()
-    allowed=!!ctx&&enabled&&!document.hidden&&ctx.state==='running'&&!(music&&wanted===scenes.standee)
+    allowed=!!ctx&&enabled&&!document.hidden&&ctx.state==='running'&&(pinned||!(music&&wanted===scenes.standee))
     if(!allowed||!wanted){end();return}
     const next=wanted
     if(playing?.spec!==next&&now>=at){
@@ -68,7 +81,7 @@ export function soundscape(read,context,output,unlock){
        }
     }
  }
- return {focus,tick,silence,get id(){return playing?.spec.id??null},get position(){
+ return {focus,tick,pin,silence,get id(){return playing?.spec.id??null},get position(){
     if(!playing)return 0
     return (playing.offset+context().currentTime-playing.start)%playing.source.buffer.duration
  }}

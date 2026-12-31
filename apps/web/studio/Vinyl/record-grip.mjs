@@ -2,26 +2,36 @@ import {MathUtils,Vector3} from 'three'
 
 const clip=MathUtils.clamp
 
+// The camera stops moving while a hand owns the pointer. Pick one working
+// plane for the whole gesture, including the travel out of a case or off the desk.
+export function recordPlane(eye){
+  const side=eye.x>.60&&eye.x-.135>1.38*(eye.z+.057)
+  function point(ray,target,drop=0){
+    const t=side?(.60-ray.origin.x)/ray.direction.x:(.175-ray.origin.z)/ray.direction.z
+    if(!(t>0&&Number.isFinite(t)))return false
+    ray.at(t,target)
+    target.y=clip(target.y-drop,.044,.591)
+    if(side)target.z=clip(target.z,-.10,.38)
+    else target.x=clip(target.x,-.203,.53)
+    return true
+  }
+  return {point,side}
+}
+
 // Pinch the upright record near its upper rim. Its local X is the spin axis.
 // I/m = r²/2 around that axis and r²/4 around a diameter, plus the squared
 // distance to the fingers. Project hand acceleration into the turned frame.
-export function recordGrip(disc,{diameter},eye,reduced=false){
+export function recordGrip(disc,{diameter},eye,reduced=false,plane=recordPlane(eye)){
   const radius=diameter/2,arm=.82*radius
   const spin=arm/(arm*arm+radius*radius/2)
   const lean=arm/(arm*arm+radius*radius/4)
   const hand=disc.position.clone(),pointer=hand.clone(),speed=new Vector3(),accel=new Vector3()
   const offset=new Vector3(),velocity=new Vector3(),omega=new Vector3()
-  // At the right-hand mobile view a ray can run parallel to the front
-  // plane. Use the side of the same cabinet for the entire grab instead.
-  const side=eye.x>.60&&eye.x-.135>1.38*(eye.z+.057)
+  const {side}=plane
   const target=new Vector3(),p=disc.position,r=disc.rotation
-  function drag(ray,dt,twist=0){
-    const t=side?(.60-ray.origin.x)/ray.direction.x:(.175-ray.origin.z)/ray.direction.z
-    if(!(dt>0&&t>0&&Number.isFinite(t)))return
-    ray.at(t,target)
-    target.y=clip(target.y,.044,.591)
-    if(side)target.z=clip(target.z,-.10,.38)
-    else target.x=clip(target.x,-.203,.53)
+  function drag(ray,dt,twist=0,atRack=false){
+    // Keep the fingers at the upper rim so they don't cover the rising spine.
+    if(!(dt>0&&plane.point(ray,target,atRack?arm:0)))return
     if(reduced){p.lerp(target,1-Math.exp(-24*dt));return}
     const wrist=Math.tanh(twist),span=Math.min(dt,.1),steps=Math.ceil(span*240),h=span/steps
     for(let i=1;i<=steps;i++){
@@ -66,5 +76,11 @@ export function recordGrip(disc,{diameter},eye,reduced=false){
       p.y=Math.max(.044,p.y)
     }
   }
-  return {drag,handoff}
+  function momentum(){
+    // YZX angles rotate around different axes. Transfer the derivative of
+    // that pose in world coordinates, not three unrelated Euler speeds.
+    const s=Math.sin(r.y),c=Math.cos(r.y),x=omega.x*Math.cos(r.z)
+    return {velocity,spin:new Vector3(c*x+s*omega.z,omega.y+omega.x*Math.sin(r.z),c*omega.z-s*x)}
+  }
+  return {drag,handoff,momentum}
 }

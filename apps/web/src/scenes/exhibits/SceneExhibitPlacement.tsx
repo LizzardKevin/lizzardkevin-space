@@ -9,7 +9,6 @@ import { publishSpaceExhibitPlacementDebug } from "../debug/spaceMovementDebug";
 import {
   ENABLE_EXHIBIT_INK_OUTLINES,
   ENABLE_GALLERY_INK_OUTLINES,
-  GLTF_DRACO_DECODER_PATH,
 } from "../gallery/galleryConfig";
 import { addExhibitInkOutline, disposeExhibitInkOutline } from "../gallery/galleryInkOutline.ts";
 import { refreshStaticShadowMap } from "../gallery/galleryShadow.ts";
@@ -86,7 +85,7 @@ function SceneExhibitModel({
   const slot = selectorExhibitSlot(exhibit.exhibitId);
   const applySelectorFrame = slot < 0 ? undefined : selectorTransforms[slot];
   const url = sceneConfig.modelUrl;
-  const gltf = useGLTF(url, GLTF_DRACO_DECODER_PATH);
+  const gltf = useGLTF(url, false);
   const reflections = useGalleryReflections();
   const bytes = useLoader(lightLoader, lightUrl);
   const lighting = useMemo(() => readExhibitLight(bytes as ArrayBuffer), [bytes]);

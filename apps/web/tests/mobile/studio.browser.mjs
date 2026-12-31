@@ -16,11 +16,13 @@ const page = await browser.newPage({
 });
 const errors = [];
 let frames = 0;
+const openingRequests = [];
 page.on("pageerror", error => errors.push(error.message));
 page.on("console", message => {
   if (message.type() === "error") errors.push(message.text().slice(0, 200));
 });
 page.on("request", request => {
+  openingRequests.push(request.url());
   if (request.url().endsWith("/studio/touch.html")) {
     assert.equal(request.method(), "GET");
     frames++;
@@ -44,54 +46,74 @@ async function checkFrame() {
   assert.equal(await page.locator("vite-error-overlay").count(), 0);
 }
 
+page.setDefaultTimeout(8500);
+async function selectCard(id) {
+  const card=page.locator('[data-project="'+id+'"]');
+  await page.keyboard.press("Tab");
+  await card.focus();
+  await card.tap();
+  await page.locator('[data-project="'+id+'"][aria-pressed="true"]').waitFor();
+  assert.equal(await page.locator(".projection-reader").count(),0);
+  await card.tap();
+  await page.waitForURL("**/works/"+id);
+  await page.locator('.media-drawer[data-mode="peek"]').waitFor();
+}
+
 try {
   await page.goto(url.href);
   await checkFrame();
+  const mesh = openingRequests.findIndex(url=>/\/cabinet-[^/]+\.bin$/.test(url) || url.endsWith("/cabinet.bin"));
+  assert.ok(mesh>=0 && mesh<openingRequests.findIndex(url=>url.endsWith("/studio/desk.bin")), "Load the first orbit before the full assembly");
+  assert.ok(!openingRequests.some(url=>url.endsWith(".mp4") || url.endsWith("/SPACE-Ink.woff2") || url.includes("DesktopApp-")), "Opening the desk must not load movies, desktop entry or the full typeface");
   const poster = page.locator(".studio-poster");
   await poster.waitFor({ state: "hidden" });
   assert.equal(await page.locator(".pocket-cloud").count(), 0);
   assert.match(await page.title(), /STUDIO/);
-  const sky = page.locator('[data-project="arch_sky_village"]');
-  await sky.scrollIntoViewIfNeeded();
-  await sky.tap();
-  await page.waitForURL("**/works/arch_sky_village");
-  const details = page.locator(".studio-selection");
-  await details.filter({hasText:'06A'}).waitFor();
-  await page.getByRole("button", { name: "切换到英文" }).tap();
-  await details.filter({hasText:"View"}).waitFor({timeout:3000});
+  assert.equal(await page.locator(".media-drawer").getAttribute("data-mode"),"closed");
+  assert.equal(await page.locator(".mobile-studio").getAttribute("data-theme"),"dark");
+  await page.locator(".md-trigger").tap();
+  await page.locator('.media-drawer[data-mode="open"]').waitFor();
+  assert.equal(await page.locator(".md-key").count(),16);
+  await selectCard("arch_treehabitat");
+  const reader=page.locator(".projection-reader");
+  await reader.waitFor();
+  const picture=reader.locator(".projection-frame img");
+  const src=await picture.getAttribute("src");
+  await reader.locator(".projection-frame button").last().tap();
+  assert.notEqual(await picture.getAttribute("src"),src);
+  await reader.locator(".projection-frame button").first().tap();
+  assert.equal(await picture.getAttribute("src"),src);
+  await page.getByRole("button", { name:"切换到英文" }).tap();
+  await page.getByRole("button", { name:"Switch to Chinese" }).waitFor();
   assert.equal(await page.locator(".studio-about").innerText(),"About");
-  await page.getByRole("button", { name: "Switch to Chinese" }).tap();
-  await details.filter({hasText:"详情"}).waitFor({timeout:3000});
-  assert.equal(await page.locator(".studio-about").innerText(),"关于我");
-  await page.getByRole("button", { name: "下一件" }).tap();
-  await page.waitForURL("**/works/game_twin_gallery");
-  await details.filter({hasText:"06B"}).waitFor();
-  await page.getByRole("button", { name: "下一件" }).tap();
-  await page.waitForURL("**/works/photo_nyc_storybook");
-  await details.filter({hasText:'SD 01'}).waitFor();
-  await details.tap();
-  await page.locator(".studio-photos").waitFor();
-  await page.goBack();
-  await page.locator(".studio-photos").waitFor({ state: "detached" });
+  assert.equal(await picture.getAttribute("src"),src);
+  await page.getByRole("button", { name:"Switch to Chinese" }).tap();
+  await page.locator('.md-key[aria-current="true"]').tap();
+  await page.locator('.media-drawer[data-mode="open"]').waitFor();
+  assert.equal(await reader.count(),1);
+  await selectCard("arch_sky_village");
+  await reader.filter({hasText:'06A'}).waitFor();
+  await page.locator('.md-key[aria-current="true"]').tap();
+  await selectCard("game_twin_gallery");
+  await reader.filter({hasText:'06B'}).waitFor();
+  assert.equal(await reader.locator(".projection-steps i").count(),2);
+  await page.locator('.md-key[aria-current="true"]').tap();
+  await selectCard("photo_nyc_storybook");
+  await reader.filter({hasText:'SD 01'}).waitFor();
+  await page.getByRole("button", {name:"收起投影"}).tap();
+  await reader.waitFor({state:"detached"});
+  await page.setViewportSize({width:844,height:390});
   await checkFrame();
-  await page.getByRole("button", { name: "收起投影" }).tap();
-  await page.locator(".studio-sleeves").waitFor();
-  await page.setViewportSize({ width: 844, height: 390 });
+  await page.locator(".md-trigger").tap();
+  await selectCard("game_detective_study");
   await checkFrame();
-  await page.locator(".studio-rack a").tap();
-  const rows = page.locator(".studio-index a");
-  await rows.first().waitFor();
-  assert.equal(await rows.count(), 16);
-  await rows.last().tap();
-  await page.waitForURL("**/works/game_detective_study");
-  await checkFrame();
-  await page.goBack();
-  await rows.last().waitFor();
-  await page.goBack();
   await page.locator(".studio-about").tap();
   await page.waitForURL("**/profile");
+  await page.locator('.projection-reader[data-reader="archive"]').waitFor();
+  assert.equal(await page.locator(".studio-tray-host").getAttribute("aria-hidden"),"true");
+  assert.equal(await page.locator(".media-drawer").getAttribute("data-mode"),"closed");
   await checkFrame();
-  await details.tap();
+  await page.locator(".projection-sections button").last().tap();
   await page.waitForURL("**/devstories");
   await checkFrame();
   await page.getByRole("button", { name: "切换到英文" }).tap();
@@ -105,9 +127,9 @@ try {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto(new URL("works/arch_treehabitat", url).href);
   await page.locator('.studio-stage[data-phase="paper"]').waitFor();
-  assert.equal(await page.locator(".studio-photos img").count(), 5);
+  assert.equal(await page.locator(".projection-steps i").count(), 5);
   await page.getByRole("button", { name: "收起投影" }).tap();
-  await page.locator(".studio-sleeves").waitFor();
+  await page.locator(".md-trigger").waitFor();
   await poster.waitFor({ state: "visible" });
   await poster.evaluate(image => image.decode());
   assert.match(await poster.getAttribute("src"), /studio-dark/);
@@ -115,7 +137,7 @@ try {
   await page.waitForFunction(() => document.querySelector(".studio-poster")?.src.includes("studio-light"));
   await poster.evaluate(image => image.decode());
   await page.locator(".studio-about").tap();
-  await page.locator(".studio-text").waitFor();
+  await page.locator(".projection-copy").waitFor();
   assert.equal(frames, 2);
 
   // WebKit may deliver the port in a later task than iframe.onload. A load
@@ -129,6 +151,9 @@ try {
   await page.goto(url.href);
   await page.locator('.studio-stage[data-phase="live"]').waitFor({ timeout: 5000 });
   assert.equal(frames, 3);
+  await page.goto(new URL("works/",url).href);
+  await page.locator('.media-drawer[data-mode="open"]').waitFor();
+  assert.equal(await page.locator(".md-key").count(),16);
   assert.deepEqual(errors, []);
   console.log("Mobile STUDIO touch, GPU readiness, direct links, history and reading mode passed.");
 } finally {

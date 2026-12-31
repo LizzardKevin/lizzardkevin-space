@@ -1,176 +1,219 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { StudioTilt } from "./StudioTilt";
-import { createView } from "./studioView";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { workRoute } from "../app/routeConfig";
-import { workCover } from "../content/workCover";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import type { SupportedLanguage as Language } from "../i18n/resolveInitialLanguage";
-import { projectionPath } from "./mobileRouteView";
-import { catalogue, neighbour, type StudioItem } from "./studioCatalogue";
+import { createView, fullFrame } from "./studioView";
+import { StudioTilt } from "./StudioTilt";
 import { StudioPlayer } from "./StudioPlayer";
-import { Screening } from "../media/Screening";
+import { StudioIntro } from "./StudioAtmosphere";
+import { projectionPath } from "./mobileRouteView";
+import type { StudioItem } from "./studioCatalogue";
+import { MediaDrawer } from "./MediaDrawer";
+import { dissolve, type Target } from "./projectionDust";
 import "./studio.css";
 import "./reading.css";
 
+const ProjectionReader = lazy(() => import("./ProjectionReader").then(m => ({ default: m.ProjectionReader })));
 const paths = {
   back: "M20 12H4m7-7-7 7 7 7",
-  next: "M9 5l7 7-7 7",
-  prev: "M15 5l-7 7 7 7",
   arrow: "M5 19 19 5M6 5h13v13",
-  list: "M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12",
   mute: "M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5",
   sound: "M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q6 6 0 12",
 };
 export function Icon({ name }: { name: keyof typeof paths }) {
   return <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
-    strokeWidth="2.1" strokeLinecap="square" strokeLinejoin="round"><path d={paths[name]} /></svg>;
+    strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>;
 }
 
-export function Studio({ visible, language, dark, tools, work, archive, anchor, onBack }: {
-  visible: boolean; language: Language; dark: boolean; tools: React.ReactNode;
-  work?: StudioItem; archive?: "profile" | "journal"; anchor?: string; onBack: () => void;
+type Mode = "closed" | "open" | "peek";
+type Archive = "profile" | "journal";
+type Shelf = { key: string; mode: Mode; highlight: string };
+type Point = { x: number; y: number };
+
+export function Studio({ visible, directory, language, dark, tools, work, archive, anchor, onBack }: {
+  visible: boolean; directory: boolean; language: Language; dark: boolean; tools: React.ReactNode;
+  work?: StudioItem; archive?: Archive; anchor?: string; onBack: () => void;
 }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [sound, setSound] = useState<boolean | null>(true);
-  const [live, setLive] = useState(false);
+  const [ready, setReady] = useState(false);
   const [view] = useState(createView);
+  const home = useRef<HTMLElement>(null);
+  const ink = useRef<HTMLCanvasElement>(null);
+  const anchors = useRef<Partial<Record<Archive,Point>>>({});
+  const previous = useRef("");
+  const departing = useRef("");
   const zh = language === "zh";
   const selection = work?.id ?? archive ?? "";
   const opened = !!selection;
-  const reading = !!work && !!location.state?.reading;
-  const nextArchive = archive === "profile" ? "journal" : "profile";
-  const profile = zh ? "个人简介" : "Profile";
-  const journal = zh ? "开发日志" : "Dev Stories";
+  const [shelf, setShelf] = useState<Shelf>();
+  const fromSwitch = !opened && location.state?.preview;
+  const { mode, highlight }: Pick<Shelf, "mode" | "highlight"> = shelf?.key === location.key ? shelf : {
+    mode: work ? "peek" : directory || fromSwitch ? "open" : "closed",
+    highlight: fromSwitch || "",
+  };
 
+  function setMode(next: Mode) {
+    if (directory && next === "closed") {
+      navigate({ pathname: "/", search: location.search }, { replace: true });
+    } else {
+      setShelf({ key: location.key, mode: next, highlight: next === "open" ? highlight : "" });
+    }
+  }
+
+  function exit(target?: Target) {
+    if (!opened || !ink.current || !home.current || departing.current === selection) return;
+    const source = home.current.querySelector<HTMLElement>(".projection-reader");
+    if (!source) return;
+    const dest = target ?? (archive ? anchors.current[archive] : undefined) ?? {
+      x: innerWidth * (archive === "profile" ? .6 : archive === "journal" ? .79 : .5),
+      y: innerHeight * (archive === "profile" ? .41 : archive === "journal" ? .72 : .95),
+    };
+    departing.current = selection;
+    dissolve(ink.current, source, dest, dark);
+  }
+  function back() {
+    exit();
+    onBack();
+  }
   function select(id: string) {
     if (!id) {
-      if (opened) onBack();
+      if (opened) back();
       return;
     }
     const path = projectionPath(id);
     if (!path || id === selection) return;
-    // Change discs within one history entry. A shared link has no in-app
-    // predecessor, so closing it returns to the shelf rather than leaving.
-    navigate({ pathname: path, search: location.search },
-      { replace: opened, state: { fromStudio: !opened || !!location.state?.fromStudio } });
+    exit();
+    if (id === "profile" || id === "journal") setShelf({ key:location.key, mode:"closed", highlight:"" });
+    navigate({ pathname: path, search: location.search }, {
+      replace: opened || directory || !!fromSwitch,
+      state: { fromStudio: (!opened && !directory && !fromSwitch) || !!location.state?.fromStudio },
+    });
+  }
+  function pick(id: string, direction: -1 | 1, origin: Point) {
+    if (id === selection) { setMode("peek"); return; }
+    if (opened) {
+      exit({ direction, y: origin.y });
+      navigate({ pathname: "/", search: location.search }, { replace: true, state: { preview: id, fromStudio: !!location.state?.fromStudio } });
+    } else if (id === highlight) {
+      select(id);
+    } else {
+      setShelf({ key: location.key, mode: "open", highlight: id });
+    }
   }
   useEffect(() => {
-    if (!opened || !visible) return;
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !document.querySelector("dialog[open]")) onBack();
+      if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      if (mode === "open") setMode(work ? "peek" : "closed");
+      else if (opened) back();
     };
+    const pop = () => { if (opened) exit(); };
+    window.addEventListener("popstate", pop, true);
     window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
-  }, [opened, visible, onBack]);
+    return () => {
+      window.removeEventListener("popstate", pop, true);
+      window.removeEventListener("keydown", escape);
+    };
+  });
+  const compact = !opened && mode === "open";
+  useLayoutEffect(() => {
+    const el = home.current!;
+    return view.subscribe(hand => { el.toggleAttribute("data-close", (hand.zoom ?? 1) > 1.36); });
+  }, [view]);
+  useLayoutEffect(() => {
+    // Keep the stage and iframe full-bleed. Only the cameras make room for
+    // the tray, so a close-up can show more geometry right up to either edge.
+    const el = home.current!;
+    const tray = el.querySelector<HTMLElement>(".md-tray")!;
+    let raf = 0;
+    function reframe(animate: boolean) {
+      cancelAnimationFrame(raf);
+      if (!el.clientHeight) return;
+      const wide = el.clientWidth > el.clientHeight;
+      const close = Math.min(1, Math.max(0, ((view.hand.zoom ?? 1) - 1) / 2));
+      const from = view.frame;
+      const bottom = tray.offsetHeight;
+      const to = compact ? {
+        scale: (wide ? .70 : .82) + close * .11,
+        y: -(wide ? .39 : .43) * bottom / el.clientHeight, bottom,
+      } : fullFrame;
+      if (from === to) return;
+      if (!animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return view.setFrame(to);
+      const start = performance.now();
+      function tick(now: number) {
+        const t = Math.max(0, (now - start) / 480);
+        if (t >= 1) return view.setFrame(to);
+        const k = (1 - t) ** 3 * (1 - 2 * t);
+        view.setFrame({
+          scale: to.scale + (from.scale - to.scale) * k,
+          y: to.y + (from.y - to.y) * k,
+          bottom: to.bottom + (from.bottom - to.bottom) * k,
+        });
+        raf = requestAnimationFrame(tick);
+      }
+      raf = requestAnimationFrame(tick);
+    }
+    const resize = () => reframe(false);
+    reframe(true);
+    window.addEventListener("resize", resize);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); };
+  }, [compact, view]);
+  useLayoutEffect(() => {
+    const el = home.current!;
+    const prior = previous.current;
+    previous.current = selection;
+    departing.current = "";
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !prior && !archive) return;
+    const stage = el.querySelector<HTMLElement>(".studio-stage");
+    if (!stage) return;
+    if (archive || !selection && (prior === "journal" || prior === "profile")) {
+      const entering = !!archive;
+      const first = !prior ? 1 : .09;
+      const frames = entering
+        ? [{opacity:first,filter:prior?"blur(5px)":"blur(0px)"},{opacity:1,filter:"blur(0px)",offset:.34},
+           {opacity:.95,filter:"blur(0px)",offset:.52},{opacity:.085,filter:"blur(6px)"}]
+        : [{opacity:.085,filter:"blur(6px)"},{opacity:.65,filter:"blur(1px)",offset:.5},{opacity:1,filter:"blur(0px)"}];
+      const anim = stage.animate(frames, {duration:entering?930:640,easing:"ease-in-out"});
+      const changing = archive && (prior === "profile" || prior === "journal");
+      const page = changing ? el.querySelector(".projection-copy")?.animate(
+        [{opacity:0,transform:"translateY(12px)"},{opacity:0,offset:.46},{opacity:1,transform:"none"}],
+        {duration:880,easing:"ease-out"}
+      ) : undefined;
+      return () => { anim.cancel(); page?.cancel(); };
+    }
+  }, [archive, selection]);
 
-  return <section className="studio-home" role="main" aria-label="STUDIO" hidden={!visible} data-open={opened}
-    data-ink={opened && live && !reading}>
+  return <section ref={home} className="studio-home" role="main" aria-label="STUDIO" hidden={!visible}
+    data-open={opened} data-drawer={archive ? "closed" : mode} data-panel={archive ? "archive" : work ? "work" : "desk"}>
     <header className="studio-header">
-      {opened ? <button className="studio-back" onClick={onBack} aria-label={reading
-        ? (zh ? "返回投影" : "Back to projection") : (zh ? "收起投影" : "Close projection")}>
+      {opened ? <button className="studio-back" onClick={back} aria-label={zh ? "收起投影" : "Close projection"}>
         <Icon name="back" />STUDIO
-      </button> : <h1>STUDIO</h1>}
+      </button> : <div className="studio-brand">
+        <h1>STUDIO</h1>
+        <StudioTilt view={view} active={visible} zh={zh} />
+      </div>}
       <div className="studio-tools">
-        <StudioTilt view={view} active={visible && !opened} zh={zh} />
-        {live && !reading && sound !== null && <button aria-pressed={sound} aria-label={zh ? "声音" : "Sound"} onClick={() => setSound(!sound)}>
-          <Icon name={sound ? "sound" : "mute"} />
-        </button>}
         {tools}
-        {!archive && <Link to="/profile" state={{ fromStudio: true }} className="studio-about">{zh ? "关于我" : "About"}</Link>}
+        <button className="studio-sound" aria-pressed={sound === true} aria-label={zh ? "声音" : "Sound"}
+          disabled={sound === null} onClick={() => setSound(!sound)}><Icon name={sound ? "sound" : "mute"} /></button>
+        <button className="studio-about" aria-pressed={!!archive}
+          onClick={() => archive ? back() : select("profile")}>{zh ? "关于我" : "About"}</button>
       </div>
     </header>
-    <StudioPlayer view={view} visible={visible} selection={selection} work={work} archive={archive} anchor={anchor}
-      reading={reading} dark={dark} language={language}
-      sound={sound} onSound={setSound} onLive={setLive} onDisplay={select} />
-    <RecordShelf language={language} onSelect={select} selection={selection} />
-    {opened && <nav className="studio-playhead" aria-label={zh ? "全息投影" : "Projection"}>
-      {work && !reading && <button onClick={() => select(neighbour(selection, -1))} aria-label={zh ? "上一件" : "Previous work"}><Icon name="prev" /></button>}
-      {work && <button className="studio-selection" aria-live="polite" disabled={!live && !reading} onClick={() => {
-        if (reading) onBack();
-        else navigate({ pathname: location.pathname, search: location.search, hash: location.hash },
-          { state: { ...location.state, reading: true } });
-      }}>
-        <span>{work.code}</span>
-        <strong>{work.title[language]}</strong>
-        {(live || reading) && <span>{reading ? (zh ? "返回" : "Back") : (zh ? "详情" : "View")} <Icon name="arrow" /></span>}
-      </button>}
-      {archive && <button className="studio-selection" onClick={() => select(nextArchive)}>
-        <strong>{archive === "profile" ? profile : journal}</strong>
-        <span>{nextArchive === "journal" ? journal : profile} <Icon name="arrow" /></span>
-      </button>}
-      {work && "film" in work && <Screening film={work.film} title={work.title[language]} zh={zh} sound={sound !== false} />}
-      {work && !reading && <button onClick={() => select(neighbour(selection, 1))} aria-label={zh ? "下一件" : "Next work"}><Icon name="next" /></button>}
-    </nav>}
-  </section>;
-}
-
-function RecordShelf({ language, onSelect, selection }: {
-  language: Language; onSelect: (id: string) => void; selection: string;
-}) {
-  const rack = useRef<HTMLDivElement>(null);
-  const last = useRef("");
-  useLayoutEffect(() => {
-    const el = rack.current!;
-    const wide = matchMedia("(orientation: landscape) and (min-width: 540px)");
-    const restore = () => {
-      const item = el.querySelector<HTMLElement>('[data-project="' + last.current + '"]');
-      item?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
-    };
-    if (selection) last.current = selection;
-    else restore();
-    wide.addEventListener("change", restore);
-    return () => wide.removeEventListener("change", restore);
-  }, [selection]);
-  const zh = language === "zh";
-  return <section className="studio-rack">
-    <header>
-      <h2>{zh ? "选片" : "Shelf"}</h2>
-      <Link to="/works" state={{ fromStudio: true }}><Icon name="list" />{zh ? "全部作品" : "All works"} <span>{catalogue.length}</span></Link>
-    </header>
-    <div className="studio-sleeves" ref={rack} onScroll={e => {
-      const el = e.currentTarget;
-      if (!el.clientWidth || selection) return;
-      const area = el.getBoundingClientRect();
-      const first = Array.from(el.children).find(button => {
-        const bounds = button.getBoundingClientRect();
-        return bounds.left + bounds.width / 2 > area.left && bounds.top + bounds.height / 2 > area.top;
-      });
-      if (first instanceof HTMLElement) last.current = first.dataset.project!;
-    }}>
-      {catalogue.map(item => <button key={item.id} data-project={item.id}
-        onClick={() => onSelect(item.id)}>
-        <Sleeve item={item} />
-        <strong>{item.title[language]}</strong>
-        <span>{item.indexLabel[language]}</span>
-      </button>)}
+    <StudioPlayer view={view} visible={visible} selection={selection} highlight={highlight}
+      language={language} dark={dark} sound={sound} onSound={setSound} onDisplay={select}
+      onReady={setReady} onSource={(id, point) => { anchors.current[id] = point; }} />
+    {opened && <div key={archive ? "archive" : selection} className="studio-projection" data-archive={!!archive}>
+      <Suspense fallback={null}>
+        <ProjectionReader work={work} archive={archive} anchor={anchor} language={language}
+          dark={dark} sound={sound !== false} onArchive={select} />
+      </Suspense>
+    </div>}
+    <canvas ref={ink} className="studio-projection-flight" aria-hidden="true" />
+    <div className="studio-tray-host" inert={!!archive} aria-hidden={!!archive}>
+      <MediaDrawer mode={archive ? "closed" : mode} current={work?.id ?? ""} highlight={highlight}
+        language={language} onMode={setMode} onPick={pick} />
     </div>
+    <StudioIntro ready={ready || opened} language={language} />
   </section>;
-}
-
-function Sleeve({ item }: { item: StudioItem }) {
-  return <span className="studio-case" data-medium={item.medium} style={{ "--sleeve": item.color } as CSSProperties}>
-    <span className="studio-media" aria-hidden="true" />
-    <span className="studio-cover">
-      <img src={workCover(item.id)} alt="" loading="lazy" draggable={false} />
-      <span>{item.code}</span>
-    </span>
-  </span>;
-}
-
-export function WorkIndex({ language }: { language: Language }) {
-  return <nav className="studio-index" aria-label={language === "zh" ? "全部作品" : "All works"}>
-    {catalogue.map(item =>
-      <Link key={item.id} to={workRoute(item.id)} state={{ fromStudio: true }}>
-        <img alt="" loading="lazy" src={workCover(item.id)} />
-        <span>
-          <strong>{item.title[language]}</strong>
-          <span>{item.indexLabel[language]}</span>
-        </span>
-        <span className="studio-number" style={{ "--sleeve": item.color } as CSSProperties}>
-          <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M1 0l8 5-8 5z" /></svg>
-          {item.code}
-        </span>
-      </Link>)}
-  </nav>;
 }

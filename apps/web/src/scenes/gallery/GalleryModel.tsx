@@ -27,7 +27,6 @@ import { useGallerySpawn } from "./useGallerySpawn";
 import {
   GALLERY_BULB,
   GALLERY_GLB_URL,
-  GLTF_DRACO_DECODER_PATH,
   USE_OUTSIDE_GALLERY_SPAWN,
 } from "./galleryConfig";
 import {
@@ -106,7 +105,7 @@ export const GalleryModel = memo(function GalleryModel({
   onProjectorReadout: (readout: ProjectorReadout | null) => void;
 }) {
   const sceneExhibits = useMemo(() => exhibits?.filter((exhibit) => exhibit.scene) ?? null, [exhibits]);
-  const gltf = useGLTF(GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH);
+  const gltf = useGLTF(GALLERY_GLB_URL, false);
   const { spawn, setSpawn, setSafetyGroundY, setSafetyCenter } = useGallerySpawn();
   const charts = useLoader(chartLoader, chartUrl) as ArrayBuffer;
   const reflections = useGalleryReflections();
@@ -204,6 +203,6 @@ export const GalleryModel = memo(function GalleryModel({
 const chartUrl = publicAssetUrl("/models/light-charts.bin");
 const chartLoader = new THREE.FileLoader().setResponseType("arraybuffer");
 const lightUrl = publicAssetUrl("/models/room-light.webp");
-useGLTF.preload(GALLERY_GLB_URL, GLTF_DRACO_DECODER_PATH);
+useGLTF.preload(GALLERY_GLB_URL, false);
 useLoader.preload(chartLoader, chartUrl);
 useLoader.preload(GalleryMapLoader, lightUrl);

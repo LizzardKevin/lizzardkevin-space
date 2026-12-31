@@ -1,6 +1,6 @@
 # space_main.glb Mesh 命名规范
 
-本文档定义生产主场景 `BlenderFile/space_main.blend` 与 `apps/web/public/models/space_main.glb` 内所有 **Object / Mesh** 的命名规则，供 Blender 建模、导出与运行时解析共用。`gallery_main` 仅保留为历史 demo / 测试资产，不再作为生产展厅空间。
+本文档定义生产主场景 `BlenderFile/space_main.blend` 与 `apps/web/public/models/space_main.glb` 内所有 **Object / Mesh** 的命名规则，供 Blender 建模、导出与运行时解析共用。
 
 与 [`asset-manifest.md`](asset-manifest.md)（展品 manifest 绑定）配合使用。
 

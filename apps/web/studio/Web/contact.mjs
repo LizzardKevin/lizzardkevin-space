@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {darkDesk} from './desk-tone.mjs'
+import {phoneDesks} from './phone-shadow.mjs'
 const V=T.Vector3
 const floor=-.022
 // Integrate soft contact along the ground projection. Each small sample
@@ -13,16 +14,17 @@ export function trace(scene,name,capacity){
  samples.setUsage(T.DynamicDrawUsage)
  g.setAttribute('stamp',samples)
  g.instanceCount=0
- const strength={value:0},night={value:false}
+ const strength={value:0},night={value:false},spread={value:1}
  const material=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,toneMapped:false,uniforms:{strength,night},
+    transparent:true,depthWrite:false,toneMapped:false,uniforms:{strength,night,spread},
     vertexShader:`attribute vec4 stamp;
+    uniform float spread;
     varying vec2 local;
     varying float density;
     void main(){
       local=position.xy;
-      density=stamp.w;
-      vec2 p=stamp.xy+vec2(position.x,-position.y)*stamp.z;
+      density=stamp.w/spread;
+      vec2 p=stamp.xy+vec2(position.x,-position.y)*stamp.z*spread;
       gl_Position=projectionMatrix*modelViewMatrix*vec4(p.x,0.,p.y,1.);
     }`,
     fragmentShader:`varying vec2 local;
@@ -35,7 +37,10 @@ export function trace(scene,name,capacity){
       gl_FragColor=vec4(night?vec3(0.):vec3(.075,.065,.058),1.-exp(-strength*density*kernel*(night?2.:1.)));
     }`
  })
- material.onBeforeRender=renderer=>{night.value=darkDesk(renderer)}
+ material.onBeforeRender=(renderer,scene)=>{
+    night.value=darkDesk(renderer)
+    if(phoneDesks.has(scene))spread.value=1.38
+ }
  const shade=new T.Mesh(g,material)
  shade.position.y=floor+.00001
  shade.frustumCulled=false
@@ -44,6 +49,9 @@ export function trace(scene,name,capacity){
  shade.raycast=()=>{}
  scene.add(shade)
  let count=0
+ function spot(x,z,sigma,density){
+    samples.setXYZW(count++,x,z,3.2*sigma,density)
+ }
  function segment(a,b,radius,steps,cutoff,base,softness,decay){
     const dx=b.x-a.x,dz=b.z-a.z,dy=b.y-a.y
     const len=Math.hypot(dx,dz)
@@ -56,7 +64,7 @@ export function trace(scene,name,capacity){
        const sigma=softness+.27*h
        const falloff=Math.exp(-decay*h)*(1-T.MathUtils.smoothstep(h,cutoff/3,cutoff))
        const density=base*len*falloff/(splits*2.506628*sigma)
-       samples.setXYZW(count++,a.x+dx*u+.00062+h*.21,a.z+dz*u-.00032-h*.11,3.2*sigma,density)
+       spot(a.x+dx*u+.00062+h*.21,a.z+dz*u-.00032-h*.11,sigma,density)
     }
  }
  function commit(){
@@ -65,20 +73,32 @@ export function trace(scene,name,capacity){
     samples.needsUpdate=true
     count=0
  }
- return {segment,commit,strength}
+ return {segment,spot,commit,strength}
 }
-function cableShadow(scene,lead){
+function cableShadow(scene,lead,cups){
  const wire=trace(scene,'Shadow_Cable',lead.points.length*8)
  const plug=trace(scene,'Shadow_Plug',40)
+ const phones=cups&&trace(scene,'Shadow_Earcups',cups.length)
  const from=new V(),to=new V(),tip=new V()
  // Length and radius of the boot, rubber grip, collar and metal pin in metres.
  const sections=[[.008,.003],[.028,.0048],[.031,.00448],[.033,.00272],[.0474,.00175]]
  let lastVersion=-1
  return alpha=>{
     wire.strength.value=plug.strength.value=alpha
+    if(phones)phones.strength.value=alpha
     const version=lead.wire.geometry.attributes.position.version
     if(lastVersion===version)return
     lastVersion=version
+    // Swing and lift update the lead in the same tick. The suspended cups
+    // cast a wide penumbra, separate from the wire touching the surface.
+    if(phones){
+       for(const cup of cups){
+          cup.getWorldPosition(from)
+          const h=from.y-floor
+          phones.spot(from.x+h*.17,from.z-h*.10,.019+h*.11,.28*Math.exp(-h*5.2))
+       }
+       phones.commit()
+    }
     const line=lead.points
     for(let i=1;i<line.length;i++){
        wire.segment(line[i-1],line[i],.00192,8,.042,.82,.00184,62)
@@ -98,9 +118,11 @@ function cableShadow(scene,lead){
  }
 }
 export function contacts(a,lead,cards){
- const wire=cableShadow(a.scene,lead)
+ const cups=a.touch?[a.chosen('HP_L_Cup'),a.chosen('HP_R_Cup')]:null
+ const wire=cableShadow(a.scene,lead,cups)
  const geo=new T.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2)
- function stain(w,h,name){
+ function stain(w,h,name,round=false){
+   const disc=a.touch&&round
    const night={value:false}
    const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,uniforms:{amount:{value:0.},night},
      vertexShader:`varying vec2 pt;
@@ -109,8 +131,11 @@ export function contacts(a,lead,cards){
       uniform float amount;
       uniform bool night;
       void main(){
+        ${disc?`
+        float d=max(0.,length(pt)-.278);
+        float opacity=(.65*exp(-280.*d*d)+.20*exp(-90.*d*d))*amount;`:`
         vec2 q=max(abs(pt)-vec2(.18,.225),vec2(0.));
-        float opacity=exp(-52.*dot(q,q))*amount;
+        float opacity=exp(-${a.touch?'43.':'52.'}*dot(q,q))*amount;`}
         gl_FragColor=night?vec4(0.,0.,0.,opacity*(2.-opacity)):vec4(.09,.082,.069,opacity);
       }`})
    mat.onBeforeRender=renderer=>{night.value=darkDesk(renderer)}
@@ -120,7 +145,7 @@ export function contacts(a,lead,cards){
       sh.visible=height<.17
       if(!sh.visible)return
       sh.position.set(p.x+height*.28,floor+.00002,p.z-height*.16);sh.rotation.y=angle
-      sh.scale.set(w*1.57+height*.82,1,h*1.48+height*.82)
+      sh.scale.set(w*1.57+height*.82,1,h*(disc?1.57:1.48)+height*.82)
       mat.uniforms.amount.value=opacity*Math.exp(-height*34)
    }
  }

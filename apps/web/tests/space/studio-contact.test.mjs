@@ -10,25 +10,57 @@ const caps = [
   ...assembly.vinyl.keys
 ];
 for (const reduced of [false, true]) {
-  test("all nine caps distinguish hover from a quick press and settle after release, reduced=" + reduced, () => {
+  test("switches sink without scaling and the volume wheel only lights up, reduced=" + reduced, () => {
     assert.equal(caps.length, 9);
     for (const { node, data, travel } of caps) {
       const cap = new Object3D();
       cap.name = node;
       cap.userData = data ?? {};
       const axis = node.startsWith("Q") ? "z" : "x";
-      const motion = bindButton(cap, reduced, () => {}, travel);
+      const stroke = travel ?? -data.pressDeltaGLB[axis === "z" ? 2 : 0];
+      let light = 0;
+      const motion = bindButton(cap, reduced, value => { light = value; }, travel);
+      function tick(now, dt, auto = 0) {
+        motion.tick(now, dt, auto);
+        assert.deepEqual(cap.scale.toArray(), [1,1,1], node + " must stay rigid");
+        assert.ok(cap.position[axis] <= 0 && cap.position[axis] >= -stroke, node + " must stay inside its mechanical stops");
+        return -cap.position[axis];
+      }
       motion.hover(true);
-      motion.tick(1, .4);
-      assert.ok(cap.position[axis] > 0 && cap.scale[axis] > 1, node + " should lift");
+      const hover = tick(1, .4);
+      assert.ok(light > 0, node + " should catch light on hover");
       motion.depress(true, 1.01);
       motion.depress(false, 1.02);
-      motion.tick(1.17, .17);
-      assert.ok(cap.position[axis] < 0 && cap.scale[axis] < 1, node + " should visibly compress even between frames");
+      const press = tick(1.17, .17);
+      if (node === "K_Dial") {
+        assert.deepEqual(cap.position.toArray(), [0,0,0]);
+        assert.deepEqual(cap.quaternion.toArray(), [0,0,0,1]);
+      } else {
+        assert.ok(hover > 0 && hover < .5 * stroke, node + " needs a shallow preload");
+        assert.ok(press > .8 * stroke, node + " quick taps must still produce a full stroke");
+      }
       motion.hover(false);
-      motion.tick(2, .83);
+      tick(2, .83);
       assert.deepEqual(cap.position.toArray(), [0,0,0]);
-      assert.deepEqual(cap.scale.toArray(), [1,1,1]);
+      assert.equal(light, 0);
+      if (!stroke) continue;
+      motion.hover(true);
+      const depths = Array.from({length:48}, (_, i) => tick(2 + (i+1)/120, 1/120) / stroke);
+      if (reduced) assert.equal(new Set(depths).size, 1, node + " should not bounce in reduced motion");
+      else {
+        assert.ok(Math.max(...depths) > depths.at(-1) + .04, node + " should settle after the initial dip");
+        assert.ok(Math.min(...depths.slice(13)) < depths.at(-1), node + " needs a return spring");
+      }
+      motion.depress(true, 2.41);
+      for (let i=0;i<32;i++) tick(2.41 + i/120, 1/120);
+      motion.hover(false);
+      motion.depress(false, 2.7);
+      for (let i=0;i<90;i++) tick(2.7 + i/120, 1/120);
+      assert.deepEqual(cap.position.toArray(), [0,0,0]);
+      if (node.startsWith("VP_")) {
+        for (const v of [0,.5,1,.1,-.09,0]) tick(4, .016, v);
+        assert.deepEqual(cap.position.toArray(), [0,0,0]);
+      }
     }
   });
 }

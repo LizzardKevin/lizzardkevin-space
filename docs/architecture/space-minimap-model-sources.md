@@ -20,7 +20,7 @@ npm run minimap:generate   # = node scripts/generate-space-minimap-glb.mjs
 ```
 
 脚本自起临时 vite + headless Chrome,在页面里执行
-`apps/web/tools/export-space-minimap.ts`:`GLTFLoader`(本地 draco)加载
+`apps/web/tools/export-space-minimap.ts`:`GLTFLoader`加载
 `space_main.glb` → `prepareGalleryScene`(与主场景相同的可见性/去重处理)→
 `buildSpaceMinimapModel`(下述收集/分层规则)→ `GLTFExporter` 写出 GLB。
 **展厅模型更新后重跑该脚本即可同步小地图**;生成后 bump

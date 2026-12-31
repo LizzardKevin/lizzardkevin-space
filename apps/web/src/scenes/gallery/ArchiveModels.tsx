@@ -36,7 +36,7 @@ function studyFinish(reflections: Texture) {
 
 function Study({ spec }: { spec: ArchiveModel }) {
   const [target, setTarget] = useState<Group | null>(null);
-  const { scene } = useGLTF(modelsUrl);
+  const { scene } = useGLTF(modelsUrl, false);
   const source = scene.getObjectByName(spec.id) as Mesh;
   const shadows = useLoader(TextureLoader, shadowsUrl);
   const reflections = useGalleryReflections();
@@ -87,7 +87,7 @@ function Study({ spec }: { spec: ArchiveModel }) {
 
 export function ArchiveModels() {
   const approached = useAtriumApproach("models", () => {
-    useGLTF.preload(modelsUrl);
+    useGLTF.preload(modelsUrl, false);
     useLoader.preload(TextureLoader, shadowsUrl);
   });
   return (

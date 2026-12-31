@@ -18,7 +18,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(os.environ.get("LUNAR_DATA_DIR", ROOT / "docs/assets/lunar-station"))
-OUT = Path(os.environ.get("LUNAR_OUTPUT_DIR", ROOT / "docs/design/lunar-station"))
+OUT = Path(os.environ.get("LUNAR_OUTPUT_DIR", ROOT / "work/lunar-station"))
 OUT.mkdir(parents=True, exist_ok=True)
 MESH = np.load(DATA / "geometry-slices.npz")
 GLAZING = np.load(DATA / "glazing-context.npz")
@@ -406,7 +406,7 @@ def write_board(slug, title, build):
            f'<rect width="1920" height="1080" fill="{PAPER}"/>{build()}</svg>')
     document = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
                 f'<title>{title}</title><style>html,body{{margin:0;background:{PAPER}}}svg{{display:block;width:100%;height:auto}}</style></head><body>{svg}</body></html>')
-    (OUT / f"{slug}.html").write_text(document, encoding="utf-8")
+    (OUT / f"{slug}.html").write_text(document, encoding="utf-8", newline="\n")
     print(slug)
 
 

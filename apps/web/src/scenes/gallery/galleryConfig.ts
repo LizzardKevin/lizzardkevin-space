@@ -23,9 +23,6 @@ export const GALLERY_GLB_REVISION = "20261201-selector";
 
 export const GALLERY_GLB_URL = publicAssetUrl(`/models/space_main.glb?v=${GALLERY_GLB_REVISION}`);
 
-/** Local Draco decoder path for compressed GLB files; avoids runtime fetches to gstatic. */
-export const GLTF_DRACO_DECODER_PATH = publicAssetUrl("/draco/");
-
 /** Temporary: spawn outside COL_outer and drop onto the floor. */
 export const USE_OUTSIDE_GALLERY_SPAWN = false;
 

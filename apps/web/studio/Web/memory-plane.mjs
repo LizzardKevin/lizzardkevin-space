@@ -60,6 +60,7 @@ export function memoryPlane(a,text,anchor,kind){
     const area=Math.min(w*.55,clamp(h*.24,168,282))
     const span=side&&!leftHand?clamp(w-edge-2*gap,Math.min(140,area),area):area
     const pad=Math.min(phone?52:70,h*.19)
+    const bottom=h-gap-Math.max(0,a.drawerHeight??0)
     if(side&&kind==='printer'){
       p.set(.414,badgeY-.014,-.046)
     }else if(!side){
@@ -79,7 +80,7 @@ export function memoryPlane(a,text,anchor,kind){
       if(dx<.1)break
       const scale=span/dx
       const tx=left-min.x
-      const ty=clamp(centreY-(max.y-min.y)/2,pad,h-gap-(max.y-min.y))-min.y
+      const ty=clamp(centreY-(max.y-min.y)/2,pad,Math.max(pad,bottom-(max.y-min.y)))-min.y
       if(Math.abs(tx)+Math.abs(ty)+Math.abs(dx-span)<.3)break
       text.scale.multiplyScalar(clamp(scale,.25,4))
       shift(tx,ty)

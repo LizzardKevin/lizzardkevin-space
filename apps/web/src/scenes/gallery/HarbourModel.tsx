@@ -66,7 +66,7 @@ function harbourMesh() {
 }
 
 export function HarbourModel() {
-  const { scene } = useGLTF(vesselUrl);
+  const { scene } = useGLTF(vesselUrl, false);
   const hull = (scene.children[0] as Mesh).geometry;
   const lamps = (scene.children[1] as Mesh).geometry;
   const boat = useRef<Group>(null);

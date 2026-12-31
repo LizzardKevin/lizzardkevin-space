@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {deskShadow} from './desk-tone.mjs'
+import {cabinetShade,phoneDesks} from './phone-shadow.mjs'
 export function panel(root,s){
  const count=s.cols*s.rows
  for(const key of s.meshNames)root.getObjectByName(key).visible=false
@@ -58,13 +59,14 @@ export function panel(root,s){
     set(s){u.size.value=s.led;u.lit.value=s.light;u.fade.value=s.ghost;u.sharp.value=s.blur;u.halo.value=s.bloom;u.blurSize.value=s.spread}
  }
 }
-export function ground(scene,cable){
- const c=document.createElement('canvas');c.width=2048;c.height=1280
+function desktopShade(){
+ const c=document.createElement('canvas');c.width=2048;c.height=c.width*5/8
  const ctx=c.getContext('2d'),F=c.width/1.44
- ctx.translate(1024-.116*F,640-.006*F)
+ ctx.translate(c.width/2-.116*F,c.height/2-.006*F)
  const rect=(x,z,w,d,r,blur,alpha)=>{
-     ctx.filter='blur('+blur*F+'px)';ctx.fillStyle='rgba(24,21,19,'+alpha+')'
-     ctx.beginPath();ctx.roundRect((x-w/2)*F,(z-d/2)*F,w*F,d*F,r*F);ctx.fill()
+    const ink='rgba(24,21,19,'+alpha+')'
+    ctx.filter='blur('+blur*F+'px)';ctx.fillStyle=ink
+    ctx.beginPath();ctx.roundRect((x-w/2)*F,(z-d/2)*F,w*F,d*F,r*F);ctx.fill()
  }
  rect(.247,-.111,.49,.18,.055,.069,.18)
  rect(.21,-.086,.406,.15,.037,.024,.29)
@@ -73,7 +75,11 @@ export function ground(scene,cable){
  for(const x of [.043672,.353672])for(const z of [-.02886867,-.12886867]){
     rect(x,z,.032,.027,.011,.007,.47);rect(x,z,.020,.02,.01,.0015,.85)
  }
- const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
+ return c
+}
+export function ground(scene,cable,touch=false){
+ if(touch)phoneDesks.add(scene)
+ const tex=new T.CanvasTexture(touch?cabinetShade():desktopShade());tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=touch?1:8
  const mat=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false})
  const plane=new T.Mesh(new T.PlaneGeometry(1.44,.90),mat)
  plane.rotation.x=-Math.PI/2;plane.position.set(.116,-.02204,.006);plane.renderOrder=-10;scene.add(plane)
