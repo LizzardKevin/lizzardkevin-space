@@ -24,7 +24,12 @@ export async function start(bridge,ink){
     }
     a.invalidate()
  })
- window.addEventListener('studio-select',event=>a.openWork(event.detail))
+ window.addEventListener('studio-select',event=>{
+    if(!touch&&event.detail===null){
+       rig.archive.close()
+       rig.hideCard()
+    }else a.openWork(event.detail)
+ })
  window.addEventListener('studio-preview',event=>rig.previewWork(event.detail))
  window.addEventListener('studio-lens',event=>{
     a.workLens=event.detail
@@ -44,7 +49,7 @@ export async function start(bridge,ink){
  const input=pointerInput(a,rig,spec)
  // An embedded studio can drive the same physical objects from its touch list.
  // Keep the controller in this document. Only public item IDs cross the frame.
- let lastItem=null,lastIndex=-1
+ let lastSelection=null,lastItem=null,lastIndex=-1
  function desktopFrame(now,dt){
     const changed=rig.frame(now,dt)
     const {project}=rig
@@ -61,6 +66,12 @@ export async function start(bridge,ink){
        const opacity=light*light*(3-2*light)
        project.panel.material.uniforms.paperLight.value=opacity
        rig.archive.panel.material.uniforms.paperLight.value=opacity
+    }
+    // The address follows the open page even while its image is fading in.
+    const selected=rig.archive.active||(project.visible?project.item.id:null)
+    if(selected!==lastSelection){
+       lastSelection=selected
+       window.dispatchEvent(new CustomEvent('studio-selection',{detail:selected}))
     }
     const item=project.visible&&project.progress===1?project.item:null
     const index=project.gallery.index

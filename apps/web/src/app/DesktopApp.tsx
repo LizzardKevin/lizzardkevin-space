@@ -33,9 +33,9 @@ import { PersistentSpaceHostBoundary } from "../space/PersistentSpaceHostBoundar
 import { SpaceRouteCoordinator } from "../space/SpaceRouteCoordinator";
 import { resolveSpaceRouteRuntimePolicy } from "../space/routeRuntimePolicy";
 import { NotFound } from "./appRoutes";
-import { APP_ROUTE_PATHS, canonicalWorkId } from "./routeConfig";
+import { APP_ROUTE_PATHS } from "./routeConfig";
 import { useSpaceBootController } from "../boot/useSpaceBootController";
-import { resolveDesktopRoute } from "../desktop/desktopRoute";
+import { resolveDesktopRoute, studioAddress } from "../desktop/desktopRoute";
 import { exhibitSummary } from "../space/exhibitContentSummary";
 import {
   INITIAL_START_LOBBY_HANDOFF_STATE,
@@ -47,7 +47,7 @@ import type { GalleryArrival } from "../lobby/galleryPassageMotion";
 import { createSpaceReturnPointerLockAttemptCoordinator } from "../space/spaceReturnPointerLockAttempt";
 import { StudioProjection, type Projection } from "../desktop/studioProjection";
 import { MachineRoom } from "../desktop/MachineRoom";
-import { createGalleryReturn, createRoomDeparture, MACHINE_HASH, MACHINE_NAME, type GalleryDeparture } from "../space/roomMotion";
+import { createGalleryReturn, createRoomDeparture, MACHINE_NAME, type GalleryDeparture } from "../space/roomMotion";
 import { RoomDeparture } from "../space/roomDeparture";
 
 const loadSpaceHost = () => import("../space/SpaceHost");
@@ -85,22 +85,18 @@ export default function DesktopApp() {
   const [warm, setWarm] = useState(false);
   const [playerUploading, setPlayerUploading] = useState(false);
   const [atMachine, setAtMachine] = useState(false);
-  const [galleryWork, setGalleryWork] = useState<string>();
   const [leavingMachine, setLeavingMachine] = useState(false);
   const [sound, setSound] = useState(() => audio.getVolume("bgm") > 0);
-  const galleryVisitKey = useRef<string | null>(null);
   const returnAttemptRef = useRef(createSpaceReturnPointerLockAttemptCoordinator());
   const route = resolveDesktopRoute(location.pathname, location.hash);
   const inMachine = route.kind === "space" && route.target !== "gallery";
-  const initialWork = "selection" in route ? route.selection
-    : route.kind === "space" && route.target === "studio" ? galleryWork : undefined;
+  const initialWork = "selection" in route ? route.selection : undefined;
   const [previousRoom, setPreviousRoom] = useState(inMachine);
   if (previousRoom !== inMachine) {
     setPreviousRoom(inMachine);
     if (!inMachine) {
       setDeparture(null);
       setAtMachine(false);
-      setGalleryWork(undefined);
       setLeavingMachine(false);
       setWarm(false);
     }
@@ -111,7 +107,7 @@ export default function DesktopApp() {
     ? exhibitSummary(route.selection, language) : null;
   const page = route.kind === "not-found" ? t("route.notFound")
     : route.kind === "redirect" ? undefined
-    : route.target === "profile" ? (zh ? "个人档案" : "Profile")
+    : route.target === "profile" ? (zh ? "个人简介" : "Profile")
     : route.target === "directory" ? (zh ? "作品" : "Works")
     : route.target === "journal" ? (zh ? "开发日志" : "Dev Stories")
     : work?.title ?? (inMachine ? MACHINE_NAME : undefined);
@@ -208,15 +204,12 @@ export default function DesktopApp() {
   }, [boot, handoff.phase]);
 
   const warmMachine = useCallback(() => setWarm(true), []);
-  // Only pop an entry created by the gallery's departure. A later direct
-  // hash visit has its own history key, even within the same app session.
-  useLayoutEffect(() => {
-    if (inMachine && departure && !leavingMachine) galleryVisitKey.current = location.key;
-  }, [departure, inMachine, leavingMachine, location.key]);
+  // One gallery departure owns one history entry, including all subsequent
+  // selections. A cold link or a new hash visit has no live gallery to pop to.
   const finishMachineVisit = useCallback(() => {
-    if (galleryVisitKey.current === location.key) navigate(-1);
+    if (entered && location.state?.fromGallery) navigate(-1);
     else navigate(APP_ROUTE_PATHS.space, { replace: true });
-  }, [location.key, navigate]);
+  }, [entered, location.state, navigate]);
   const onMachineHidden = useCallback(() => {
     if (entered) {
       setDeparture(createGalleryReturn());
@@ -236,13 +229,19 @@ export default function DesktopApp() {
   const showMachine = useCallback(() => setAtMachine(true), []);
   const enterMachine = useCallback((work?: string) => {
     if (inMachine) return;
+    const address = studioAddress(work ?? null);
+    if (!address) return;
     if (entered) {
       releaseSpacePointerLock();
       setDeparture(createRoomDeparture(Number(document.timeline.currentTime)));
     }
-    setGalleryWork(work ? canonicalWorkId(work) : undefined);
-    navigate({ pathname: location.pathname, search: location.search, hash: MACHINE_HASH });
-  }, [entered, inMachine, location.pathname, location.search, navigate]);
+    navigate({ ...address, search: location.search }, { state: entered ? { fromGallery: true } : null });
+  }, [entered, inMachine, location.search, navigate]);
+  function updateAddress(id: string | null) {
+    if (location.state?.mediaLayer) return;
+    const address = studioAddress(id);
+    if (address) navigate({ ...address, search: location.search }, { replace: true, state: location.state });
+  }
   useEffect(() => {
     if (!entered || inMachine || route.kind !== "space") return;
     const transfer = (event: Event) => enterMachine((event as CustomEvent<string>).detail);
@@ -335,6 +334,7 @@ export default function DesktopApp() {
         <MachineRoom
           open={inMachine}
           initialWork={initialWork}
+          onSelection={updateAddress}
           leaving={leavingMachine}
           departure={departure}
           onShotEnd={finishGalleryShot}

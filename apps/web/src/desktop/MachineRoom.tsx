@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useNavigationType } from "react-router-dom";
 import { MACHINE_NAME, WHITE_MS, type GalleryDeparture } from "../space/roomMotion";
 import { usePageLanguage } from "../i18n/usePageLanguage";
 import { useAudioDirector } from "../audio/useAudioDirector";
@@ -12,9 +13,10 @@ import "./machineRoom.css";
 const playerUrl = studioUrl(false);
 type Phase = "preparing" | "staged" | "active" | "outside" | "failed";
 
-export function MachineRoom({ open, initialWork, leaving, departure, sound, onShotEnd, onMachineHidden, onUpload, onReady, onExit }: {
+export function MachineRoom({ open, initialWork, onSelection, leaving, departure, sound, onShotEnd, onMachineHidden, onUpload, onReady, onExit }: {
   open: boolean;
   initialWork?: string;
+  onSelection: (id: string | null) => void;
   leaving: boolean;
   departure: GalleryDeparture | null;
   sound: boolean;
@@ -35,6 +37,13 @@ export function MachineRoom({ open, initialWork, leaving, departure, sound, onSh
   const revision = String(attempt);
   const phase = status?.revision === revision ? status.phase : "preparing";
   const frameFailed = phase === "failed";
+  const navigation = useNavigationType();
+  const selection = useRef<string | null | undefined>(undefined);
+  const selected = useEffectEvent((id: string | null) => {
+    if (!open || leaving || phase !== "active" || selection.current === id) return;
+    selection.current = id;
+    onSelection(id);
+  });
 
   useLayoutEffect(() => {
     if (frameFailed) return;
@@ -49,6 +58,10 @@ export function MachineRoom({ open, initialWork, leaving, departure, sound, onSh
       stopFilm = acceptProjection(port);
       rememberRecords(port);
       port.onmessage = ({ data }) => {
+        if (data?.type === "selection") {
+          selected(data.id);
+          return;
+        }
         if (data?.type === "projection") {
           window.dispatchEvent(new CustomEvent("studio:projection", { detail: data.item }));
           return;
@@ -79,11 +92,22 @@ export function MachineRoom({ open, initialWork, leaving, departure, sound, onSh
   }, [onReady, revision, frameFailed]);
 
   const uploading = !open && status?.revision === revision && status.phase === "preparing";
+  // A new player or browser traversal can request a different work. Echoing
+  // the player's own address replacements would replay an in-flight flip.
+  useEffect(() => {
+    if (!open || leaving || phase !== "active") {
+      selection.current = undefined;
+      return;
+    }
+    if (selection.current !== undefined && navigation !== "POP") return;
+    const id = initialWork ?? null;
+    if (id !== (selection.current ?? null)) session.current?.postMessage({ type: "select", id });
+    selection.current = id;
+  }, [open, leaving, phase, initialWork, navigation]);
   useEffect(() => {
     if (!open || leaving || phase !== "active") return;
     const lens = (e: Event) => session.current?.postMessage({ type: "work-lens", lens: (e as CustomEvent).detail });
     session.current?.postMessage({ type: "work-lens", lens: readStudioLens() });
-    if (initialWork) session.current?.postMessage({ type: "select", id: initialWork });
     const select = (e: Event) => session.current?.postMessage({ type: "select", id: (e as CustomEvent<string>).detail });
     const preview = (e: Event) => session.current?.postMessage({ type: "preview", id: (e as CustomEvent<string | null>).detail });
     const directory = (e: Event) => session.current?.postMessage({ type: "directory", open: (e as CustomEvent<boolean>).detail });
@@ -100,7 +124,7 @@ export function MachineRoom({ open, initialWork, leaving, departure, sound, onSh
       window.removeEventListener("space:screening", screening);
       window.removeEventListener("space:work-lens", lens);
     };
-  }, [open, initialWork, leaving, phase]);
+  }, [open, leaving, phase]);
   useEffect(() => {
     if (!uploading) return;
     onUpload(true);

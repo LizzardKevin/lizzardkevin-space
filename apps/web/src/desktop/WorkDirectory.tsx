@@ -1,7 +1,6 @@
 import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { APP_ROUTE_PATHS, workRoute } from "../app/routeConfig";
-import { resolveDesktopRoute } from "./desktopRoute";
+import { resolveDesktopRoute, studioAddress } from "./desktopRoute";
 import { exhibitSummary } from "../space/exhibitContentSummary";
 import { releaseSpacePointerLock } from "../space/requestSpacePointerLock";
 import collection from "../space/volume/collection.json";
@@ -30,14 +29,6 @@ export function WorkDirectory({ studio, zh }: { studio: boolean; zh: boolean }) 
   const highlighted = useRef<string | null>(null);
   const keyboard = useRef(false);
   function selectWork(id: string) {
-    // Public links follow the selection without adding history entries.
-    // In-room visits keep their original #studio return key. Selecting an
-    // already addressed work must also reopen it after a manual dismissal.
-    if (studio && route.kind === "space" && route.target !== "studio" &&
-        (!("selection" in route) || route.selection !== id)) {
-      navigate(id === "profile" ? APP_ROUTE_PATHS.profile : workRoute(id), { replace: true });
-      return;
-    }
     window.dispatchEvent(new CustomEvent("space:select-work", { detail: id }));
   }
   function preview(id: string | null) {
@@ -45,9 +36,11 @@ export function WorkDirectory({ studio, zh }: { studio: boolean; zh: boolean }) 
     highlighted.current = id;
     window.dispatchEvent(new CustomEvent("space:preview-work", { detail: id }));
   }
-  function dismiss() {
+  function dismiss(selectedId?: string) {
     preview(null);
     setExpanded(false);
+    if (selectedId) selectWork(selectedId);
+    else if (fromDirectory) navigate({ ...studioAddress(null), search: location.search }, { replace: true, state: location.state });
   }
   const [locked, setLocked] = useState(() => !!document.pointerLockElement);
   const projection = useContext(StudioProjection);
@@ -121,7 +114,7 @@ export function WorkDirectory({ studio, zh }: { studio: boolean; zh: boolean }) 
       {film && <Screening film={film} title={name(shown.id)} zh={zh} />}
       {shown.id === "tool_voxnip" && <DemoClip zh={zh} />}
     </div>}
-    <dialog id="works-menu" className="work-list" ref={menu} aria-label={heading} onCancel={dismiss}
+    <dialog id="works-menu" className="work-list" ref={menu} aria-label={heading} onCancel={() => dismiss()}
       onPointerLeave={() => preview(null)} onClick={e => { if (e.target === e.currentTarget) dismiss(); }}
       onKeyDown={e => {
         e.stopPropagation();
@@ -145,10 +138,7 @@ export function WorkDirectory({ studio, zh }: { studio: boolean; zh: boolean }) 
               if (e.pointerType !== "touch") preview(id);
             }}
             onFocus={() => { if (keyboard.current) preview(id); }}
-            onClick={() => {
-              dismiss();
-              selectWork(id);
-            }}>
+            onClick={() => dismiss(id)}>
             <span>
               <small>{work.medium === "vinyl" ? "LP" : work.medium.toUpperCase()} {work.number}</small>
               {name(id)}

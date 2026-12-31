@@ -33,6 +33,13 @@ try {
   const stage = name => page.locator('.machine-room[data-stage="' + name + '"]').waitFor();
   const nav = page.locator(".topbar__button");
   const iframe = page.locator(".machine-room iframe");
+  const selectWork = async (id, title) => {
+    await page.locator(".work-directory [aria-haspopup=dialog]").click();
+    await page.locator(".work-list__row").filter({ hasText: title }).click();
+    await page.locator(`.studio-enlarge[data-project="${id}"]`).waitFor();
+    assert.equal(page.url(), new URL("works/" + id, url).href, "the URL must reopen the projected work");
+    assert.ok((await page.title()).includes(title), "the tab must name the projected work");
+  };
   const checkHeader = async current => {
     const states = await nav.evaluateAll(buttons => buttons.map(button => {
       const style = getComputedStyle(button.querySelector(".topbar__buttonLabel"));
@@ -72,6 +79,41 @@ try {
   assert.equal(new URL(page.url()).hash, MACHINE_HASH);
   assert.equal(await page.locator("#space-canvas canvas").count(), 0);
   assert.equal(await page.evaluate(() => document.pointerLockElement), null);
+  const machine = await iframe.elementHandle();
+  const length = await page.evaluate(() => history.length);
+  await selectWork("arch_uabb_exhibit", "UABB");
+  await selectWork("arch_antarctic_station", "解放南极");
+  await selectWork("game_twin_gallery", "双生画廊");
+  assert.equal(await page.evaluate(() => history.length), length, "keep one history entry for the STUDIO visit");
+  assert.ok(await machine.evaluate(el => el.isConnected), "switch projects without reloading the player");
+  const shared = page.url();
+  await page.reload();
+  await stage("active");
+  await page.locator('.studio-enlarge[data-project="game_twin_gallery"]').waitFor();
+  assert.equal(page.url(), shared);
+  const film = page.locator("dialog.screening[open]");
+  await page.locator(".screening-trigger").click();
+  await film.waitFor();
+  await page.goBack();
+  await film.waitFor({ state: "detached" });
+  assert.equal(page.url(), shared);
+  // A dismissed film remains reachable via Forward, even after another
+  // selection replaces the work underneath its history entry.
+  await selectWork("arch_antarctic_station", "解放南极");
+  await page.goForward();
+  await film.waitFor();
+  await page.locator('.studio-enlarge[data-project="game_twin_gallery"]').waitFor();
+  await page.goBack();
+  await page.locator('.studio-enlarge[data-project="arch_antarctic_station"]').waitFor();
+  await page.mouse.click(48, 220);
+  await page.waitForURL(url.href + MACHINE_HASH);
+  await page.locator(".studio-enlarge").waitFor({ state: "detached" });
+  await page.waitForFunction(name => document.title.includes(name), MACHINE_NAME);
+  await page.goForward();
+  await film.waitFor();
+  await page.goBack();
+  await page.locator(".studio-enlarge").waitFor({ state: "detached" });
+  assert.equal(page.url(), url.href + MACHINE_HASH);
   await page.goBack();
   await page.locator('.start-lobby[data-ready="true"]').waitFor();
   await page.locator('.start-lobby__enter[data-room="space"]').click();
@@ -113,6 +155,7 @@ try {
   await page.locator(".topbar__settingsPanel").getByRole("button", { name: "中", exact: true }).click();
   await player.locator('html[lang="zh"]').waitFor({ state: "attached" });
   await page.locator(".topbar__settingsButton").click();
+  await selectWork("arch_uabb_exhibit", "UABB");
   await nav.first().click();
   await stage("withdrawing");
   assert.equal(await iframe.evaluate(el => el.inert), true);

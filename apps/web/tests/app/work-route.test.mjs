@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { resolveDesktopRoute } from "../../src/desktop/desktopRoute.ts";
+import { resolveDesktopRoute, studioAddress } from "../../src/desktop/desktopRoute.ts";
 import { generatedExhibitLabels } from "../../src/generated/exhibitLabels.generated.ts";
 const knownExhibitIds = Object.keys(generatedExhibitLabels);
 import { matchRoutes } from "react-router-dom";
@@ -59,4 +59,16 @@ test("published addresses open the selected STUDIO projection", () => {
   assert.equal(resolveDesktopRoute("/devstories","").selection,"journal");
   assert.equal(resolveDesktopRoute("/works","").target,"directory");
   assert.equal(resolveDesktopRoute("/","#studio").target,"studio");
+});
+
+test("the address reported by the physical player reopens the same work or archive", () => {
+  for (const selection of [...knownExhibitIds, "profile", "journal"]) {
+    const { pathname, hash } = studioAddress(selection);
+    assert.equal(resolveDesktopRoute(pathname, hash).selection, selection);
+  }
+  assert.equal(studioAddress("sky-village").pathname, workRoute("arch_sky_village"));
+  assert.deepEqual(studioAddress(null), { pathname: "/", hash: "#studio" });
+  for (const id of ["constructor", "unknown", "nested/path"]) {
+    assert.equal(studioAddress(id), null, "Only published entries can set a work address");
+  }
 });

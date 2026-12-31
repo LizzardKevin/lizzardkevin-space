@@ -145,6 +145,9 @@ function connectMachine() {
   }
   doc.addEventListener("DOMContentLoaded", monitor, { once: true });
 
+  frame.addEventListener("studio-selection", event => {
+    port.postMessage({ type: "selection", id: (event as CustomEvent<string | null>).detail });
+  });
   frame.addEventListener("studio-projection", event => {
     port.postMessage({ type: "projection", item: (event as CustomEvent).detail });
   });
