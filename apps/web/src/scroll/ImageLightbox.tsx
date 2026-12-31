@@ -18,10 +18,12 @@ export function ImageLightbox({
   sequence,
   language,
   showOriginal = false,
+  reducedMotion = false,
   onClose,
 }: GalleryImage & {
   language: "zh" | "en";
   showOriginal?: boolean;
+  reducedMotion?: boolean;
   onClose: () => void;
 }): JSX.Element {
   const [open, setOpen] = useState(true);
@@ -59,6 +61,7 @@ export function ImageLightbox({
     const enter = () => {
       if (closingRef.current || !image.parentElement) return;
       source.setAttribute("data-lightbox-source", "");
+      if (reducedMotion) return;
       if (page >= 0) {
         flight.current = image.animate([{ opacity: .45 }, { opacity: 1 }], { duration: 160 });
         return;
@@ -75,7 +78,7 @@ export function ImageLightbox({
       flight.current?.cancel();
       source.removeAttribute("data-lightbox-source");
     };
-  }, [source, page]);
+  }, [source, page, reducedMotion]);
 
   const requestClose = useCallback(() => {
     if (closingRef.current) return;
@@ -90,7 +93,7 @@ export function ImageLightbox({
       }
     }
     const to = image?.parentElement && thumbnailFrame(source, image.parentElement);
-    if (!image || !to) {
+    if (reducedMotion || !image || !to) {
       onCloseRef.current();
       return;
     }
@@ -103,7 +106,7 @@ export function ImageLightbox({
     });
     flight.current = returning;
     returning.onfinish = () => onCloseRef.current();
-  }, [source, page]);
+  }, [source, page, reducedMotion]);
 
   // 焦点管理 + 原生 wheel 拦截。React 合成事件经根节点委托，其 stopPropagation
   // 晚于祖先 .ark-scroll 上 Lenis 的原生 wheel 监听，故在 overlay 上直接拦，

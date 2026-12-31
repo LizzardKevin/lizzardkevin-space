@@ -1,0 +1,63 @@
+import {create} from './scene.mjs'
+import {machine} from './machine.mjs'
+import {pointerInput} from './input.mjs'
+import {spec} from './catalogue.mjs'
+import {primeContacts} from './audio.mjs'
+export async function start(bridge){
+ const [a]=await Promise.all([create(spec),document.fonts.load('400 48px "SPACE Ink"'),primeContacts()])
+ const rig=machine(a,spec)
+ let browsing=false,light=1
+ window.addEventListener('studio-directory',event=>{
+    browsing=event.detail===true
+    if(!browsing){
+       rig.previewWork(null)
+       if(rig.archive.active)a.cam.frameArchive(true)
+       else if(rig.project.visible)a.cam.frameProject(true)
+    }
+    a.invalidate()
+ })
+ window.addEventListener('studio-select',event=>a.openWork(event.detail))
+ window.addEventListener('studio-preview',event=>rig.previewWork(event.detail))
+ window.addEventListener('studio-lens',event=>{
+    a.workLens=event.detail
+    a.invalidate()
+ })
+ window.addEventListener('studio-active',event=>rig.fx.setRoomActive(event.detail===true))
+ window.addEventListener('studio-language',()=>{
+    const en=document.documentElement.lang==='en'
+    document.title=en?'STUDIO · LizzardKevin SPACE':'STUDIO · 作品展厅'
+    document.getElementById('view').setAttribute('aria-label',en?'Interactive studio':'交互整机')
+    a.invalidate()
+ })
+ pointerInput(a,rig,spec)
+ // An embedded studio can drive the same physical objects from its touch list.
+ // Keep the controller in this document. Only public item IDs cross the frame.
+ let lastItem=null,lastIndex=-1
+ function desktopFrame(now,dt){
+    const changed=rig.frame(now,dt)
+    const {project}=rig
+    // Keep the deck and tray in view while browsing. The current sheet and
+    // its scroll state survive a cancelled selection.
+    const target=browsing?0:1
+    if(browsing&&a.cam.composition!=='idle'){
+       a.cam.frameArchive(false)
+       a.cam.frameProject(false)
+    }
+    const fading=light!==target
+    if(fading){
+       light=a.reduced?target:browsing?Math.max(0,light-dt*5):Math.min(1,light+dt*3.8)
+       const opacity=light*light*(3-2*light)
+       project.panel.material.uniforms.paperLight.value=opacity
+       rig.archive.panel.material.uniforms.paperLight.value=opacity
+    }
+    const item=project.visible&&project.progress===1?project.item:null
+    const index=project.gallery.index
+    if(item!==lastItem||index!==lastIndex){
+       lastItem=item;lastIndex=index
+       window.dispatchEvent(new CustomEvent('studio-projection',{detail:item?{id:item.id,index}:null}))
+    }
+    return changed||fading
+ }
+ const frame=typeof bridge?.attach==='function'?bridge.attach(a,rig):desktopFrame
+ a.run(frame,v=>{rig.hand.setSkin(v.skin);rig.hand.setLineBase(v.lineBase);rig.vinyl.sortGlass(a.camera,v)},rig.finder.beforeRender)
+}

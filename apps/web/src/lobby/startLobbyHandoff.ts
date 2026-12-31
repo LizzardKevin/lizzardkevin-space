@@ -3,18 +3,22 @@ export type StartLobbyHandoffPhase =
   | "disposing"
   | "booting"
   | "failed"
+  | "preparing"
   | "revealing"
+  | "interactive"
   | "entered";
 
 export type StartLobbyHandoffState = Readonly<{ phase: StartLobbyHandoffPhase }>;
 
 export type StartLobbyHandoffAction =
-  | { type: "return-to-lobby" }
   | { type: "trusted-enter" }
   | { type: "lobby-disposed" }
   | { type: "boot-running" }
   | { type: "boot-failed" }
+  | { type: "renderer-restarting" }
   | { type: "retry" }
+  | { type: "arrival-drawn" }
+  | { type: "movement-ready" }
   | { type: "reveal-finished" };
 
 export const INITIAL_START_LOBBY_HANDOFF_STATE: StartLobbyHandoffState = Object.freeze({
@@ -46,7 +50,6 @@ export function reduceStartLobbyHandoff(
   state: StartLobbyHandoffState,
   action: StartLobbyHandoffAction,
 ): StartLobbyHandoffState {
-  if (action.type === "return-to-lobby") return INITIAL_START_LOBBY_HANDOFF_STATE;
   if (action.type === "trusted-enter") {
     return state.phase === "lobby" ? { phase: "disposing" } : state;
   }
@@ -54,15 +57,25 @@ export function reduceStartLobbyHandoff(
     return state.phase === "disposing" ? { phase: "booting" } : state;
   }
   if (action.type === "boot-running") {
-    return state.phase === "booting" ? { phase: "revealing" } : state;
+    return state.phase === "booting" ? { phase: "preparing" } : state;
+  }
+  if (action.type === "arrival-drawn") {
+    return state.phase === "preparing" ? { phase: "revealing" } : state;
+  }
+  if (action.type === "movement-ready") {
+    return state.phase === "revealing" ? { phase: "interactive" } : state;
+  }
+  const assembling = state.phase === "preparing" || state.phase === "revealing" || state.phase === "interactive";
+  if (action.type === "renderer-restarting") {
+    return assembling ? { phase: "booting" } : state;
   }
   if (action.type === "boot-failed") {
-    return state.phase === "booting" || state.phase === "revealing"
+    return state.phase === "booting" || assembling
       ? { phase: "failed" }
       : state;
   }
   if (action.type === "retry") {
     return state.phase === "failed" ? { phase: "booting" } : state;
   }
-  return state.phase === "revealing" ? { phase: "entered" } : state;
+  return state.phase === "interactive" ? { phase: "entered" } : state;
 }

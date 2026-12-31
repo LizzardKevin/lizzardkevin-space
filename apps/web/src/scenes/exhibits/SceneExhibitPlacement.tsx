@@ -50,19 +50,6 @@ function resolveExhibitDistancePosition(sceneConfig: ExhibitSceneConfig) {
   return new THREE.Vector3(...sceneConfig.distanceCenter);
 }
 
-function DevSceneModelUrlCheck({ exhibit }: { exhibit: ExhibitManifestItem }) {
-  useEffect(() => {
-    if (!import.meta.env.DEV || !exhibit.scene) return;
-    fetch(exhibit.scene.modelUrl, { method: "HEAD" }).then((response) => {
-      if (!response.ok) {
-        console.error(`Exhibit ${exhibit.exhibitId} SPACE model file is missing: ${exhibit.scene?.modelUrl}`);
-      }
-    });
-  }, [exhibit]);
-
-  return null;
-}
-
 class SceneExhibitErrorBoundary extends Component<
   { exhibitId: string; onFailed: (exhibitId: string) => void; children: ReactNode },
   { failed: boolean }
@@ -252,17 +239,14 @@ function SceneExhibitController({
   if (!sceneConfig || !inRange) return null;
 
   return (
-    <>
-      <DevSceneModelUrlCheck exhibit={exhibit} />
-      <Suspense fallback={null}>
-        <SceneExhibitModel
-          key={exhibit.exhibitId}
-          exhibit={exhibit}
-          root={root}
-          onReady={onReady}
-        />
-      </Suspense>
-    </>
+    <Suspense fallback={null}>
+      <SceneExhibitModel
+        key={exhibit.exhibitId}
+        exhibit={exhibit}
+        root={root}
+        onReady={onReady}
+      />
+    </Suspense>
   );
 }
 

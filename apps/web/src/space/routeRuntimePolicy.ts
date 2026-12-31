@@ -4,7 +4,6 @@ export type SpaceRouteKind =
   | "work"
   | "profile"
   | "devstories"
-  | "dev-particle-calibrator"
   | "not-found";
 
 export function resolveSpaceRouteRuntimePolicy(route: SpaceRouteKind) {

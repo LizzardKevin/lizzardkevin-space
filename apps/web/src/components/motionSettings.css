@@ -1,0 +1,144 @@
+.topbar:has(.topbar__settings[data-open="true"] [data-motion="true"]) { z-index: 30; }
+
+.desktop-app:has(.topbar__settings[data-open="true"] [data-motion="true"]) .space-onboarding-anchor {
+  visibility: hidden;
+}
+
+.topbar__settingsPanel[data-motion="true"] {
+  --settings-width: min(360px, calc(100vw - 24px));
+  position: fixed;
+  inset: clamp(46px, 2.4vw, 60px) 12px auto auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  max-height: calc(100dvh - 72px);
+  font-size: clamp(12px, .67vw, 14px);
+  padding: 10px 14px 14px;
+  gap: 10px;
+}
+
+.motion-menu, .motion-menu button, .motion-settings__resets, .motion-settings__preview {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.motion-menu button:only-child { width: 100%; }
+.motion-menu kbd {
+  font: inherit;
+  font-size: .92em;
+  color: #cad7df;
+  padding: 2px 5px;
+  border: 1px solid var(--space-hud-border);
+  border-radius: 3px;
+}
+
+.motion-settings {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 10px;
+}
+
+.motion-settings__groups, .motion-settings__switch {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+}
+.motion-settings__switch { grid-column: 2 / -1; }
+.motion-settings__groups, .motion-settings__footer, .motion-settings__preview { flex: none; }
+.motion-settings__sliders {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b1bdbc transparent;
+  padding: 2px 0;
+}
+
+.motion-settings__row {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr) 6.1em;
+  gap: 8px;
+  align-items: center;
+  min-height: 37px;
+  font-variant-numeric: tabular-nums;
+}
+
+.motion-settings__row + .motion-settings__row {
+  border-top: 1px solid rgb(255 255 255 / .08);
+}
+
+.motion-settings__row input {
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  accent-color: var(--topbar-highlight);
+  font: inherit;
+}
+.motion-settings__row input[type=range] { height: 32px; cursor: pointer; }
+.motion-settings__value {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  color: #bdc9ce;
+  white-space: nowrap;
+}
+
+.motion-settings__value input {
+  color: var(--space-paper);
+  box-sizing: border-box;
+  text-align: right;
+  padding: 4px;
+  max-width: 3.75em;
+  height: 27px;
+  border: 0;
+  border-radius: 2px;
+  appearance: textfield;
+  background: rgb(255 255 255 / .075);
+  font-variant-numeric: tabular-nums;
+}
+.motion-settings input::-webkit-inner-spin-button,
+.motion-settings input::-webkit-outer-spin-button { appearance: none; }
+
+.motion-settings__preview span { margin-right: auto; color: #c1ccce; }
+.motion-settings button {
+  min-height: 32px;
+  padding: 0 4px;
+  color: inherit;
+  background: rgb(255 255 255 / .09);
+  border: 0;
+  border-radius: 2px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.motion-settings__preview button { flex: 1; white-space: nowrap; }
+.motion-settings__resets button { background: none; color: #c4d1db; }
+.motion-settings__resets { margin-bottom: 6px; }
+.motion-settings__footer { border-top: 1px solid var(--space-hud-border); padding-top: 6px; }
+.motion-settings__actions { display: flex; gap: 6px; }
+.motion-settings__actions button { flex: 1; min-height: 35px; }
+.motion-settings .motion-settings__lock, .motion-settings button[aria-pressed="true"] {
+  background: var(--topbar-highlight);
+  color: #1c2023;
+  font-weight: 650;
+}
+.motion-settings :disabled { cursor: default; }
+.motion-settings input:disabled { opacity: .82; }
+.motion-settings button:hover:enabled { text-decoration: underline; }
+.motion-settings :focus-visible, .motion-menu button:focus-visible {
+  outline: 2px solid var(--space-paper);
+  outline-offset: 1px;
+}
+.motion-settings__switch button:focus-visible, .motion-settings__row input:focus-visible {
+  outline-offset: -1px;
+}
+@media (max-height: 560px) {
+  .motion-settings, .topbar__settingsPanel[data-motion="true"] { gap: 5px; }
+  .motion-settings__row { min-height: 33px; }
+}
+@media (max-height: 315px) {
+  .motion-settings { overflow-y: auto; }
+  .motion-settings__sliders { flex: none; }
+}

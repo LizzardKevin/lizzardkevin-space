@@ -58,10 +58,10 @@ assert(
   "ExhibitRaycast should test registered real exhibit meshes, not every object in the scene",
 );
 assert(
-  files.desktop.includes("paused={routeBlocked}") &&
+  files.desktop.includes("paused={routeBlocked || !!volume}") &&
     files.canvasHost.includes('frameloop={paused ? "never" : "always"}') &&
     files.canvasHost.includes("paused ? \" space-canvasWrap--disabled\" : \"\""),
-  "SPACE Canvas must pause its render loop while a routed surface owns the screen",
+  "SPACE Canvas must pause its render loop while another page or exhibit owns the screen",
 );
 assert(
   !files.sceneExhibitPlacement.includes("exhibitInteractionRoot") &&
@@ -114,16 +114,16 @@ assert(!files.topbar.includes('type="checkbox"'), "profile selection must use ex
 assert(!files.topbar.includes("topbar__button--language"), "language should no longer be a standalone topbar text toggle");
 
 const topbarButtonRule = cssRule(files.css, ".topbar__button");
-const topbarSettingsRule = cssRule(files.css, ".topbar__settingsButton");
+const topbarSettingsRule = cssRule(files.css, ".topbar__settingsButton,\n.topbar__music");
 assert.equal(
   declarationValue(topbarButtonRule, "mix-blend-mode"),
   "normal",
-  "TopBar text must use the shared ink surface instead of scene-dependent blending",
+  "Only the mark itself adapts to the scene",
 );
 assert.equal(
   declarationValue(topbarButtonRule, "font-weight"),
-  "650",
-  "TopBar text should be sturdy enough to survive the bright gallery ceiling",
+  "400",
+  "SPACE Ink has one regular face. Leave weight and slant unsynthesized.",
 );
 assert.equal(
   declarationValue(topbarButtonRule, "text-shadow"),
@@ -133,7 +133,7 @@ assert.equal(
 assert.equal(
   declarationValue(topbarSettingsRule, "mix-blend-mode"),
   "normal",
-  "TopBar settings icon must use the shared HUD surface",
+  "Preserve the unboxed key artwork",
 );
 assert.equal(
   declarationValue(topbarSettingsRule, "filter"),
@@ -141,4 +141,7 @@ assert.equal(
   "TopBar settings icon should not add a glow or drop shadow",
 );
 
+assert.match(files.topbar, /<SmokeMark text=\{label\}/, "Keep the original label inside the real button");
+assert.match(files.topbar, /<SmokeMark icon="sliders"/);
+assert.match(files.topbar, /<SmokeMark icon=\{bgmEnabled \? "sound" : "silent"\}/);
 console.log("space interaction contract tests passed");

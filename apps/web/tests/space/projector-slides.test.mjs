@@ -243,6 +243,31 @@ test("projector skips a failed photo and releases cancelled or superseded textur
   assert(requests[2].texture.disposed);
 });
 
+test("inspecting a work preserves only the projector's next prefetch and releases it on disposal", async () => {
+  const { player, requests, opened } = projectorMachineFixture();
+  requests[0].resolve();
+  await Promise.resolve();
+  player.advance(0);
+  player.setInteractive(false);
+  assert.equal(requests[1].signal.aborted, false);
+  requests[1].resolve();
+  await Promise.resolve();
+  player.setInteractive(true);
+  player.setInteractive(false);
+  player.setInteractive(true);
+  assert.equal(requests.length, 2, "closing the work should not download the same slide again");
+  assert.equal(opened.length, 1);
+  player.request({ direction: "next", nonce: 1 });
+  finishSlideChange(player);
+  assert.equal(opened[1].id, "second");
+  requests[2].resolve();
+  await Promise.resolve();
+  player.setInteractive(false);
+  player.dispose();
+  assert.ok(requests[1].texture.disposed);
+  assert.ok(requests[2].texture.disposed);
+});
+
 test("hidden during initial decode retains the first image without playing a sound", async () => {
   const fx = projectorMachineFixture();
   fx.requests[0].resolve();

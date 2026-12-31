@@ -26,3 +26,9 @@ export const ARCHIVE_VIEW_HEIGHT = 29.45;
 export function inArchiveView({ x, y, z }: Place) {
   return y > ARCHIVE_VIEW_HEIGHT && x < -8.2 && x > -31.4 && z > 1.2 && z < 15.5;
 }
+
+// The shelf faces inward. Allow the last few treads where it is visible
+// through the glass rail, but omit its draws under the slab and behind the wall.
+export function canSeeArchiveShelf({ x, y, z }: Place) {
+  return y > ARCHIVE_FLOOR_Y - .3 && z > 4.83 && z < 14.92 && x > -28.31 && x < -11.21;
+}

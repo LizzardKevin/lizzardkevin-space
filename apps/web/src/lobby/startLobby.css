@@ -1,4 +1,7 @@
 .start-lobby {
+  font-family: var(--type-space-ink);
+  font-weight: 400;
+  font-synthesis: none;
   position: fixed;
   inset: 0;
   z-index: 30;
@@ -26,6 +29,7 @@
 
 .start-lobby__barrage {
   z-index: 0;
+  mask-image: radial-gradient(ellipse min(340px, 50vw) 104px at 50% calc(100% - clamp(48px, 8vh, 98px)), transparent 54%, black);
   transition: opacity 460ms ease;
 }
 
@@ -44,16 +48,14 @@
   transition: opacity 420ms ease;
 }
 
-/* 白场:整屏纯白覆盖,JS 每帧写 opacity 均匀淡出,露出正在聚合的 3D 标题。 */
 .start-lobby__intro-wipe {
   position: absolute;
   inset: 0;
-  background: #fbfbf8;
+  background: #f5f4ee;
   pointer-events: none;
   will-change: opacity;
 }
 
-.start-lobby[data-intro-replay="true"] .start-lobby__intro-wipe,
 .start-lobby__intro[data-font-delayed] .start-lobby__intro-wipe {
   visibility: hidden;
 }
@@ -62,12 +64,13 @@
   opacity: 0;
 }
 
-.start-lobby[data-disposing="true"] .start-lobby__canvas {
-  transform: scale(2.75);
-  filter: brightness(1.65) saturate(0.85);
-  transition:
-    transform 620ms cubic-bezier(0.68, 0, 0.8, 0.24),
-    filter 620ms cubic-bezier(0.68, 0, 0.8, 0.24);
+.start-lobby[data-disposing="true"] .start-lobby__barrage {
+  animation: startLobbyRecede cubic-bezier(.66, 0, .89, .25) both;
+  animation-duration: inherit;
+}
+
+@keyframes startLobbyRecede {
+  to { transform: scale(2.1) rotate(2deg); opacity: 0; }
 }
 
 .start-lobby::after {
@@ -75,25 +78,20 @@
   position: absolute;
   inset: 0;
   z-index: 4;
-  background: #fbfbf8;
+  background: #f5f4ee;
   opacity: 0;
   pointer-events: none;
 }
 
 .start-lobby[data-disposing="true"]::after {
-  animation: startLobbyFadeToWhite 620ms cubic-bezier(0.68, 0, 0.8, 0.24) both;
+  animation: startLobbyFadeToWhite ease-in-out both;
+  animation-duration: inherit;
 }
 
 @keyframes startLobbyFadeToWhite {
-  0% {
-    opacity: 0;
-  }
-  45% {
-    opacity: 0.22;
-  }
-  100% {
-    opacity: 1;
-  }
+  0%, 44% { opacity: 0; }
+  72% { opacity: .18; }
+  94%, 100% { opacity: 1; }
 }
 
 .start-lobby__accessible-title {
@@ -108,42 +106,39 @@
   border: 0;
 }
 
-.start-lobby__browse {
+.start-lobby__entries {
   position: absolute;
-  bottom: clamp(6px, 2.1vh, 32px);
   left: 50%;
+  bottom: clamp(16px, 4.8vh, 65px);
+  z-index: 1;
   transform: translateX(-50%);
-  color: #59554c;
-  text-decoration: none;
-  padding: 10px 16px;
-  font: 500 14px/1.45 var(--type-text);
-  letter-spacing: .055em;
-  transition: color .18s ease-out, opacity .32s ease-out;
-  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  width: max-content;
+  column-gap: clamp(116px, 9vw, 148px);
 }
-.start-lobby__browse:hover, .start-lobby__browse:focus-visible { color: #40556b; }
-.start-lobby[data-intro="active"]:not(:has(.start-lobby__intro[data-font-delayed])) .start-lobby__browse { opacity: 0; }
 .start-lobby__enter {
-  position: absolute;
-  left: 50%;
-  bottom: clamp(54px, 8vh, 88px);
-  z-index: 1;
+  position: relative;
   padding: 10px 16px;
+  min-height: 48px;
   border: 0;
   border-radius: 0;
   background: transparent;
   color: #242420;
   font-size: clamp(17px, 1.3vw, 20px);
-  font-weight: 620;
-  letter-spacing: .2em;
+  font-family: var(--type-space-ink);
+  font-weight: 400;
+  letter-spacing: .115em;
   line-height: 1;
-  text-transform: uppercase;
-  cursor: pointer;
-  transform: translateX(-50%);
-  transition:
-    color 180ms ease,
-    opacity 180ms ease,
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+  transition: color 180ms ease, opacity 180ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.start-lobby__enter small {
+  display: block;
+  margin-top: 10px;
+  font: 400 clamp(12px, .84vw, 15px)/1.3 var(--type-space-ink);
+  letter-spacing: .035em;
+  opacity: .74;
 }
 
 /* Local to the lobby: Enter < pointer core/ring < transparent 3D title canvas. */
@@ -183,7 +178,7 @@
   width: 24px;
   height: 1px;
   position: absolute;
-  top: 50%;
+  top: calc(10px + .5em);
   background: currentColor;
   transition: width .23s ease-out;
 }
@@ -198,14 +193,25 @@
   outline: 2px solid currentColor;
   outline-offset: 4px;
 }
-.start-lobby__enter:active { transform: translateX(-50%) translateY(1px); }
+.start-lobby__enter:active { transform: translateY(1px); }
 
 .start-lobby__enter:disabled {
   opacity: 0;
   cursor: wait;
 }
 
-/* intro 期间只藏 Enter:3D 标题本身是 intro 的主角,必须在白场下保持可见。 */
+@media (max-width: 668px) {
+  .start-lobby__entries { column-gap: 12vw; }
+  .start-lobby__enter { font-size: clamp(13px, 3.7vw, 17px); padding-inline: 1.5vw; letter-spacing: .06em; }
+  .start-lobby__enter small { font-size: clamp(9px, 2.4vw, 12px); letter-spacing: 0; }
+  .start-lobby__enter::before, .start-lobby__enter::after { width: 3vw; }
+  .start-lobby__enter:is(:hover,:focus-visible)::before,
+  .start-lobby__enter:is(:hover,:focus-visible)::after { width: 5vw; }
+}
+@media (max-height: 470px) {
+  .start-lobby__entries { bottom: 3vh; }
+}
+
 .start-lobby[data-intro="active"]:not(:has(.start-lobby__intro[data-font-delayed])) .start-lobby__enter {
   opacity: 0;
 }
@@ -217,7 +223,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: #fbfbf8;
+  background: #f5f4ee;
   color: #282621;
   opacity: 1;
   text-align: center;
@@ -225,23 +231,35 @@
 
 .start-lobby-handoff__cover--revealing {
   opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+.start-lobby-handoff__cover[data-handoff-phase="interactive"] {
   pointer-events: none;
-  animation: startLobbyExposureOut 780ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Count an early walk, but keep its directions off the unfinished floor. */
+.desktop-app:has(> [data-handoff-phase]) .space-onboarding-sign {
+  visibility: hidden;
+  opacity: 0;
 }
 
 .start-lobby-handoff__status {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  font-family: var(--type-text);
-  font-size: clamp(15px, 1.25vw, 18px);
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  position: absolute;
+  z-index: 5;
+  bottom: clamp(18px, 3.2vh, 42px);
+  right: clamp(22px, 2.6vw, 56px);
+  font-family: var(--type-space-ink);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.09em;
   line-height: 1.5;
-  color: #4c463e;
+  color: #66645b;
 }
 
 .start-lobby-handoff__failure {
+  font-family: var(--type-space-ink);
+  font-weight: 400;
   display: grid;
   max-width: 480px;
   gap: 16px;
@@ -257,29 +275,11 @@
   background: #cfbd9c;
   color: #10191a;
   font: inherit;
-  font-weight: 720;
+  font-weight: 400;
   cursor: pointer;
 }
 
 .start-lobby-handoff__failure button:focus-visible {
   outline: 3px solid #17282a;
   outline-offset: 4px;
-}
-
-.start-lobby-handoff__mark {
-  inline-size: 22px;
-  block-size: 1px;
-  background: #2f7775;
-}
-
-@keyframes startLobbyExposureOut {
-  0% {
-    opacity: 1;
-  }
-  12% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
 }

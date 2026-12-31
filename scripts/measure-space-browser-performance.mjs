@@ -5,10 +5,16 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { cpus, freemem, platform, release, totalmem } from "node:os";
 
-const THREE_DIMENSIONAL_REQUEST = /(?:three(?:-core)?-vendor|rapier-vendor|SpacePage|SpaceHost|WorkParticleHost|ParticlePointsRenderer|\.glb(?:[?#]|$)|\/particles\/(?:profile\/[^/]+|[^/]+\.particles)\.bin(?:[?#]|$)|draco|\.wasm(?:[?#]|$))/i;
-const PRE_ENTER_FORBIDDEN_REQUEST = /(?:rapier|space_main|focus_[^/]*\.glb|\.glb(?:[?#]|$)|\/particles\/[^/]+\.particles\.bin(?:[?#]|$)|draco|\.wasm(?:[?#]|$)|\/audio\/[^/]+\.(?:wav|mp3|ogg)(?:[?#]|$))/i;
-const PERSISTENT_CORE_REQUEST = /(?:rapier-vendor|space_main\.glb|space_(?!main)[^/]*\.glb|draco|\.wasm(?:[?#]|$))/i;
-const SELECTED_WORK_REQUEST = /(?:\/exhibits\/arch_treehabitat\/(?:focus_|img\/|content\.json)|\/particles\/arch_treehabitat\.particles\.bin(?:[?#]|$))/i;
+// Match paths, never query strings. The lobby renders its own Three title.
+const RETIRED = /\/(?:local-machine\.html$|particles\/|assets\/(?:ArchiveHub|WorksIndex|WorkDetailPage|WorkParticleHost|ParticlePointsRenderer|ParticleCalibratorPage|ScrollPageShell|ProfileParticles|PocketCloud|lenis|gsap)(?:[-.]))/i;
+const STUDIO_ENTRY = /\/studio\/(?:index|touch)\.html$/i;
+const STUDIO_MODEL = /\/studio\/desk\.(?:glb\.gz|glb\.bin|bin)$/i;
+const STUDIO_CHUNK = /\/assets\/(?:studio|touch)-[\w-]+\.js$/i;
+const THREE_CORE = /\/assets\/three-core-vendor-[\w-]+\.js$/i;
+const GALLERY = /(?:rapier|SpaceHost|draco|\.wasm$|\.glb(?:\.gz)?$|\/volumes\/|\/models\/|\/clouds\/)/i;
+const PERSISTENT_CORE_REQUEST = /(?:rapier-vendor|\/space_[^/]*\.glb(?:\.gz)?$|draco|\.wasm$)/i;
+const SELECTED_WORK_REQUEST = /\/(?:exhibits\/arch_treehabitat\/(?:focus_|img\/|content\.json$)|particles\/arch_treehabitat\.particles\.bin$|volumes\/arch_treehabitat\.bin$|covers\/arch_treehabitat\.)/i;
+const pathOf = url => new URL(url, "http://localhost").pathname;
 const DEFAULT_OUTPUT = "docs/performance/space-browser-baseline.json";
 const PERF_INIT = () => {
   const state = {
@@ -17,6 +23,7 @@ const PERF_INIT = () => {
     longTaskBlockingMs: 0,
     longTaskCount: 0,
   };
+  window.addEventListener("studio-select", event => { state.selection = event.detail; });
   Object.defineProperty(window, "__spacePerf", { value: state, configurable: false });
   try {
     new PerformanceObserver((list) => {
@@ -75,10 +82,12 @@ export function summarizeMetric(samples, path) {
   return summarizeNumbers(values);
 }
 
-// Serialized into the browser by Playwright; do not close over module state.
+// Preserve the exported probe and report fields for existing baseline consumers.
+// A projection is ready only when its own share link is present in live STUDIO.
 export function readWorkParticleState() {
-  if (document.querySelector('[data-work-particle-state="failed"]')) return "failed";
-  if (document.querySelector('canvas[data-work-particle-state="ready"]')) return "ready";
+  if (document.querySelector('.machine-room[data-stage="failed"]')) return "failed";
+  if (document.querySelector('.machine-room[data-stage="active"]') &&
+      document.querySelector('.studio-enlarge .work-share[href$="/works/arch_treehabitat"]')) return "ready";
   return null;
 }
 
@@ -88,32 +97,28 @@ export async function waitForWorkParticleState(page) {
 }
 
 export function isSelectedWorkRequest(url) {
-  return SELECTED_WORK_REQUEST.test(url);
+  return SELECTED_WORK_REQUEST.test(pathOf(url));
 }
 
 export function classifyRequestUrl(url) {
+  const path = pathOf(url);
+  const heavy = RETIRED.test(path) || STUDIO_ENTRY.test(path) || STUDIO_MODEL.test(path)
+    || STUDIO_CHUNK.test(path) || GALLERY.test(path);
   return {
-    threeDimensional: THREE_DIMENSIONAL_REQUEST.test(url),
-    preEnterForbidden: PRE_ENTER_FORBIDDEN_REQUEST.test(url),
-    persistentCore: PERSISTENT_CORE_REQUEST.test(url),
+    threeDimensional: heavy || /(?:three(?:-core)?-vendor|SpacePage)/i.test(path),
+    preEnterForbidden: heavy || /\/audio\/.*\.(?:wav|mp3|ogg|m4a)$/i.test(path),
+    persistentCore: PERSISTENT_CORE_REQUEST.test(path),
   };
 }
 
-// A detail page may warm the data for its two arrow destinations. Only a
-// model page needs the renderer itself. The mobile stack never needs either.
-const { exhibits } = JSON.parse(readFileSync(new URL("../apps/web/public/exhibits/manifest.json", import.meta.url), "utf8"));
-function isSelectedParticleAsset(route, url) {
-  const path = new URL(url, "http://localhost").pathname;
-  const core = /\/assets\/three-core-vendor-[\w-]+\.js$/.test(path);
-  if (route === "/profile") return core || /\/particles\/profile\/(?:scene|dumbo|cultural)\.bin$/.test(path);
-  const index = exhibits.findIndex(item => route === `/works/${item.exhibitId}`);
-  if (index < 0) return false;
-  if (core || /\/assets\/(?:WorkParticleHost|ParticlePointsRenderer)-[\w-]+\.js$/.test(path)) {
-    return exhibits[index].type === "model3d";
-  }
-  return [-1, 0, 1].some(offset => {
-    const item = exhibits[(index + offset + exhibits.length) % exhibits.length];
-    return item.type === "model3d" && path.endsWith(`/particles/${item.exhibitId}.particles.bin`);
+function unrelatedStudioRequests(sample, touch) {
+  const urls = sample.threeDimensionalUrls ?? [];
+  const entry = touch ? "/studio/touch.html" : "/studio/index.html";
+  const bundle = touch ? "/assets/touch-" : "/assets/studio-";
+  return urls.filter(url => {
+    const path = pathOf(url);
+    if (path.endsWith(entry) || STUDIO_MODEL.test(path) || THREE_CORE.test(path)) return false;
+    return !(STUDIO_CHUNK.test(path) && path.includes(bundle));
   });
 }
 
@@ -124,9 +129,10 @@ export function evaluateHardGates({
   routeSamples,
 }) {
   const threeDimensionalViolations = [
-    ...mobileSamples.flatMap(sample => sample.threeDimensionalUrls ?? []),
-    ...coldContentSamples.flatMap(sample => (sample.threeDimensionalUrls ?? [])
-      .filter(url => !isSelectedParticleAsset(sample.route, url))),
+    ...mobileSamples.flatMap(sample => unrelatedStudioRequests(sample, true)),
+    ...coldContentSamples.flatMap(sample => unrelatedStudioRequests(sample, false)),
+    ...routeSamples.flatMap(sample => (sample.finalNetwork?.threeDimensionalUrls ?? [])
+      .filter(url => RETIRED.test(pathOf(url)) || /\/(?:studio\/touch\.html$|assets\/touch-[\w-]+\.js$)/i.test(pathOf(url)))),
   ];
   const preEnterViolations = lobbySamples.flatMap(
     (sample) => sample.preEnterForbiddenUrls ?? [],
@@ -145,7 +151,8 @@ export function evaluateHardGates({
       violations: [...new Set(preEnterViolations)],
     },
     routeReturnCoreReRequestsZero: {
-      pass: routeReRequests === 0,
+      pass: routeReRequests === 0 && routeSamples.every(sample =>
+        sample.canvasPreserved !== false && sample.repeatedWorkReturnViaUi !== false),
       observed: routeReRequests,
     },
   };
@@ -212,6 +219,13 @@ async function createAudit(context, cacheDisabled) {
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   const requests = new Map();
+  // The isolated player may have its own CDP target. Playwright's page
+  // request stream covers child frames without counting a request twice.
+  const requestedUrls = [];
+  page.on("request", request => {
+    const url = request.url();
+    if (/^https?:/i.test(url)) requestedUrls.push(url);
+  });
   const consoleMessages = [];
   const rendererMessages = [];
   const pageErrors = [];
@@ -284,13 +298,13 @@ async function createAudit(context, cacheDisabled) {
         };
       });
       const entries = [...requests.values()].toSorted((left, right) => left.sequence - right.sequence);
-      const urls = entries.map((request) => request.url);
+      const urls = requestedUrls.slice();
       return {
         cacheHitCount: entries.filter((request) => request.cache).length,
         decodedBodyBytes: resource.decodedBodyBytes,
         encodedBodyBytes: resource.encodedBodyBytes,
         encodedBytes: round(entries.reduce((total, request) => total + request.encodedBytes, 0)),
-        requestCount: entries.length,
+        requestCount: urls.length,
         transferBytes: resource.transferBytes,
         threeDimensionalUrls: unique(urls.filter((url) => classifyRequestUrl(url).threeDimensional)),
         preEnterForbiddenUrls: unique(urls.filter((url) => classifyRequestUrl(url).preEnterForbidden)),
@@ -368,13 +382,6 @@ async function sampleRaf(page, frameCount) {
   };
 }
 
-async function navigateSpa(page, path) {
-  await page.evaluate((nextPath) => {
-    history.pushState(null, "", nextPath);
-    dispatchEvent(new PopStateEvent("popstate"));
-  }, path);
-}
-
 async function inspectWebGl(page) {
   return page.evaluate(() => {
     const canvas = document.querySelector("#space-canvas canvas");
@@ -391,20 +398,52 @@ async function inspectWebGl(page) {
   });
 }
 
+const STUDIO_ACTIVE = '.machine-room[data-stage="active"]';
+const MOBILE_LIVE = '.studio-stage[data-phase="live"]';
+const WORK_PATH = "/works/arch_treehabitat";
+const STUDIO_TIMEOUT = { timeout: 90_000 };
+
+async function openMobile(page, baseUrl) {
+  await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
+  await page.locator('.mobile-studio[data-page="studio"] ' + MOBILE_LIVE).waitFor(STUDIO_TIMEOUT);
+  await page.locator('.studio-rack [data-project="arch_treehabitat"]').waitFor();
+}
+
+async function openIndex(page) {
+  await page.locator('.studio-rack a[href$="/works"]').click();
+  await page.locator('.studio-index a[href$="/works/arch_treehabitat"]').waitFor();
+}
+
 async function primeMobile(context, baseUrl) {
   const page = await context.newPage();
-  await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
-  await page.waitForSelector(".mobile-start-menu", { timeout: 15_000 });
-  await page.locator(".mobile-start-menu__enter").click();
-  await page.waitForSelector(".mobile-terminal-header", { timeout: 15_000 });
+  await openMobile(page, baseUrl);
+  await openIndex(page);
   await waitForNetworkIdle(page);
   await page.close();
 }
 
+async function waitForStudio(page, path) {
+  await page.locator(STUDIO_ACTIVE + ' iframe[src*="/studio/index.html"]').waitFor(STUDIO_TIMEOUT);
+  if (path === WORK_PATH) {
+    if (await waitForWorkParticleState(page) !== "ready") throw new Error("STUDIO failed to project " + path);
+  } else if (path === "/works") {
+    await page.locator("#works-menu[open] .work-list__row").first().waitFor();
+  } else if (path === "/profile" || path === "/devstories") {
+    const frame = page.frames().find(item => pathOf(item.url()).endsWith("/studio/index.html"));
+    await frame.waitForFunction(id => window.__spacePerf.selection === id,
+      path === "/profile" ? "profile" : "journal", STUDIO_TIMEOUT);
+  }
+}
+
+async function openContent(page, baseUrl, path) {
+  await page.goto(baseUrl + path, { waitUntil: "domcontentloaded" });
+  await waitForStudio(page, path);
+}
+
 async function primeContent(context, baseUrl, path) {
   const page = await context.newPage();
-  await page.goto(`${baseUrl}${path}`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(250);
+  await openContent(page, baseUrl, path);
+  await waitForNetworkIdle(page);
   await page.close();
 }
 
@@ -412,7 +451,7 @@ async function primeDesktop(context, baseUrl) {
   const page = await context.newPage();
   await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".start-lobby", { timeout: 15_000 });
-  await page.locator(".start-lobby__enter").click();
+  await page.locator('.start-lobby__enter[data-room="space"]').click();
   await page.waitForSelector(".topbar", { timeout: 90_000 });
   await waitForNetworkIdle(page, 30_000);
   await page.close();
@@ -422,25 +461,27 @@ async function primeDesktop(context, baseUrl) {
 async function measureMobile(context, baseUrl, cacheDisabled) {
   const audit = await createAudit(context, cacheDisabled);
   const start = Date.now();
-  await audit.page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
-  await audit.page.waitForSelector(".mobile-start-menu", { timeout: 15_000 });
+  await openMobile(audit.page, baseUrl);
   await waitForNetworkIdle(audit.page);
-  const startMenuReadyMs = Date.now() - start;
+  const studioReadyMs = Date.now() - start;
   const preEnterNetwork = await audit.snapshot();
   const enterAt = Date.now();
-  await audit.page.locator(".mobile-start-menu__enter").click();
-  await audit.page.waitForSelector(".mobile-terminal-header", { timeout: 15_000 });
+  await openIndex(audit.page);
   await waitForNetworkIdle(audit.page);
-  const terminalReadyMs = Date.now() - enterAt;
+  const indexReadyMs = Date.now() - enterAt;
   const network = await audit.snapshot();
   const steadyRaf = await sampleRaf(audit.page, 60);
   const web = await readPageMetrics(audit);
 
-  await navigateSpa(audit.page, "/profile");
-  await audit.page.waitForFunction(() => document.querySelector(".mobile-site")?.getAttribute("data-active-tab") === "soul");
-  await navigateSpa(audit.page, "/works/arch_treehabitat");
-  await audit.page.waitForTimeout(500);
-  await waitForNetworkIdle(audit.page);
+  const { page } = audit;
+  await page.locator('.studio-index a[href$="/works/arch_treehabitat"]').click();
+  await page.locator('.mobile-studio[data-page="work"] ' + MOBILE_LIVE).waitFor(STUDIO_TIMEOUT);
+  await page.locator(".studio-selection:enabled").click();
+  await page.locator(".studio-photos img").first().waitFor();
+  await page.locator(".studio-about").click();
+  await page.locator('.mobile-studio[data-page="profile"] .studio-selection').click();
+  await page.locator('.mobile-studio[data-page="journal"] ' + MOBILE_LIVE).waitFor(STUDIO_TIMEOUT);
+  await waitForNetworkIdle(page);
   const afterRoutesNetwork = await audit.snapshot();
   const threeDimensionalUrls = unique(afterRoutesNetwork.threeDimensionalUrls);
   await audit.page.close();
@@ -448,7 +489,7 @@ async function measureMobile(context, baseUrl, cacheDisabled) {
     afterRoutesNetwork,
     cacheDisabled,
     consoleMessages: audit.consoleMessages,
-    milestones: { startMenuReadyMs, terminalReadyMs },
+    milestones: { studioReadyMs, indexReadyMs },
     network,
     pageErrors: audit.pageErrors,
     preEnterNetwork,
@@ -462,9 +503,8 @@ async function measureMobile(context, baseUrl, cacheDisabled) {
 async function measureColdContent(context, baseUrl, path, cacheDisabled) {
   const audit = await createAudit(context, cacheDisabled);
   const start = Date.now();
-  await audit.page.goto(`${baseUrl}${path}`, { waitUntil: "domcontentloaded" });
+  await openContent(audit.page, baseUrl, path);
   await waitForNetworkIdle(audit.page);
-  await audit.page.waitForTimeout(250);
   const readyMs = Date.now() - start;
   const network = await audit.snapshot();
   const web = await readPageMetrics(audit);
@@ -490,7 +530,7 @@ async function measureDesktop(context, baseUrl, cacheDisabled) {
   const lobbyReadyMs = Date.now() - start;
   const lobbyNetwork = await audit.snapshot();
   const enterAt = Date.now();
-  await audit.page.locator(".start-lobby__enter").click();
+  await audit.page.locator('.start-lobby__enter[data-room="space"]').click();
   await audit.page.waitForSelector("#space-canvas canvas", { timeout: 30_000 });
   const mainCanvasMs = Date.now() - enterAt;
   await audit.page.waitForSelector(".topbar", { timeout: 90_000 });
@@ -507,69 +547,65 @@ async function measureDesktop(context, baseUrl, cacheDisabled) {
     return canvas.getAttribute("data-performance-identity");
   });
 
-  const routeStartNetwork = await audit.snapshot();
-  await audit.page.keyboard.down("Alt");
-  await audit.page.waitForFunction(() => !document.pointerLockElement);
-  await audit.page.locator(".topbar").getByRole("button", { name: /^(Profile|个人档案)$/i }).click();
-  await audit.page.keyboard.up("Alt");
-  await audit.page.waitForURL("**/profile");
-  await audit.page.waitForSelector(".ark-hub", { timeout: 15_000 });
-  await audit.page.goBack();
-  await audit.page.waitForSelector(".topbar");
-  await audit.page.keyboard.down("Alt");
-  await audit.page.waitForFunction(() => !document.pointerLockElement);
-  await audit.page.locator(".topbar").getByRole("button", { name: /^(Dev Stories|开发日志)$/i }).click();
-  await audit.page.keyboard.up("Alt");
-  await audit.page.waitForURL("**/devstories");
-  await audit.page.waitForSelector(".ark-hub", { timeout: 15_000 });
-  await audit.page.goBack();
-  await audit.page.waitForSelector(".topbar");
-  await waitForNetworkIdle(audit.page);
-  const routeEndNetwork = await audit.snapshot();
-  const persistentCoreReRequestCount = Math.max(
-    0,
-    routeEndNetwork.persistentCoreUrls.length - routeStartNetwork.persistentCoreUrls.length,
-  );
-  const canvasPreserved = await audit.page.evaluate(() =>
-    document.querySelector("#space-canvas canvas")?.getAttribute("data-performance-identity") === "persistent-main",
-  );
+  const { page } = audit;
+  const enterStudio = async () => {
+    await page.keyboard.down("Alt");
+    try {
+      await page.waitForFunction(() => !document.pointerLockElement);
+      await page.locator(".topbar__cluster").getByRole("button", { name: /^STUDIO$/i }).click();
+    } finally {
+      await page.keyboard.up("Alt");
+    }
+    await waitForStudio(page, "/#studio");
+  };
+  const returnToGallery = async () => {
+    await page.locator(".topbar__cluster").getByRole("button", { name: /^SPACE$/i }).click();
+    await page.waitForURL(baseUrl + "/", STUDIO_TIMEOUT);
+    await page.locator('.topbar__cluster button[aria-current="page"]').filter({ hasText: /SPACE/i }).waitFor(STUDIO_TIMEOUT);
+  };
+  const project = async () => {
+    await enterStudio();
+    await page.locator('.work-directory button[aria-controls="works-menu"]').click();
+    await page.locator("#works-menu[open] .work-list__row").filter({ hasText: /Tree Habitat/i }).click();
+    const state = await waitForWorkParticleState(page);
+    if (state !== "ready") throw new Error("STUDIO projection failed");
+    await waitForNetworkIdle(page, 30_000);
+    return state;
+  };
 
+  const routeStartNetwork = await audit.snapshot();
+  const studioStart = Date.now();
+  await enterStudio();
+  const studioReadyMs = Date.now() - studioStart;
+  await returnToGallery();
+  await waitForNetworkIdle(page);
+  const routeEndNetwork = await audit.snapshot();
   const firstWorkStart = Date.now();
-  await navigateSpa(audit.page, "/works/arch_treehabitat");
-  await audit.page.waitForSelector("#work-hero", { timeout: 30_000 });
-  await audit.page.waitForSelector("#work-gallery img", { state: "attached", timeout: 30_000 });
-  const selectedWorkParticleState = await waitForWorkParticleState(audit.page);
-  await waitForNetworkIdle(audit.page, 30_000);
+  const selectedWorkParticleState = await project();
   const selectedWorkReadyMs = Date.now() - firstWorkStart;
   const firstWorkNetwork = await audit.snapshot();
   const heapAfterFirstWork = await readPageMetrics(audit);
-  await audit.page.locator(".ark-top").getByRole("button", { name: /Back to SPACE|返回 SPACE/ }).click();
-  await audit.page.waitForURL(`${baseUrl}/`);
-  await audit.page.waitForSelector(".topbar");
+  await returnToGallery();
 
   const secondWorkStart = Date.now();
-  await navigateSpa(audit.page, "/works/arch_treehabitat");
-  await audit.page.waitForSelector("#work-hero", { timeout: 30_000 });
-  await audit.page.waitForSelector("#work-gallery img", { state: "attached", timeout: 30_000 });
-  const repeatedWorkParticleState = await waitForWorkParticleState(audit.page);
-  await waitForNetworkIdle(audit.page, 30_000);
+  const repeatedWorkParticleState = await project();
   const repeatedWorkReadyMs = Date.now() - secondWorkStart;
   const secondWorkNetwork = await audit.snapshot();
   const repeatedWorkReRequestCount = Math.max(
-    0,
-    secondWorkNetwork.selectedWorkUrls.length - firstWorkNetwork.selectedWorkUrls.length,
+    0, secondWorkNetwork.selectedWorkUrls.length - firstWorkNetwork.selectedWorkUrls.length,
   );
   const heapAfterRepeatedWork = await readPageMetrics(audit);
-  await audit.page.locator(".ark-top").getByRole("button", { name: /Back to SPACE|返回 SPACE/ }).click();
-  let repeatedWorkReturnViaUi = true;
-  try {
-    await audit.page.waitForURL(`${baseUrl}/`, { timeout: 3_000 });
-  } catch {
-    repeatedWorkReturnViaUi = false;
-  }
-  if (!repeatedWorkReturnViaUi) await navigateSpa(audit.page, "/");
-  await audit.page.waitForSelector(".topbar");
+  await returnToGallery();
+  const repeatedWorkReturnViaUi = page.url() === baseUrl + "/" &&
+    await page.locator(".machine-room iframe").count() === 0;
+  await waitForNetworkIdle(page);
   const finalNetwork = await audit.snapshot();
+  const persistentCoreReRequestCount = Math.max(
+    0, finalNetwork.persistentCoreUrls.length - routeStartNetwork.persistentCoreUrls.length,
+  );
+  const canvasPreserved = await page.evaluate(() =>
+    document.querySelector("#space-canvas canvas")?.getAttribute("data-performance-identity") === "persistent-main",
+  );
   const heapAfterReturn = await readPageMetrics(audit);
   await audit.page.close();
 
@@ -587,6 +623,7 @@ async function measureDesktop(context, baseUrl, cacheDisabled) {
     lobbyNetwork,
     milestones: {
       enteredMs,
+      studioReadyMs,
       lobbyReadyMs,
       mainCanvasMs,
       repeatedWorkReadyMs,
@@ -635,10 +672,13 @@ async function collectSamples({ browser, count, type, baseUrl, prime, measure })
   for (const cacheState of ["cold", "warm"]) {
     for (let sample = 0; sample < count; sample += 1) {
       const context = await createContext(browser, type);
-      if (cacheState === "warm") await prime(context, baseUrl);
-      result[cacheState].push(await measure(context, baseUrl, cacheState === "cold"));
-      await context.close();
-      process.stdout.write(`${type} ${cacheState} ${sample + 1}/${count}\n`);
+      try {
+        if (cacheState === "warm") await prime(context, baseUrl);
+        result[cacheState].push(await measure(context, baseUrl, cacheState === "cold"));
+      } finally {
+        await context.close();
+      }
+      process.stdout.write(type + " " + cacheState + " " + (sample + 1) + "/" + count + "\n");
     }
   }
   return result;
@@ -659,8 +699,8 @@ function summarizeSamples(samples) {
     "steadyRaf.median",
     "steadyRaf.p95",
     "milestones.readyMs",
-    "milestones.startMenuReadyMs",
-    "milestones.terminalReadyMs",
+    "milestones.studioReadyMs",
+    "milestones.indexReadyMs",
     "milestones.lobbyReadyMs",
     "milestones.mainCanvasMs",
     "milestones.enteredMs",
@@ -706,9 +746,11 @@ async function main() {
     });
     const coldContent = {};
     for (const [name, path] of Object.entries({
+      studio: "/#studio",
+      directory: "/works",
       profile: "/profile",
       devstories: "/devstories",
-      work: "/works/arch_treehabitat",
+      work: WORK_PATH,
     })) {
       coldContent[name] = await collectSamples({
         baseUrl: options.baseUrl,
@@ -773,7 +815,7 @@ async function main() {
         fullProfile: "not measured: native WebGPU unavailable in the authorized headless SwiftShader protocol",
         gpuMemory: "unavailable: browser exposes neither reliable per-page texture/buffer residency nor adapter allocation",
         inp: "not reported: scripted interactions are not a representative field INP sample",
-        transferQualification: "CDP encodedDataLength includes protocol bytes; Resource Timing transferSize may be zero for cache hits and local preview is not content-encoded",
+        transferQualification: "URL counts include player subframes; byte metrics use the page CDP target and top document Resource Timing, which can omit isolated-frame traffic. Cache hits can have zero transferSize.",
       },
       definitions: {
         p95: "nearest-rank p95; with three samples this equals the maximum",

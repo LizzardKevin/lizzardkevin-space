@@ -45,17 +45,17 @@ assert.deepEqual(SPACE_VISUAL_TOKENS.lighting, {
   fill: { position: [5, 3, -7], color: "#e3ecfc", intensity: 0.36 },
 });
 assert.deepEqual(SPACE_VISUAL_TOKENS.hud, {
-  topPx: 8,
+  topPx: 19,
   heightPx: 36,
   panelMaxWidthPx: 360,
   panelPaddingPx: 12,
   rowGapPx: 10,
   controlMinHeightPx: 32,
   settingsSizePx: 32,
-  fontSizePx: 13,
+  fontSizePx: 20,
   panelFontSizePx: 12,
-  fontWeight: 650,
-  letterSpacingEm: 0.08,
+  fontWeight: 400,
+  letterSpacingEm: 0.045,
   focusOutlinePx: 3,
   focusOffsetPx: 3,
 });
@@ -152,31 +152,39 @@ assert.match(galleryModel, /GALLERY_BULB\.maxCount/);
 assert.doesNotMatch(materials, /neutralizeColor|neutralizeMaterial/);
 assert.match(materials, /function applyGalleryPreservedMaterialStyle/);
 assert.doesNotMatch(materials, /applyGalleryNeutralMaterialTone/);
-assert.match(player, /grounded\.current && horizontalVelocity\.current\.lengthSq\(\)[\s\S]*?idlePhase\.current \+= frameSeconds/);
+assert.match(player, /!preview && grounded\.current && horizontalVelocity\.current\.lengthSq\(\)[\s\S]*?advanceViewMotion\(view, settings, idle,/);
 
 const topbar = cssRule(css, ".topbar");
 const cluster = cssRule(css, ".topbar__cluster");
-const topbarSurface = cssRule(css, ".topbar__cluster::before,\n.topbar__settings::before,\n.topbar__settingsPanel::before");
-const topbarFocus = cssRule(css, ".topbar__button:focus-visible,\n.topbar__settingsButton:focus-visible");
+const topbarSurface = cssRule(css, ".topbar__settingsPanel::before");
+const topbarFocus = cssRule(css, ".topbar__button:focus-visible,\n.topbar__settingsButton:focus-visible,\n.topbar__music:focus-visible");
 const button = cssRule(css, ".topbar__button");
-const settings = cssRule(css, ".topbar__settingsButton");
+const settings = cssRule(css, ".topbar__settingsButton,\n.topbar__music");
 const panel = cssRule(css, ".topbar__settingsPanel");
 const settingsPlate = cssRule(css, ".topbar__settings");
 const musicButton = cssRule(css, ".topbar__music");
+const hudMark = readProjectFile("apps/web/src/components/SmokeMark.tsx");
+assert.match(hudMark, /shellTransmission\(SPACE_SMOKE\)/);
+assert.doesNotMatch(hudMark, /\b(?:x|y)\s*%|Math\.random\(|\b(?:dots|dither)\b/,
+  "The CD key silhouettes and lettering share smooth OPT2 B resin. Do not texture them with dots.");
 const selected = cssRule(css, '.topbar__settingsSegment button[aria-pressed="true"]');
 
-assert.equal(declarationValue(topbar, "top"), "8px");
+assert.equal(declarationValue(topbar, "top"), "clamp(13px, 1.75vh, 22px)");
 assert.equal(declarationValue(topbar, "height"), "36px");
 assert.equal(declarationValue(cssRule(css, ".desktop-app"), "--topbar-ink"), "rgb(28 32 35 / .93)");
 assert.equal(declarationValue(topbarSurface, "background"), "var(--topbar-ink)",
-  "navigation needs stable contrast against bright skylights");
+  "only the opened settings panel keeps a backdrop");
 assert.equal(declarationValue(topbarSurface, "border-radius"), "3px");
-assert.doesNotMatch(cluster, /clip-path:/, "the cut corners should only shape the background");
+assert.doesNotMatch(css, /\.topbar__(?:cluster|settings|music)::before/, "Do not put plates behind the floating marks.");
+assert.doesNotMatch(cluster, /background|box-shadow|clip-path/);
+assert.equal(declarationValue(button, "background"), "transparent");
+assert.equal(declarationValue(settings, "background"), "transparent");
+assert.equal(declarationValue(button, "font-family"), "var(--type-space-ink)");
 assert.doesNotMatch(cluster, /border:/, "navigation does not need an extra frame");
 assert.equal(declarationValue(button, "min-height"), "32px");
-assert.equal(declarationValue(button, "color"), "var(--space-paper)");
-assert.equal(declarationValue(button, "font-size"), "13px");
-assert.equal(declarationValue(button, "font-weight"), "650");
+assert.equal(declarationValue(button, "color"), "var(--space-ink)");
+assert.equal(declarationValue(button, "font-size"), "clamp(16px, 1.02vw, 23px)");
+assert.equal(declarationValue(button, "font-weight"), "400");
 assert.equal(declarationValue(button, "mix-blend-mode"), "normal");
 assert.equal(declarationValue(button, "text-shadow"), "none");
 assert.equal(declarationValue(settings, "width"), "32px");
@@ -185,7 +193,7 @@ assert.equal(declarationValue(settings, "border-radius"), "0");
 assert.equal(declarationValue(settingsPlate, "--settings-width"), "210px");
 assert.equal(declarationValue(topbarSurface, "inset"), "0", "the settings backdrop must fit all panel rows");
 assert.doesNotMatch(panel, /(?:height|block-size):/, "settings height must follow its contents");
-assert.equal(declarationValue(musicButton, "background"), "var(--topbar-ink)");
+assert.equal(declarationValue(musicButton, "background"), "transparent");
 assert.equal(declarationValue(musicButton, "border"), "0");
 assert.equal(declarationValue(panel, "width"), "var(--settings-width)");
 assert.equal(declarationValue(panel, "inset"), "36px auto auto 0");
@@ -195,8 +203,8 @@ assert.doesNotMatch(selected, /background:/);
 assert.equal(declarationValue(selected, "color"), "var(--topbar-highlight)");
 assert.equal(declarationValue(selected, "font-weight"), "700");
 
-assert.equal(declarationValue(topbarFocus, "outline"), "3px solid var(--space-paper)");
-assert.equal(declarationValue(topbarFocus, "outline-offset"), "3px");
+assert.equal(declarationValue(topbarFocus, "outline"), "2px solid var(--space-ink)");
+assert.equal(declarationValue(topbarFocus, "outline-offset"), "2px");
 
 for (const selector of [
   ".topbar__settingsSegment button:focus-visible",

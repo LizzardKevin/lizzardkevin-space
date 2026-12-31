@@ -93,16 +93,6 @@ export const generatedStartLobbyExhibitText = {
       "text": "A house that changes with its household"
     },
     {
-      "exhibitId": "arch_waterfront_complex",
-      "kind": "title",
-      "text": "Waterfront Complex"
-    },
-    {
-      "exhibitId": "arch_waterfront_complex",
-      "kind": "subtitle",
-      "text": "Pools and terraces along the water"
-    },
-    {
       "exhibitId": "arch_sky_village",
       "kind": "title",
       "text": "Sky Village"
@@ -253,16 +243,6 @@ export const generatedStartLobbyExhibitText = {
       "exhibitId": "arch_the_home_alive",
       "kind": "subtitle",
       "text": "The Home Alive · 随家庭生活变化的住宅"
-    },
-    {
-      "exhibitId": "arch_waterfront_complex",
-      "kind": "title",
-      "text": "水上中心"
-    },
-    {
-      "exhibitId": "arch_waterfront_complex",
-      "kind": "subtitle",
-      "text": "屋顶水池与滨水露台"
     },
     {
       "exhibitId": "arch_sky_village",

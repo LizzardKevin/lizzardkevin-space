@@ -11,6 +11,11 @@
   overscroll-behavior: contain;
   outline: none;
 }
+body:has(.work-volume) > .ark-lightbox, body:has(.machine-room) > .ark-lightbox {
+  z-index: 220;
+  font: 400 15px/1.25 var(--type-space-ink);
+  color: white;
+}
 
 .ark-lightbox::before {
   content: "";

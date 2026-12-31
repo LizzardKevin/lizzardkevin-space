@@ -72,7 +72,7 @@ try {
     }, pose);
     try {
       await page.goto(url.href);
-      await page.locator(".start-lobby__enter").click();
+      await page.locator('.start-lobby__enter[data-room="space"]').click();
       await page.locator(".topbar").waitFor({ timeout: 90_000 });
       await page.locator(".start-lobby-handoff__cover").waitFor({ state: "hidden" });
       await page.waitForFunction(() => window.skylightRenderer?.backend?.isWebGPUBackend &&

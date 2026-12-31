@@ -261,6 +261,11 @@ export function SpaceCursorOverlay({
     const isAltKey = (e: KeyboardEvent) => e.code === "AltLeft" || e.code === "AltRight" || e.key === "Alt";
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && document.pointerLockElement && enteredRef.current && !overlayOpenRef.current) {
+        altHeldRef.current = false;
+        releaseSpacePointerLock();
+        return;
+      }
       if (!isAltKey(e)) return;
       if (!enteredRef.current || overlayOpenRef.current) return;
       e.preventDefault();
@@ -274,7 +279,7 @@ export function SpaceCursorOverlay({
       if (!altHeldRef.current) return;
       e.preventDefault();
       altHeldRef.current = false;
-      if (!enteredRef.current || overlayOpenRef.current) return;
+      if (!enteredRef.current || overlayOpenRef.current || document.querySelector("dialog[open]")) return;
       resumeSpaceFirstPerson();
       requestReturn({ target: "center" });
     };

@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { files } from "../helpers/spaceContractFixture.mjs";
 
-assert(files.player.includes("const WALK_SPEED = 2.45;"), "walk speed must return to the documented 2.45 m/s baseline");
-assert(files.footsteps.includes("const SPRINT_SPEED = 3.85;"), "sprint speed must return to the documented 3.85 m/s baseline");
+assert(files.player.includes("sprinting ? settings.sprint : settings.walk"), "read both speed sliders every physics tick");
 assert(files.player.includes("horizontalVelocity.current.lerp(tmp.targetVel, blend);"), "movement must keep inertial accel/decel via velocity lerp");
-assert(files.player.includes("const MOVE_DECEL = 15;"), "movement stop inertia must keep the confirmed deceleration constant");
+assert(files.player.includes("isMoving ? settings.acceleration : settings.braking"), "apply start and stop tuning to velocity");
 assert(!files.player.includes("horizontalVelocity.current.copy(tmp.targetVel)"), "movement must not snap directly to the target velocity");
 assert(files.session.includes("const SPACE_PHYSICS_TIME_STEP = 1 / 60;"), "SPACE physics timestep must be explicit and fixed");
 assert(

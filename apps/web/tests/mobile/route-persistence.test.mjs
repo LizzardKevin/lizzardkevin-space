@@ -1,74 +1,39 @@
 import assert from "node:assert/strict";
-import { createElement, useEffect, useRef } from "react";
-import { act, create } from "react-test-renderer";
 import test from "node:test";
-import { PersistentMobileExperienceBoundary } from "../../src/mobile/PersistentMobileExperienceBoundary.ts";
-import { resolveMobileRouteView, terminalPaths } from "../../src/mobile/mobileRouteView.ts";
+import { projectionPath, resolveMobileRouteView } from "../../src/mobile/mobileRouteView.ts";
+import { catalogue } from "../../src/mobile/studioCatalogue.ts";
+import { resolveAppRoute } from "../../src/app/routeConfig.ts";
+import { previousWorkIds } from "../../src/app/previousWorks.ts";
 
-test("tab links and shared desktop chapters resolve without depending on previous tab state", () => {
-  for (const [tab,kind] of [["projects","root"],["skills","skills"],["soul","profile"],["contact","contact"]]) {
-    const url = new URL(terminalPaths[tab], "https://space.test");
-    const route = { kind: url.pathname.slice(1) };
-    assert.deepEqual(resolveMobileRouteView(route,url.hash),{ kind });
+function view(path) {
+  const { pathname, hash } = new URL(path, "https://space.test");
+  return resolveMobileRouteView(resolveAppRoute(pathname), hash);
+}
+
+test("direct paths address the same mobile STUDIO, its rack and its two archive projections", () => {
+  for (const path of ["/","/#studio","/space/","/space?lang=zh#studio"]) {
+    assert.deepEqual(view(path), { kind: "studio" });
   }
-  assert.deepEqual(resolveMobileRouteView({kind:"profile"},"#profile-culture"),{kind:"profile",chapter:"profile-culture"});
-  assert.deepEqual(resolveMobileRouteView({kind:"devstories"},"#devlog-03"),{kind:"journal",storyId:"devlog-03"});
-  assert.deepEqual(resolveMobileRouteView({kind:"profile"},"#other"),{kind:"profile"});
+  assert.deepEqual(view("/works/"), { kind: "works" });
+  for (const root of ["/profile", "/lizzardkevin/"]) {
+    assert.deepEqual(view(root + "#skills"), { kind: "profile", anchor: "skills" });
+    assert.deepEqual(view(root + "#profile-links"), { kind: "profile", anchor: "profile-links" });
+    assert.deepEqual(view(root + "#other"), { kind: "profile" });
+  }
+  assert.deepEqual(view("/devstories#devlog-03"), { kind: "journal", anchor: "devlog-03" });
+  assert.deepEqual(view(projectionPath("profile")), { kind: "profile" });
+  assert.deepEqual(view(projectionPath("journal")), { kind: "journal" });
+  assert.equal(projectionPath("missing"), undefined);
+  for (const path of ["/no-such-path", "/works/missing", "/works/arch_waterfront_complex"]) {
+    assert.deepEqual(view(path), { kind: "not-found" });
+  }
 });
 
-test("one mobile experience preserves mount and boot state across canonical route history", async () => {
-  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-  const originalConsoleError = console.error;
-  console.error = (message, ...rest) => {
-    if (String(message).includes("react-test-renderer is deprecated")) return;
-    originalConsoleError(message, ...rest);
-  };
-  let mounts = 0;
-  let unmounts = 0;
-  let bootStarts = 0;
-
-  function ProbeExperience({ view }) {
-    const bootIdentity = useRef(++bootStarts);
-    useEffect(() => {
-      mounts += 1;
-      return () => { unmounts += 1; };
-    }, []);
-    return createElement("mobile-experience", { bootIdentity: bootIdentity.current, view });
+test("all published work addresses, including aliases, resolve to the matching physical selection", () => {
+  for (const work of catalogue) {
+    assert.deepEqual(view(projectionPath(work.id)), { kind: "work", work });
   }
-
-  const renderRoute = (route) => createElement(PersistentMobileExperienceBoundary, {
-    experience: createElement(ProbeExperience, { view: resolveMobileRouteView(route) }),
-  });
-
-  try {
-    let renderer;
-    await act(() => { renderer = create(renderRoute({ kind: "space" })); });
-    const bootIdentity = renderer.root.findByType("mobile-experience").props.bootIdentity;
-    for (const route of [
-      { kind: "work", exhibitId: "arch_treehabitat" },
-      { kind: "profile" },
-      { kind: "devstories" },
-      { kind: "work", exhibitId: "arch_treehabitat" },
-      { kind: "space-alias" },
-      { kind: "profile-alias" },
-      { kind: "space" },
-    ]) {
-      await act(() => { renderer.update(renderRoute(route)); });
-      const probe = renderer.root.findByType("mobile-experience");
-      assert.equal(probe.props.bootIdentity, bootIdentity);
-      assert.equal(mounts, 1);
-      assert.equal(unmounts, 0);
-    }
-    assert.deepEqual(resolveMobileRouteView({ kind: "devstories" }), { kind: "journal" });
-    assert.deepEqual(resolveMobileRouteView({ kind: "profile" }), { kind: "profile" });
-    assert.deepEqual(resolveMobileRouteView({ kind: "space-alias" }), { kind: "root" });
-    assert.deepEqual(resolveMobileRouteView({ kind: "profile-alias" }), { kind: "profile" });
-    assert.deepEqual(resolveMobileRouteView({ kind: "work", exhibitId: "arch_treehabitat" }), {
-      kind: "work",
-      projectId: "arch_treehabitat",
-    });
-    await act(() => { renderer.unmount(); });
-  } finally {
-    console.error = originalConsoleError;
+  for (const [old, id] of previousWorkIds) {
+    assert.equal(view("/works/" + old + "/").work.id, id);
   }
 });

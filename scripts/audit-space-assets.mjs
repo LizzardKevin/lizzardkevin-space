@@ -369,10 +369,9 @@ export function createBuildEvidence({ repoRoot = defaultRepoRoot, distRoot } = {
   if (!existsSync(indexPath) || !existsSync(assetsRoot)) {
     throw new Error("Build evidence is required for the full SPACE asset report. Run npm run build:chunks first.");
   }
-  // Include view-specific static entrypoints and the compact mobile models
-  // emitted by Vite, in addition to the primary bundle.
+  // Include both STUDIO entries and the generated model alongside the gallery.
   const buildPaths = [indexPath, ...walk(assetsRoot)];
-  for (const folder of ["clouds", "profile", "works", "devstories"]) {
+  for (const folder of ["studio", "volumes", "profile", "works", "devstories"]) {
     const root = resolve(normalizedDistRoot, folder);
     if (existsSync(root)) buildPaths.push(...walk(root));
   }

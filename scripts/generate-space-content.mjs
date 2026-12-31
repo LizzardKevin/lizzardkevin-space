@@ -1,7 +1,6 @@
 import * as fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { pathToFileURL } from "node:url";
 import XLSX from "xlsx";
 
 XLSX.set_fs(fs);
@@ -13,7 +12,6 @@ const generatedRoot = path.join(repoRoot, "apps/web/src/generated");
 const requiredSheets = ["education", "professional_practice", "personal_archive", "explore"];
 const args = new Set(process.argv.slice(2));
 const checkMode = args.has("--check");
-const initMode = args.has("--init-from-current");
 const allowedEntryKinds = new Set([
   "asset_note",
   "dev_story",
@@ -28,11 +26,7 @@ const allowedEntryKinds = new Set([
 ]);
 const enumFields = {
   manifest_type: new Set(["model3d", "image", "audio", "video"]),
-  mobile_category: new Set(["Study", "Architecture", "Music", "Culture", "Experiment"]),
-  mobile_media_kind: new Set(["image", "audio", "video", "model", "text"]),
-  mobile_stage_id: new Set(["stage-student", "stage-work", "stage-music", "stage-culture", "stage-explore"]),
   scene_snap: new Set(["floor", "none"]),
-  skill_category: new Set(["ai", "architecture", "soft", "digital", "analog"]),
 };
 
 const headers = [
@@ -69,24 +63,6 @@ const headers = [
   "notes_zh",
   "mobile_index_label_en",
   "mobile_index_label_zh",
-  "mobile_subtitle_en",
-  "mobile_subtitle_zh",
-  "mobile_category",
-  "mobile_stage_id",
-  "mobile_stage_label",
-  "mobile_media_kind",
-  "mobile_media_status_en",
-  "mobile_media_status_zh",
-  "mobile_summary_en",
-  "mobile_summary_zh",
-  "mobile_story_en",
-  "mobile_story_zh",
-  "mobile_signal_en",
-  "mobile_signal_zh",
-  "mobile_space_layer_en",
-  "mobile_space_layer_zh",
-  "mobile_archive_note_en",
-  "mobile_archive_note_zh",
   "focus_glb_url",
   "manifest_type",
   "image_urls",
@@ -118,10 +94,6 @@ const headers = [
   "profile_fill_zh",
   "profile_space_use_en",
   "profile_space_use_zh",
-  "skill_category",
-  "skill_label",
-  "skill_summary_en",
-  "skill_summary_zh",
   "ui_namespace",
   "ui_path",
   "value_en",
@@ -168,10 +140,6 @@ function imageCaptions(row) {
 
 function splitUnique(value) {
   return Array.from(new Set(splitList(value)));
-}
-
-function readJson(filePath) {
-  return JSON.parse(fs.readFileSync(filePath, "utf8"));
 }
 
 function writeJsonString(value) {
@@ -326,21 +294,6 @@ function readWorkbookRows() {
   return rows.filter(rowEnabled);
 }
 
-function flattenLeaves(value, prefix = "", output = []) {
-  if (value === null || typeof value !== "object") {
-    output.push({ path: prefix, value });
-    return output;
-  }
-  if (Array.isArray(value)) {
-    value.forEach((item, index) => flattenLeaves(item, prefix ? `${prefix}.${index}` : String(index), output));
-    return output;
-  }
-  for (const [key, child] of Object.entries(value)) {
-    flattenLeaves(child, prefix ? `${prefix}.${key}` : key, output);
-  }
-  return output;
-}
-
 function setDeepValue(target, dottedPath, value) {
   const parts = dottedPath.split(".");
   let current = target;
@@ -381,8 +334,6 @@ function buildOutputs(rows) {
   }
 
   const exhibitRows = sortRows(rows.filter((row) => row.entry_kind === "exhibit"));
-  const projectRows = sortRows(rows.filter((row) => row.entry_kind === "exhibit" || row.entry_kind === "project"));
-  const skillRows = sortRows(rows.filter((row) => row.entry_kind === "skill"));
   const devRows = sortRows(rows.filter((row) => row.entry_kind === "dev_story"));
   const profileRows = sortRows(rows.filter((row) => row.entry_kind === "profile_section"));
 
@@ -399,8 +350,8 @@ function buildOutputs(rows) {
     const focusGlbUrl = normalizeCell(row.focus_glb_url);
     if (type === "model3d" && !focusGlbUrl) {
       const validId = /^[A-Za-z0-9_-]+$/.test(exhibitId);
-      const particleCache = path.join(repoRoot, "apps/web/public/particles", `${exhibitId}.particles.bin`);
-      if (!validId || !fs.existsSync(particleCache)) fail(`${exhibitId} needs a focus GLB or a baked particle cache`);
+      const volume = path.join(repoRoot, "apps/web/public/volumes", exhibitId + ".bin");
+      if (!validId || !fs.existsSync(volume)) fail(`${exhibitId} needs a focus GLB or a STUDIO volume`);
     }
     const item = {
       exhibitId,
@@ -467,65 +418,8 @@ function buildOutputs(rows) {
     ]),
   };
 
-  const mobileTabs = [
-    { id: "projects", label: "Projects" },
-    { id: "skills", label: "Skills.md" },
-    { id: "soul", label: "Soul.md" },
-    { id: "contact", label: "Contact.md" },
-  ];
-
-  const mobileTerminalCopy = buildUiCopy(rows, "mobile_terminal");
   const i18nCopy = buildUiCopy(rows, "i18n");
-  const splitArchiveCopy = buildUiCopy(rows, "split_archive");
-
-  const mobileProjectItems = projectRows.map((row) => {
-    const title = normalizeCell(row.short_title_en) || normalizeCell(row.title_en);
-    const titleZh = normalizeCell(row.short_title_zh) || normalizeCell(row.title_zh);
-    const project = {
-      id: row.id,
-      title,
-      ...(titleZh && titleZh !== title ? { titleZh } : {}),
-      indexLabel: localized(row, "mobile_index_label", true),
-      category: enumValue(row, "mobile_category", true),
-      stageId: enumValue(row, "mobile_stage_id", true),
-      stageLabel: required(row, "mobile_stage_label"),
-      summary: localized(row, "mobile_summary", true),
-      signal: localized(row, "mobile_signal", true),
-      spaceLayer: localized(row, "mobile_space_layer", true),
-      archiveNote: localized(row, "mobile_archive_note", true),
-      mediaKind: enumValue(row, "mobile_media_kind", true),
-      mediaStatus: localized(row, "mobile_media_status", true),
-    };
-    const subtitle = {
-      en: normalizeCell(row.mobile_subtitle_en) || normalizeCell(row.subtitle_en),
-      zh: normalizeCell(row.mobile_subtitle_zh) || normalizeCell(row.subtitle_zh),
-    };
-    if (subtitle.en || subtitle.zh) project.subtitle = subtitle;
-    const story = localized(row, "mobile_story");
-    if (story.en || story.zh) project.story = story;
-    if (normalizeCell(row.video_url)) project.videoUrl = normalizeCell(row.video_url);
-    const tags = { en: splitUnique(row.tags_en), zh: splitUnique(row.tags_zh) };
-    if (tags.en.length || tags.zh.length) {
-      if (!tags.en.length || !tags.zh.length) fail(`${row.id} needs both English and Chinese mobile tags`);
-      project.tags = tags;
-    }
-    const imageUrls = splitList(row.image_urls);
-    if (imageUrls.length) {
-      project.imageUrls = imageUrls;
-      project.imageCaptions = imageCaptions(row);
-    }
-    return project;
-  });
-
-  const mobileSkillEntries = skillRows.map((row) => ({
-    id: row.id,
-    label: required(row, "skill_label"),
-    category: enumValue(row, "skill_category", true),
-    summary: {
-      en: required(row, "skill_summary_en"),
-      zh: required(row, "skill_summary_zh"),
-    },
-  }));
+  const indexLabels = Object.fromEntries(exhibitRows.map(row => [row.id, localized(row, "mobile_index_label", true)]));
 
   const devStoriesByLanguage = {
     en: devRows.map((row) => ({
@@ -559,33 +453,6 @@ function buildOutputs(rows) {
     zh: buildProfileBundle("zh", identityRows, linkRows, profileRows),
   };
 
-  // Profile rows own identity, experience and contacts on both platforms.
-  // Mobile UI-copy rows provide only presentation labels and commands.
-  for (const language of ["en", "zh"]) {
-    const profile = profileByLanguage[language];
-    const mobile = mobileTerminalCopy[language];
-    mobile.soul = {
-      ...mobile.soul,
-      bio: profile.identity.bio,
-      sections: profile.sections.map((section) => ({
-        id: section.id,
-        title: section.title,
-        meta: section.subtitle,
-        summary: section.summary,
-        details: [...section.details, ...section.fill],
-      })),
-    };
-    mobile.contact = {
-      ...mobile.contact,
-      name: profile.identity.displayName,
-      roleLine: profile.identity.roles.join(" / "),
-      lines: profile.links.map((link) => ({
-        label: link.label,
-        values: [{ text: link.value, ...(link.href ? { href: link.href } : {}) }],
-      })),
-    };
-  }
-
   return {
     contentByExhibit,
     devStoriesByLanguage,
@@ -595,12 +462,8 @@ function buildOutputs(rows) {
       zh: { translation: i18nCopy.zh },
     },
     manifest,
-    mobileProjectItems,
-    mobileSkillEntries,
-    mobileTabs,
-    mobileTerminalCopy,
+    indexLabels,
     profileByLanguage,
-    splitArchiveCopy,
     startLobbyExhibitText,
   };
 }
@@ -644,15 +507,10 @@ function materializeOutputs(outputs) {
   }
   files.set(path.join(generatedRoot, "exhibitLabels.generated.ts"), writeTsModule([
     `export const generatedExhibitLabels = ${literal(outputs.exhibitLabels)};`,
+    `export const exhibitIndexLabels = ${literal(outputs.indexLabels)};`,
   ]));
   files.set(path.join(generatedRoot, "startLobbyExhibitText.generated.ts"), writeTsModule([
     `export const generatedStartLobbyExhibitText = ${literal(outputs.startLobbyExhibitText)};`,
-  ]));
-  files.set(path.join(generatedRoot, "mobileArchive.generated.ts"), writeTsModule([
-    `export const generatedMobileTabs = ${literal(outputs.mobileTabs)};`,
-    `export const generatedMobileTerminalCopy = ${literal(outputs.mobileTerminalCopy)};`,
-    `export const generatedMobileProjectItems = ${literal(outputs.mobileProjectItems)};`,
-    `export const generatedMobileSkillEntries = ${literal(outputs.mobileSkillEntries)};`,
   ]));
   files.set(path.join(generatedRoot, "devStories.generated.ts"), writeTsModule([
     `export const generatedDevStoriesByLanguage = ${literal(outputs.devStoriesByLanguage)};`,
@@ -662,9 +520,6 @@ function materializeOutputs(outputs) {
   ]));
   files.set(path.join(generatedRoot, "i18nResources.generated.ts"), writeTsModule([
     `export const generatedResources = ${literal(outputs.i18nResources)};`,
-  ]));
-  files.set(path.join(generatedRoot, "splitArchiveCopy.generated.ts"), writeTsModule([
-    `export const generatedSplitArchiveCopy = ${literal(outputs.splitArchiveCopy)};`,
   ]));
   return files;
 }
@@ -681,285 +536,7 @@ function syncOutputs(rows) {
   return changes;
 }
 
-async function importTs(relativePath) {
-  return import(pathToFileURL(path.join(repoRoot, relativePath)).href);
-}
-
-async function readCurrentI18nResources() {
-  const resources = await importTs("apps/web/src/generated/i18nResources.generated.ts");
-  return resources.generatedResources;
-}
-
-async function readCurrentSplitArchiveCopy() {
-  const splitArchive = await importTs("apps/web/src/generated/splitArchiveCopy.generated.ts");
-  return splitArchive.generatedSplitArchiveCopy;
-}
-
-function metadataValue(content, language, label) {
-  const metadata = content.metadata?.[language] ?? content.metadata ?? [];
-  return metadata.find((item) => item.label === label)?.value ?? "";
-}
-
-function sheetForStage(stageLabel) {
-  if (stageLabel === "Education") return "education";
-  if (stageLabel === "Professional Practice") return "professional_practice";
-  if (stageLabel === "Personal Archive") return "personal_archive";
-  return "explore";
-}
-
-function rowWithDefaults(values) {
-  return Object.fromEntries(headers.map((header) => [header, values[header] ?? ""]));
-}
-
-function readExistingAppendixRows() {
-  const rowsBySheet = Object.fromEntries(requiredSheets.map((sheet) => [sheet, []]));
-  if (!fs.existsSync(workbookPath)) return rowsBySheet;
-
-  const workbook = XLSX.readFile(workbookPath, { cellDates: false });
-  for (const sheetName of requiredSheets) {
-    if (!workbook.SheetNames.includes(sheetName)) continue;
-    const sheetRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "", raw: false });
-    for (const row of sheetRows) {
-      const normalized = rowWithDefaults(Object.fromEntries(headers.map((header) => [header, normalizeCell(row[header])])));
-      if (!normalized.entry_kind || !normalized.id) continue;
-      if (normalized.entry_kind !== "asset_note" && normalized.entry_kind !== "gallery_node") continue;
-      rowsBySheet[sheetName].push(normalized);
-    }
-  }
-  return rowsBySheet;
-}
-
-async function buildWorkbookFromCurrent() {
-  const manifest = readJson(path.join(publicExhibitsRoot, "manifest.json"));
-  const mobile = await importTs("apps/web/src/mobile/mobileArchiveData.ts");
-  const devStories = await importTs("apps/web/src/content/devStories.ts");
-  const profile = await importTs("apps/web/src/content/lizzardKevinProfile.ts");
-  const i18nResources = await readCurrentI18nResources();
-  const splitArchiveCopy = await readCurrentSplitArchiveCopy();
-  const rowsBySheet = Object.fromEntries(requiredSheets.map((sheet) => [sheet, []]));
-  const activeExhibitIds = new Set(manifest.exhibits.map((item) => item.exhibitId));
-
-  let order = 10;
-  for (const project of mobile.mobileProjectItems) {
-    const manifestItem = manifest.exhibits.find((item) => item.exhibitId === project.id);
-    const contentPath = path.join(publicExhibitsRoot, project.id, "content.json");
-    const content = fs.existsSync(contentPath) ? readJson(contentPath) : null;
-    const sheetName = sheetForStage(project.stageLabel);
-    rowsBySheet[sheetName].push(rowWithDefaults({
-      entry_kind: activeExhibitIds.has(project.id) ? "exhibit" : "project",
-      id: project.id,
-      enabled: "Y",
-      order: String(order),
-      title_en: content?.title?.en ?? project.title,
-      title_zh: content?.title?.zh ?? project.title,
-      short_title_en: project.title,
-      short_title_zh: project.title,
-      subtitle_en: content?.subtitle?.en ?? project.subtitle?.en ?? "",
-      subtitle_zh: content?.subtitle?.zh ?? project.subtitle?.zh ?? "",
-      overview_en: content?.overview?.en ?? project.summary.en,
-      overview_zh: content?.overview?.zh ?? project.summary.zh,
-      story_en: content?.storyHtml?.en ?? project.story?.en ?? "",
-      story_zh: content?.storyHtml?.zh ?? project.story?.zh ?? "",
-      tags_en: (content?.tags?.en ?? project.tags?.en ?? []).join("\n"),
-      tags_zh: (content?.tags?.zh ?? project.tags?.zh ?? []).join("\n"),
-      year: content ? metadataValue(content, "en", "Year") : "",
-      type_en: content ? metadataValue(content, "en", "Type") : "",
-      type_zh: content ? metadataValue(content, "zh", "类型") : "",
-      medium_en: content ? metadataValue(content, "en", "Medium") : "",
-      medium_zh: content ? metadataValue(content, "zh", "媒介") : "",
-      role_en: content ? metadataValue(content, "en", "Role") : "",
-      role_zh: content ? metadataValue(content, "zh", "角色") : "",
-      status_en: content ? metadataValue(content, "en", "Status") : "",
-      status_zh: content ? metadataValue(content, "zh", "状态") : "",
-      mobile_index_label_en: project.indexLabel.en,
-      mobile_index_label_zh: project.indexLabel.zh,
-      mobile_subtitle_en: project.subtitle?.en ?? "",
-      mobile_subtitle_zh: project.subtitle?.zh ?? "",
-      mobile_category: project.category,
-      mobile_stage_id: project.stageId,
-      mobile_stage_label: project.stageLabel,
-      mobile_media_kind: project.mediaKind,
-      mobile_media_status_en: project.mediaStatus.en,
-      mobile_media_status_zh: project.mediaStatus.zh,
-      mobile_summary_en: project.summary.en,
-      mobile_summary_zh: project.summary.zh,
-      mobile_story_en: project.story?.en ?? "",
-      mobile_story_zh: project.story?.zh ?? "",
-      mobile_signal_en: project.signal.en,
-      mobile_signal_zh: project.signal.zh,
-      mobile_space_layer_en: project.spaceLayer.en,
-      mobile_space_layer_zh: project.spaceLayer.zh,
-      mobile_archive_note_en: project.archiveNote.en,
-      mobile_archive_note_zh: project.archiveNote.zh,
-      focus_glb_url: manifestItem?.focusGlbUrl ?? "",
-      manifest_type: manifestItem?.type ?? "",
-      image_urls: (manifestItem?.media?.imageUrls ?? project.imageUrls ?? []).join("\n"),
-      image_captions_en: content?.imageCaptions?.en?.join("\n") ?? "",
-      image_captions_zh: content?.imageCaptions?.zh?.join("\n") ?? "",
-      video_url: manifestItem?.media?.videoUrl ?? "",
-      audio_url: manifestItem?.media?.audioUrl ?? "",
-      scene_model_url: manifestItem?.scene?.modelUrl ?? "",
-      scene_distance_center: manifestItem?.scene?.distanceCenter?.join(", ") ?? "",
-      scene_scale: manifestItem?.scene?.scale ? String(manifestItem.scene.scale) : "",
-      scene_snap: manifestItem?.scene?.placement?.snap ?? "",
-      scene_height_offset: manifestItem?.scene?.placement?.heightOffset ?? "",
-      scene_yaw_offset_deg: manifestItem?.scene?.placement?.yawOffsetDeg ?? "",
-      scene_unload_distance: manifestItem?.scene?.load?.unloadDistance ?? "",
-    }));
-    order += 10;
-  }
-
-  const profileEn = profile.getLizzardKevinProfile("en");
-  const profileZh = profile.getLizzardKevinProfile("zh");
-  rowsBySheet.personal_archive.push(rowWithDefaults({
-    entry_kind: "profile_identity",
-    id: "profile_identity",
-    enabled: "Y",
-    order: "1000",
-    title_en: profileEn.identity.name,
-    title_zh: profileZh.identity.displayName,
-    overview_en: profileEn.identity.bio,
-    overview_zh: profileZh.identity.bio,
-    tags_en: profileEn.identity.roles.join("\n"),
-    tags_zh: profileZh.identity.roles.join("\n"),
-    status_en: profileEn.identity.status,
-    status_zh: profileZh.identity.status,
-    asset_path: profileEn.identity.location,
-  }));
-
-  profileEn.links.forEach((link, index) => {
-    const zhLink = profileZh.links[index] ?? link;
-    rowsBySheet.personal_archive.push(rowWithDefaults({
-      entry_kind: "profile_link",
-      id: `profile_link_${String(index + 1).padStart(2, "0")}`,
-      enabled: "Y",
-      order: String(1010 + index * 10),
-      title_en: link.label,
-      title_zh: zhLink.label,
-      value_en: link.value,
-      value_zh: zhLink.value,
-      asset_path: link.href ?? "",
-    }));
-  });
-
-  const profileSheetMap = {
-    "profile-education": "education",
-    "profile-architecture": "professional_practice",
-    "profile-photography": "personal_archive",
-    "profile-music": "personal_archive",
-    "profile-culture": "personal_archive",
-    "profile-experiments": "explore",
-  };
-  profileEn.sections.forEach((section, index) => {
-    const zhSection = profileZh.sections.find((item) => item.id === section.id) ?? section;
-    rowsBySheet[profileSheetMap[section.id] ?? "explore"].push(rowWithDefaults({
-      entry_kind: "profile_section",
-      id: section.id,
-      enabled: "Y",
-      order: String(1100 + index * 10),
-      number: section.number,
-      title_en: section.title,
-      title_zh: zhSection.title,
-      profile_subtitle_en: section.subtitle,
-      profile_subtitle_zh: zhSection.subtitle,
-      overview_en: section.summary,
-      overview_zh: zhSection.summary,
-      profile_details_en: section.details.join("\n"),
-      profile_details_zh: zhSection.details.join("\n"),
-      profile_fill_en: section.fill.join("\n"),
-      profile_fill_zh: zhSection.fill.join("\n"),
-      profile_space_use_en: section.spaceUse,
-      profile_space_use_zh: zhSection.spaceUse,
-      tags_en: section.tags.join("\n"),
-      tags_zh: zhSection.tags.join("\n"),
-    }));
-  });
-
-  const skillSheet = {
-    ai: "explore",
-    architecture: "professional_practice",
-    digital: "explore",
-    analog: "personal_archive",
-    soft: "professional_practice",
-  };
-  mobile.mobileSkillEntries.forEach((skill, index) => {
-    rowsBySheet[skillSheet[skill.category] ?? "explore"].push(rowWithDefaults({
-      entry_kind: "skill",
-      id: skill.id,
-      enabled: "Y",
-      order: String(1300 + index * 10),
-      skill_label: skill.label,
-      skill_category: skill.category,
-      skill_summary_en: skill.summary.en,
-      skill_summary_zh: skill.summary.zh,
-    }));
-  });
-
-  const devEn = devStories.getDevStories("en");
-  const devZh = devStories.getDevStories("zh");
-  devEn.forEach((story, index) => {
-    const zhStory = devZh.find((item) => item.id === story.id) ?? story;
-    rowsBySheet.explore.push(rowWithDefaults({
-      entry_kind: "dev_story",
-      id: story.id,
-      enabled: "Y",
-      order: String(1500 + index * 10),
-      number: story.number,
-      period: story.period,
-      title_en: story.title,
-      title_zh: zhStory.title,
-      overview_en: story.summary,
-      overview_zh: zhStory.summary,
-      built_en: story.built.join("\n"),
-      built_zh: zhStory.built.join("\n"),
-      trouble_en: story.trouble.join("\n"),
-      trouble_zh: zhStory.trouble.join("\n"),
-      next_en: story.next,
-      next_zh: zhStory.next,
-      tags_en: story.tags.join("\n"),
-      tags_zh: zhStory.tags.join("\n"),
-    }));
-  });
-
-  addUiRows(rowsBySheet.explore, "i18n", i18nResources.en.translation, i18nResources.zh.translation, 3000);
-  addUiRows(rowsBySheet.explore, "mobile_terminal", mobile.mobileTerminalCopy.en, mobile.mobileTerminalCopy.zh, 5000);
-  addUiRows(rowsBySheet.explore, "split_archive", splitArchiveCopy.en, splitArchiveCopy.zh, 7000);
-  const appendixRows = readExistingAppendixRows();
-  for (const sheetName of requiredSheets) {
-    rowsBySheet[sheetName].push(...appendixRows[sheetName]);
-  }
-
-  const workbook = XLSX.utils.book_new();
-  for (const sheetName of requiredSheets) {
-    const rows = sortRows(rowsBySheet[sheetName]);
-    const worksheet = XLSX.utils.json_to_sheet(rows, { header: headers });
-    XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
-  }
-  ensureDir(path.dirname(workbookPath));
-  XLSX.writeFile(workbook, workbookPath);
-}
-
-function addUiRows(targetRows, namespace, enValue, zhValue, startOrder) {
-  const enLeaves = flattenLeaves(enValue);
-  const zhByPath = new Map(flattenLeaves(zhValue).map((item) => [item.path, item.value]));
-  enLeaves.forEach((leaf, index) => {
-    targetRows.push(rowWithDefaults({
-      entry_kind: "ui_copy",
-      id: `${namespace}_${leaf.path.replace(/[^a-z0-9]+/gi, "_")}`,
-      enabled: "Y",
-      order: String(startOrder + index),
-      ui_namespace: namespace,
-      ui_path: leaf.path,
-      value_en: String(leaf.value ?? ""),
-      value_zh: String(zhByPath.get(leaf.path) ?? ""),
-    }));
-  });
-}
-
 try {
-  if (initMode) {
-    await buildWorkbookFromCurrent();
-  }
   const rows = readWorkbookRows();
   const changes = syncOutputs(rows);
   if (checkMode) {

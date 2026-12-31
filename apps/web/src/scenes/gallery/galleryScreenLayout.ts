@@ -4,6 +4,7 @@ import { Vector3 } from "three";
 // Frame thickness is outside the film, whose pixel aspect is square.
 export const LIVE_SCREEN = {
   id: "music_peekaboo_live",
+  poster: "/exhibits/music_peekaboo_live/img/01-stage.webp",
   position: new Vector3(-34.43, 27.38, 15.66),
   direction: new Vector3(1, 0, 0),
   angle: Math.PI / 2,
@@ -13,6 +14,7 @@ export const LIVE_SCREEN = {
 
 export const PRINTING_SCREEN = {
   id: "arch_3d_printing_architecture",
+  poster: "/exhibits/arch_3d_printing_architecture/video/process-poster.webp",
   position: new Vector3(-12.555, 31.64, -16.005),
   direction: new Vector3(0, 0, 1),
   angle: 0,
@@ -20,9 +22,10 @@ export const PRINTING_SCREEN = {
   height: (3.255 * 9) / 16,
 } as const;
 // The east wall ends at z = 11.716 where the screening foyer opens.
-// Keep the full marked-up frame on the wall. Playback belongs to the work page.
+// Keep the full marked-up frame on the wall. The demo plays inside the projection.
 export const VOXNIP_POSTER = {
   id: "tool_voxnip",
+  poster: "/covers/tool_voxnip.webp",
   position: new Vector3(-5.06, 26.78, 8.85),
   direction: new Vector3(-1, 0, 0),
   angle: -Math.PI / 2,

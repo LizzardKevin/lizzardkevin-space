@@ -42,7 +42,7 @@ The current spawn provides a useful central corridor and ceiling-grid vanishing 
 
 ## Executable color roles
 
-These roles extend the already-shipped StartLobby and MobileStartMenu palette. Values are CSS/Three sRGB hex colors and must be centralized in `spaceVisualTokens.ts` before being consumed by gallery configuration or HUD styles.
+These roles extend the desktop StartLobby palette. Values are CSS/Three sRGB hex colors and must be centralized in `spaceVisualTokens.ts` before being consumed by gallery configuration or HUD styles.
 
 | Role | Token | Value | Use |
 | --- | --- | --- | --- |
@@ -149,7 +149,7 @@ Native WebGPU/full record:
 
 Physical touch record:
 
-1. On one phone in portrait, record model/browser/viewport; verify MobileStartMenu touch feedback, Enter, terminal route navigation to Profile/DevStories/one work, Back to terminal, visible focus where a hardware keyboard exists, and zero 3D requests if remote debugging is available.
+1. On a phone, check the STUDIO shelf in both orientations. Open a projection, follow its detail link and return. Check Profile, Dev Stories and keyboard focus. The static site uses public photographs and point clouds without 3D requests. Only the local preview can embed the private player.
 2. On one touch-capable desktop/hybrid that still resolves the desktop shell, drag once across the StartLobby title, tap Enter, wait for the gallery, open/close settings by touch, then confirm pointer-lock/mouse and WASD still work after switching input modality.
 3. Record pass/fail, console errors, and screenshots for initial/after-Enter/returned states. Any accidental double entry, stuck opaque cover, scroll leakage, or duplicate Canvas is a failure.
 

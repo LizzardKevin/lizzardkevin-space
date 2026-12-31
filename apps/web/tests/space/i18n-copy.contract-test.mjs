@@ -68,7 +68,6 @@ for (const [sourceName, source, keys] of [
 }
 
 assert(appRoutes.includes('t("route.notFound"'), "desktop not-found must use i18n");
-assert(appRoutes.includes('t("route.notFoundTerminal"'), "terminal not-found must use i18n");
 
 for (const key of [
   "quality",
@@ -77,7 +76,6 @@ for (const key of [
   "rendererUnavailableTitle",
   "rendererUnavailableBody",
   "notFound",
-  "notFoundTerminal",
 ]) {
   assert(i18nRuntime.includes(`${key}:`), `runtime i18n augmentation must define ${key}`);
 }

@@ -30,7 +30,7 @@ try {
     }));
   });
   await page.goto(values.url);
-  await page.getByRole("button", { name: "Enter", exact: true }).click({ timeout: 90_000 });
+  await page.locator('.start-lobby__enter[data-room="space"]').click({ timeout: 90_000 });
   await page.waitForSelector(".topbar", { timeout: 90_000 });
   const result = await page.evaluate(async () => {
     const resources = performance.getEntriesByType("resource");

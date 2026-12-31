@@ -10,15 +10,17 @@ const readSource = (relativePath) => {
   return readFileSync(url, "utf8").replace(/\r\n/g, "\n");
 };
 
-test("StartLobby is a demand-rendered raw R3F canvas with one native Enter", () => {
+test("StartLobby has two peer entrances on its demand-rendered canvas", () => {
   const source = readSource("lobby/StartLobby.tsx");
 
   assert.match(source, /createRoot\s*\(/);
   assert.match(source, /frameloop:\s*["']demand["']/);
   assert.match(source, /dpr:\s*\[?1(?:\.0)?,\s*1\.25\]?|dpr:\s*1\.25/);
   assert.match(source, /<canvas[\s\S]*aria-hidden=["']true["']/);
-  assert.equal((source.match(/<button\b/g) ?? []).length, 1);
-  assert.match(source, /<button[\s\S]*type=["']button["'][\s\S]*>\s*\{t\("route\.enterSpace"\)\}\s*<\/button>/);
+  const entries = [...source.matchAll(/<button type="button" className="start-lobby__enter" data-room="(\w+)" disabled=\{leaving\} onClick=\{\(\) => depart\("(\w+)"\)\}>\s*<span>\{t\("route\.(\w+)"\)\}<\/span>\s*<small[^>]*>.+<\/small>\s*<\/button>/g)];
+  assert.deepEqual(entries.map(m => m.slice(1)), [["space", "gallery", "enterSpace"], ["studio", "studio", "enterStudio"]]);
+  assert.doesNotMatch(source, /route\.browseWorks|\/works/);
+  assert.equal(declarationValue(cssRule(readSource("lobby/startLobby.css"), ".start-lobby__entries"), "grid-template-columns"), "repeat(2, 1fr)");
   assert.doesNotMatch(source, /<Canvas\b|requestAnimationFrame|setInterval\s*\(/);
 });
 
@@ -26,16 +28,9 @@ test("raw R3F registers its exact Three JSX catalog and reuses a StrictMode-safe
   const source = readSource("lobby/StartLobby.tsx");
 
   assert.match(source, /extend\s*\(\s*\{/);
-  for (const constructor of [
-    "AmbientLight",
-    "DirectionalLight",
-    "Fog",
-    "Group",
-    "Mesh",
-    "MeshToonMaterial",
-  ]) {
-    assert.match(source, new RegExp(`\\b${constructor}\\b`));
-  }
+  assert.match(source, /extend\(\{\s*Group,\s*Mesh,\s*\}\)/);
+  assert.match(source, /createLobbyGlass\(hover\)/);
+  assert.match(readSource("lobby/lobbyGlass.ts"), /new ShaderMaterial\(/);
   assert.doesNotMatch(source, /extend\s*\(\s*THREE\s*\)/);
   assert.match(source, /createStartLobbyRootOwner/);
   assert.match(source, /\.mount\s*\(\s*\)/);
@@ -45,7 +40,7 @@ test("raw R3F registers its exact Three JSX catalog and reuses a StrictMode-safe
 test("StartLobby uses real extruded text and the approved restrained palette", () => {
   const source = readSource("lobby/StartLobby.tsx");
   const css = readSource("lobby/startLobby.css");
-  const threeFog = source.match(/<fog\s+attach=["']fog["']\s+args=\{\[["'](#[0-9a-f]{6})["']/i);
+  const barrage = readSource("lobby/StartLobbyBarrage.tsx").match(/const FIELD_COLOR = "(#[0-9a-f]{6})"/);
   const lobbyRule = css.match(/\.start-lobby\s*\{([\s\S]*?)\}/);
   const fieldColor = readSource("styles/global.css").match(/--space-lobby-field:\s*(#[0-9a-f]{6})\s*;/i);
   const geometryAccentColors = [
@@ -54,24 +49,15 @@ test("StartLobby uses real extruded text and the approved restrained palette", (
     ),
   ].map(([, color]) => color.toLowerCase());
 
-  assert.match(source, /TextGeometry/);
-  assert.match(source, /FontLoader/);
-  assert.match(source, /helvetiker_bold\.typeface\.json\?url/);
-  assert.match(source, /LIZZARDKEVIN/);
-  assert.match(source, /SPACE/);
-  assert.match(
-    source,
-    /<LobbyFlyingWord\s+text="LIZZARDKEVIN"\s+glyphCuts=\{SIGNATURE_GLYPH_CUTS\}[\s\S]*?size=\{0\.38\}[\s\S]*?y=\{0\.58\}[\s\S]*?\/>/,
-  );
-  assert.match(
-    source,
-    /<LobbyFlyingWord\s+text="SPACE"\s+glyphCuts=\{SPACE_GLYPH_CUTS\}[\s\S]*?letterGap=\{0\.1\}[\s\S]*?pairGapAdjustments=\{LOBBY_SPACE_KERNING\}[\s\S]*?\/>/,
-  );
-  assert.match(source, /LOBBY_SPACE_KERNING = \{ PA: -0\.08, AC: -0\.07 \}/);
+  assert.match(source, /createLobbyLetterLayout\(text, size, outline\)/);
+  assert.doesNotMatch(source, /helvetiker|FontLoader|LIZZARDKEVIN/);
+  assert.match(source, /<h1[^>]*>LizzardKevin SPACE<\/h1>/);
+  assert.match(source, /<LobbyFlyingWord\s+text="LizzardKevin"\s+size=\{0\.38\}\s+y=\{0\.58\}/);
+  assert.match(source, /<LobbyFlyingWord\s+text="SPACE"\s+size=\{1\.24\}\s+y=\{-0\.72\}/);
   assert.deepEqual(
-    [threeFog?.[1], fieldColor?.[1]],
+    [barrage?.[1], fieldColor?.[1]],
     ["#f2f0ea", "#f2f0ea"],
-    "Three fog and the CSS fallback must share the approved field color",
+    "The transparent title must reveal the same field in the barrage and CSS fallback",
   );
   assert.match(lobbyRule?.[1] ?? "", /background:\s*var\(--space-lobby-field\)/);
   assert.doesNotMatch(source, /<color\s+attach=["']background/);
@@ -94,6 +80,12 @@ test("StartLobby Enter is a text-only control with depth and glyph focus", () =>
   assert.match(declarationValue(focusRule,"outline"),/2px solid currentColor/);
 });
 
+test("floating glyphs use the scalar depth sample on the WebGL 2 renderer", () => {
+  const code = readSource("lobby/corridorCode.ts");
+  assert.match(code, /texture\(depth, screenUV\)\.r/,
+    "Use the regular depth sample. A texture level returns vec4 for the scalar WebGL 2 occlusion test.");
+});
+
 test("StartLobby hides the native cursor while the barrage owns the visible pointer dot", () => {
   const css = readSource("lobby/startLobby.css");
   const barrage = readSource("lobby/StartLobbyBarrage.tsx");
@@ -107,7 +99,7 @@ test("StartLobby hides the native cursor while the barrage owns the visible poin
   assert.match(barrage, /className="start-lobby__pointer"/);
   const z = selector => Number(declarationValue(cssRule(css, selector), "z-index"));
   assert.ok(z('.start-lobby__canvas') > z('.start-lobby__pointer'));
-  assert.ok(z('.start-lobby__pointer') > z('.start-lobby__enter'));
+  assert.ok(z('.start-lobby__pointer') > z('.start-lobby__entries'));
   assert.ok(z('.start-lobby::after') > z('.start-lobby__canvas'));
   assert.equal(declarationValue(cssRule(css,'.start-lobby__pointer'),'pointer-events'), 'none');
 });
@@ -118,10 +110,12 @@ test("StartLobby assembles solid font pieces and retains its intact title and sk
   const cuts = readSource("lobby/startLobbyGlyphCuts.ts");
   const css = readSource("lobby/startLobby.css");
 
-  assert.match(cuts, /new TextGeometry/);
-  assert.match(source, /splitLobbyGlyphGeometry\(geometry, glyphCuts\[character\]/);
-  assert.match(source, /assembled.visible = !open/);
-  assert.match(source, /cuts.visible = open/);
+  assert.match(cuts, /new ExtrudeGeometry\(inkShapes/);
+  assert.match(source, /splitLobbyGlyphGeometry\(geometry, key, size\)/);
+  assert.match(source, /if \(elapsedMs >= landMs\) \{\s*assembled.visible = true;\s*cuts.visible = false;\s*return;/);
+  assert.doesNotMatch(source, /poseLobbyHoverShard/);
+  assert.match(source, /mapLobbyGlass\(geometry, x, y \+ row\)/);
+  assert.match(source, /mapLobbyGlass\(piece.geometry, x, y \+ row\)/);
   assert.match(source, /<mesh ref=\{assembledRef\}[^>]+visible=\{!shatterClock.playIntro\}/);
   assert.match(intro, /paintScene\(0\);\s*window.addEventListener\("pointerdown"/);
   assert.match(source, /START_LOBBY_INTRO_ASSEMBLED_CLOCK_S/);
@@ -152,6 +146,10 @@ test("StartLobby limits pointer tilt and invalidates on input", () => {
   assert.match(source, /\.invalidate\s*\(/);
   assert.match(source, /onPointerMove=/);
   assert.match(source, /onPointerDown=/);
+  const press = source.match(/onPointerDown=\{([\s\S]+?)\}\s*onPointerLeave=/)?.[1] ?? "";
+  assert.match(press, /hover\.press\(/);
+  assert.doesNotMatch(press, /depart\(|navigate\(|diveStart\s*=|onTrustedEnter\(/,
+    "Pressing the smoked face only pulses its matrix. Start the flight from the two route controls.");
   assert.doesNotMatch(source, /onClick=\{[^}]*canvas|onPointerMissed|easter|blankClick/i);
   assert.match(handoff, /MAX_START_LOBBY_TILT_DEGREES\s*=\s*6/);
 });
@@ -227,11 +225,12 @@ test("route cleanup drops the old context immediately while handoff keeps the ca
   assert.match(owner, /onReleased/);
 });
 
-test("exhibit focus navigates to the standalone work page", () => {
+test("exhibit focus pauses the gallery in place and opens its interactive volume", () => {
   const source = readSource("pages/SpaceDesktopExperience.tsx");
 
-  // 空间内点击展品 → onNavigateToWork 路由跳转；作品详情由独立滚动页承载。
-  assert.match(source, /onNavigateToWork\s*\(\s*found\.exhibitId\s*\)/);
+  assert.match(source, /setVolume\(displayWork\(id, target\.object\.userData\.animatedSurface/);
+  assert.match(source, /paused=\{routeBlocked \|\| !!volume\}/);
+  assert.doesNotMatch(source, /onNavigateToWork/);
   assert.doesNotMatch(source, /FocusOverlay|resolveSpaceFocusSurfaceState|focusedExhibitId/);
 });
 
@@ -267,14 +266,47 @@ test("desktop handoff keeps failure and retry controls above the opaque cover", 
   assert.match(css, /start-lobby-handoff__failure/);
 });
 
+test("STUDIO opens on the white frame without locking the pointer or booting SPACE", () => {
+  const lobby = readSource("lobby/StartLobby.tsx");
+  const desktop = readSource("app/DesktopApp.tsx");
+  const css = readSource("lobby/startLobby.css");
+  assert.match(lobby, /event\.animationName !== "startLobbyFadeToWhite"\) return;\s*if \(enteringStudio\) onStudioCovered\(\)/);
+  assert.match(desktop, /onStudioCovered=\{enterMachine\}/);
+  assert.match(desktop, /if \(entered\) \{\s*releaseSpacePointerLock\(\);\s*setDeparture\(createRoomDeparture/);
+  for (const selector of [".start-lobby::after", ".start-lobby-handoff__cover"]) {
+    assert.equal(declarationValue(cssRule(css, selector), "background"), "#f5f4ee");
+  }
+  assert.match(lobby, /covered && disposing && \([\s\S]*?space\.loadingGallery/,
+    "The gallery loading hint belongs only to SPACE.");
+});
+
 test("the cover follows actual boot readiness without a second artificial hold", () => {
   const source = readSource("app/DesktopApp.tsx");
   const css = readSource("lobby/startLobby.css");
   assert.match(source,/if \(boot\.state\.phase === "running"\)\s*\{\s*dispatchHandoff\(\{ type: "boot-running" \}\)/);
+  const room = readSource("desktop/MachineRoom.tsx");
+  assert.match(source, /onGalleryCovered=\{warmMachine\}/);
+  assert.match(source, /onUpload=\{setPlayerUploading\}/);
+  assert.match(source, /showingArrival \|\| \(handoff\.phase === "preparing" && !playerUploading\)/,
+    "Only an active upload may delay the first draw. A missing player must never block the gallery.");
+  assert.match(room, /!open && status\?\.revision === revision && status\.phase === "preparing"/);
+  assert.match(room, /onUpload\(true\);\s*return \(\) => onUpload\(false\)/,
+    "Release the gallery when the background upload completes, fails or unmounts.");
   assert.doesNotMatch(source,/minWhiteElapsed|startLobbyMinWhite/);
   assert.doesNotMatch(css,/startLobbyMinWhite/);
-  assert.match(source,/event.animationName === "startLobbyExposureOut"[\s\S]*?type: "reveal-finished"/);
-  assert.match(css,/startLobbyExposureOut [5-9][0-9]{2}ms/);
+  assert.match(source, /onFirstFrame\(\)\s*\{\s*dispatchHandoff\(\{ type: "arrival-drawn" \}\)/);
+  assert.match(source, /onLiveFrame\(\)\s*\{\s*dispatchHandoff\(\{ type: "reveal-finished" \}\)/);
+  assert.doesNotMatch(source + css, /startLobbyExposureOut/,
+    "A CSS timer must not hand out control before the actual gallery frame.");
+  const arrival = readSource("lobby/corridorArrival.ts");
+  assert.match(arrival, /pipeline\.render\(\);\s*live = true;\s*waitForSubmission\(\);/);
+  assert.match(arrival, /if \(live\) \{\s*pipeline\.render\(\);\s*if \(!pending\) arrival\.onLiveFrame\(\)/);
+  assert.match(arrival, /if \(progress >= CORRIDOR_MOVEMENT\) pipeline\.render\(\);\s*assembly\.draw\(progress\)/,
+    "Refresh the real view behind every controllable frame, including the first one.");
+  assert.match(arrival, /assembly\.draw\(progress\)[\s\S]*progress >= CORRIDOR_MOVEMENT[\s\S]*arrival\.onMovementReady\(\)/);
+  assert.doesNotMatch(arrival, /setRenderTarget\(source\)|source\.dispose\(\)/,
+    "Borrow the display texture. Redirecting the main pass can recompile its lighting during movement.");
+  assert.doesNotMatch(arrival, /readPixels|readRenderTargetPixels|new WebGPURenderer|new WebGLRenderer|\.glb\b/);
 });
 
 test("the main runtime no longer depends on the legacy entry transition", () => {

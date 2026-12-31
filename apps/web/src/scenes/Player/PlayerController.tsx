@@ -17,16 +17,23 @@ import {
   type SpaceLookRotationDebugSample,
 } from "../debug/spaceMovementDebug";
 import { useKeyboard } from "../controls/useKeyboard";
-import { useFootsteps, SPRINT_SPEED } from "./useFootsteps";
+import { MOTION_JUMP_EVENT, readMotion, setGaitPreview } from "../../space/spaceMotionSettings";
+import { useFootsteps } from "./useFootsteps";
 import {
-  EYE_OFFSET,
   PLAYER_CAPSULE_HALF_HEIGHT,
   PLAYER_CAPSULE_RADIUS,
+  playerEyeOffset,
+  spawnToCameraPosition,
 } from "../gallery/resolveGallerySpawn";
 import { GALLERY_INITIAL_LOOK_DIRECTION, GALLERY_INITIAL_LOOK_DISTANCE } from "../gallery/galleryConfig";
 import {
   advanceStepCycle,
+  advanceViewMotion,
+  initialViewMotion,
+  jumpLaunch,
   initialStepCycle,
+  initialFloorMotion,
+  smoothFloor,
   initialPlayerSpawnMotionState,
   nextLandingStepState,
 } from "./playerMotion";
@@ -34,15 +41,13 @@ import type { SpacePlayerPose } from "../../space/spaceDailyResume";
 
 type RigidBodyRef = React.ElementRef<typeof RigidBody>;
 
-const WALK_SPEED = 2.45;
-const JUMP_HEIGHT_M = 0.4;
-const JUMP_DURATION_SCALE = 0.8;
-const JUMP_GRAVITY_SCALE = 1 / (JUMP_DURATION_SCALE * JUMP_DURATION_SCALE);
-/** Higher = reaches target speed faster when starting / changing direction. */
-const MOVE_ACCEL = 11;
-/** Higher = stops faster when keys are released. */
-const MOVE_DECEL = 15;
 const PLAYER_PHYSICS_TIME_STEP = 1 / 60;
+
+function applyFieldOfView(camera: THREE.Camera, degrees: number) {
+  if (!(camera instanceof THREE.PerspectiveCamera) || camera.fov === degrees) return;
+  camera.fov = degrees;
+  camera.updateProjectionMatrix();
+}
 
 /** Smoothstep on the per-frame blend — softer ease-in/out at start and stop. */
 function easedMoveBlend(raw: number) {
@@ -50,11 +55,11 @@ function easedMoveBlend(raw: number) {
   return t * t * (3 - 2 * t);
 }
 
-function initialLookAtFromSpawn(spawn: [number, number, number]): [number, number, number] {
+function initialLookAtFromEye(eye: [number, number, number]): [number, number, number] {
   return [
-    spawn[0] + GALLERY_INITIAL_LOOK_DIRECTION[0] * GALLERY_INITIAL_LOOK_DISTANCE,
-    spawn[1] + EYE_OFFSET + GALLERY_INITIAL_LOOK_DIRECTION[1] * GALLERY_INITIAL_LOOK_DISTANCE,
-    spawn[2] + GALLERY_INITIAL_LOOK_DIRECTION[2] * GALLERY_INITIAL_LOOK_DISTANCE,
+    eye[0] + GALLERY_INITIAL_LOOK_DIRECTION[0] * GALLERY_INITIAL_LOOK_DISTANCE,
+    eye[1] + GALLERY_INITIAL_LOOK_DIRECTION[1] * GALLERY_INITIAL_LOOK_DISTANCE,
+    eye[2] + GALLERY_INITIAL_LOOK_DIRECTION[2] * GALLERY_INITIAL_LOOK_DISTANCE,
   ];
 }
 
@@ -78,18 +83,21 @@ export function PlayerController({
   const colliderRef = useRef<RapierCollider>(null);
   const controllerRef = useRef<ReturnType<typeof world.createCharacterController> | null>(null);
   const bobRef = useRef(0);
-  const idlePhase = useRef(0);
-  const idleRef = useRef(0);
+  const swayRef = useRef(0);
+  const floorRef = useRef(initialFloorMotion());
+  const surgeRef = useRef(0);
+  const viewRef = useRef(initialViewMotion());
+  const lateralRef = useRef(0);
+  const runRef = useRef(0);
   const enabledRef = useRef(enabled);
   const onPoseSampleRef = useRef(onPoseSample);
   const spawnKeyRef = useRef<string | null>(null);
   const pendingJumpRef = useRef(false);
-  const jumpedThisAirRef = useRef(false);
+  const jumpGravityRef = useRef(0);
   const landingStepArmedRef = useRef(false);
 
   const tmp = useMemo(
     () => ({
-      move: new THREE.Vector3(),
       forward: new THREE.Vector3(),
       right: new THREE.Vector3(),
       up: new THREE.Vector3(0, 1, 0),
@@ -113,7 +121,13 @@ export function PlayerController({
     if (!enabled) {
       lookRotationDebugRef.current = null;
       stepCycleRef.current = initialStepCycle();
-      bobRef.current = 0;
+      bobRef.current = swayRef.current = surgeRef.current = 0;
+      lateralRef.current = runRef.current = 0;
+      viewRef.current = initialViewMotion();
+      floorRef.current = initialFloorMotion();
+      horizontalVelocity.current.set(0, 0, 0);
+      pendingJumpRef.current = false;
+      setGaitPreview(null);
     }
   }, [enabled, stepCycleRef]);
 
@@ -150,16 +164,20 @@ export function PlayerController({
     horizontalVelocity.current.set(0, 0, 0);
     grounded.current = spawnMotion.grounded;
     stepCycleRef.current = initialStepCycle();
-    bobRef.current = 0;
+    bobRef.current = swayRef.current = surgeRef.current = 0;
+    lateralRef.current = runRef.current = 0;
+    viewRef.current = initialViewMotion();
+    floorRef.current = initialFloorMotion();
     landingStepArmedRef.current = spawnMotion.landingStepArmed;
-    jumpedThisAirRef.current = false;
+    jumpGravityRef.current = 0;
     pendingJumpRef.current = false;
-    camera.position.set(position[0], position[1] + EYE_OFFSET, position[2]);
+    const eye = spawnToCameraPosition(position, readMotion().values.eye);
+    camera.position.fromArray(eye);
     if (initialPose) {
       tmp.lookEuler.set(initialPose.pitchRad, initialPose.yawRad, 0, "YXZ");
       camera.quaternion.setFromEuler(tmp.lookEuler);
     } else {
-      camera.lookAt(...initialLookAtFromSpawn(position));
+      camera.lookAt(...initialLookAtFromEye(eye));
     }
     lookRotationDebugRef.current = null;
     frameRateDebugRef.current = null;
@@ -177,8 +195,15 @@ export function PlayerController({
       pendingJumpRef.current = true;
     };
 
+    const previewJump = () => {
+      if (enabledRef.current && !document.pointerLockElement) pendingJumpRef.current = true;
+    };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener(MOTION_JUMP_EVENT, previewJump);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener(MOTION_JUMP_EVENT, previewJump);
+    };
   }, []);
 
   useFrame((_, delta) => {
@@ -197,33 +222,43 @@ export function PlayerController({
     // Collision and saved poses continue to use the simulated body.
     const displayBody = rigidBodyStates.get(body.handle)?.object;
     const position = displayBody && enabledRef.current ? displayBody.getWorldPosition(tmp.displayPosition) : t;
-    let eyeHeight = EYE_OFFSET;
+    const { values: settings, preview } = readMotion();
+    const amount = settings.amount / 100;
+    let eyeHeight = playerEyeOffset(settings.eye);
     if (enabledRef.current) {
       const frameSeconds = Math.min(delta, 0.1);
       const yawStep = Number(!!keys.ArrowLeft) - Number(!!keys.ArrowRight);
       const pitchStep = Number(!!keys.ArrowUp) - Number(!!keys.ArrowDown);
       if (document.pointerLockElement && (yawStep || pitchStep)) {
-        const seconds = Math.min(frameSeconds, .05);
+        const angle = frameSeconds * THREE.MathUtils.degToRad(settings.keyTurn);
         const look = tmp.lookEuler.setFromQuaternion(camera.quaternion, "YXZ");
-        look.y += yawStep * seconds * 1.64;
-        look.x = THREE.MathUtils.clamp(look.x + pitchStep * seconds * 1.1, -Math.PI / 2, Math.PI / 2);
+        look.y += yawStep * angle;
+        look.x = THREE.MathUtils.clamp(look.x + pitchStep * angle * 2 / 3, -Math.PI / 2, Math.PI / 2);
         camera.quaternion.setFromEuler(look);
       }
       // Smooth fixed physics samples between frames without advancing a second clock.
       bobRef.current = THREE.MathUtils.damp(bobRef.current, sampleStep(), 30, frameSeconds);
-      let idleTarget = 0;
-      if (grounded.current && horizontalVelocity.current.lengthSq() <= 0.0025 ** 2) {
-        idlePhase.current += frameSeconds;
-        const phase = idlePhase.current;
-        idleTarget = 0.007 * (Math.sin(phase * 0.9) * 0.6 +
-          Math.sin(phase * 1.7 + 1.3) * 0.3 + Math.sin(phase * 2.3 + 2.4) * 0.1);
-      }
-      idleRef.current = THREE.MathUtils.damp(idleRef.current, idleTarget, 8, frameSeconds);
-      eyeHeight += bobRef.current + idleRef.current;
+      swayRef.current = THREE.MathUtils.damp(swayRef.current, stepCycleRef.current.swayTarget, 22, frameSeconds);
+      surgeRef.current = THREE.MathUtils.damp(surgeRef.current, stepCycleRef.current.surgeTarget, 22, frameSeconds);
+      const view = viewRef.current;
+      const idle = !preview && grounded.current && horizontalVelocity.current.lengthSq() <= 0.0025 ** 2;
+      advanceViewMotion(view, settings, idle, lateralRef.current, runRef.current, frameSeconds);
+      const fov = settings.fov + view.sprint * settings.sprintFov * amount;
+      applyFieldOfView(camera, Math.round(fov * 1000) / 1000);
+      eyeHeight += amount * (bobRef.current + view.breath - view.dip) +
+        smoothFloor(floorRef.current, position.y, grounded.current, frameSeconds, settings.stairs);
     }
-    camera.position.set(position.x, position.y + eyeHeight, position.z);
+    tmp.lookEuler.setFromQuaternion(camera.quaternion, "YXZ");
+    const sideways = amount * (swayRef.current + viewRef.current.drift + viewRef.current.bankShift);
+    const surge = amount * surgeRef.current;
+    const sin = Math.sin(tmp.lookEuler.y);
+    const cos = Math.cos(tmp.lookEuler.y);
+    camera.position.set(
+      position.x + cos * sideways - sin * surge,
+      position.y + eyeHeight,
+      position.z - sin * sideways - cos * surge,
+    );
     if (onPoseSampleRef.current) {
-      tmp.lookEuler.setFromQuaternion(camera.quaternion, "YXZ");
       onPoseSampleRef.current({
         position: [t.x, t.y, t.z],
         yawRad: tmp.lookEuler.y,
@@ -241,48 +276,43 @@ export function PlayerController({
     const dt = PLAYER_PHYSICS_TIME_STEP;
     const t = body.translation();
 
-    camera.getWorldDirection(tmp.forward);
-    tmp.forward.set(tmp.forward.x, 0, tmp.forward.z);
-    if (tmp.forward.lengthSq() < 1e-6) tmp.forward.set(0, 0, -1);
-    tmp.forward.normalize();
-    tmp.right.copy(tmp.forward).cross(tmp.up).normalize();
+    // Yaw remains meaningful when looking straight up or down.
+    tmp.lookEuler.setFromQuaternion(camera.quaternion, "YXZ");
+    tmp.forward.set(-Math.sin(tmp.lookEuler.y), 0, -Math.cos(tmp.lookEuler.y));
+    tmp.right.copy(tmp.forward).cross(tmp.up);
 
-    tmp.move.set(0, 0, 0);
-    if (keys.KeyW) tmp.move.add(tmp.forward);
-    if (keys.KeyS) tmp.move.sub(tmp.forward);
-    if (keys.KeyD) tmp.move.add(tmp.right);
-    if (keys.KeyA) tmp.move.sub(tmp.right);
+    const { values: settings, preview } = readMotion();
+    const forward = Number(!!keys.KeyW) - Number(!!keys.KeyS);
+    const sideways = Number(!!keys.KeyD) - Number(!!keys.KeyA);
+    const isMoving = !!(forward || sideways);
+    const sprinting = settings.tapRun ? !!keys.runLatched : !!(keys.ShiftLeft || keys.ShiftRight);
+    const maxSpeed = sprinting ? settings.sprint : settings.walk;
+    // Normalize before directional scaling so diagonal movement cannot exceed maxSpeed.
+    const speed = maxSpeed / Math.max(1, Math.hypot(forward, sideways));
+    tmp.targetVel.copy(tmp.forward).multiplyScalar(forward * speed * (forward < 0 ? settings.reverse / 100 : 1));
+    tmp.targetVel.addScaledVector(tmp.right, sideways * speed * settings.strafe / 100);
 
-    const isMoving = tmp.move.lengthSq() > 0;
-    if (isMoving) tmp.move.normalize();
-
-    const sprinting = keys.ShiftLeft || keys.ShiftRight;
-    const maxSpeed = sprinting ? SPRINT_SPEED : WALK_SPEED;
-    if (isMoving) tmp.targetVel.copy(tmp.move).multiplyScalar(maxSpeed);
-    else tmp.targetVel.set(0, 0, 0);
-
-    const rate = isMoving ? MOVE_ACCEL : MOVE_DECEL;
-    const blend = easedMoveBlend(1 - Math.exp(-rate * dt));
+    const rate = isMoving ? settings.acceleration : settings.braking;
+    const control = grounded.current ? 1 : settings.airControl / 100;
+    const blend = easedMoveBlend(1 - Math.exp(-rate * dt)) * control;
     horizontalVelocity.current.lerp(tmp.targetVel, blend);
 
     tmp.step.copy(horizontalVelocity.current).multiplyScalar(dt);
     const desiredHorizontal = tmp.step;
 
     const wasGrounded = grounded.current;
-    const g = -9.81;
-    const jumpGravity = Math.abs(g) * JUMP_GRAVITY_SCALE;
     if (grounded.current && verticalVelocity.current < 0) verticalVelocity.current = 0;
     if (pendingJumpRef.current) {
       pendingJumpRef.current = false;
       if (grounded.current) {
-        verticalVelocity.current = Math.sqrt(2 * jumpGravity * JUMP_HEIGHT_M);
+        const jump = jumpLaunch(settings, dt);
+        verticalVelocity.current = jump.velocity;
+        jumpGravityRef.current = jump.gravity;
         grounded.current = false;
-        jumpedThisAirRef.current = true;
         stepCycleRef.current.pending = "takeoff";
       }
     }
-    const gravityScale = jumpedThisAirRef.current ? JUMP_GRAVITY_SCALE : 1;
-    verticalVelocity.current += g * gravityScale * dt;
+    verticalVelocity.current -= (jumpGravityRef.current || 9.81) * dt;
 
     const desired = {
       x: desiredHorizontal.x,
@@ -340,7 +370,10 @@ export function PlayerController({
       });
       landingStepArmedRef.current = landingStep.landingStepArmed;
       if (landingStep.shouldPlayLandingStep) {
-        jumpedThisAirRef.current = false;
+        jumpGravityRef.current = 0;
+        const view = viewRef.current;
+        view.impact = THREE.MathUtils.clamp((-verticalVelocity.current - 1) / 2.5, 0, 1);
+        view.impactAge = 0;
         stepCycleRef.current.pending = "land";
       }
     }
@@ -349,7 +382,15 @@ export function PlayerController({
 
     body.setNextKinematicTranslation({ x: t.x + m.x, y: t.y + m.y, z: t.z + m.z });
 
-    advanceStepCycle(stepCycleRef.current, grounded.current, horizontalDistance, WALK_SPEED * dt, sprinting);
+    // Preview only drives the stride and sound. It never moves the capsule or saved pose.
+    if (preview && (isMoving || !grounded.current)) setGaitPreview(null);
+    const trial = preview && !isMoving && grounded.current ? preview : null;
+    const distance = trial ? settings[trial] * dt : horizontalDistance;
+    const running = trial ? trial === "sprint" : sprinting;
+    const sideDistance = m.x * tmp.right.x + m.z * tmp.right.z;
+    lateralRef.current = grounded.current ? THREE.MathUtils.clamp(sideDistance / (maxSpeed * dt), -1, 1) : 0;
+    runRef.current = running && grounded.current ? Math.min(1, distance / (settings.sprint * dt)) : 0;
+    advanceStepCycle(stepCycleRef.current, grounded.current, distance, settings.walk * dt, running, settings);
   });
 
   return (

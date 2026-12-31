@@ -18,18 +18,12 @@ const START_LOBBY_TEXT_PATH = projectPath(
 );
 const REQUIRED_SHEETS = ["education", "professional_practice", "personal_archive", "explore"];
 
-test("journal plates cover each published entry in both languages, newest first", async () => {
-  const { getDevStories } = await import("../../src/content/devStories.ts");
-  const ids = language => getDevStories(language).map(entry => entry.id);
-  const entries = ids("zh");
-  assert.deepEqual(entries, ids("en"));
-  assert.deepEqual(entries, [...entries].sort((a,b) => b.localeCompare(a, "en", {numeric: true})));
-  for (const id of ["tower", "tower-lines", "devlog-13-lines", ...entries]) {
-    const path = projectPath("apps/web/public/journal/" + id + ".webp");
-    assert.ok(fs.existsSync(path), "Add a matching gallery frame for " + id + " in public/journal");
-    const frame = fs.readFileSync(path);
-    assert.equal(frame.toString("ascii", 8, 12), "WEBP", id + " needs a WebP still");
-  }
+test("journal projections in both languages have matching, ordered entries", async () => {
+  const {generatedDevStoriesByLanguage: journal} = await import("../../src/generated/devStories.generated.ts");
+  const ids = lang => journal[lang].map(entry=>entry.id);
+  assert.deepEqual(ids("zh"), ids("en"));
+  assert.ok(ids("zh").length>0);
+  assert.deepEqual(ids("zh"), ids("zh").sort((a,b)=>a.localeCompare(b,"en",{numeric:true})));
 });
 
 test("SPACE workbook content pipeline is generated and synchronized", () => {

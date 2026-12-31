@@ -5,12 +5,11 @@ import { positionFrameCaption } from "../../space/frameCaption";
 import { resolveAimTarget, type ExhibitTarget, type WorkExhibitTarget } from "../../exhibits/exhibitTarget";
 import { isPendingEscapePointerLockRecovery } from "../../space/requestSpacePointerLock";
 import { createExhibitOcclusion } from "./accelerateExhibitRaycasts.ts";
+import { EXHIBIT_INTERACTION_RAYCAST_FAR } from "./exhibitPlacement.ts";
 import { useExhibitInteractionTargets } from "./exhibitInteractionRegistry";
 import { publishSpaceRaycastDebug } from "../debug/spaceMovementDebug";
 import { spaceExplorationStore } from "../../space/quests/spaceQuests";
 import { updateExhibitFocusSample, type ExhibitFocusSample } from "../../rendering/exhibitFocusDepth";
-
-const EXHIBIT_INTERACTION_RAYCAST_FAR = 30;
 
 export function ExhibitRaycast({
   onTargetChange,

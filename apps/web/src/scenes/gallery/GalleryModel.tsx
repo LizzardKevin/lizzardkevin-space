@@ -180,7 +180,7 @@ export const GalleryModel = memo(function GalleryModel({
       <GalleryDirections root={gltf.scene} />
       <GalleryPrints />
       <Arrival />
-      <ArchiveRoom />
+      <ArchiveRoom active={projectorInteractive} />
       <GalleryScreens exhibits={exhibits} active={projectorInteractive} />
       <ExhibitSelector root={gltf.scene} />
       <ExhibitPlacement

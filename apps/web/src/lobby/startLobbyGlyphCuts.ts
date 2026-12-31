@@ -1,149 +1,68 @@
-import { BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2, Vector3 } from "three";
-import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
-import type { Font } from "three/addons/loaders/FontLoader.js";
+import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, ShapePath, ShapeUtils, Vector2, Vector3 } from "three";
+import title from "./spaceInkTitle.generated.json" with { type: "json" };
+import { LOBBY_OUTLINES, LOBBY_RIM, type LobbyOutline } from "./lobbyGlassProfiles.ts";
 
-type GlyphCut = Readonly<{ piece: number; angle: number; offset: number }>;
+export type InkGlyph = keyof typeof title.outlines;
+type GlyphCut = readonly [piece: number, angleDegrees: number, offsetInFontUnits: number];
 type CutVertex = { position: Vector3; normal: Vector3 };
 type CutTriangles = { positions: number[]; normals: number[] };
 
-// The signature uses a smaller font with the same bevel and extrusion as the main title.
-export const SIGNATURE_GLYPH_CUTS: Readonly<Record<string, readonly GlyphCut[]>> = {
-  L: [
-    { piece: 0, angle: 111, offset: 0 },
-    { piece: 1, angle: 139, offset: -0.04 },
-    { piece: 0, angle: 66, offset: 0.0638 },
-    { piece: 3, angle: 66, offset: -0.1504 },
-    { piece: 1, angle: 154, offset: 0.1039 },
-    { piece: 4, angle: 22, offset: 0.0332 },
-  ],
-  I: [
-    { piece: 0, angle: 83, offset: 0.0224 },
-    { piece: 1, angle: 125, offset: -0.1043 },
-    { piece: 0, angle: 37, offset: 0.0638 },
-    { piece: 2, angle: 154, offset: -0.0031 },
-    { piece: 0, angle: 96, offset: 0.1497 },
-    { piece: 4, angle: 53, offset: -0.029 },
-  ],
-  Z: [
-    { piece: 0, angle: 96, offset: -0.0469 },
-    { piece: 0, angle: 154, offset: -0.0008 },
-    { piece: 2, angle: 66, offset: -0.1451 },
-    { piece: 0, angle: 53, offset: 0.111 },
-    { piece: 1, angle: 125, offset: 0.1252 },
-    { piece: 4, angle: 22, offset: 0.0188 },
-  ],
-  A: [
-    { piece: 0, angle: 66, offset: -0.0537 },
-    { piece: 0, angle: 22, offset: 0.0724 },
-    { piece: 2, angle: 154, offset: 0.0229 },
-    { piece: 1, angle: 111, offset: 0.094 },
-    { piece: 4, angle: 22, offset: -0.0083 },
-    { piece: 2, angle: 154, offset: -0.0148 },
-  ],
-  R: [
-    { piece: 0, angle: 111, offset: 0.0269 },
-    { piece: 1, angle: 154, offset: -0.0976 },
-    { piece: 0, angle: 37, offset: 0.0637 },
-    { piece: 2, angle: 66, offset: -0.1285 },
-    { piece: 1, angle: 154, offset: 0.1482 },
-    { piece: 3, angle: 83, offset: -0.0182 },
-  ],
-  D: [
-    { piece: 0, angle: 83, offset: 0.0333 },
-    { piece: 1, angle: 154, offset: 0.04 },
-    { piece: 0, angle: 37, offset: 0.0581 },
-    { piece: 3, angle: 37, offset: 0.0142 },
-    { piece: 0, angle: 169, offset: -0.0419 },
-    { piece: 5, angle: 111, offset: -0.1471 },
-  ],
-  K: [
-    { piece: 0, angle: 125, offset: 0.0037 },
-    { piece: 0, angle: 53, offset: -0.0007 },
-    { piece: 2, angle: 169, offset: -0.0125 },
-    { piece: 0, angle: 22, offset: 0.0606 },
-    { piece: 2, angle: 154, offset: 0.1244 },
-    { piece: 5, angle: 53, offset: -0.037 },
-  ],
-  E: [
-    { piece: 0, angle: 96, offset: -0.0234 },
-    { piece: 0, angle: 154, offset: 0.0959 },
-    { piece: 2, angle: 37, offset: -0.1163 },
-    { piece: 1, angle: 66, offset: 0.1418 },
-    { piece: 3, angle: 125, offset: -0.1498 },
-    { piece: 2, angle: 53, offset: 0.025 },
-  ],
-  V: [
-    { piece: 0, angle: 169, offset: -0.0374 },
-    { piece: 0, angle: 139, offset: 0.0966 },
-    { piece: 2, angle: 53, offset: 0.0568 },
-    { piece: 1, angle: 83, offset: -0.0883 },
-    { piece: 3, angle: 83, offset: 0.1392 },
-    { piece: 1, angle: 154, offset: 0.0457 },
-  ],
-  N: [
-    { piece: 0, angle: 22, offset: -0.0251 },
-    { piece: 0, angle: 139, offset: -0.1023 },
-    { piece: 2, angle: 37, offset: -0.1191 },
-    { piece: 0, angle: 53, offset: 0.1541 },
-    { piece: 1, angle: 169, offset: -0.0237 },
-    { piece: 4, angle: 96, offset: 0.1011 },
-  ],
+// Distances are measured from the centered glyph. The first cuts of L, i and E
+// separate the original disconnected components before slicing individual strokes.
+const cuts: Record<InkGlyph, readonly GlyphCut[]> = {
+  "L": [[0, 90, -156], [0, 0, -3.96], [0, 29, 110.37], [2, 52, -35.23], [4, 65, -256.42], [2, 105, 294.46]],
+  "i": [[0, 87, 164.03], [0, 23, 136.58], [2, 167, -14.97], [3, 74, -158.44], [2, 114, -16.24], [3, 126, -91.86]],
+  "z": [[0, 118, 18.75], [1, 53, -139.99], [0, 29, 89.93], [2, 130, -104.69], [4, 168, 43.89], [1, 105, 217.58]],
+  "z.alt": [[0, 128, -25.14], [0, 65, 144.47], [2, 102, -185.26], [1, 54, -42.12], [0, 157, -0.42], [4, 75, -45.33]],
+  "a": [[0, 52, -29.15], [0, 15, 168.76], [2, 142, -74.22], [1, 74, 155.04], [3, 64, -177.82], [2, 165, -30.69]],
+  "r": [[0, 36, -24.68], [1, 129, 78.05], [0, 144, 95.4], [3, 62, -256.62], [1, 166, -88.52], [0, 15, -32.31]],
+  "d": [[0, 42, -42.9], [0, 24, 123.47], [2, 168, 96.56], [0, 141, -85.09], [4, 100, -310.86], [3, 127, 65.06]],
+  "K": [[0, 24, -84.61], [0, 115, 69.07], [2, 77, -126.66], [0, 48, 260.04], [4, 160, 113.17], [2, 141, -123.12]],
+  "e": [[0, 129, 17.71], [1, 104, -147.32], [0, 60, 92.61], [2, 15, 128.06], [1, 73, 5.75], [5, 157, -122.18]],
+  "v": [[0, 169, 6.24], [0, 30, -131.67], [2, 53, 114.54], [0, 143, 198.34], [4, 104, -146.95], [2, 74, -167.56]],
+  "n": [[0, 166, -36.49], [0, 104, 23.52], [2, 49, 96.36], [0, 29, -10.76], [3, 131, 3.6], [5, 74, -151.11]],
+  "S": [[0, 63, 3.8], [0, 73, 236.43], [2, 102, -132.52], [3, 19, -101.07], [1, 125, 24.46], [0, 159, 11.26]],
+  "P": [[0, 54, 11.06], [0, 106, 225.27], [2, 15, -217.65], [1, 37, 229.58], [0, 156, 145.56], [4, 130, -10.6]],
+  "A": [[0, 24, 42.11], [1, 73, -138.29], [0, 105, 99.48], [3, 36, -290.55], [2, 147, 150.22], [1, 115, -174.68]],
+  "C": [[0, 77, -2.01], [0, 105, 207.77], [2, 168, 95.61], [1, 143, 65.55], [4, 14, -35.18], [0, 29, 116.87]],
+  "E": [[0, 90, 140], [1, 88, -135.59], [0, 20, 94.94], [2, 146, 0.94], [4, 17, -117.41], [0, 61, 312.75]],
 };
 
-export const SPACE_GLYPH_CUTS: Readonly<Record<string, readonly GlyphCut[]>> = {
-  S: [
-    { piece: 0, angle: 104.6, offset: 0.0174 },
-    { piece: 1, angle: 22, offset: 0.1215 },
-    { piece: 0, angle: 139, offset: 0.3952 },
-    { piece: 3, angle: 66, offset: -0.4893 },
-    { piece: 1, angle: 37, offset: 0.3477 },
-    { piece: 4, angle: 83, offset: -0.4093 },
-  ],
-  P: [
-    { piece: 0, angle: 100.2, offset: 0.0846 },
-    { piece: 0, angle: 139, offset: 0.4339 },
-    { piece: 2, angle: 37, offset: -0.0805 },
-    { piece: 1, angle: 22, offset: 0.1625 },
-    { piece: 4, angle: 154, offset: 0.1558 },
-    { piece: 1, angle: 66, offset: 0.4445 },
-  ],
-  A: [
-    { piece: 0, angle: 77.6, offset: 0.0469 },
-    { piece: 1, angle: 22, offset: -0.3489 },
-    { piece: 1, angle: 154, offset: -0.3595 },
-    { piece: 0, angle: 111, offset: 0.3702 },
-    { piece: 2, angle: 66, offset: -0.1918 },
-    { piece: 1, angle: 169, offset: 0.0195 },
-  ],
-  C: [
-    { piece: 0, angle: 80.9, offset: -0.0059 },
-    { piece: 1, angle: 22, offset: -0.0630 },
-    { piece: 0, angle: 139, offset: 0.2614 },
-    { piece: 3, angle: 53, offset: -0.4916 },
-    { piece: 0, angle: 22, offset: -0.1437 },
-    { piece: 4, angle: 125, offset: -0.1656 },
-  ],
-  E: [
-    { piece: 0, angle: 98, offset: -0.1783 },
-    { piece: 0, angle: 154, offset: 0.3896 },
-    { piece: 1, angle: 66, offset: 0.3597 },
-    { piece: 3, angle: 66, offset: -0.5014 },
-    { piece: 2, angle: 125, offset: 0.0549 },
-    { piece: 4, angle: 22, offset: 0.0046 },
-  ],
-};
+export function inkShapes(key: InkGlyph, height: number) {
+  const path = new ShapePath();
+  const s = height / title.cap;
+  for (const [start, ...segments] of title.outlines[key]) {
+    path.moveTo(start[0] * s, start[1] * s);
+    for (const [x, y, endX, endY] of segments) {
+      if (endX === undefined) path.lineTo(x * s, y * s);
+      else path.quadraticCurveTo(x * s, y * s, endX * s, endY * s);
+    }
+  }
+  return path.toShapes(false);
+}
 
-export function createCenteredLobbyTextGeometry(text: string, font: Font, size: number, depth: number, center?: Vector3) {
-  const geometry = new TextGeometry(text, {
-    font,
-    size,
+export function createCenteredLobbyTextGeometry(
+  key: InkGlyph, size: number, depth: number, center?: Vector3, outline: LobbyOutline = LOBBY_OUTLINES[0],
+) {
+  // The two edge treatments change only the housing. Keep the font's own corners
+  // and holes on the cap, including the contextual second z in LizzardKevin.
+  const rim = size * LOBBY_RIM;
+  const roll = size * outline.roll;
+  const geometry = new ExtrudeGeometry(inkShapes(key, size), {
     depth,
-    curveSegments: 3,
+    curveSegments: size > 1 ? 5 : 3,
     bevelEnabled: true,
-    bevelSegments: 1,
-    bevelSize: 0.025,
-    bevelThickness: 0.025,
+    bevelSegments: 3,
+    bevelSize: rim,
+    bevelThickness: roll,
   });
+  // Recess the cap below the first bevel ring, leaving a continuous raised white lip.
+  // Cut this final solid so the inlay and rim stay attached during both flights.
+  const positions = geometry.getAttribute("position");
+  for (let i = 0; i < positions.count; i++) {
+    if (positions.getZ(i) > depth + roll * .99) positions.setZ(i, depth + roll * .57);
+  }
+  geometry.computeVertexNormals();
   geometry.computeBoundingBox();
   const bounds = geometry.boundingBox;
   if (bounds) {
@@ -207,7 +126,7 @@ function traceCutContours(segments: readonly [Vector3, Vector3][]): Vector3[][] 
 }
 
 /** Slice through the bevel, shell and any earlier fracture faces. */
-function sliceGlyphPiece(source: BufferGeometry, { angle, offset }: GlyphCut) {
+function sliceGlyphPiece(source: BufferGeometry, angle: number, offset: number) {
   const position = source.getAttribute("position");
   const normal = source.getAttribute("normal");
   const radians = angle * Math.PI / 180;
@@ -280,11 +199,11 @@ function sliceGlyphPiece(source: BufferGeometry, { angle, offset }: GlyphCut) {
 }
 
 /** Each cut replaces one piece in place with the positive and negative sides of its plane. */
-export function splitLobbyGlyphGeometry(source: TextGeometry, cuts: readonly GlyphCut[]) {
+export function splitLobbyGlyphGeometry(source: BufferGeometry, key: InkGlyph, size: number) {
   const pieces: BufferGeometry[] = [source];
-  for (const cut of cuts) {
-    const piece = pieces[cut.piece];
-    pieces.splice(cut.piece, 1, ...sliceGlyphPiece(piece, cut));
+  for (const [index, angle, offset] of cuts[key]) {
+    const piece = pieces[index];
+    pieces.splice(index, 1, ...sliceGlyphPiece(piece, angle, offset * size / title.cap));
     if (piece !== source) piece.dispose();
   }
   return pieces.map((geometry) => {

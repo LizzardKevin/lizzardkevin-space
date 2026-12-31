@@ -4,8 +4,11 @@ export function isRuntimePublicAsset(path: string): boolean {
   const file = normalized.split("/").at(-1);
   return file !== ".gitkeep" && file !== "readme.md" &&
     normalized !== "models/gallery_main.glb" &&
-    normalized !== "particles/arch_storyline_studio.particles.bin" &&
-    !/^exhibits\/arch_waterfront_complex\/img\/0[23479]\.webp$/.test(normalized) &&
+    !/^exhibits\/[^/]+\/focus_[^/]+\.glb$/.test(normalized) &&
+    normalized !== "exhibits/arch_lunar_station/lunar_station_lowpoly.glb" &&
+    normalized !== "exhibits/arch_3d_printing_architecture/video/final-clip-without-bgm.mp4" &&
+    !/^exhibits\/(?:game_detective_study|game_shenzhen_waters|photo_nyc_storybook)\/video\//.test(normalized) &&
+    !/(?:^|\/)arch_waterfront_complex(?:[./]|$)/.test(normalized) &&
     normalized !== "exhibits/projector-selection/space selected/slide_033.webp" &&
     !normalized.endsWith(".source.glb") &&
     !normalized.endsWith(".report.json") &&

@@ -1,3 +1,4 @@
+import { readVolume } from "../helpers/volume.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -423,7 +424,7 @@ test("mounted exhibition finishes follow the original Home Alive solids and pale
   }
 });
 
-test("atrium models preserve interiors behind reflective blue and clear glass", async () => {
+test("Sky Village retains interiors behind reflective blue and clear glass", async () => {
   const { studyGlass, studySurfaces } = await importSourceModule("scenes/gallery/archiveStudy.ts");
   const bytes = fs.readFileSync(publicPath("models", "atrium-studies.glb"));
   const gltf = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
@@ -436,42 +437,24 @@ test("atrium models preserve interiors behind reflective blue and clear glass", 
   }
   assert.ok(blue.opacity > clear.opacity && blue.color.b > blue.color.r * 2);
   assert.ok(Math.abs(clear.color.b - clear.color.r) < .03);
-  for (const [id, minimum] of [["arch_sky_village", 47000], ["arch_waterfront_complex", 85000]]) {
-    const source = gltf.scene.getObjectByName(id);
-    const parts = studySurfaces(source);
-    assert.equal(studySurfaces(source), parts);
-    assert.equal(parts.length, 3);
-    assert.ok(parts[0].index.count / 3 >= minimum, "Retain floors and partitions behind the windows");
-    let count = 0;
-    for (const part of parts) {
-      assert.ok(part.index.count > 0);
-      assert.equal(part.attributes.position, source.geometry.attributes.position);
-      assert.equal(part.index.array.buffer, source.geometry.index.array.buffer);
-      assert.equal(part.index.array.byteOffset, source.geometry.index.array.byteOffset + 2 * count);
-      count += part.index.count;
-    }
-    assert.equal(count, source.geometry.index.count);
-    if (id === "arch_waterfront_complex") {
-      // The Rhino wheel has 32 equally spaced cabins. Check every sector so
-      // global decimation cannot silently trade away the less visible ones.
-      const cabins = new Uint16Array(32);
-      const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-      const hub = new THREE.Vector3(-.584155, .899891, -.291297);
-      const { index, attributes: { position } } = parts[0];
-      for (let i = 0; i < index.count; i += 3) {
-        a.fromBufferAttribute(position, index.getX(i));
-        b.fromBufferAttribute(position, index.getX(i + 1));
-        c.fromBufferAttribute(position, index.getX(i + 2));
-        const { x, y, z } = a.add(b).add(c).divideScalar(3).sub(hub);
-        const along = x * .9133 + z * .4072;
-        const radius = Math.hypot(along, y);
-        if (radius < .66 || radius >= .70 || Math.abs(z * .9133 - x * .4072) > .045) continue;
-        cabins[(Math.round(Math.atan2(y, along) * 16 / Math.PI) + 32) % 32]++;
-      }
-      assert.ok(cabins.every(n => n >= 50), "Reduce the cabin meshes independently and retain their mounts");
-    }
-    source.geometry.dispose();
+  assert.deepEqual(gltf.scene.children.map(node => node.name), ["arch_sky_village"]);
+  assert.equal(gltf.parser.json.meshes.length, 1, "Only pack the active maquette");
+  assert.deepEqual(readWebpDimensions(fs.readFileSync(publicPath("models", "case-shadows.webp"))), [512, 512]);
+  const source = gltf.scene.getObjectByName("arch_sky_village");
+  const parts = studySurfaces(source);
+  assert.equal(studySurfaces(source), parts);
+  assert.equal(parts.length, 3);
+  assert.ok(parts[0].index.count / 3 >= 47000, "Retain floors and partitions behind the windows");
+  let count = 0;
+  for (const part of parts) {
+    assert.ok(part.index.count > 0);
+    assert.equal(part.attributes.position, source.geometry.attributes.position);
+    assert.equal(part.index.array.buffer, source.geometry.index.array.buffer);
+    assert.equal(part.index.array.byteOffset, source.geometry.index.array.byteOffset + 2 * count);
+    count += part.index.count;
   }
+  assert.equal(count, source.geometry.index.count);
+  source.geometry.dispose();
   blue.dispose();
   clear.dispose();
   texture.dispose();
@@ -600,10 +583,7 @@ test("Mongolia New City rests on the plinth in its rotated orientation", async (
   assert.ok(Math.max(...tall.map(p => p[0])) < center.x - .3, "towers keep the rotated position along the plinth");
   assert.ok(Math.max(...tall.map(p => p[1])) < center.z - .5, "towers move to the expected side after rotation");
   assert.ok(Math.max(...tall.map(p => p[0])) - Math.min(...tall.map(p => p[0])) > .5, "both towers remain separated");
-  const particle = fs.readFileSync(publicPath("particles", `${id}.particles.bin`));
-  assert.equal(particle.toString("ascii", 0, 4), "PVB1");
-  assert.equal(particle.readUInt32LE(8), 50_000);
-  assert.equal(particle.length, 36 + 50_000 * 7 * 4);
+  assert.ok(readVolume(id).count>10000);
 });
 
 test("active exhibit content samples have portfolio metadata and no pipeline copy", () => {

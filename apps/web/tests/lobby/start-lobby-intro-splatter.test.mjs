@@ -1,31 +1,220 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { FontLoader } from "three/addons/loaders/FontLoader.js";
-import { Euler, Matrix4, Mesh, PerspectiveCamera, Quaternion, Vector3 } from "three";
-import { LobbyTypeHover, poseLobbyHoverShard } from "../../src/lobby/startLobbyTypeHover.ts";
+import { createHash } from "node:crypto";
+import title from "../../src/lobby/spaceInkTitle.generated.json" with { type: "json" };
+import { Euler, Matrix4, Mesh, PerspectiveCamera, Quaternion, Vector3, Vector4 } from "three";
+import { LobbyTypeHover } from "../../src/lobby/startLobbyTypeHover.ts";
+import { LOBBY_CLICK, LOBBY_HOVER, LOBBY_OUTLINES, LOBBY_GLASS, LOBBY_FINISHES, initialGlassSettings } from "../../src/lobby/lobbyGlassProfiles.ts";
+import { createLobbyGlass, mapLobbyGlass } from "../../src/lobby/lobbyGlass.ts";
+import { SPACE_SMOKE } from "../../src/styles/spaceOptics.ts";
 import { createLobbyLetterLayout } from "../../src/lobby/startLobbyLetterLayout.ts";
+import { buildCorridorShell, corridorCuts, FOCUS_RANGE } from "../../src/lobby/corridorShards.ts";
+import { createCorridorView } from "../../src/lobby/corridorView.ts";
 import {
+  CORRIDOR_DEPTH_COMPRESSION, CORRIDOR_LOCK, CORRIDOR_MOVEMENT, planCorridorFlight, sampleCorridorFlight,
+} from "../../src/lobby/galleryPassageMotion.ts";
+import {
+  LobbyShatterClock,
+  LOBBY_DIVE_MS,
   START_LOBBY_INTRO_ASSEMBLED_CLOCK_S,
   START_LOBBY_INTRO_TOTAL_MS,
   START_LOBBY_INTRO_WIPE_MS,
+  lobbyDiveDistance,
+  sampleLobbyDive,
   planLobbyShardFlight,
   resolveLobbyIntroWipe,
   sampleLobbyIntroDefocus,
+  sampleLobbyDefocus,
   sampleLobbyShardFlight,
   setLobbyShardLocalPosition,
 } from "../../src/lobby/startLobbyIntroShatter.ts";
 import {
-  SIGNATURE_GLYPH_CUTS,
-  SPACE_GLYPH_CUTS,
+  inkShapes,
   createCenteredLobbyTextGeometry,
   splitLobbyGlyphGeometry,
 } from "../../src/lobby/startLobbyGlyphCuts.ts";
 
-const font = new FontLoader().parse(JSON.parse(readFileSync(
-  new URL("../../../../node_modules/three/examples/fonts/helvetiker_bold.typeface.json", import.meta.url),
-  "utf8",
-)));
+test("the sculpted title uses the approved SPACE Ink file, kerning and contextual double z", () => {
+  const root = new URL("../../public/fonts/space-ink/", import.meta.url);
+  const file = readFileSync(new URL("SPACE-Ink.woff2", root));
+  assert.equal(createHash("sha256").update(file).digest("hex"), title.sha256,
+    "Regenerate the physical title from the matching font with scripts/generate-space-ink-title.py");
+  assert.match(title.source, /SPACE Ink Version 1\.200/);
+  assert.match(readFileSync(new URL("OFL.txt", root), "utf8"), /SIL OPEN FONT LICENSE/i);
+  assert.equal(Object.keys(title.rows).join(" "), "LizzardKevin SPACE");
+  const shaped = title.rows.LizzardKevin;
+  assert.equal(shaped.map(g => g.key[0]).join(""), "LizzardKevin");
+  assert.deepEqual(shaped.slice(2,4).map(g => g.key), ["z","z.alt"]);
+  assert.notDeepEqual(title.outlines.z, title.outlines["z.alt"]);
+  assert.deepEqual(shaped.map(g => g.x), [0,614,918,1505,2142,2744,3283,3913,4660,5262,5826,6114]);
+  for (const [key, bodies] of [["L", 2], ["i", 2], ["E", 3]]) assert.equal(inkShapes(key, 1).length, bodies);
+  for (const key of ["P", "A", "a", "d", "e"]) assert.equal(inkShapes(key, 1)[0].holes.length, 1);
+});
+
+test("both exits reverse the opening focus pull through the same depth aperture", () => {
+  const lobby = readFileSync(new URL("../../src/lobby/StartLobby.tsx", import.meta.url), "utf8");
+  assert.match(lobby, /<LobbyAperture clock=\{props.shatterClock\}/);
+  assert.match(lobby, /depart\("gallery"\)/);
+  assert.match(lobby, /depart\("studio"\)/);
+  for (let i = 0; i <= 20; i++) {
+    const progress = i / 20;
+    const opening = sampleLobbyDefocus(1250 - 1110 * progress, null);
+    const leaving = sampleLobbyDefocus(START_LOBBY_INTRO_TOTAL_MS, 0.13 + 0.65 * progress);
+    assert.ok(Math.abs(opening - leaving) < 1e-6);
+  }
+  assert.equal(sampleLobbyDefocus(START_LOBBY_INTRO_TOTAL_MS, 0), 0);
+  assert.equal(sampleLobbyDefocus(START_LOBBY_INTRO_TOTAL_MS, 0.8), 1);
+});
+
+test("OPT2 B resin stays smooth at rest and on hover, with no inactive display pattern", () => {
+  assert.equal(LOBBY_GLASS.smoke, SPACE_SMOKE);
+  assert.deepEqual(SPACE_SMOKE, {
+    absorb: 0x85919c, ior: 1.75, wall: 11, transmission: 1, roughness: .10,
+    dispersion: 12, coat: .89, aberration: 1, pattern: 0, haze: .2,
+  });
+  const material = createLobbyGlass(new LobbyTypeHover());
+  assert.deepEqual(material.uniforms.smokeSkin.value.toArray(), [12, .89, 0, 1]);
+  assert.equal(material.uniforms.pulse.value.z, -1);
+  const shader = material.fragmentShader;
+  assert.match(shader, /if \(pulse\.z >= 0\. && cap > \.01\) \{[^}]*clickLight\(/,
+    "Keep the transient click light below the front face. Never sample the grid at rest or on hover.");
+  assert.match(shader, /float grain = matte \*/);
+  assert.doesNotMatch(shader, /(?:shell|panel) \+= [^;]*grain/);
+  material.dispose();
+});
+
+test("the dive starts intact, separates both rows and carries the camera beyond every cut", () => {
+  assert.equal(lobbyDiveDistance(0), 0);
+  for (const [text, size] of [["SPACE", 1.24], ["LizzardKevin", 0.38]]) {
+    const row = createLobbyLetterLayout(text, size);
+    row.forEach(({ key, geometry, x }, letter) => {
+      const positions = new Set();
+      const fragments = splitLobbyGlyphGeometry(geometry, key, size);
+      fragments.forEach(({ pivot, geometry: cut }, index) => {
+        const flight = planLobbyShardFlight(letter, index, pivot, text.length, size);
+        const at = t => sampleLobbyDive(flight, pivot, x, t);
+        assert.ok(Object.values(at(0)).every(value => value === 0));
+        positions.add(at(0.45).z);
+        assert.ok(11.5 - lobbyDiveDistance(1) < pivot.z + at(1).z);
+        cut.dispose();
+      });
+      assert.equal(positions.size, fragments.length);
+      geometry.dispose();
+    });
+  }
+});
+
+test("corridor cuts cover the complete frame and foreshorten towards the far doorway", () => {
+  for (const aspect of [1, 4 / 3, 16 / 10, 16 / 9, 21 / 9]) {
+    const near = [], middle = [], far = [];
+    let area = 0;
+    const directions = new Set();
+    for (const [i, { front }] of corridorCuts(aspect).entries()) {
+      const center = front.reduce((sum, point) => sum.add(point), new Vector3()).divideScalar(front.length);
+      const projected = Math.abs(front.reduce((sum, a, j) => {
+        const b = front[(j + 1) % front.length];
+        return sum + (a.x * b.y - a.y * b.x) / (a.z * b.z);
+      }, 0)) / 2;
+      area += projected;
+      (center.z < .55 ? near : center.z < .8 ? middle : far).push(projected);
+      const plan = planCorridorFlight(center.x / center.z, center.y / center.z, center.z, i, aspect);
+      const from = sampleCorridorFlight(plan, 0);
+      assert.equal(from.visibility, 0);
+      const x = (center.x / center.z + from.x) / aspect;
+      const y = center.y / center.z + from.y;
+      assert.ok(Math.max(Math.abs(x), Math.abs(y)) > 1);
+      directions.add(Math.abs(x) > Math.abs(y) ? Math.sign(x) : 2 * Math.sign(y));
+      const landed = sampleCorridorFlight(plan, CORRIDOR_LOCK);
+      assert.equal(landed.focus, 0);
+      assert.equal(landed.visibility, 1);
+      assert.equal(Math.hypot(landed.x, landed.y, landed.yaw, landed.pitch, landed.roll, landed.depth - 1), 0);
+    }
+    assert.equal(directions.size, 4);
+    assert.ok(Math.abs(area - 4 * aspect) < 1e-6);
+    const median = sizes => sizes.sort((a, b) => a - b)[Math.floor(sizes.length / 2)];
+    assert.ok(median(near) > 1.8 * median(middle) && median(middle) > 1.8 * median(far),
+      "Cut on the wall planes so adjacent depth bands differ visibly in projected area.");
+  }
+});
+
+test("seated corridor vertices map onto the exact source pixels at handoff", () => {
+  const { geometry, update } = buildCorridorShell(16 / 9);
+  update(1);
+  const { position, sourceCoord, finish } = geometry.attributes;
+  let checked = 0;
+  for (let i = 0; i < position.count; i++) {
+    if (finish.getY(i) !== 0 || finish.getW(i) === 0) continue; // Only the projected hall, excluding backing and cut edges.
+    const x = (position.getX(i) / position.getZ(i) + 1) / 2;
+    const y = (1 - position.getY(i) / position.getZ(i)) / 2;
+    assert.ok(Math.abs(x - sourceCoord.getX(i) / sourceCoord.getZ(i)) < 1e-6);
+    assert.ok(Math.abs(y - sourceCoord.getY(i) / sourceCoord.getZ(i)) < 1e-6);
+    assert.equal(finish.getZ(i), 0);
+    checked++;
+  }
+  assert.ok(checked > 0);
+  const resting = position.array.slice();
+  for (const t of [CORRIDOR_LOCK, .88, .91, .94, .97]) {
+    update(t);
+    assert.ok(position.array.every((value, i) => Math.abs(value - resting[i]) < 1e-6),
+      "A seated wall must stay still. Put impact in the light and sound, never in a camera or shell scale pulse.");
+  }
+  geometry.dispose();
+});
+
+test("the active view follows the player while fragments are still landing", () => {
+  assert.ok(CORRIDOR_MOVEMENT < CORRIDOR_LOCK);
+  for (const aspect of [4 / 3, 16 / 9, 21 / 9]) {
+    const camera = new PerspectiveCamera(70, aspect, .01, 200);
+    camera.position.set(-.51, 37.597, -36.868);
+    camera.rotation.y = Math.PI;
+    const update = createCorridorView(camera);
+    const view = new Matrix4();
+    update(view);
+    const identity = new Matrix4();
+    // The shader projects by z. The fourth row retains inverse depth in metres.
+    assert.ok(view.elements.every((v, i) => i % 4 === 3 || Math.abs(v - identity.elements[i]) < 1e-9));
+    const initial = camera.matrixWorld.clone();
+    const [fx, fy] = [camera.projectionMatrix.elements[0], camera.projectionMatrix.elements[5]];
+    camera.position.add(new Vector3(.31, .08, .78));
+    camera.rotation.set(.13, Math.PI - .24, 0, "YXZ");
+    const revealed = update(view);
+    for (const { front } of corridorCuts(aspect)) {
+      for (const p of front) {
+        const projected = new Vector4(p.x / aspect, p.y, p.z, 1).applyMatrix4(view);
+        const depth = 15.084 / (1 + (1 / p.z - 1) / CORRIDOR_DEPTH_COMPRESSION);
+        const actual = new Vector3(p.x / aspect / p.z / fx, p.y / p.z / fy, -1)
+          .multiplyScalar(depth).applyMatrix4(initial).project(camera);
+        assert.ok(Math.abs(projected.x / projected.z - actual.x) < 1e-6);
+        assert.ok(Math.abs(projected.y / projected.z - actual.y) < 1e-6);
+      }
+    }
+    camera.position.set(-.51, 37.597, -36.868);
+    camera.rotation.set(0, Math.PI, 0);
+    assert.equal(update(view), revealed, "Returning the view must not reopen the paper field.");
+  }
+});
+
+test("turning cannot expose a luminous outline around the original viewport", () => {
+  const { geometry, update } = buildCorridorShell(16 / 9);
+  update(.795, 1);
+  const { sourceCoord, finish } = geometry.attributes;
+  const indices = geometry.index.array;
+  let borders = 0;
+  for (let i = 3; i < indices.length; i += 3) {
+    const triangle = Array.from(indices.slice(i, i + 3));
+    const onBorder = [0, 1].some(axis => [0, 1].some(side =>
+      triangle.filter(j => Math.abs(sourceCoord.getComponent(j, axis) / sourceCoord.getZ(j) - side) < 1e-6).length >= 2));
+    if (!onBorder) continue;
+    borders++;
+    for (const j of triangle) {
+      assert.equal(finish.getY(j), 0, "Use the live image on the viewport cut.");
+      assert.ok(finish.getZ(j) <= FOCUS_RANGE + 1e-6, "Only interior fractures can emit light.");
+    }
+  }
+  assert.ok(borders > 0);
+  geometry.dispose();
+});
 
 function signedVolume(geometry) {
   const position = geometry.getAttribute("position");
@@ -101,12 +290,11 @@ function inspectGlyphShell(geometry) {
   return { connected: visited.size, vertices: points.length, openEdges: seams.size };
 }
 
-function assertSolidGlyphFragments(text, size, recipes) {
-  assert.deepEqual(Object.keys(recipes).sort(), [...new Set(text)].sort());
-  for (const letter of text) {
-    const original = createCenteredLobbyTextGeometry(letter, font, size, 0.32);
+function assertSolidGlyphFragments(text, size, outline) {
+  for (const { key: letter } of title.rows[text]) {
+    const original = createCenteredLobbyTextGeometry(letter, size, 0.32, undefined, outline);
     const originalVolume = signedVolume(original);
-    const pieces = splitLobbyGlyphGeometry(original, recipes[letter]);
+    const pieces = splitLobbyGlyphGeometry(original, letter, size);
     assert.equal(pieces.length, 7, letter + " fragment count");
     const volumes = [];
     const cutDirections = new Set();
@@ -136,11 +324,11 @@ function assertSolidGlyphFragments(text, size, recipes) {
 }
 
 test("each real SPACE glyph fractures into seven connected volumes with substantial cut faces", () => {
-  assertSolidGlyphFragments("SPACE", 1.24, SPACE_GLYPH_CUTS);
+  for (const outline of LOBBY_OUTLINES) assertSolidGlyphFragments("SPACE", 1.24, outline);
 });
 
-test("each real LIZZARDKEVIN glyph fractures into seven connected volumes at signature size", () => {
-  assertSolidGlyphFragments("LIZZARDKEVIN", 0.38, SIGNATURE_GLYPH_CUTS);
+test("each real LizzardKevin glyph fractures into seven connected volumes at signature size", () => {
+  for (const outline of LOBBY_OUTLINES) assertSolidGlyphFragments("LizzardKevin", 0.38, outline);
 });
 
 test("shards enter in a staggered nonlinear flight without a preassembled title", () => {
@@ -247,11 +435,9 @@ test("the approach decelerates in projected screen pixels at narrow and ultrawid
 });
 
 test("every real shard starts wholly beyond the viewport and is translucent during entry", () => {
-  const shards = Array.from("SPACE", (letter) => {
-    const glyph = createCenteredLobbyTextGeometry(letter, font, 1.24, 0.32);
-    return { glyph, pieces: splitLobbyGlyphGeometry(glyph, SPACE_GLYPH_CUTS[letter]) };
-  });
-  const width = shards.reduce((total, { glyph }) => total + glyph.boundingBox.max.x - glyph.boundingBox.min.x, 0) + 0.25;
+  const shards = createLobbyLetterLayout("SPACE", 1.24).map(({ key, geometry, x, y }) => ({
+    x, y, pieces: splitLobbyGlyphGeometry(geometry, key, 1.24),
+  }));
   const camera = new PerspectiveCamera(34, 1, 0.1, 40);
   camera.position.set(0, 0.1, 11.5);
   camera.updateMatrixWorld();
@@ -261,12 +447,9 @@ test("every real shard starts wholly beyond the viewport and is translucent duri
     const scale = Math.min(1, aspect / 1.18);
     for (const tilt of [0, -Math.PI / 30, Math.PI / 30]) {
       const scene = new Matrix4().compose(new Vector3(), new Quaternion().setFromEuler(new Euler(tilt, -tilt, 0)), new Vector3().setScalar(scale));
-      let cursor = -width / 2;
-      for (const [letter, { glyph, pieces }] of shards.entries()) {
-        const glyphWidth = glyph.boundingBox.max.x - glyph.boundingBox.min.x;
-        const letterToWorld = scene.clone().multiply(new Matrix4().makeTranslation(cursor + glyphWidth / 2, -0.72, 0));
+      for (const [letter, { x, y, pieces }] of shards.entries()) {
+        const letterToWorld = scene.clone().multiply(new Matrix4().makeTranslation(x, y - .72, 0));
         const worldToLetter = letterToWorld.clone().invert();
-        cursor += glyphWidth + 0.0625;
         for (const [shard, { geometry, pivot }] of pieces.entries()) {
           const from = pivot.clone().applyMatrix4(letterToWorld).applyMatrix4(camera.matrixWorldInverse);
           const restDepth = from.z;
@@ -308,43 +491,34 @@ test("every real shard starts wholly beyond the viewport and is translucent duri
   }
 });
 
-test("the assembled signature matches the original one-piece font advances and baseline", () => {
-  const text = "LIZZARDKEVIN";
-  const original = createCenteredLobbyTextGeometry(text, font, 0.38, 0.32);
-  const letters = createLobbyLetterLayout(text, font, 0.38);
-  const layoutPoints = [];
-  for (const { geometry, x, y } of letters) {
-    const positions = geometry.getAttribute("position");
-    for (let i = 0; i < positions.count; i++) {
-      layoutPoints.push(new Vector3(positions.getX(i) + x, positions.getY(i) + y, positions.getZ(i)));
+test("the shaped lines keep the native baseline and allow room for every glass lip", () => {
+  for (const [text, size, tracking] of [["LizzardKevin", .38, 41], ["SPACE", 1.24, 18]]) {
+    const letters = createLobbyLetterLayout(text, size);
+    const centers = [];
+    let left = Infinity, right = -Infinity;
+    for (const [i, {key, x, y, geometry}] of letters.entries()) {
+      const source = title.rows[text][i];
+      const pivot = new Vector3();
+      const original = createCenteredLobbyTextGeometry(source.key, size, .32, pivot);
+      assert.equal(key, source.key);
+      assert.deepEqual(geometry.attributes.position.array, original.attributes.position.array);
+      centers.push([x - pivot.x - (source.x + i * tracking) * size / title.cap, y - pivot.y]);
+      assert.ok(Math.abs(centers[i][0] - centers[0][0]) < 1e-6);
+      assert.ok(Math.abs(centers[i][1] - centers[0][1]) < 1e-6);
+      const bounds = geometry.boundingBox;
+      assert.ok(x + bounds.min.x > right + .009, "Keep a clear physical gap before " + key);
+      left = Math.min(left, x + bounds.min.x);
+      right = x + bounds.max.x;
+      geometry.dispose();
+      original.dispose();
     }
-    geometry.dispose();
+    assert.ok(Math.abs(right + left) < 1e-6);
+    assert.ok(Math.abs(right - left - (text === "SPACE" ? 5.99 : 3.68)) < .08);
   }
-  const source = original.getAttribute("position");
-  assert.equal(layoutPoints.length, source.count);
-  const point = new Vector3();
-  for (let i = 0; i < source.count; i++) {
-    point.fromBufferAttribute(source, i);
-    assert.ok(layoutPoints.some(p => p.distanceToSquared(point) < 1e-10), "the assembled silhouette and bevel retain the original vertices");
-  }
-  original.dispose();
-});
-
-test("SPACE keeps its original optical gaps and centered resting position", () => {
-  const line = createLobbyLetterLayout("SPACE", font, 1.24, 0.1, { PA: -0.08, AC: -0.07 });
-  const bounds = line.map(({ geometry, x, y }) => {
-    assert.ok(Math.abs(y) < 1e-6);
-    return [x + geometry.boundingBox.min.x, x + geometry.boundingBox.max.x];
-  });
-  for (const [i, gap] of [0.1, 0.02, 0.03, 0.1].entries()) {
-    assert.ok(Math.abs(bounds[i+1][0] - bounds[i][1] - gap) < 1e-6);
-  }
-  assert.ok(Math.abs(bounds[0][0] + bounds.at(-1)[1]) < 1e-6);
-  line.forEach(({ geometry }) => geometry.dispose());
 });
 
 test("both words fly during the same interval and all pieces reach their own home when skipped", () => {
-  const windows = ["SPACE", "LIZZARDKEVIN"].map(word => {
+  const windows = ["SPACE", "LizzardKevin"].map(word => {
     const size = word === "SPACE" ? 1.24 : 0.38;
     const flights = [...word].flatMap((_, i) => Array.from({ length: 7 }, (_, shard) =>
       planLobbyShardFlight(i, shard, { x: 0.12, y: -0.04 }, word.length, size)));
@@ -402,9 +576,20 @@ test("the opening white field clears before the title assembles", () => {
   assert.equal(sampleLobbyShardFlight(flight, { x: 0, y: 0 }, START_LOBBY_INTRO_WIPE_MS).settled, false);
 });
 
-test("hover follows the solid stroke through a tilt and leaves the P counter empty", () => {
+test("the gateway starts on the selected shell, ripple and echo parameters", () => {
+  const state = new LobbyTypeHover();
+  assert.equal(LOBBY_FINISHES[state.finish.value].id, "03");
+  const { hover, click } = initialGlassSettings();
+  assert.deepEqual(hover, { id: "H2", name: "同心波纹", radius: 104, warp: 1.5, split: .9, period: 1560 });
+  assert.deepEqual(click, { id: "C1", name: "同心回声", duration: 1220, pitch: 4.5, width: 36, brightness: 38 });
+  state.update(.02, 0);
+  assert.deepEqual(state.lens.toArray(), [2, 104 / 1080, 1.5 / 1080, .9 / 1080]);
+  assert.deepEqual(state.matrix.toArray(), [1, 4.5 / 159, 36 / 159, .38]);
+});
+
+test("a click and hover in the empty P counter originate at the cursor even under tilt", () => {
   const center = new Vector3();
-  const geometry = createCenteredLobbyTextGeometry("P", font, 1.24, 0.32, center);
+  const geometry = createCenteredLobbyTextGeometry("P", 1.24, 0.32, center);
   const surface = new Mesh(geometry);
   surface.rotation.y = 0.08;
   surface.position.set(-0.5, 0.4, 0);
@@ -423,10 +608,15 @@ test("hover follows the solid stroke through a tilt and leaves the P counter emp
   moveTo(-0.35, -0.32);
   assert.equal(hover.surface, surface);
   assert.ok(Math.abs(hover.contact.x + 0.35) < 0.005);
-  const hole = font.generateShapes("P", 1.24)[0].holes[0].getPoints();
+  const hole = inkShapes("P", 1.24)[0].holes[0].getPoints();
   const mid = axis => (Math.min(...hole.map(p => p[axis])) + Math.max(...hole.map(p => p[axis]))) / 2;
   moveTo(mid("x") - center.x, mid("y") - center.y);
   assert.equal(hover.surface, null);
+  hover.update(.04, 0);
+  assert.ok(hover.field.z > .5, "The illuminated edge is within range even in a hole");
+  assert.equal(hover.press(surface, camera, 1600, 1000, 0), true);
+  assert.ok(Math.abs(hover.pulse.x - mid("x") + center.x) < .005);
+  assert.ok(Math.abs(hover.pulse.y - mid("y") + center.y) < .005);
   remove();
   moveTo(-0.35, -0.32);
   assert.equal(hover.surface, null);
@@ -434,38 +624,167 @@ test("hover follows the solid stroke through a tilt and leaves the P counter emp
   surface.material.dispose();
 });
 
-test("only nearby original shards open, quiver and return exactly to their pivots", () => {
-  for (const [character, size, cuts] of [["S", 1.24, SPACE_GLYPH_CUTS.S], ["L", 0.38, SIGNATURE_GLYPH_CUTS.L]]) {
-    const geometry = createCenteredLobbyTextGeometry(character, font, size, 0.32);
-    const height = geometry.boundingBox.max.y - geometry.boundingBox.min.y;
-    const shards = splitLobbyGlyphGeometry(geometry, cuts);
-    const contact = shards[0].pivot;
-    const strengths = shards.map(({ geometry: piece, pivot }, index) => {
-      piece.translate(-pivot.x, -pivot.y, -pivot.z);
-      const mesh = new Mesh(piece);
-      let strength = 0;
-      for (let frame = 0; frame < 30; frame++) {
-        strength = poseLobbyHoverShard(mesh, pivot, contact, height, index, strength, 1 / 60, frame / 60);
+test("the two rows share the same screen-space proximity boundary at three display sizes", () => {
+  for (const height of [540, 1080, 1440]) for (const [key, size] of [["E", 1.24], ["i", .38]]) {
+    const width = height * 16 / 9;
+    const camera = new PerspectiveCamera(34, width / height, .1, 40);
+    camera.position.z = 11.5;
+    camera.updateMatrixWorld();
+    const surface = new Mesh(createCenteredLobbyTextGeometry(key, size, .32));
+    const state = new LobbyTypeHover();
+    state.register(surface);
+    const { position, normal } = surface.geometry.attributes;
+    const edge = new Vector3(-Infinity, 0, 0);
+    for (const group of surface.geometry.groups) if (group.materialIndex === 0) {
+      for (let i = group.start; i < group.start + group.count; i++) {
+        if (normal.getZ(i) > .9 && position.getX(i) > edge.x) edge.fromBufferAttribute(position, i);
       }
-      const open = strength;
-      assert.ok(mesh.position.distanceTo(pivot) < height * 0.07);
-      if (index === 0) {
-        const tilt = mesh.rotation.z;
-        strength = poseLobbyHoverShard(mesh, pivot, contact, height, index, strength, 1 / 60, 0.57);
-        assert.notEqual(mesh.rotation.z, tilt);
+    }
+    edge.project(camera);
+    for (const [offset, expected] of [[30,true], [103,true], [105,false], [200,false]]) {
+      state.reset();
+      const x = (1 + edge.x) * width / 2 + offset * height / 1080;
+      const y = (1 - edge.y) * height / 2;
+      state.move(x, y);
+      state.pick(camera, width, height);
+      state.update(.04, 100);
+      assert.equal(state.surface, null);
+      assert.equal(state.field.z > 0, expected);
+      assert.equal(state.press(surface, camera, width, height, 100), expected);
+      if (expected) {
+        const projected = new Vector3(state.pulse.x, state.pulse.y, edge.clone().unproject(camera).z).project(camera);
+        assert.ok(Math.abs((1 + projected.x) * width / 2 - x) < .01);
       }
-      for (let frame = 0; frame < 40; frame++) {
-        strength = poseLobbyHoverShard(mesh, pivot, null, height, index, strength, 1 / 60, 1 + frame / 60);
+    }
+    surface.geometry.dispose();
+    surface.material.dispose();
+  }
+});
+
+test("the two bevels keep smoke recessed inside the white rim, never on sides, backs or fractures", () => {
+  assert.deepEqual(LOBBY_OUTLINES.map(item => item.id), ["A", "B"]);
+  const corners = [];
+  for (const outline of LOBBY_OUTLINES) {
+    for (const [letter, size] of [["E", 1.24], ["r", .38]]) {
+      const whole = createCenteredLobbyTextGeometry(letter, size, .32, undefined, outline);
+      if (letter === "E") corners.push(whole.attributes.position.array.slice());
+      const pieces = splitLobbyGlyphGeometry(whole, letter, size);
+      for (const geometry of [whole, ...pieces.map(piece => piece.geometry)]) {
+        mapLobbyGlass(geometry, .4, -.72);
+        const { position, normal, mould } = geometry.attributes;
+        let whiteZ = -Infinity, smokeZ = -Infinity;
+        for (const { materialIndex, start, count } of geometry.groups) {
+          for (let i = start; i < start + count; i++) {
+            const front = materialIndex === 0 && normal.getZ(i) > 0;
+            assert.equal(mould.getW(i) > 0, front, "only the original front cap can carry smoke and dots");
+            assert.ok(Math.abs(mould.getX(i) - position.getX(i) - .4) < 1e-6);
+            if (front) smokeZ = Math.max(smokeZ, position.getZ(i));
+            if (materialIndex === 1) whiteZ = Math.max(whiteZ, position.getZ(i));
+          }
+        }
+        if (geometry === whole) assert.ok(whiteZ > smokeZ && smokeZ > .32);
+        geometry.dispose();
       }
-      assert.equal(strength, 0);
-      assert.ok(mesh.position.equals(pivot));
-      assert.ok(Math.hypot(mesh.rotation.x, mesh.rotation.y, mesh.rotation.z) === 0);
-      mesh.material.dispose();
-      piece.dispose();
-      return open;
-    });
-    assert.ok(strengths[0] > 0.95);
-    assert.ok(Math.min(...strengths) < 0.05, character + " must retain anchored parts");
+    }
+  }
+  assert.notDeepEqual(...corners, "A and B must change the physical roll of the rim");
+});
+
+test("all sixteen pairings drive separate optics and click uniforms on the intact surface", () => {
+  const geometry = createCenteredLobbyTextGeometry("P", 1.24, .32);
+  const surface = new Mesh(geometry);
+  const camera = new PerspectiveCamera(34, 1.6, .1, 40);
+  camera.position.z = 8;
+  camera.updateMatrixWorld();
+  const state = new LobbyTypeHover();
+  state.register(surface);
+  const point = new Vector3(-.35, -.32, .335).project(camera);
+  const rest = surface.matrix.clone();
+  const combinations = new Set();
+  for (const hover of LOBBY_HOVER) for (const click of LOBBY_CLICK) {
+    state.reset();
+    state.configure({ hover, click });
+    state.move((1 + point.x) * 800, (1 - point.y) * 500);
+    state.pick(camera, 1600, 1000);
+    state.update(.02, 20);
+    assert.ok(state.field.z > 0 && state.pulse.z < 0);
+    assert.equal(state.press(surface, camera, 1600, 1000, 30), true);
+    state.move(0, 0);
+    state.pick(camera, 1600, 1000);
+    state.update(.02, 30 + click.duration / 2);
+    assert.ok(Math.abs(state.pulse.x + .35) < .005, "retain the press point after moving");
+    assert.equal(state.pulse.z, .5);
+    assert.equal(state.lens.y, hover.radius / 1080);
+    assert.equal(state.matrix.w, click.brightness / 100);
+    combinations.add(state.lens.x + "/" + state.matrix.x);
+    state.update(.02, 30 + click.duration);
+    assert.equal(state.pulse.z, -1);
+    assert.ok(surface.matrix.equals(rest));
+    assert.equal(state.press(surface, camera, 1600, 1000, 4000), false);
+    assert.equal(state.pulse.z, -1, "a click in empty space has no pulse");
+  }
+  assert.equal(combinations.size, 16);
+  surface.rotation.y = Math.PI;
+  surface.updateMatrixWorld();
+  const back = surface.localToWorld(new Vector3(-.35, -.32, -.026)).project(camera);
+  state.move((1 + back.x) * 800, (1 - back.y) * 500);
+  assert.equal(state.press(surface, camera, 1600, 1000, 5000), false);
+  assert.equal(state.surface, surface, "the back is solid but contains no display");
+  assert.equal(state.pulse.z, -1);
+  geometry.dispose();
+  surface.material.dispose();
+});
+
+test("holographic characters travel independently in depth, then give way to solid wall cells", () => {
+  for (const aspect of [9 / 19, 4 / 3, 16 / 9, 21 / 9]) {
+    const { geometry, glyphs, update } = buildCorridorShell(aspect);
+    const { reveal, position } = geometry.attributes;
+    const { glyphOrigin, glyphSample } = glyphs.attributes;
+    assert.equal(reveal.count, position.count);
+    const seats = reveal.array.filter(t => t > 0);
+    assert.ok(seats.length > 0 && seats.length < reveal.count / 3);
+    assert.ok(seats.every(t => t < CORRIDOR_LOCK));
+    assert.ok(glyphs.isInstancedBufferGeometry && glyphs.instanceCount > 500);
+    let moving = 0, ramp = 0, tokens = 0;
+    update(.42);
+    const before = glyphOrigin.array.slice();
+    update(.51);
+    for (let i = 0; i < glyphs.instanceCount; i++) {
+      if (glyphSample.getZ(i) < 0) ramp++;
+      else tokens++;
+      if (glyphOrigin.getW(i) > .3 && Math.abs(glyphOrigin.getZ(i) - before[4 * i + 2]) > .01) moving++;
+    }
+    assert.ok(ramp > 0 && tokens > 0);
+    assert.ok(moving > 50, "the code must float in space instead of being printed on a solid panel");
+    assert.ok(glyphOrigin.array.every(Number.isFinite));
+    for (const t of [0, CORRIDOR_LOCK, 1]) {
+      update(t);
+      for (let i = 0; i < glyphs.instanceCount; i++) assert.equal(glyphOrigin.getW(i), 0);
+    }
+    glyphs.dispose();
     geometry.dispose();
   }
+});
+
+test("the camera, letters and aperture share one presentation sample per dive frame", t => {
+  const clock = new LobbyShatterClock(false);
+  let reads = 0;
+  let now = 123;
+  const previous = globalThis.document;
+  globalThis.document = { timeline: { get currentTime() { reads++; return now; } } };
+  t.after(() => {
+    if (previous === undefined) delete globalThis.document;
+    else globalThis.document = previous;
+  });
+  assert.equal(clock.sampleDive(), null);
+  assert.equal(reads, 0);
+  clock.diveStart = now;
+  for (const fraction of [0, .25, .5, .75, 1, 1.1]) {
+    now = clock.diveStart + fraction * LOBBY_DIVE_MS;
+    const sample = clock.sampleDive();
+    assert.equal(sample, Math.min(fraction, 1));
+    now++;
+    assert.equal(clock.dive, sample);
+  }
+  assert.equal(reads, 6);
 });

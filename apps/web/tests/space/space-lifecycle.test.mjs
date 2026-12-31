@@ -7,6 +7,7 @@ import {
   reduceStartLobbyHandoff,
 } from "../../src/lobby/startLobbyHandoff.ts";
 import { PersistentSpaceHostBoundary } from "../../src/space/PersistentSpaceHostBoundary.ts";
+import { resolveDesktopRoute } from "../../src/desktop/desktopRoute.ts";
 import { resolveSpaceRouteRuntimePolicy } from "../../src/space/routeRuntimePolicy.ts";
 
 test("trusted Enter stays covered through disposal, boot, and reveal", () => {
@@ -16,9 +17,13 @@ test("trusted Enter stays covered through disposal, boot, and reveal", () => {
   handoff = reduceStartLobbyHandoff(handoff, { type: "lobby-disposed" });
   assert.equal(handoff.phase, "booting");
   handoff = reduceStartLobbyHandoff(handoff, { type: "boot-running" });
+  assert.equal(handoff.phase, "preparing");
+  handoff = reduceStartLobbyHandoff(handoff, { type: "arrival-drawn" });
   assert.equal(handoff.phase, "revealing");
+  handoff = reduceStartLobbyHandoff(handoff, { type: "movement-ready" });
+  assert.equal(handoff.phase, "interactive", "the first live moving frame can accept input before the last panels land");
   handoff = reduceStartLobbyHandoff(handoff, { type: "reveal-finished" });
-  assert.equal(handoff.phase, "entered", "first-person controls become eligible only after reveal");
+  assert.equal(handoff.phase, "entered", "exhibit interactions and navigation wait for the full scene");
 });
 
 test("the production host boundary preserves one React host instance across route history", async () => {
@@ -52,7 +57,7 @@ test("the production host boundary preserves one React host instance across rout
 
     await act(() => { renderer.update(tree("/", true)); });
     const identity = renderer.root.findByType("probe-host").props.identity;
-    for (const route of ["/works/tree-habitat", "/profile", "/devstories", "/profile", "/"]) {
+    for (const route of ["/#studio", "/works", "/works/arch_treehabitat", "/profile", "/devstories", "/profile", "/"]) {
       await act(() => { renderer.update(tree(route, true)); });
       assert.equal(renderer.root.findByType("probe-host").props.identity, identity);
       assert.equal(mounts, 1);
@@ -66,18 +71,23 @@ test("the production host boundary preserves one React host instance across rout
   }
 });
 
-test("works suspends the gallery renderer and keeps content playback available", () => {
-  assert.deepEqual(resolveSpaceRouteRuntimePolicy("work"), {
+test("STUDIO shares the gallery host while its room owns input and audio", () => {
+  const work = resolveDesktopRoute("/works/arch_treehabitat", "");
+  assert.equal(work.kind, "space");
+  assert.equal(work.target, "work");
+  assert.deepEqual(resolveSpaceRouteRuntimePolicy(work.kind), {
+    routeBlocked: false,
+    pauseContentPlayback: false,
+  });
+  assert.deepEqual(resolveSpaceRouteRuntimePolicy("not-found"), {
     routeBlocked: true,
     pauseContentPlayback: false,
   });
-  assert.equal(resolveSpaceRouteRuntimePolicy("profile").pauseContentPlayback, false);
-  assert.equal(resolveSpaceRouteRuntimePolicy("not-found").pauseContentPlayback, false);
 
   let pauseCalls = 0;
   for (let identity = 0; identity < 50; identity += 1) {
     const changingPlaybackApi = { identity, pause: () => { pauseCalls += 1; } };
-    if (resolveSpaceRouteRuntimePolicy("work").pauseContentPlayback) {
+    if (resolveSpaceRouteRuntimePolicy(work.kind).pauseContentPlayback) {
       changingPlaybackApi.pause();
     }
   }

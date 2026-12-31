@@ -52,7 +52,6 @@ export const atriumPrints = [
   atrium("arch_mongolia_new_city", "img/06.webp", -15.44, -15.99, 0),
   atrium("arch_sky_village", "img/08-roof-garden.webp", -5.105, -11.42, -Math.PI / 2),
   atrium("arch_storyline_studio", "img/04-section-sketch.webp", -34.42, -14.42, Math.PI / 2),
-  atrium("arch_waterfront_complex", "img/01.webp", -34.42, 3.03, Math.PI / 2),
   atrium("arch_uabb_exhibit", "img/uabb-board-01-grid.webp", -5.105, 0.1, -Math.PI / 2),
   atrium("arch_storyline_studio", "img/08-screening-space.webp", -24.09, -15.99, 0, 30.59),
   atrium("arch_antarctic_station", "img/01-night-render.webp", -26.97, -15.99, 0, 30.59),

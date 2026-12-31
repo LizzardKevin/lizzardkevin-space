@@ -4,7 +4,7 @@ import { publicAssetUrl } from "../platform/publicAssets.ts";
 export const AUDIO_PATHS = {
   zoneAmbientUrls: {} as Partial<Record<string, string>>,
   zoneBgmUrls: {
-    architecture: publicAssetUrl("/audio/clerestory-walk.mp3"),
+    architecture: publicAssetUrl("/audio/space-gallery.mp3"),
   } as Partial<Record<string, string>>,
   footstepUrls: [
     publicAssetUrl("/audio/footstep_01.wav"),

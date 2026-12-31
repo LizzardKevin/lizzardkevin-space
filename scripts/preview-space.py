@@ -23,6 +23,14 @@ class SpacePreview(SimpleHTTPRequestHandler):
         ".woff2": "font/woff2",
     }
 
+    def end_headers(self):
+        # The sandboxed STUDIO reads only the package's published assets.
+        if self.headers.get("Origin") == "null" and self.path.startswith((
+            "/assets/", "/fonts/", "/audio/", "/studio/", "/exhibits/", "/volumes/", "/covers/",
+        )):
+            self.send_header("Access-Control-Allow-Origin", "null")
+        super().end_headers()
+
     def send_head(self):
         self.remaining = None
         path = Path(self.translate_path(self.path))

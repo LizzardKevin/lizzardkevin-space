@@ -1,6 +1,6 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import { Suspense, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Group } from "three";
 import { queueGalleryMaterials } from "../../rendering/prepareGalleryMaterials";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
@@ -11,6 +11,8 @@ import { ArchivePrints } from "./GalleryPrints";
 import { HarbourModel } from "./HarbourModel";
 import { StudyModel } from "./GamePlinth";
 import { preloadArchive } from "./studyAssets";
+
+const Banyan = lazy(() => import("./Banyan"));
 
 function PreparedGroup({ children }: { children: ReactNode }) {
   const root = useRef<Group>(null);
@@ -40,7 +42,7 @@ function GameCase({ id, active }: { id: GameWork; active: boolean }) {
   );
 }
 
-export function ArchiveRoom() {
+export function ArchiveRoom({ active }: { active: boolean }) {
   const requested = useRef(false);
   // Keep the assembled cases between visits, but stop drawing and picking
   // them downstairs. The water simulation already uses this same sightline.
@@ -84,6 +86,9 @@ export function ArchiveRoom() {
       {phase !== "deferred" && (
         <group visible={visible}>
           <PreparedGroup><ArchiveFittings /></PreparedGroup>
+          <Suspense fallback={null}>
+            <Banyan active={visible && active} />
+          </Suspense>
           {games.map((id) => (
             <Suspense key={id} fallback={null}>
               <PreparedGroup><GameCase id={id} active={visible} /></PreparedGroup>

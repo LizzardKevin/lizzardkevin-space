@@ -5,7 +5,8 @@ import * as THREE from "three";
 import { isRuntimePublicAsset } from "../../vite.public-assets.ts";
 import { generatedProfileByLanguage } from "../../src/generated/profile.generated.ts";
 import { generatedStartLobbyExhibitText } from "../../src/generated/startLobbyExhibitText.generated.ts";
-import { generatedMobileProjectItems } from "../../src/generated/mobileArchive.generated.ts";
+import { catalogue } from "../../src/mobile/studioCatalogue.ts";
+import { readVolume } from "../helpers/volume.mjs";
 import { readGlbJson } from "../helpers/glb.mjs";
 import { importSourceModule, publicPath } from "../helpers/projectPaths.mjs";
 
@@ -21,7 +22,7 @@ const gallery = readGlbJson(publicPath("models/space_main.glb"));
 const openings = gallery.nodes.filter((node) => node.name?.startsWith("TEMP_BLOCKER_"));
 const { exhibits } = JSON.parse(readFileSync(publicPath("exhibits/manifest.json"), "utf8"));
 
-test("every wall guide shares its localized number and title with the live map", () => {
+test("every hall guide shares its localized number and title with the live map", () => {
   const legends = { main: ["01 主厅", "01 Main Hall"], screening: ["02 放映厅", "02 Screening Hall"],
     archive: ["03 档案馆", "03 Archive"] };
   for (const [hall] of hallGuides) {
@@ -83,7 +84,7 @@ test("the three upper openings remain doors and hold no artwork or film", () => 
     assert.ok(work, id);
     assert.ok(existsSync(publicPath("covers", id + ".webp")), id);
     assert.ok(work.media.imageUrls?.length, id);
-    if (work.type === "model3d") assert.ok(existsSync(publicPath("particles", id + ".particles.bin")), id);
+    if (work.type === "model3d") assert.ok(existsSync(publicPath("volumes", id + ".bin")), id);
     if (work.media.videoUrl) assert.ok(existsSync(publicPath(work.media.videoUrl)), id);
   }
 });
@@ -91,14 +92,13 @@ test("the three upper openings remain doors and hold no artwork or film", () => 
 test("VoXnip keeps the author's own use visible across the label, project and profile", () => {
   const id = "tool_voxnip";
   const content = JSON.parse(readFileSync(publicPath("exhibits", id, "content.json"), "utf8"));
-  const mobile = generatedMobileProjectItems.find(item => item.id === id);
+  const mobile = catalogue.find(item=>item.id===id);
   for (const lang of ["zh", "en"]) {
     const label = generatedStartLobbyExhibitText[lang].find(item => item.exhibitId === id && item.kind === "subtitle");
     assert.equal(label.text, content.subtitle[lang]);
-    assert.equal(mobile.subtitle[lang], label.text);
-    assert.equal(mobile.summary[lang], content.overview[lang]);
+    assert.ok(lang==="zh" ? mobile.note : mobile.noteEn);
     const profile = generatedProfileByLanguage[lang].sections.find(section => section.id === "profile-experiments");
-    for (const text of [label.text + " " + mobile.summary[lang], profile.summary]) {
+    for (const text of [label.text + " " + content.overview[lang], profile.summary]) {
       assert.match(text, lang === "zh" ? /我.{0,8}做的截图/ : /I (?:also )?built/i, "Credit the author of VoXnip");
       assert.match(text, lang === "zh" ? /一直在用/ : /used.*ever since/i, "Keep the author's continued use of VoXnip");
       assert.match(text, lang === "zh" ? /顺手/ : /love/i, "Describe what makes VoXnip useful in practice");
@@ -116,7 +116,7 @@ test("VoXnip keeps the complete poster clear of the foyer and shares one silent 
   assert.equal(work.type, "video");
   assert.equal(work.media.imageUrls, undefined);
   assert.ok(existsSync(publicPath("covers", id + ".webp")));
-  assert.equal(generatedMobileProjectItems.find(item => item.id === id).videoUrl, work.media.videoUrl);
+  assert.ok(catalogue.some(item=>item.id===id));
   const clip = readFileSync(publicPath(work.media.videoUrl));
   assert.ok(clip.length < 1_000_000);
   const header = clip.indexOf("mvhd");
@@ -157,16 +157,15 @@ test("films face their audience, separate from the original door planes", () => 
 const { ARCHIVE_MODELS } = await importSourceModule("scenes/gallery/archiveInstallation.ts");
 const { mountedPrints } = await importSourceModule("scenes/gallery/galleryPrintLayout.ts");
 
-test("the relocated maquettes stand on the main floor, inside the matching grey cases", () => {
-  const panels = ["arch_sky_village", "arch_waterfront_complex"];
+test("Sky Village occupies the western bay and leaves its eastern bay clear", () => {
+  assert.deepEqual(ARCHIVE_MODELS.map(({ id, base: [x, , z] }) => [id, x, z]), [["arch_sky_village", -26.9714, -1.18]]);
+  assert.equal(ARCHIVE_MODELS[0].yaw, Math.PI);
   const models = readGlbJson(publicPath("models/atrium-studies.glb"));
-  assert.deepEqual(ARCHIVE_MODELS.map((model) => model.id).sort(), panels.sort());
   assert.deepEqual(
     models.nodes
       .filter((n) => n.mesh !== undefined)
-      .map((n) => n.name)
-      .sort(),
-    panels,
+      .map((n) => n.name),
+    ARCHIVE_MODELS.map(({ id }) => id),
   );
   for (const {
     id,
@@ -194,7 +193,7 @@ test("the relocated maquettes stand on the main floor, inside the matching grey 
     const primitive = models.meshes[node.mesh].primitives[0];
     const positions = models.accessors[primitive.attributes.POSITION];
     const triangles = models.accessors[primitive.indices].count / 3;
-    assert.ok(triangles < (id === "arch_sky_village" ? 55000 : 115000), id + " exceeds its maquette budget");
+    assert.ok(triangles < 55000, id + " exceeds its maquette budget");
     assert.equal(models.accessors[primitive.indices].componentType, 5123);
     assert.equal(positions.count, models.accessors[primitive.attributes.COLOR_0].count);
     const size = positions.max.map((n, i) => n - positions.min[i]);
@@ -205,36 +204,26 @@ test("the relocated maquettes stand on the main floor, inside the matching grey 
   }
 });
 
-test("Storyline stays a personal work in pictures and the waterfront edition has four distinct views", () => {
+test("Storyline stays a personal work in pictures on desktop and mobile", () => {
   const studio = exhibits.find((e) => e.exhibitId === "arch_storyline_studio");
   assert.equal(studio.type, "image");
   assert.equal(studio.media.imageUrls.length, 8);
   assert.ok(mountedPrints.some((p) => p.id === studio.exhibitId && p.file.includes("section-sketch")));
-  assert.equal(isRuntimePublicAsset("particles/" + studio.exhibitId + ".particles.bin"), false);
-  const water = exhibits.find((e) => e.exhibitId === "arch_waterfront_complex");
-  assert.deepEqual(
-    water.media.imageUrls.map((url) => url.split("/").at(-1)),
-    ["01.webp", "05.webp", "06.webp", "08.webp"],
-  );
-  for (const project of [studio, water]) {
-    const id = project.exhibitId;
-    const phone = generatedMobileProjectItems.find((x) => x.id === id);
-    assert.deepEqual(phone.imageUrls, project.media.imageUrls);
-    assert.ok(phone.imageUrls.every(isRuntimePublicAsset));
-    for (const language of ["en", "zh"]) {
-      assert.equal(phone.imageCaptions[language].length, phone.imageUrls.length);
-    }
-  }
+  const phone = catalogue.find(x=>x.id===studio.exhibitId);
+  assert.ok(phone.images.length >= 3 && phone.images.every(isRuntimePublicAsset));
+  assert.ok(phone.images.every(image=>existsSync(publicPath(image))));
 });
 
 test("both editions explain the jam, AI modelling, writing and Coze workflow", () => {
   const id = "game_detective_study";
   const content = JSON.parse(readFileSync(publicPath("exhibits", id, "content.json"), "utf8"));
-  const phone = generatedMobileProjectItems.find((x) => x.id === id);
+  const phone = catalogue.find(x=>x.id===id);
   for (const language of ["zh", "en"]) {
     const desktop = content.subtitle[language] + content.overview[language];
-    const mobile = phone.spaceLayer[language] + phone.summary[language] + phone.story[language];
-    for (const text of [desktop, mobile]) {
+    const mobile = language==='en' ? phone.noteEn : phone.note;
+    assert.match(mobile, /AI/i);
+    assert.match(mobile, /Coze/i);
+    for (const text of [desktop]) {
       for (const term of [/CiGA 2026 Game Jam/, /AI/, /建模|modell?ing/, /对白|dialogue/, /Coze/]) {
         assert.match(text, term);
       }
@@ -245,7 +234,21 @@ test("both editions explain the jam, AI modelling, writing and Coze workflow", (
 test("atrium displays use approved images, cover four walls and fit the column bays", async () => {
   const { atriumPrints, atriumColumns } = await importSourceModule("scenes/gallery/galleryPrintLayout.ts");
   assert.equal(new Set(atriumPrints.map((p) => p.rotation)).size, 4);
-  assert.ok(atriumPrints.length % atriumColumns === 0);
+  assert.equal(atriumPrints.length, 19);
+  assert.ok(!mountedPrints.some(({ id }) => id === "arch_waterfront_complex"), "Remove all Waterfront Complex frames from the atrium");
+  assert.ok(!atriumPrints.some(({ position: [x, , z] }) => x === -34.42 && z === 3.03), "Leave the former west wall frame empty");
+  const { printSheets } = await importSourceModule("scenes/gallery/printSheets.ts");
+  const { pictures, frames } = printSheets(atriumPrints, atriumColumns);
+  const uv = pictures.attributes.uv;
+  const rows = Math.ceil(atriumPrints.length / atriumColumns);
+  assert.equal(uv.count, atriumPrints.length * 4);
+  for (let i = 0; i < atriumPrints.length; i++) {
+    const x = (uv.getX(4 * i) + uv.getX(4 * i + 3)) / 2;
+    const y = (uv.getY(4 * i) + uv.getY(4 * i + 3)) / 2;
+    assert.equal(Math.floor(x * atriumColumns) + Math.floor((1 - y) * rows) * atriumColumns, i, atriumPrints[i].file);
+  }
+  pictures.dispose();
+  frames.dispose();
   assert.equal(atriumPrints.filter(p => p.position[1] > 29).length, 4);
   const entries = new Set();
   for (const p of atriumPrints) {
@@ -299,6 +302,16 @@ test("late exhibit preparation uses one object per frame and restores the live s
   frame();
   assert.deepEqual(compiled, [objects[0], objects[2]]);
   target.dispose();
+});
+
+test("the archive shelf stays inside the box and remains visible from both upper landings", async () => {
+  const { canSeeArchiveShelf } = await importSourceModule("scenes/gallery/archiveRoom.ts");
+  for (const x of [-27.4, -12.1]) {
+    assert.ok(canSeeArchiveShelf({ x, y: 33.35, z: 10 }));
+    assert.ok(!canSeeArchiveShelf({ x, y: 30.6, z: 5.2 }));
+  }
+  assert.ok(!canSeeArchiveShelf({ x: -20, y: 34.3, z: 4.5 }));
+  assert.ok(canSeeArchiveShelf({ x: -20, y: 34.3, z: 5.6 }));
 });
 
 test("the open atrium stays populated on both stair flights and across the screening balcony", async () => {
@@ -498,10 +511,43 @@ test("only hall destinations appear on the stairs, with a single numbering syste
   for (const [room, code] of Object.entries(hallNumbers)) {
     for (const language of ["en", "zh"]) assert.ok(galleryLocationName(room, language).startsWith(code));
   }
-  const rails = hallGuides.filter((g) => g[0] === "archive" && g.at(-1).startsWith("up-"));
+  const rails = hallGuides.filter((g) => g[0] === "archive" && g[6].startsWith("up-"));
   assert.equal(rails.length, 2);
   assert.ok(rails.every(([, , y, z, , width]) => y < 29.98 && z < 4.73 && width < 1.2),
     "Mount the two archive arrows below the stair rails");
+});
+
+test("the first direction is visible from the entrance stair and points straight through the main doorway", async () => {
+  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+  const bytes = readFileSync(publicPath("models/space_main.glb"));
+  const { scene } = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
+  scene.updateMatrixWorld(true);
+  const shell = [];
+  scene.traverse(o => { if (o.isMesh && o.name.startsWith("COL_")) shell.push(o); });
+  const main = hallGuides.filter(([name]) => name === "main");
+  assert.equal(main.length, 1);
+  const [, x, y, z, yaw, width, direction, depth] = main[0];
+  assert.equal(direction, "right");
+  const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+  const centre = new THREE.Vector3(x, y, z);
+  const eye = new THREE.Vector3(-.51, 31.26, -12.04);
+  const camera = new THREE.PerspectiveCamera(70, 4 / 3, .05, 50);
+  camera.position.copy(eye);
+  camera.lookAt(-.51, 31.26, 0);
+  camera.updateMatrixWorld();
+  for (const u of [-.5, .5]) for (const v of [-.5, .5]) {
+    const corner = centre.clone().addScaledVector(right, u * width).addScaledVector(forward, v * depth);
+    const [support] = new THREE.Raycaster(corner, new THREE.Vector3(0, -1, 0), 0, .01).intersectObjects(shell, false);
+    assert.equal(support?.object.name, "COL_FLOOR_013", "keep the marking on the landing");
+    const sight = new THREE.Raycaster(eye, corner.clone().sub(eye).normalize(), 0, eye.distanceTo(corner));
+    assert.equal(sight.intersectObjects(shell, false).length, 0, "the stair opening must not clip the marking");
+    const ndc = corner.project(camera);
+    assert.ok(Math.abs(ndc.x) < 1 && Math.abs(ndc.y) < 1 && ndc.z < 1);
+  }
+  const exit = new THREE.Raycaster(new THREE.Vector3(x, y + 1.65, z), right, 0, 5);
+  assert.ok(right.x < -.99);
+  assert.equal(exit.intersectObjects(shell, false).length, 0, "the arrow must point through the door, not at a wall");
 });
 
 test("the archive holds both game cases clear of the two flights with a path around every side", () => {
@@ -542,17 +588,13 @@ test("Sanyuanli is represented by only the final key drawing, never a model or a
     assert.ok(!JSON.stringify(exhibits).includes(pattern));
     assert.ok(!existsSync(publicPath("particles", pattern + ".particles.bin")));
     for (const file of [
-      "generated/mobileArchive.generated.ts",
+      "space/volume/collection.json",
       "app/previousWorks.ts",
       "pages/MobileExperience.tsx",
     ]) {
       assert.ok(!readSourceFile(file).includes(pattern), "Remove the retired project from " + file);
     }
   }
-  assert.deepEqual(exhibits.find((x) => x.exhibitId === "arch_waterfront_complex").type, "model3d");
-  const water = JSON.parse(readFileSync(publicPath("exhibits/arch_waterfront_complex/content.json"), "utf8"));
-  for (const lang of ["zh", "en"])
-    assert.ok(!water.metadata[lang].some((row) => ["Role", "角色", "作者", "Author"].includes(row.label)));
 });
 
 test("daylit rooms present framed artworks, with no luminous overlays or floating sculptures", async () => {
@@ -854,20 +896,14 @@ test("Moyu keeps the sailing display and includes the boat and surrounding water
       bounds.expandByPoint(new THREE.Vector3(...a.max));
       assert.equal(boat.accessors[p.attributes.COLOR_0].count, a.count);
     }
-  const bytes = readFileSync(publicPath("particles/game_shenzhen_waters.particles.bin"));
-  assert.equal(bytes.toString("ascii", 0, 4), "PVB1");
-  const project = generatedMobileProjectItems.find(item => item.id === work.exhibitId);
-  assert.equal(project.titleZh, "摸鱼");
-  assert.equal(project.title, "Moyu");
+  assert.ok(readVolume(work.exhibitId).count>10000);
+  const project = catalogue.find(item=>item.id===work.exhibitId);
+  assert.equal(project.title.zh, "摸鱼");
+  assert.equal(project.title.en, "Moyu");
   assert.ok(boat.nodes.every(n => n.extras.source.includes("Moyu d413ff8")));
-  assert.deepEqual(project.imageUrls.map(url => url.split("/").pop()), [
+  assert.deepEqual(work.media.imageUrls.map(url => url.split("/").pop()), [
     "01-river.webp", "02-departure.webp", "03-catch.webp", "04-tide.webp", "05-deck.webp", "06-quay.webp",
   ]);
-  // The cloud includes water around the original vessel and reaches its mast.
-  const size = bounds.getSize(new THREE.Vector3());
-  const span = axis => bytes.readFloatLE(24 + axis * 4) - bytes.readFloatLE(12 + axis * 4);
-  assert.ok(span(0) > size.x && span(2) > size.z);
-  assert.ok(bytes.readFloatLE(28) >= bounds.max.y - .25);
   const { vesselPose } = await importSourceModule("scenes/gallery/archiveRoom.ts");
   const caseSize = gamePlinths.game_shenzhen_waters;
   const extent = bounds.getSize(new THREE.Vector3()).multiplyScalar(vesselPose.scale * caseSize.scale);

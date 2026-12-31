@@ -158,7 +158,7 @@ test("entering the empty corridor defers heavy models but never delays a resumed
   assert.ok(new Set(starts).size > 1, "Avoid a single burst of requests");
 });
 
-test("both added architectural cases face an open bay on the real perimeter walk", async () => {
+test("Sky Village faces an open bay on the real perimeter walk", async () => {
   const { ARCHIVE_MODELS } = await import("../../src/scenes/gallery/archiveInstallation.ts");
   const columns = scene.getObjectByName("ARCH_WALL_PLASTER_WHITE_010");
   assert.ok(columns, "Check against the atrium colonnade");

@@ -90,6 +90,11 @@ assert.doesNotMatch(desktop, /setToast\(t\("space\.resume|setToast\("resume/);
 assert.match(startLobby, /<StartLobbyBarrage/);
 assert.match(startLobby, />\s*\{t\("route\.enterSpace"\)\}\s*</);
 assert.match(desktopApp, /start-lobby-handoff__cover/);
-assert.match(desktopApp, /startLobbyExposureOut/);
+assert.match(desktopApp, /const entered = handoff.phase === "entered"/);
+assert.match(desktopApp, /onLiveFrame\(\)\s*\{\s*dispatchHandoff\(\{ type: "reveal-finished" \}\)/);
+assert.match(desktop, /pointerLocked=\{pointerControlsEnabled && pointerLocked\}/);
+assert.match(desktop, /canPractice: pointerControlsEnabled && pointerLocked/);
+assert.match(spaceScene, /<PlayerController\s+enabled=\{pointerControlsEnabled\}/);
+assert.match(spaceScene, /<ExhibitRaycast[\s\S]*enabled=\{controlsEnabled\}/);
 
 console.log("space onboarding contract tests passed");

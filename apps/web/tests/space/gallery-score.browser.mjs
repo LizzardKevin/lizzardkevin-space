@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { AUDIO_PATHS, DEFAULT_VOLUMES } from "../../src/audio/audioConfig.ts";
-import { PAGE_BGM_RATIO } from "../../src/audio/audioPlaybackPolicy.ts";
 
 // Use the same external Playwright installation as the SPACE performance probe.
 const url = new URL(process.argv[2]);
@@ -29,7 +28,7 @@ try {
     let analyser;
     const connect = AudioNode.prototype.connect;
     AudioNode.prototype.connect = function (output, ...args) {
-      if (output === this.context.destination) {
+      if (output === this.context.destination && (!analyser || analyser.context === this.context)) {
         analyser ??= this.context.createAnalyser();
         connect.call(this, analyser);
       }
@@ -55,7 +54,7 @@ try {
     }));
   }, score);
   await page.goto(url.href);
-  const enter = page.locator(".start-lobby__enter");
+  const enter = page.locator('.start-lobby__enter[data-room="space"]');
   await enter.waitFor();
   assert.deepEqual(requests, [], "the lobby must not request the score");
   assert.equal(await page.evaluate(() => window.readGallery()), null, "unlock the audio graph on Enter");
@@ -80,8 +79,9 @@ try {
   // Navigate during the initial delay: the first play callback must use the current mix.
   await scoreRequested;
   await navigate("profile");
-  const pageGain = target * PAGE_BGM_RATIO;
-  await waitForLevel(pageGain);
+  // STUDIO owns the mix on every shared link. Keep the gallery loop silent but advancing.
+  const studioGain = 0;
+  await waitForLevel(studioGain);
   await navigate("./");
   await waitForLevel();
   const waitForRoom = (expected) => page.waitForFunction(
@@ -96,7 +96,7 @@ try {
   const settings = page.locator(".topbar__settingsButton");
   const note = page.getByRole("button", { name: "Gallery music", exact: true });
   await settings.click();
-  const panel = page.getByRole("dialog");
+  const panel = page.locator('.topbar__settings [role="dialog"]');
   await panel.waitFor();
   assert.equal(await panel.locator(".topbar__music").count(), 0, "place the music note outside the settings panel");
   const gearBounds = await settings.boundingBox();
@@ -119,55 +119,35 @@ try {
   assert.equal(await note.getAttribute("aria-pressed"), "true",
     "let Space activate the focused music button while the pointer is unlocked");
   if (await panel.isVisible()) await settings.click();
-  await page.getByRole("button", { name: /^(Profile|个人档案)$/i }).click();
+  await navigate("profile");
   await page.waitForURL("**/profile");
   await page.keyboard.up("Alt");
   const pages = [];
   for (const path of ["profile", "devstories", "works/arch_treehabitat"]) {
     if (path !== "profile") await navigate(path);
-    if (path.startsWith("works/")) await page.locator("#work-hero").waitFor();
-    else await page.locator(`.ark-hub[data-archive-visible="${path}"]`).waitFor();
-    await waitForLevel(pageGain);
+    await page.locator('.machine-room[data-stage="active"]').waitFor();
+    if (path.startsWith("works/")) {
+      await page.locator('.studio-enlarge .work-share[href$="/' + path + '"]').waitFor();
+    }
+    await waitForLevel(studioGain);
     await waitForRoom(false);
     const [music] = await page.evaluate(() => window.readScore());
     assert.equal(music.pauses, initial[0].pauses, path + " must not interrupt the song");
     assert.ok(music.time > initial[0].time);
     pages.push({ path, music });
   }
-  for (const id of ["music_peekaboo_live","game_shenzhen_waters","game_detective_study","photo_nyc_storybook","arch_3d_printing_architecture"]) {
-    await navigate("works/"+id);
-    const film=page.locator("video[src*='"+id+"'][controls]").first();
-    await film.waitFor({state:"attached"});
-    await film.scrollIntoViewIfNeeded();
-    await waitForLevel(pageGain);
-    await film.evaluate(async video=>{
-      video.muted=true;
-      await video.play();
-    });
-    await waitForLevel(pageGain);
-    const playing=await film.evaluate(video=>{
-      video.muted=false;
-      return video.captureStream().getAudioTracks().length;
-    });
-    assert.equal(playing,1,id+" needs its own audible soundtrack");
-    await waitForLevel(0);
-    await film.evaluate(video=>{video.volume=0;});
-    await waitForLevel(pageGain);
-    await film.evaluate(video=>{video.volume=.6;});
-    await waitForLevel(0);
-    await film.evaluate(video=>video.pause());
-    await waitForLevel(pageGain);
-    const song=await page.evaluate(()=>window.readScore());
-    assert.equal(song.length,1);
-    assert.equal(song[0].pauses,initial[0].pauses,id+" reuses the song on pause");
-    console.log("Film audio and score verified",id);
-  }
+  await navigate("works");
+  await page.locator("#works-menu[open]").waitFor();
+  await waitForLevel(studioGain);
+  await waitForRoom(false);
+  await page.keyboard.press("Escape");
+  await page.locator("#works-menu[open]").waitFor({ state: "hidden" });
   await setHidden(true);
   await waitForPause();
   await waitForRoom(false);
   await navigate("devstories");
   await setHidden(false);
-  await waitForLevel(pageGain);
+  await waitForLevel(studioGain);
   await navigate("./");
   await waitForLevel();
   await waitForRoom(true);
@@ -176,16 +156,19 @@ try {
   assert.ok(resumed[0].time >= initial[0].time, "resume from the paused position");
   await page.keyboard.down("Alt");
   await page.waitForFunction(() => !document.pointerLockElement);
-  await page.locator(".topbar").getByRole("button", { name: /^space$/i }).click();
+  const here = page.locator(".topbar").getByRole("button", { name: /^space$/i });
+  assert.equal(await here.getAttribute("aria-current"), "page");
+  const rect = await here.boundingBox();
+  await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
   await page.keyboard.up("Alt");
-  await enter.waitFor();
-  await waitForLevel(pageGain);
-  await enter.click();
+  await page.waitForFunction((time) => window.readScore()[0].time > time, resumed[0].time);
+  assert.equal(await enter.count(), 0, "SPACE in the gallery must not remount the title");
+  assert.equal(page.url(), url.href);
   await waitForLevel();
   await waitForRoom(true);
   const reentered = await page.evaluate(() => window.readScore());
   assert.equal(reentered.length, 1);
-  assert.equal(reentered[0].pauses, resumed[0].pauses, "returning to the entrance must preserve the same playing score");
+  assert.equal(reentered[0].pauses, resumed[0].pauses, "the current room must not interrupt the score");
   assert.ok(reentered[0].time > resumed[0].time);
   console.log(JSON.stringify({ score, initial, pages, resumed, reentered, visibility: "simulated" }));
 } finally {

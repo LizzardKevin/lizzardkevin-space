@@ -21,18 +21,16 @@ import { refreshStaticShadowMap } from "./galleryShadow";
 const shadowsUrl = publicAssetUrl("/models/case-shadows.webp");
 const modelsUrl = publicAssetUrl("/models/atrium-studies.glb");
 
-// Only opaque surfaces retain the baked colour. Blue water and grey aluminium
-// still share one draw, with separate reflective panes in front of the interiors.
+// The opaque structure shares one draw. The windows reflect the room in two separate passes.
 function studyFinish(reflections: Texture) {
   const model = new MeshStandardNodeMaterial({ vertexColors: true, side: DoubleSide, roughness: .75, flatShading: true });
   const paint = attribute<"vec4">("color", "vec4");
   const blueRatio = paint.b.div(paint.r.max(.01));
-  const water = smoothstep(1.39, 1.55, blueRatio);
-  const metal = smoothstep(1.11, 1.19, blueRatio).mul(water.oneMinus());
-  const { sharp, satin, grazing, light } = roomReflection(reflections);
-  const specular = sharp.mul(.38).add(light.mul(.18)).mul(water).add(satin.mul(metal).mul(.14));
+  const metal = smoothstep(1.11, 1.19, blueRatio);
+  const { satin, grazing } = roomReflection(reflections);
+  const specular = satin.mul(metal).mul(.14);
   model.emissiveNode = vec3(.8, .935, 1).mul(specular).mul(grazing.add(.34));
-  model.roughnessNode = water.mul(-.56).add(.79).sub(metal.mul(.35));
+  model.roughnessNode = metal.mul(-.35).add(.79);
   return model;
 }
 

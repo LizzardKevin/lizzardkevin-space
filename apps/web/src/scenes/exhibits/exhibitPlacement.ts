@@ -4,6 +4,7 @@ import type { ExhibitSceneLoad } from "../../exhibits/manifest.ts";
 
 export const EXHIBIT_SNAP_RAY_HEIGHT_M = 4;
 export const EXHIBIT_SNAP_MAX_FLOOR_DROP_M = 8;
+export const EXHIBIT_INTERACTION_RAYCAST_FAR = 30;
 
 const FLOOR_NAME_PREFIXES = [
   "COL_FLOOR",
@@ -48,7 +49,9 @@ export function isSceneExhibitInRange(distance: number, load: ExhibitSceneLoad):
 }
 
 export function bindSceneExhibitId(root: THREE.Object3D, exhibitId: string) {
-  root.userData.exhibitId = exhibitId;
+  // Fixed models are viewed across the atrium. Only their actual surfaces
+  // are reachable at full ray length, not prints or turntable controls.
+  if (!root.userData.onTurntable) root.userData.exhibitMaxDistance ??= EXHIBIT_INTERACTION_RAYCAST_FAR;
   root.traverse((object) => {
     object.userData.exhibitId = exhibitId;
   });

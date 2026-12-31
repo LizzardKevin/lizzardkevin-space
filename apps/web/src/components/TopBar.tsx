@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isSpacePointerLockActive, resolveSpacePointerLockTarget } from "../space/spacePointerLockTarget";
+import { releaseSpacePointerLock, resumeSpaceFirstPersonWithCursorReturn } from "../space/requestSpacePointerLock";
+import { MotionSettings } from "./MotionSettings";
 import { useSpaceVisualSettings } from "../space/spaceVisualSettings";
 import { SPACE_ONBOARDING_REPLAY_EVENT } from "../scenes/onboarding/spaceOnboardingConfig";
 import { useAudioDirector } from "../audio/useAudioDirector";
 import { DEFAULT_VOLUMES } from "../audio/audioConfig";
 import { storeBgmMuted } from "../audio/bgmPreference";
+import { SmokeMark } from "./SmokeMark";
+import { MACHINE_NAME } from "../space/roomMotion";
+import { WorkDirectory } from "../desktop/WorkDirectory";
+import { StudioLens } from "../desktop/StudioLens";
 
 type SupportedLanguage = "zh" | "en";
-
-export type TopBarTab = "profile" | "works" | "devStories";
-export type TopBarPlate = Pick<DOMRectReadOnly, "left" | "top" | "right" | "bottom">;
 
 function normalizeLanguage(language: string | undefined): SupportedLanguage {
   return language?.toLowerCase().startsWith("zh") ? "zh" : "en";
@@ -27,37 +30,41 @@ function writeStoredLanguage(language: SupportedLanguage) {
 function TopButton({
   label,
   onClick,
-  spaceWordOrigin = false,
+  current,
+  onIntent,
 }: {
   label: string;
   onClick: () => void;
-  spaceWordOrigin?: boolean;
+  current: boolean;
+  onIntent?: () => void;
 }) {
   return (
-    <button type="button" onClick={onClick} className="topbar__button">
-      <span className="topbar__buttonLabel" data-space-word-origin={spaceWordOrigin ? "true" : undefined}>
-        {label}
+    <button type="button" onClick={current ? undefined : onClick} className="topbar__button"
+      aria-current={current ? "page" : undefined} aria-disabled={current} tabIndex={current ? -1 : 0}
+      onPointerEnter={!current ? onIntent : undefined} onFocus={!current ? onIntent : undefined}>
+      <span className="topbar__buttonLabel">
+        {label}<SmokeMark text={label} />
       </span>
     </button>
   );
 }
 
 export function TopBar({
-  onOpenTab,
-  onReturnToLobby,
-  onPlateReady,
+  inMachine, onMachine, onSpace, onIntent, bgmEnabled, onSound,
 }: {
-  onOpenTab: (tab: TopBarTab, plate: TopBarPlate) => void;
-  onReturnToLobby: (plate: TopBarPlate) => void;
-  onPlateReady?: (plate: TopBarPlate) => void;
+  inMachine: boolean;
+  onMachine: () => void;
+  onSpace: () => void;
+  onIntent: () => void;
+  bgmEnabled: boolean;
+  onSound: (enabled: boolean) => void;
 }) {
   const { i18n, t } = useTranslation();
   const audio = useAudioDirector();
-  const [bgmEnabled, setBgmEnabled] = useState(() => audio.getVolume("bgm") > 0);
   function changeBgmEnabled(enabled: boolean) {
     audio.setVolume("bgm", enabled ? DEFAULT_VOLUMES.bgm : 0);
     storeBgmMuted(!enabled);
-    setBgmEnabled(enabled);
+    onSound(enabled);
   }
   const { settings, setQualityPreset, setMotionBlurEnabled } = useSpaceVisualSettings();
   const [activeLanguage, setActiveLanguage] = useState<SupportedLanguage>(() =>
@@ -65,13 +72,37 @@ export function TopBar({
   );
   const [isChangingLanguage, setIsChangingLanguage] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const clusterRef = useRef<HTMLDivElement>(null);
+  const [motionOpen, setMotionOpen] = useState(false);
+  const motionButtonRef = useRef<HTMLButtonElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
+
+  const resumeGallery = useCallback(() => {
+    setSettingsOpen(false);
+    resumeSpaceFirstPersonWithCursorReturn();
+  }, []);
+
+  useEffect(() => {
+    if (inMachine) return;
+    const toggleMotion = (event: KeyboardEvent) => {
+      if (event.key !== "F2" || event.repeat || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (document.querySelector(".work-volume, dialog[open], [data-ark-lightbox]")) return;
+      event.preventDefault();
+      if (settingsOpen && motionOpen) {
+        resumeGallery();
+      } else {
+        releaseSpacePointerLock();
+        setMotionOpen(true);
+        setSettingsOpen(true);
+      }
+    };
+    window.addEventListener("keydown", toggleMotion);
+    return () => window.removeEventListener("keydown", toggleMotion);
+  }, [settingsOpen, motionOpen, resumeGallery, inMachine]);
+
   useLayoutEffect(() => {
-    const plate = clusterRef.current?.getBoundingClientRect();
-    if (plate) onPlateReady?.(plate);
-  }, [onPlateReady]);
+    if (settingsOpen && motionOpen) motionButtonRef.current?.focus({ preventScroll: true });
+  }, [settingsOpen, motionOpen]);
 
   useEffect(() => {
     if (!settingsOpen) return;
@@ -100,13 +131,6 @@ export function TopBar({
       document.removeEventListener("pointerdown", closeOutside, true);
     };
   }, [settingsOpen]);
-
-  function activateNav(tab: TopBarTab | "space") {
-    const plate = clusterRef.current?.getBoundingClientRect();
-    if (!plate) return;
-    if (tab === "space") onReturnToLobby(plate);
-    else onOpenTab(tab, plate);
-  }
 
   useEffect(() => {
     const syncLanguage = (language: string) => {
@@ -149,11 +173,10 @@ export function TopBar({
 
   return (
     <div className="topbar">
-      <div ref={clusterRef} className="topbar__cluster">
-        <TopButton label={t("nav.space")} onClick={() => activateNav("space")} spaceWordOrigin />
-        <TopButton label={t("nav.works")} onClick={() => activateNav("works")} />
-        <TopButton label={t("nav.lizzardkevin")} onClick={() => activateNav("profile")} />
-        <TopButton label={t("nav.devStories")} onClick={() => activateNav("devStories")} />
+      <WorkDirectory key={String(inMachine)} studio={inMachine} zh={activeLanguage === "zh"} />
+      <div className="topbar__cluster">
+        <TopButton label={t("nav.space")} current={!inMachine} onClick={onSpace} />
+        <TopButton label={MACHINE_NAME} current={inMachine} onClick={onMachine} onIntent={onIntent} />
       </div>
 
       <div ref={settingsRef} className="topbar__settings" data-open={settingsOpen}>
@@ -166,91 +189,113 @@ export function TopBar({
           className="topbar__settingsButton"
         >
           <span className="topbar__settingsIcon" aria-hidden="true">
-            <i />
-            <i />
-            <i />
+            <SmokeMark icon="sliders" />
           </span>
         </button>
 
         <div
           className="topbar__settingsPanel"
+          data-motion={motionOpen}
           role="dialog"
-          aria-label={settingsLabel}
+          aria-label={motionOpen ? t("settings.motion.label") : settingsLabel}
           aria-hidden={!settingsOpen}
           inert={!settingsOpen}
         >
-          <div className="topbar__settingsRow">
-            <span>{languageLabel}</span>
-            <div className="topbar__settingsSegment" role="group" aria-label={languageLabel}>
-              <button
-                type="button"
-                aria-pressed={activeLanguage === "en"}
-                aria-disabled={isChangingLanguage}
-                onClick={() => void changeLanguage("en")}
-              >
-                EN
+          {!inMachine && <div className="motion-menu">
+            <button
+              ref={motionButtonRef}
+              type="button"
+              className="topbar__replayControls"
+              aria-expanded={motionOpen}
+              aria-keyshortcuts="F2"
+              onClick={() => setMotionOpen(open => !open)}
+            >
+              {motionOpen ? "‹ " + settingsLabel : t("settings.motion.label")}
+              {!motionOpen && <kbd>F2</kbd>}
+            </button>
+            {motionOpen && (
+              <button type="button" className="topbar__replayControls" onClick={resumeGallery}>
+                {t("settings.motion.resume")} <kbd>F2</kbd>
               </button>
-              <button
-                type="button"
-                aria-pressed={activeLanguage === "zh"}
-                aria-disabled={isChangingLanguage}
-                onClick={() => void changeLanguage("zh")}
-              >
-                中
-              </button>
-            </div>
-          </div>
+            )}
+          </div>}
+          {motionOpen ? <MotionSettings visible={settingsOpen} /> : (
+            <>
+              <div className="topbar__settingsRow">
+                <span>{languageLabel}</span>
+                <div className="topbar__settingsSegment" role="group" aria-label={languageLabel}>
+                  <button
+                    type="button"
+                    aria-pressed={activeLanguage === "en"}
+                    aria-disabled={isChangingLanguage}
+                    onClick={() => void changeLanguage("en")}
+                  >
+                    EN
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={activeLanguage === "zh"}
+                    aria-disabled={isChangingLanguage}
+                    onClick={() => void changeLanguage("zh")}
+                  >
+                    中
+                  </button>
+                </div>
+              </div>
 
-          <button
-            type="button"
-            className="topbar__replayControls"
-            onClick={() => {
-              setSettingsOpen(false);
-              settingsButtonRef.current?.focus();
-              window.dispatchEvent(new Event(SPACE_ONBOARDING_REPLAY_EVENT));
-            }}
-          >
-            {t("settings.replayControls")}
-          </button>
-          <div className="topbar__settingsRow">
-            <span>{qualityLabel}</span>
-            <div className="topbar__settingsSegment" role="group" aria-label={qualityLabel}>
+              {inMachine && <StudioLens zh={activeLanguage === "zh"} />}
               <button
                 type="button"
-                aria-pressed={settings.qualityPreset === "full"}
-                onClick={() => setQualityPreset("full")}
+                className="topbar__replayControls"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  settingsButtonRef.current?.focus();
+                  window.dispatchEvent(new Event(SPACE_ONBOARDING_REPLAY_EVENT));
+                }}
               >
-                {fullLabel}
+                {t("settings.replayControls")}
               </button>
-              <button
-                type="button"
-                aria-pressed={settings.qualityPreset === "simplified"}
-                onClick={() => setQualityPreset("simplified")}
-              >
-                {simplifiedLabel}
-              </button>
-            </div>
-          </div>
+              <div className="topbar__settingsRow">
+                <span>{qualityLabel}</span>
+                <div className="topbar__settingsSegment" role="group" aria-label={qualityLabel}>
+                  <button
+                    type="button"
+                    aria-pressed={settings.qualityPreset === "full"}
+                    onClick={() => setQualityPreset("full")}
+                  >
+                    {fullLabel}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={settings.qualityPreset === "simplified"}
+                    onClick={() => setQualityPreset("simplified")}
+                  >
+                    {simplifiedLabel}
+                  </button>
+                </div>
+              </div>
 
-          <div className="topbar__settingsRow">
-            <span>{motionBlurLabel}</span>
-            <div className="topbar__settingsSegment" role="group" aria-label={motionBlurLabel}>
-              <button
-                type="button"
-                aria-pressed={settings.motionBlur}
-                onClick={() => setMotionBlurEnabled(true)}
-              >
-                {motionBlurOnLabel}
-              </button>
-              <button
-                type="button"
-                aria-pressed={!settings.motionBlur}
-                onClick={() => setMotionBlurEnabled(false)}
-              >
-                {motionBlurOffLabel}
-              </button>
-            </div>
-          </div>
+              <div className="topbar__settingsRow">
+                <span>{motionBlurLabel}</span>
+                <div className="topbar__settingsSegment" role="group" aria-label={motionBlurLabel}>
+                  <button
+                    type="button"
+                    aria-pressed={settings.motionBlur}
+                    onClick={() => setMotionBlurEnabled(true)}
+                  >
+                    {motionBlurOnLabel}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={!settings.motionBlur}
+                    onClick={() => setMotionBlurEnabled(false)}
+                  >
+                    {motionBlurOffLabel}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
       <button
@@ -261,11 +306,9 @@ export function TopBar({
         aria-pressed={bgmEnabled}
         onClick={() => changeBgmEnabled(!bgmEnabled)}
       >
-        <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none"
-          stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
-          <path d="M4 9h4l5-5v16l-5-5H4z" />
-          {bgmEnabled ? <path d="M16 8a6.4 6.4 0 0 1 0 8m3-11a11 11 0 0 1 0 14"/> : <path d="m17 10 5 5m0-5-5 5"/>}
-        </svg>
+        <span className="topbar__musicIcon" aria-hidden="true">
+          <SmokeMark icon={bgmEnabled ? "sound" : "silent"} />
+        </span>
       </button>
     </div>
   );

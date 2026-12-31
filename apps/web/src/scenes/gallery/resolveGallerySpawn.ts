@@ -1,14 +1,20 @@
 import * as THREE from "three";
+import { defaultMotion } from "../../space/spaceMotionSettings.ts";
 import {
   GALLERY_INITIAL_LOOK_DIRECTION,
   GALLERY_OUTSIDE_SPAWN_DROP,
   GALLERY_SPAWN_FORWARD_OFFSET_M,
 } from "./galleryConfig.ts";
 
-export const EYE_OFFSET = 0.7;
 export const PLAYER_CAPSULE_HALF_HEIGHT = 0.65;
 export const PLAYER_CAPSULE_RADIUS = 0.25;
 export const PLAYER_FOOT_OFFSET = PLAYER_CAPSULE_HALF_HEIGHT + PLAYER_CAPSULE_RADIUS;
+
+export function playerEyeOffset(eyeCm: number) {
+  return eyeCm / 100 - PLAYER_FOOT_OFFSET;
+}
+
+export const EYE_OFFSET = playerEyeOffset(defaultMotion.eye);
 
 const SPAWN_MARGIN = 0.1;
 /** Gap between capsule foot and floor top when standing (gameplay / spawn height). */
@@ -385,6 +391,6 @@ export function resolveGallerySafetyCenter(root: THREE.Object3D): [number, numbe
   return [c.x, c.z];
 }
 
-export function spawnToCameraPosition(spawn: [number, number, number]): [number, number, number] {
-  return [spawn[0], spawn[1] + EYE_OFFSET, spawn[2]];
+export function spawnToCameraPosition(spawn: [number, number, number], eyeCm = defaultMotion.eye): [number, number, number] {
+  return [spawn[0], spawn[1] + playerEyeOffset(eyeCm), spawn[2]];
 }

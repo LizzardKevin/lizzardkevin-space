@@ -25,7 +25,7 @@ test("browser performance harness is explicitly wired but kept outside release g
   assert.match(source, /type === "mobile"[\s\S]*?hasTouch:\s*true/);
   assert.match(source, /type === "mobile"[\s\S]*?isMobile:\s*true/);
   assert.match(source, /repeatedWorkReturnViaUi/);
-  assert.match(source, /if \(!repeatedWorkReturnViaUi\)[\s\S]*?navigateSpa\(audit\.page, "\/"\)/);
+  assert.doesNotMatch(source, /history\.pushState|navigateSpa\(/, "Performance probes must use real navigation controls");
   assert.match(source, /--source-git-head/);
 });
 
@@ -92,31 +92,57 @@ test("hard-gate evaluation reports exact violating URLs and route re-request del
   );
 });
 
-test("desktop detail pages may warm adjacent models but only models need the renderer", async () => {
+test("STUDIO shares only its desk and renderer, never gallery physics, old renderers or the other platform", async () => {
   const { evaluateHardGates, classifyRequestUrl } = await import(harnessUrl);
-  const renderer = "/assets/three-core-vendor-A5.js";
-  const model = "/particles/arch_sky_village.particles.bin";
-  const profile = "/particles/profile/scene.bin";
-  assert.equal(classifyRequestUrl(profile).threeDimensional, true);
-  const run = (route, urls, mobile = []) => evaluateHardGates({
-    mobileSamples: [{threeDimensionalUrls: mobile}],
-    coldContentSamples: [{route,threeDimensionalUrls: urls}],
+  const run = (desktop, mobile = [], route = "/works/arch_treehabitat") => evaluateHardGates({
+    mobileSamples: [{ threeDimensionalUrls: mobile }],
+    coldContentSamples: [{ route, threeDimensionalUrls: desktop }],
     lobbySamples: [], routeSamples: [],
   }).unrelated3dRequestsZero;
-  assert.equal(run("/profile", [profile,renderer]).pass, true);
-  assert.equal(run("/works/arch_sky_village", [model,renderer]).pass, true);
-  assert.deepEqual(run("/profile", [model,"/models/space_main.glb",renderer]).violations, [model,"/models/space_main.glb"]);
-  assert.equal(run("/devstories", [renderer]).pass, false);
-  assert.equal(run("/works/arch_treehabitat", [model]).pass, false);
-  const neighbour = "/particles/arch_uabb_exhibit.particles.bin";
-  const engine = "/assets/ParticlePointsRenderer-V12.js";
-  assert.equal(classifyRequestUrl(engine).threeDimensional, true);
-  assert.equal(run("/works/arch_treehabitat", [neighbour,engine]).pass, true);
-  assert.equal(run("/works/arch_treehabitat", ["/particles/game_detective_study.particles.bin"]).pass, true);
-  assert.deepEqual(run("/works/arch_storyline_studio", [model,renderer,engine,neighbour]).violations, [renderer,engine,neighbour]);
-  assert.equal(run("/devstories", [neighbour]).pass, false);
-  assert.equal(run("/works/arch_treehabitat", [], [neighbour]).pass, false);
-  assert.equal(run("/profile", [], [renderer]).pass, false);
+  for (const base of ["http://localhost", "https://example.com/lizzardkevin-space"]) {
+    const desktop = base + "/studio/index.html";
+    const touch = base + "/studio/touch.html";
+    const core = base + "/assets/three-core-vendor-A5.js";
+    const models = ["desk.glb.gz?v=42", "desk.bin", "desk.glb.bin#v"].map(name => base + "/studio/" + name);
+    for (const url of [desktop, touch, ...models]) {
+      assert.deepEqual(classifyRequestUrl(url), {
+        threeDimensional: true, preEnterForbidden: true, persistentCore: false,
+      }, url);
+    }
+    const legal = [core, ...models];
+    for (const path of ["/#studio", "/works", "/works/arch_treehabitat", "/profile", "/devstories"]) {
+      assert.equal(run([desktop, ...legal], [touch, ...legal], path).pass, true, path);
+    }
+    const wrong = ["/particles/profile/scene.bin", "/particles/arch_sky_village.particles.bin",
+      "/assets/ParticlePointsRenderer-abc.js", "/assets/WorkParticleHost-ab.js",
+      "/assets/ArchiveHub-abc.js", "/assets/WorkDetailPage-abc.js", "/assets/WorksIndex-ab.js",
+      "/assets/ParticleCalibratorPage-a.js", "/local-machine.html", "/models/space_main.glb",
+      "/assets/rapier-vendor-abc.js", "/assets/SpaceHost-abc.js", "/draco/draco_decoder.wasm",
+      "/volumes/arch_treehabitat.bin"].map(path => base + path);
+    for (const url of wrong) {
+      assert.equal(classifyRequestUrl(url).threeDimensional, true, url);
+      assert.equal(classifyRequestUrl(url).preEnterForbidden, true, url);
+    }
+    assert.deepEqual(run(wrong, wrong).violations, wrong);
+    assert.deepEqual(run([touch], [desktop]).violations, [desktop, touch]);
+    assert.deepEqual(run([base + "/assets/touch-x.js"], [base + "/assets/studio-x.js"]).violations,
+      [base + "/assets/studio-x.js", base + "/assets/touch-x.js"]);
+    assert.equal(classifyRequestUrl(core).preEnterForbidden, false);
+    assert.equal(classifyRequestUrl(base + "/audio/space-gallery.mp3?v=1").preEnterForbidden, true);
+    assert.equal(classifyRequestUrl(base + "/?next=/studio/index.html").preEnterForbidden, false);
+  }
+});
+
+test("a remounted canvas, failed UI return or retired asset in the gallery journey fails the gates", async () => {
+  const { evaluateHardGates } = await import(harnessUrl);
+  const run = sample => evaluateHardGates({
+    mobileSamples: [], coldContentSamples: [], lobbySamples: [], routeSamples: [sample],
+  });
+  assert.equal(run({ canvasPreserved: false }).routeReturnCoreReRequestsZero.pass, false);
+  assert.equal(run({ repeatedWorkReturnViaUi: false }).routeReturnCoreReRequestsZero.pass, false);
+  const urls = ["/assets/ArchiveHub-bad.js", "/studio/touch.html"];
+  const finalNetwork = { threeDimensionalUrls: ["/studio/index.html", "/models/space_main.glb", ...urls] };
+  assert.deepEqual(run({ finalNetwork }).unrelated3dRequestsZero.violations, urls);
 });
 
 test("scenario metric summaries retain nested measurements and ignore unavailable values", async () => {
@@ -152,10 +178,10 @@ test("shipping asset comparison ignores build chunks but rejects byte or hash dr
   );
 });
 
-test("selected-work transfer classification includes particle caches on every deployment base", async () => {
+test("selected-work transfer classification includes the current volume, images and historical cache paths", async () => {
   const { isSelectedWorkRequest, classifyRequestUrl } = await import(harnessUrl);
   for (const base of ["http://localhost", "https://example.com/lizzardkevin-space"]) {
-    for (const path of ["/particles/arch_treehabitat.particles.bin?v=1", "/exhibits/arch_treehabitat/content.json", "/exhibits/arch_treehabitat/img/1.webp", "/exhibits/arch_treehabitat/focus_tree.glb"]) {
+    for (const path of ["/volumes/arch_treehabitat.bin?v=1", "/particles/arch_treehabitat.particles.bin?v=1", "/exhibits/arch_treehabitat/content.json", "/exhibits/arch_treehabitat/img/1.webp", "/exhibits/arch_treehabitat/focus_tree.glb"]) {
       assert.equal(isSelectedWorkRequest(`${base}${path}`), true, path);
     }
     assert.equal(isSelectedWorkRequest(`${base}/particles/arch_uabb.particles.bin`), false);
@@ -166,22 +192,23 @@ test("selected-work transfer classification includes particle caches on every de
   }
 });
 
-test("desktop journey targets the current archive and work pages with route return controls", () => {
+test("both journeys wait for the live player and use public route and return controls", () => {
   const source = readFileSync(harness, "utf8");
-  for (const selector of ["mobile-start-menu__enter", "start-lobby__enter"]) {
-    assert.equal(source.split(`locator(".${selector}").click()`).length, 3, `Prime and measure via .${selector}`);
+  for (const selector of ['.mobile-studio[data-page="work"]', '.studio-stage[data-phase="live"]',
+    '.studio-index a[href$="/works/arch_treehabitat"]', '.studio-photos img',
+    '.mobile-studio[data-page="journal"]', '.start-lobby__enter[data-room="space"]',
+    '.machine-room[data-stage="active"]', '#works-menu[open]', '.studio-enlarge .work-share',
+    '#space-canvas canvas', 'studio/index.html', 'studio/touch.html']) {
+    assert.ok(source.includes(selector), "Missing current runtime selector or entry " + selector);
   }
-  assert.doesNotMatch(source, /focus-overlay|focus-media-dot|focus-return-button|frosted-split|\.nth\(/);
-  assert.equal(source.match(/await waitForWorkParticleState\(audit\.page\)/g)?.length, 2);
-  assert.ok(source.includes('name: /^(Profile|个人档案)$/i'));
-  assert.ok(source.includes('name: /^(Dev Stories|开发日志)$/i'));
-  assert.equal(source.match(/await audit\.page\.keyboard\.down\("Alt"\)/g)?.length, 2);
-  assert.match(source, /waitForSelector\("#space-canvas canvas"/);
-  assert.doesNotMatch(source,/canvas#space-canvas/, "React Three Fiber puts the id on the wrapper");
-  assert.match(source, /waitForSelector\("\.ark-hub"/);
-  assert.equal(source.match(/waitForSelector\("#work-hero"/g)?.length, 2);
-  assert.equal(source.match(/waitForSelector\("#work-gallery img"/g)?.length, 2);
-  assert.equal(source.match(/name: \/Back to SPACE\|返回 SPACE\//g)?.length, 2);
+  assert.doesNotMatch(source, /data-work-particle-state|\.ark-hub|#work-hero|#work-gallery|\.ark-top|focus-overlay|\.nth\(/);
+  assert.equal(source.match(/await project\(\)/g)?.length, 2);
+  assert.equal(source.match(/await returnToGallery\(\)/g)?.length, 3);
+  assert.match(source, /name: \/\^STUDIO\$/);
+  assert.match(source, /name: \/\^SPACE\$/);
+  assert.match(source, /studio: "\/#studio"/);
+  assert.match(source, /directory: "\/works"/);
+  assert.match(source, /await openContent\(audit.page, baseUrl, path\)/);
 });
 
 test("split Three core vendor chunks count as desktop 3D traffic", async () => {
@@ -189,12 +216,18 @@ test("split Three core vendor chunks count as desktop 3D traffic", async () => {
   assert.equal(classifyRequestUrl("https://example.com/lizzardkevin-space/assets/three-core-vendor-abc123.js").threeDimensional, true);
 });
 
-test("work readiness wait stays pending until an explicit renderer success or fallback", async () => {
+test("projection readiness waits for the correct shared work in an active room or an explicit failure", async () => {
   const { readWorkParticleState, waitForWorkParticleState } = await import(harnessUrl);
   const previousDocument = globalThis.document;
-  let ready = false, failed = false;
-  globalThis.document = { querySelector: (selector) => selector.includes('"failed"') ? failed : ready };
+  let active = false, ready = false, failed = false;
+  globalThis.document = { querySelector: selector => {
+    if (selector.includes('"failed"')) return failed;
+    if (selector.includes('"active"')) return active;
+    return selector.includes('/works/arch_treehabitat') && ready;
+  } };
   try {
+    assert.equal(readWorkParticleState(), null);
+    active = true;
     assert.equal(readWorkParticleState(), null);
     let resolveSignal;
     const signal = new Promise((resolve) => { resolveSignal = resolve; });
@@ -209,7 +242,7 @@ test("work readiness wait stays pending until an explicit renderer success or fa
       },
     }).then((state) => { completed = true; return state; });
     await new Promise((resolve) => setImmediate(resolve));
-    assert.equal(completed, false, "a mounted work page does not imply particle readiness");
+    assert.equal(completed, false, "an active room alone does not imply projection readiness");
     ready = true;
     resolveSignal();
     assert.equal(await waiting, "ready");

@@ -2,7 +2,6 @@ import { useFrame, useLoader } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { ExhibitManifestItem } from "../../exhibits/manifest";
-import { workVideoPoster } from "../../pages/works/workVideoPoster";
 import { publicAssetUrl } from "../../platform/publicAssets";
 import { voxnipWordmark } from "../../content/voxnip";
 import { useRegisterExhibitInteractionTarget } from "../exhibits/exhibitInteractionRegistry";
@@ -20,7 +19,7 @@ type ScreenProps = {
 
 function ScreenFace({ panel, videoUrl, active }: ScreenProps) {
   // Use the decoded image directly instead of drawing a second full-size canvas.
-  const cover = useLoader(GalleryImageLoader, workVideoPoster(panel.id)!);
+  const cover = useLoader(GalleryImageLoader, publicAssetUrl(panel.poster));
   const [playing, setPlaying] = useState<HTMLVideoElement | null>(null);
   const video = useRef<HTMLVideoElement | null>(null);
   const view = useMemo(() => new THREE.Vector3(), []);
@@ -136,6 +135,7 @@ function Screen({ panel, videoUrl, active }: ScreenProps) {
         exhibitId: panel.id,
         frameSize: [w + .084, h + .084, PRINT_FINISH.depth],
         archiveScreen: !isPrinting,
+        animatedSurface: !!videoUrl,
         disableExhibitHoverHighlight: true,
         exhibitMaxDistance: panel === LIVE_SCREEN ? 15 : 7,
       }}

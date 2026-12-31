@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { inkFont, spaceInkFamily } from "../styles/spaceInk";
 import { generatedStartLobbyExhibitText } from "../generated/startLobbyExhibitText.generated.ts";
 import {
   START_LOBBY_POINTER_RADIUS_PX,
@@ -30,6 +31,7 @@ const MAX_FRAGMENT_COUNT = 120;
 type StartLobbyBarrageProps = object;
 
 export type StartLobbyBarrageHandle = {
+  field(): HTMLCanvasElement | null;
   setPointer(clientX: number, clientY: number): void;
   resetPointer(): void;
 };
@@ -58,7 +60,7 @@ type BarrageStream = {
   glyphs: BarrageGlyph[];
 };
 
-type BarrageRuntime = StartLobbyBarrageHandle & {
+type BarrageRuntime = Omit<StartLobbyBarrageHandle, "field"> & {
   destroy(): void;
 };
 
@@ -92,11 +94,11 @@ function createBarrageRuntime(
   const glyphSprites = new Map<string, GlyphSprite>();
   const pointer = { x: 0, y: 0, active: false };
   const streamEntries = repeatLobbyEntries(entries);
-  const family = getComputedStyle(document.documentElement).getPropertyValue("--type-text").trim();
+  const graphemes = streamEntries.map(entry => segmentLobbyGraphemes(entry.text));
+  const family = spaceInkFamily();
 
-  function getGlyphSprite(glyph: string, kind: "title" | "subtitle", fontSize: number) {
-    const weight = kind === "title" ? 560 : 425;
-    const key = `${dpr}:${weight}:${fontSize.toFixed(2)}:${glyph}`;
+  function getGlyphSprite(glyph: string, fontSize: number) {
+    const key = `${dpr}:${fontSize.toFixed(2)}:${glyph}`;
     const cached = glyphSprites.get(key);
     if (cached) return cached;
 
@@ -107,7 +109,7 @@ function createBarrageRuntime(
       glyphSprites.set(key, fallback);
       return fallback;
     }
-    const font = `${weight} ${fontSize}px ${family}`;
+    const font = inkFont(fontSize, family);
     measurementContext.font = font;
     const metrics = measurementContext.measureText(glyph);
     const advance = Math.max(1, metrics.width);
@@ -139,8 +141,8 @@ function createBarrageRuntime(
     const speed = 19 + seededUnit(index * 9.4) * 18;
     const glyphs: BarrageGlyph[] = [];
     let offsetX = 0;
-    for (const [glyphIndex, glyph] of segmentLobbyGraphemes(entry.text).entries()) {
-      const sprite = getGlyphSprite(glyph, entry.kind, fontSize);
+    for (const [glyphIndex, glyph] of graphemes[index].entries()) {
+      const sprite = getGlyphSprite(glyph, fontSize);
       glyphs.push({
         glyph,
         offsetX,
@@ -206,11 +208,11 @@ function createBarrageRuntime(
     if (nextWidth === width && nextHeight === height && nextDpr === dpr) return;
     width = nextWidth;
     height = nextHeight;
+    if (dpr !== nextDpr) glyphSprites.clear();
     dpr = nextDpr;
     canvas.width = Math.max(1, Math.round(width * dpr));
     canvas.height = Math.max(1, Math.round(height * dpr));
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    glyphSprites.clear();
     rebuildStaticField();
     rebuildStreams(true);
     draw(performance.now(), 0);
@@ -263,9 +265,9 @@ function createBarrageRuntime(
     ) {
       return;
     }
-    context.save();
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.translate(x, y);
-    context.rotate(glyph.rotation);
+    if (glyph.rotation) context.rotate(glyph.rotation);
     context.globalAlpha = opacity;
     context.drawImage(
       glyph.sprite.canvas,
@@ -274,7 +276,6 @@ function createBarrageRuntime(
       glyph.sprite.width,
       glyph.sprite.height,
     );
-    context.restore();
   }
 
   function respawnStream(stream: BarrageStream, streamIndex: number) {
@@ -305,6 +306,7 @@ function createBarrageRuntime(
           glyph.vx = -stream.speed;
           glyph.vy = 0;
         }
+        let coreDistance = distanceToPointer;
         if (glyph.detached || distanceToPointer < fieldRadius) {
           const result = advanceLobbyGlyph(
             glyph,
@@ -324,12 +326,10 @@ function createBarrageRuntime(
           }
           drawX = glyph.x;
           drawY = glyph.y;
+          if (pointer.active) coreDistance = Math.hypot(pointer.x - drawX, pointer.y - drawY);
         }
 
         rightmostX = Math.max(rightmostX, drawX);
-        const coreDistance = pointer.active
-          ? Math.hypot(pointer.x - drawX, pointer.y - drawY)
-          : Infinity;
         const coreScale = Math.max(0.14, Math.min(1, coreDistance / 34));
         // Leave the entry controls and the faces of the moving letters clear.
         const center = Math.abs(drawX - width * .5);
@@ -345,14 +345,14 @@ function createBarrageRuntime(
   }
 
   function updateAndDrawFragments(nowMs: number, deltaSeconds: number) {
-    const retained: LobbyFragmentState[] = [];
+    let retained = 0;
+    const damping = Math.pow(0.94, deltaSeconds * 60);
     for (const fragment of fragments) {
       const age = nowMs - fragment.bornAtMs;
       if (age >= fragment.lifeMs) continue;
       const life = 1 - age / fragment.lifeMs;
       fragment.x += fragment.vx * deltaSeconds;
       fragment.y += fragment.vy * deltaSeconds;
-      const damping = Math.pow(0.94, deltaSeconds * 60);
       fragment.vx *= damping;
       fragment.vy *= damping;
       fragment.rotation += fragment.angularVelocity * deltaSeconds;
@@ -363,9 +363,9 @@ function createBarrageRuntime(
       context.fillStyle = "#575146";
       context.fillRect(-fragment.length / 2, -0.55, fragment.length, 1.1);
       context.restore();
-      retained.push(fragment);
+      fragments[retained++] = fragment;
     }
-    fragments = retained;
+    fragments.length = retained;
   }
 
   function drawPointerCore() {
@@ -382,7 +382,10 @@ function createBarrageRuntime(
       context.fillRect(0, 0, width, height);
     }
     drawPointerField();
+    // Each glyph sets its own transform and opacity. Restore once for the whole field.
+    context.save();
     updateAndDrawStreams(nowMs, deltaSeconds);
+    context.restore();
     updateAndDrawFragments(nowMs, deltaSeconds);
     drawPointerCore();
   }
@@ -431,12 +434,12 @@ function createBarrageRuntime(
   draw(performance.now(), 0);
   syncMotion();
 
-  void document.fonts.ready.then(() => {
+  void document.fonts.load(inkFont(16, family), "SPACE 展厅").then(() => {
     if (destroyed) return;
     glyphSprites.clear();
     rebuildStreams(true);
     draw(performance.now(), 0);
-  });
+  }, () => { /* Already drawn with the browser's fallback. */ });
 
   return {
     setPointer(clientX, clientY) {
@@ -478,6 +481,7 @@ export const StartLobbyBarrage = forwardRef<StartLobbyBarrageHandle, StartLobbyB
     useImperativeHandle(
       forwardedRef,
       () => ({
+        field: () => canvasRef.current,
         setPointer(clientX, clientY) {
           runtimeRef.current?.setPointer(clientX, clientY);
         },

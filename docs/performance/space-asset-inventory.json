@@ -11,33 +11,33 @@
   },
   "totals": {
     "assets": {
-      "files": 442,
-      "bytes": 402592257
+      "files": 437,
+      "bytes": 321018944
     },
     "publicShipping": {
-      "files": 384,
-      "bytes": 301206025
+      "files": 372,
+      "bytes": 166129898
     },
     "sourceOnly": {
-      "files": 58,
-      "bytes": 101386232
+      "files": 65,
+      "bytes": 154889046
     },
     "imageDecodedExposure": {
-      "files": 332,
-      "pixels": 806975983,
-      "estimatedRgba8Bytes": 3227903932,
+      "files": 322,
+      "pixels": 793794959,
+      "estimatedRgba8Bytes": 3175179836,
       "qualification": "width*height*4 logical RGBA8 only; excludes mipmaps, GPU compression, alignment, and extra decoded/upload copies"
     },
     "imageDecodedExposureByPhase": {
       "boot/world": {
         "files": 6,
-        "pixels": 29309796,
-        "estimatedRgba8Bytes": 117239184
+        "pixels": 29047652,
+        "estimatedRgba8Bytes": 116190608
       },
       "focus/work": {
-        "files": 126,
-        "pixels": 441645473,
-        "estimatedRgba8Bytes": 1766581892
+        "files": 120,
+        "pixels": 431968673,
+        "estimatedRgba8Bytes": 1727874692
       },
       "projector/on-demand": {
         "files": 93,
@@ -45,14 +45,14 @@
         "estimatedRgba8Bytes": 664800240
       },
       "shared/other": {
-        "files": 69,
-        "pixels": 97907056,
-        "estimatedRgba8Bytes": 391628224
+        "files": 66,
+        "pixels": 101617392,
+        "estimatedRgba8Bytes": 406469568
       },
       "source-only": {
-        "files": 38,
-        "pixels": 71913598,
-        "estimatedRgba8Bytes": 287654392
+        "files": 37,
+        "pixels": 64961182,
+        "estimatedRgba8Bytes": 259844728
       }
     },
     "largestImages": [
@@ -129,58 +129,58 @@
     ],
     "byPhase": {
       "audio": {
-        "files": 8,
-        "bytes": 1523099
+        "files": 9,
+        "bytes": 3687889
       },
       "boot/world": {
         "files": 18,
-        "bytes": 46743136
+        "bytes": 44958892
       },
       "decoder": {
         "files": 3,
         "bytes": 1063920
       },
       "focus/work": {
-        "files": 154,
-        "bytes": 184302103
+        "files": 138,
+        "bytes": 70945956
       },
       "mobile/cold": {
-        "files": 14,
-        "bytes": 550640
+        "files": 16,
+        "bytes": 3089628
       },
       "projector/on-demand": {
         "files": 93,
         "bytes": 21036876
       },
       "shared/other": {
-        "files": 94,
-        "bytes": 45986251
+        "files": 95,
+        "bytes": 21346737
       },
       "source-only": {
-        "files": 58,
-        "bytes": 101386232
+        "files": 65,
+        "bytes": 154889046
       }
     },
     "byType": {
       "3d": {
-        "files": 41,
-        "bytes": 181748668
+        "files": 40,
+        "bytes": 154306412
       },
       "audio": {
-        "files": 8,
-        "bytes": 1523099
+        "files": 16,
+        "bytes": 7540823
       },
       "data/interface": {
-        "files": 29,
-        "bytes": 376049
+        "files": 26,
+        "bytes": 127768
       },
       "documentation/license": {
-        "files": 9,
-        "bytes": 30700
+        "files": 10,
+        "bytes": 36724
       },
       "font": {
-        "files": 6,
-        "bytes": 522656
+        "files": 7,
+        "bytes": 3057252
       },
       "javascript/decoder": {
         "files": 2,
@@ -195,12 +195,12 @@
         "bytes": 11957864
       },
       "texture/image": {
-        "files": 332,
-        "bytes": 78717116
+        "files": 322,
+        "bytes": 75576190
       },
       "video": {
-        "files": 8,
-        "bytes": 126525322
+        "files": 7,
+        "bytes": 67225127
       },
       "wasm": {
         "files": 1,
@@ -208,7 +208,7 @@
       },
       "workbook/data-source": {
         "files": 1,
-        "bytes": 126839
+        "bytes": 126840
       }
     }
   },
@@ -261,8 +261,8 @@
       "path": "apps/web/public/audio/README.md",
       "type": "documentation/license",
       "phase": "source-only",
-      "bytes": 6893,
-      "sha256": "ac2cedf9b8447ab12c1877b75c1a5ff22a2bcb3237731bb6df5f6dcd11c9c432",
+      "bytes": 8525,
+      "sha256": "0f9882b9aecdb0545ff0fbaf953ab6516ec97999ab6a95474b1cfb6d0e4be0c6",
       "public": true,
       "sourceOnly": true,
       "shipping": false,
@@ -351,6 +351,17 @@
       "phase": "audio",
       "bytes": 10186,
       "sha256": "454e50171148016e6918799ad24c95ffa7944ebc6eb816da91292d8bdbf8665e",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/audio/space-gallery.mp3",
+      "type": "audio",
+      "phase": "audio",
+      "bytes": 2164790,
+      "sha256": "d1e1a98cc74d5d3d227196e19496d904484a263568ce327149e1abaeeed3586e",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -529,12 +540,12 @@
     {
       "path": "apps/web/public/covers/arch_waterfront_complex.webp",
       "type": "texture/image",
-      "phase": "shared/other",
+      "phase": "source-only",
       "bytes": 97642,
       "sha256": "9e452ed258de2ece0be85fc058638c25d11fde76043fa47f16e120109725536d",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false,
       "image": {
         "width": 1024,
@@ -728,12 +739,12 @@
     {
       "path": "apps/web/public/exhibits/arch_3d_printing_architecture/focus_arch_3d_printing_architecture.glb",
       "type": "3d",
-      "phase": "focus/work",
+      "phase": "source-only",
       "bytes": 7265956,
       "sha256": "255dab828ec5705e9d1e9577968ee303b203b6f9e2b8187fa0303ac9583ee3da",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false,
       "glb": {
         "valid": true,
@@ -811,12 +822,12 @@
     {
       "path": "apps/web/public/exhibits/arch_3d_printing_architecture/video/final-clip-without-bgm.mp4",
       "type": "video",
-      "phase": "focus/work",
+      "phase": "source-only",
       "bytes": 10874610,
       "sha256": "420b4f1c7839aaa4f5b34764d985b2f6ddf237eeace35b6f21fac52488f197cf",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false
     },
     {
@@ -1152,12 +1163,12 @@
     {
       "path": "apps/web/public/exhibits/arch_lunar_station/focus_arch_lunar_station.glb",
       "type": "3d",
-      "phase": "focus/work",
+      "phase": "source-only",
       "bytes": 4772992,
       "sha256": "2808cf42023d49654ae1598c644c250d0d4f50b906aaaf9c023891b5d1b40a02",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false,
       "glb": {
         "valid": true,
@@ -1335,12 +1346,12 @@
     {
       "path": "apps/web/public/exhibits/arch_lunar_station/lunar_station_lowpoly.glb",
       "type": "3d",
-      "phase": "shared/other",
+      "phase": "source-only",
       "bytes": 4788196,
       "sha256": "b9aac01b2b63a911a1afd8cf59fc73540499d7a4d81a86e7fe6a94feea3fc335",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false,
       "glb": {
         "valid": true,
@@ -2350,12 +2361,12 @@
     {
       "path": "apps/web/public/exhibits/arch_treehabitat/focus_arch_treehabitat.glb",
       "type": "3d",
-      "phase": "focus/work",
+      "phase": "source-only",
       "bytes": 6208028,
       "sha256": "d2abc677df51bdc7932d0f0d08a46e7dd014a4a8d2c08aad4e57ed759cc17cb1",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false,
       "glb": {
         "valid": true,
@@ -2877,12 +2888,12 @@
     {
       "path": "apps/web/public/exhibits/arch_uabb_exhibit/focus_arch_uabb_exhibit.glb",
       "type": "3d",
-      "phase": "focus/work",
+      "phase": "source-only",
       "bytes": 6090288,
       "sha256": "c8050fcaa134658fb1a667a940ec67aa8c34efc4a6ccdcee099429f66cccd837",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false,
       "glb": {
         "valid": true,
@@ -3134,170 +3145,6 @@
       }
     },
     {
-      "path": "apps/web/public/exhibits/arch_waterfront_complex/content.json",
-      "type": "data/interface",
-      "phase": "focus/work",
-      "bytes": 1314,
-      "sha256": "f7449a01acd7a3b4338553aa1583a10f1a2edf54e7e2be4d4b36449819286e86",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/exhibits/arch_waterfront_complex/img/01.webp",
-      "type": "texture/image",
-      "phase": "focus/work",
-      "bytes": 317088,
-      "sha256": "2348080eae6d5655f68d378b8b33114948ba917725a3f98c691cf03eeeed9e65",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 1920,
-        "height": 1080,
-        "pixels": 2073600,
-        "estimatedRgba8Bytes": 8294400
-      }
-    },
-    {
-      "path": "apps/web/public/exhibits/arch_waterfront_complex/img/02.webp",
-      "type": "texture/image",
-      "phase": "source-only",
-      "bytes": 446292,
-      "sha256": "3d884149d739fa04770e8e94f70488523e60038f2a753daefb0a28498da9a75a",
-      "public": true,
-      "sourceOnly": true,
-      "shipping": false,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 1920,
-        "height": 1082,
-        "pixels": 2077440,
-        "estimatedRgba8Bytes": 8309760
-      }
-    },
-    {
-      "path": "apps/web/public/exhibits/arch_waterfront_complex/img/03.webp",
-      "type": "texture/image",
-      "phase": "source-only",
-      "bytes": 333824,
-      "sha256": "674b29d59e3496ba70392d4d3d3598105ec52485d4d61a09051bc8deeddd8f7d",
-      "public": true,
-      "sourceOnly": true,
-      "shipping": false,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 1920,
-        "height": 1080,
-        "pixels": 2073600,
-        "estimatedRgba8Bytes": 8294400
-      }
-    },
-    {
-      "path": "apps/web/public/exhibits/arch_waterfront_complex/img/04.webp",
-      "type": "texture/image",
-      "phase": "source-only",
-      "bytes": 362586,
-      "sha256": "571e58028317bf759219518e0de13e77b9c09b5fb83b9c4b9b2791760f4ee53e",
-      "public": true,
-      "sourceOnly": true,
-      "shipping": false,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 1920,
-        "height": 1080,
-        "pixels": 2073600,
-        "estimatedRgba8Bytes": 8294400
-      }
-    },
-    {
-      "path": "apps/web/public/exhibits/arch_waterfront_complex/img/05.webp",
-      "type": "texture/image",
-      "phase": "focus/work",
-      "bytes": 554722,
-      "sha256": "c4dbc1b73b91046b3c2c714a2b86cac649a93cdffa9ca4d88026f495cb20fa85",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 1920,
-        "height": 1080,
-        "pixels": 2073600,
-        "estimatedRgba8Bytes": 8294400
-      }
-    },
-    {
-      "path": "apps/web/public/exhibits/arch_waterfront_complex/img/06.webp",
-      "type": "texture/image",
-      "phase": "focus/work",
-      "bytes": 399978,
-      "sha256": "2c093cd0c34fe9ce65e9fe6a74a8aa349f9eec94d0a68843f55cf1efbeeb395e",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 1920,
-        "height": 960,
-        "pixels": 1843200,
-        "estimatedRgba8Bytes": 7372800
-      }
-    },
-    {
-      "path": "apps/web/public/exhibits/arch_waterfront_complex/img/07.webp",
-      "type": "texture/image",
-      "phase": "source-only",
-      "bytes": 300102,
-      "sha256": "fb60987a54fef31435ab0d6a6877a263f4aad97ebf08f33704e94fc7e2945dbe",
-      "public": true,
-      "sourceOnly": true,
-      "shipping": false,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 1920,
-        "height": 960,
-        "pixels": 1843200,
-        "estimatedRgba8Bytes": 7372800
-      }
-    },
-    {
-      "path": "apps/web/public/exhibits/arch_waterfront_complex/img/08.webp",
-      "type": "texture/image",
-      "phase": "focus/work",
-      "bytes": 322350,
-      "sha256": "348b8aa7929f5a11654bae85b2239ed4c550fed857b64951b7ba566aa1e8f95a",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 1920,
-        "height": 960,
-        "pixels": 1843200,
-        "estimatedRgba8Bytes": 7372800
-      }
-    },
-    {
-      "path": "apps/web/public/exhibits/arch_waterfront_complex/img/09.webp",
-      "type": "texture/image",
-      "phase": "source-only",
-      "bytes": 302298,
-      "sha256": "455a1ef73d16cc5cc81b7ec65055a219b61a5306b8da75dd3a6c70a6ad6e7bbc",
-      "public": true,
-      "sourceOnly": true,
-      "shipping": false,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 1920,
-        "height": 1080,
-        "pixels": 2073600,
-        "estimatedRgba8Bytes": 8294400
-      }
-    },
-    {
       "path": "apps/web/public/exhibits/game_detective_study/content.json",
       "type": "data/interface",
       "phase": "focus/work",
@@ -3517,12 +3364,12 @@
     {
       "path": "apps/web/public/exhibits/game_detective_study/video/poster.webp",
       "type": "texture/image",
-      "phase": "focus/work",
+      "phase": "source-only",
       "bytes": 213366,
       "sha256": "d485a719a1caf031d7f348a3e8468ad17e1fa6b51f998ac3cdb06e36250dcf2e",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false,
       "image": {
         "width": 1280,
@@ -3534,12 +3381,12 @@
     {
       "path": "apps/web/public/exhibits/game_detective_study/video/reel.mp4",
       "type": "video",
-      "phase": "focus/work",
+      "phase": "source-only",
       "bytes": 6875466,
       "sha256": "815fa2acb19532ab553b5542e7d0f8f8e6ce4f403988e63085d5e877069a8e8a",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false
     },
     {
@@ -3696,12 +3543,12 @@
     {
       "path": "apps/web/public/exhibits/game_shenzhen_waters/video/reel.mp4",
       "type": "video",
-      "phase": "focus/work",
+      "phase": "source-only",
       "bytes": 7365676,
       "sha256": "6f1360f6b73f2e49cee2dbf8b72eca265f2e03cb0cbdc50142c4ff0cd2050a15",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false
     },
     {
@@ -3719,8 +3566,8 @@
       "path": "apps/web/public/exhibits/manifest.json",
       "type": "data/interface",
       "phase": "shared/other",
-      "bytes": 28845,
-      "sha256": "5ee81731c2ba757317a82441f7991f57bd2cabd8be4270762ed805cc0a81bb7d",
+      "bytes": 28071,
+      "sha256": "3215fe1bd7bc957737302fe18d20cdfe3a4deb40e2dbc7e354899c60a061603d",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -3806,22 +3653,11 @@
       }
     },
     {
-      "path": "apps/web/public/exhibits/music_peekaboo_live/video/cloud-loop.mp4",
-      "type": "video",
-      "phase": "focus/work",
-      "bytes": 929868,
-      "sha256": "4046712010d3feda162c7013d6e961aece4c9c7de792b8229a356603f79ae5f0",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
       "path": "apps/web/public/exhibits/music_peekaboo_live/video/reel.mp4",
       "type": "video",
       "phase": "focus/work",
-      "bytes": 95694916,
-      "sha256": "9a30aa94183e26e95caef7c5579c118be210caa53a72dea95e43afc654255141",
+      "bytes": 37324589,
+      "sha256": "416221603edcba404ee632e479035bb7e845b423ab69d6923415414a0179db65",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -4113,12 +3949,12 @@
     {
       "path": "apps/web/public/exhibits/photo_nyc_storybook/video/cover.webp",
       "type": "texture/image",
-      "phase": "focus/work",
+      "phase": "source-only",
       "bytes": 62046,
       "sha256": "79b28a3539806e27c7a0dad1f308fbd52c86872e83b4f33962fb7e772babcdff",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false,
       "image": {
         "width": 1280,
@@ -4130,12 +3966,12 @@
     {
       "path": "apps/web/public/exhibits/photo_nyc_storybook/video/page-turn.mp4",
       "type": "video",
-      "phase": "focus/work",
+      "phase": "source-only",
       "bytes": 2732072,
       "sha256": "02ba3b2da23056fbfd2134e9a86e12ac246abdcee278d15641da2e1aaba36ee6",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false
     },
     {
@@ -5803,6 +5639,28 @@
       "exclusionCandidate": false
     },
     {
+      "path": "apps/web/public/fonts/space-ink/OFL.txt",
+      "type": "documentation/license",
+      "phase": "mobile/cold",
+      "bytes": 4392,
+      "sha256": "5242a56e13bd47a7d3c3ec78cdb514acb94f3725483feea9a00880775421c05a",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/fonts/space-ink/SPACE-Ink.woff2",
+      "type": "font",
+      "phase": "mobile/cold",
+      "bytes": 2534596,
+      "sha256": "c21bacfa20b08acb15c90fe91d2de975a918383c426dafc57f5b14af61081bbd",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
       "path": "apps/web/public/fonts/space/README.txt",
       "type": "documentation/license",
       "phase": "mobile/cold",
@@ -5963,278 +5821,6 @@
       }
     },
     {
-      "path": "apps/web/public/journal/devlog-02.webp",
-      "type": "texture/image",
-      "phase": "shared/other",
-      "bytes": 40236,
-      "sha256": "fbddad6e3d8007c2b5a8502ffdfccfa36a2a3b31b5a1d02e8de7483ef65b0cb2",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 960,
-        "height": 540,
-        "pixels": 518400,
-        "estimatedRgba8Bytes": 2073600
-      }
-    },
-    {
-      "path": "apps/web/public/journal/devlog-03.webp",
-      "type": "texture/image",
-      "phase": "shared/other",
-      "bytes": 48054,
-      "sha256": "112c22c9c1542dba8fcb8ee169609a6b842d2d6af4401eed19dfe7000b3bc690",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 960,
-        "height": 540,
-        "pixels": 518400,
-        "estimatedRgba8Bytes": 2073600
-      }
-    },
-    {
-      "path": "apps/web/public/journal/devlog-04.webp",
-      "type": "texture/image",
-      "phase": "shared/other",
-      "bytes": 54462,
-      "sha256": "8f41208625fc3affb46dea00469100a099359d0277d927ef72be1eb35880bcbd",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 960,
-        "height": 540,
-        "pixels": 518400,
-        "estimatedRgba8Bytes": 2073600
-      }
-    },
-    {
-      "path": "apps/web/public/journal/devlog-05.webp",
-      "type": "texture/image",
-      "phase": "shared/other",
-      "bytes": 35040,
-      "sha256": "78ffa4e89d1b996ca0b5fb3481c5a03af39620725f357fc6a80f221ee735daa3",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 960,
-        "height": 540,
-        "pixels": 518400,
-        "estimatedRgba8Bytes": 2073600
-      }
-    },
-    {
-      "path": "apps/web/public/journal/devlog-06.webp",
-      "type": "texture/image",
-      "phase": "shared/other",
-      "bytes": 12564,
-      "sha256": "8ca4966852ff014d28c1057a2518f63d720f0ac2d3d956e92006cad0df17931c",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 960,
-        "height": 540,
-        "pixels": 518400,
-        "estimatedRgba8Bytes": 2073600
-      }
-    },
-    {
-      "path": "apps/web/public/journal/devlog-07.webp",
-      "type": "texture/image",
-      "phase": "shared/other",
-      "bytes": 10782,
-      "sha256": "c499e027e8aa2db9fe0546889586badc15be41bda6ba3072415e2c52b2e5dad5",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 960,
-        "height": 540,
-        "pixels": 518400,
-        "estimatedRgba8Bytes": 2073600
-      }
-    },
-    {
-      "path": "apps/web/public/journal/devlog-08.webp",
-      "type": "texture/image",
-      "phase": "shared/other",
-      "bytes": 17624,
-      "sha256": "e3b5dbe777a2f8213a9a0663923c8c7e18e96319163fab44405d442e8d3cd904",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 960,
-        "height": 540,
-        "pixels": 518400,
-        "estimatedRgba8Bytes": 2073600
-      }
-    },
-    {
-      "path": "apps/web/public/journal/devlog-09.webp",
-      "type": "texture/image",
-      "phase": "shared/other",
-      "bytes": 54944,
-      "sha256": "b3d6dc66deb6b1d266f75c54bb17f4ede4c496c2b5d878b991570d2f0c7c1189",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 960,
-        "height": 540,
-        "pixels": 518400,
-        "estimatedRgba8Bytes": 2073600
-      }
-    },
-    {
-      "path": "apps/web/public/journal/devlog-10.webp",
-      "type": "texture/image",
-      "phase": "shared/other",
-      "bytes": 32580,
-      "sha256": "46313d2fd45fb0818f4bb7f1bdd47bf09a0d20aa39e65cb98d82f2cee744f247",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 960,
-        "height": 540,
-        "pixels": 518400,
-        "estimatedRgba8Bytes": 2073600
-      }
-    },
-    {
-      "path": "apps/web/public/journal/devlog-11.webp",
-      "type": "texture/image",
-      "phase": "shared/other",
-      "bytes": 28150,
-      "sha256": "f67dd654755424267fda71d28975c505eacdc15ecb7ed3a09dee4f14e82ad818",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 960,
-        "height": 540,
-        "pixels": 518400,
-        "estimatedRgba8Bytes": 2073600
-      }
-    },
-    {
-      "path": "apps/web/public/journal/devlog-12.webp",
-      "type": "texture/image",
-      "phase": "shared/other",
-      "bytes": 48404,
-      "sha256": "672cc617ad1f7279e89e44b9c38fe089c08f4d2d153187e02cda58a51935ee9c",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 960,
-        "height": 540,
-        "pixels": 518400,
-        "estimatedRgba8Bytes": 2073600
-      }
-    },
-    {
-      "path": "apps/web/public/journal/devlog-13-lines.webp",
-      "type": "texture/image",
-      "phase": "shared/other",
-      "bytes": 21338,
-      "sha256": "18addfe87fdd6ed01dacda83237a1ebc70495039bd3069a94320d74c47fdd259",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 960,
-        "height": 540,
-        "pixels": 518400,
-        "estimatedRgba8Bytes": 2073600
-      }
-    },
-    {
-      "path": "apps/web/public/journal/devlog-13.webp",
-      "type": "texture/image",
-      "phase": "shared/other",
-      "bytes": 41040,
-      "sha256": "0155376efe27784dfd803a3ab8836309fe3fab43aa77b1cd522af492e23c6680",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 960,
-        "height": 540,
-        "pixels": 518400,
-        "estimatedRgba8Bytes": 2073600
-      }
-    },
-    {
-      "path": "apps/web/public/journal/devlog-14.webp",
-      "type": "texture/image",
-      "phase": "shared/other",
-      "bytes": 30810,
-      "sha256": "9a6278862f93d112c583d165ef154c05c1c264f5d2931be9256dfe5fd1aacfc7",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 960,
-        "height": 540,
-        "pixels": 518400,
-        "estimatedRgba8Bytes": 2073600
-      }
-    },
-    {
-      "path": "apps/web/public/journal/tower-lines.webp",
-      "type": "texture/image",
-      "phase": "shared/other",
-      "bytes": 155334,
-      "sha256": "ce495a618e572803b284670c16ef323c37634b5d149b583abde373ef08ac99f2",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 1248,
-        "height": 1040,
-        "pixels": 1297920,
-        "estimatedRgba8Bytes": 5191680
-      }
-    },
-    {
-      "path": "apps/web/public/journal/tower.webp",
-      "type": "texture/image",
-      "phase": "shared/other",
-      "bytes": 94666,
-      "sha256": "0a1e001a30773d55809bfc69f484fe7b6691f64592471a77c0aec693b77a00bc",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false,
-      "image": {
-        "width": 1248,
-        "height": 1040,
-        "pixels": 1297920,
-        "estimatedRgba8Bytes": 5191680
-      }
-    },
-    {
       "path": "apps/web/public/media/.gitkeep",
       "type": "other",
       "phase": "source-only",
@@ -6288,8 +5874,8 @@
       "path": "apps/web/public/models/atrium-prints.webp",
       "type": "texture/image",
       "phase": "boot/world",
-      "bytes": 1050692,
-      "sha256": "d6ee6406046721c862ef87348b942946c20a3b30228772a0a7732ef9f3bcbd1b",
+      "bytes": 958348,
+      "sha256": "70493dfb3e576290eff148222910111e4555995112b18891ee4e2a158c132387",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -6305,8 +5891,8 @@
       "path": "apps/web/public/models/atrium-studies.glb",
       "type": "3d",
       "phase": "boot/world",
-      "bytes": 2829252,
-      "sha256": "2d1b8c668dcf4f2b5024d057ba4e203d5a509b3a4b735c619d05e35b26148495",
+      "bytes": 1146612,
+      "sha256": "7fea807e95dfd8dc8febb8061a0354fd38f571d6b1451aa0fe30dfd7c63dd3f8",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -6314,20 +5900,20 @@
       "glb": {
         "valid": true,
         "version": 2,
-        "declaredBytes": 2829252,
+        "declaredBytes": 1146612,
         "generator": "https://github.com/mikedh/trimesh",
         "scenes": 1,
-        "nodes": 2,
-        "meshes": 2,
-        "primitives": 2,
+        "nodes": 1,
+        "meshes": 1,
+        "primitives": 1,
         "materials": 0,
         "textures": 0,
         "images": 0,
         "imageBufferBytes": 0,
-        "bufferBytes": 2827452,
-        "bufferViewBytes": 2827452,
-        "accessors": 6,
-        "accessorLogicalBytes": 2827450,
+        "bufferBytes": 1145608,
+        "bufferViewBytes": 1145608,
+        "accessors": 3,
+        "accessorLogicalBytes": 1145608,
         "collisionNamedNodes": 0,
         "extensionsUsed": [],
         "compression": {
@@ -6341,17 +5927,17 @@
       "path": "apps/web/public/models/case-shadows.webp",
       "type": "texture/image",
       "phase": "boot/world",
-      "bytes": 9906,
-      "sha256": "90d68aef80c7cc9daeb3dd78d70d23293bd8e2bfb5beccc8e962439bbadf354d",
+      "bytes": 2334,
+      "sha256": "920dc2eac9b5bcee90eafbf006d73c0067dbffdfb388bfb66e09ecb62c16d51f",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
       "exclusionCandidate": false,
       "image": {
-        "width": 1024,
+        "width": 512,
         "height": 512,
-        "pixels": 524288,
-        "estimatedRgba8Bytes": 2097152
+        "pixels": 262144,
+        "estimatedRgba8Bytes": 1048576
       }
     },
     {
@@ -6408,8 +5994,8 @@
       "path": "apps/web/public/models/room-light.webp",
       "type": "texture/image",
       "phase": "boot/world",
-      "bytes": 948704,
-      "sha256": "2b9cf674ff556c6e08d9c5144ec9928cb3e786fd871e47ab9027395457339314",
+      "bytes": 948126,
+      "sha256": "e98aed3110b151fe6d5c6dbd9235591846cc6e343b7d73ad17e7b44aaf7aef57",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -6425,8 +6011,8 @@
       "path": "apps/web/public/models/room-reflections.webp",
       "type": "texture/image",
       "phase": "boot/world",
-      "bytes": 185448,
-      "sha256": "44c49bc0602ae2ccdff4d884fb7907c3f70d2b12634a3d8f7ddc0e97c91d15c2",
+      "bytes": 184338,
+      "sha256": "c2ddc87960b8596298573b5574e68eeee3e0a027fe76fa350c45822adab7c4d6",
       "public": true,
       "sourceOnly": false,
       "shipping": true,
@@ -6530,204 +6116,6 @@
           "ktx2": false
         }
       }
-    },
-    {
-      "path": "apps/web/public/particles/arch_3d_printing_architecture.particles.bin",
-      "type": "3d",
-      "phase": "shared/other",
-      "bytes": 1400036,
-      "sha256": "be744e20b6180feaf16370d010317768955687a6a777ba52530baadd63f6b6cb",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/arch_antarctic_station.particles.bin",
-      "type": "3d",
-      "phase": "shared/other",
-      "bytes": 1400036,
-      "sha256": "87585e1fef4922fc3357dab58dad7f01ae96043dd5c714880fa7e97971761373",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/arch_lunar_station.particles.bin",
-      "type": "3d",
-      "phase": "shared/other",
-      "bytes": 1400036,
-      "sha256": "2d9df8f77a938d8fddd085fea405bbfa789d38184016ee49fad2e43634c95da6",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/arch_mongolia_new_city.particles.bin",
-      "type": "3d",
-      "phase": "shared/other",
-      "bytes": 1400036,
-      "sha256": "06aece0ee7dc9eed65143b87666ec6ef84d6244bd50a951b4ec9090d1dbd1a46",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/arch_sky_village.particles.bin",
-      "type": "3d",
-      "phase": "shared/other",
-      "bytes": 2240036,
-      "sha256": "70e9b9c3e93aa3b4b64bf858d138d16e6e1cd739b422ec1ddeb08141781b7fe2",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/arch_sovereignty_of_voices.particles.bin",
-      "type": "3d",
-      "phase": "shared/other",
-      "bytes": 1400036,
-      "sha256": "3c3370be53d3866c72c44465ed16cb51df9c8afad09ea254d1c184d5015a96cc",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/arch_storyline_studio.particles.bin",
-      "type": "3d",
-      "phase": "source-only",
-      "bytes": 2240036,
-      "sha256": "0b7124f1f2782572daa2440619bfeb9c4ce71a4ff158ae418ddfeb94bd8229ce",
-      "public": true,
-      "sourceOnly": true,
-      "shipping": false,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/arch_the_home_alive.particles.bin",
-      "type": "3d",
-      "phase": "shared/other",
-      "bytes": 2240036,
-      "sha256": "1293148862c754eb79e5fbde4db271d2aeca5f40f43efe70a0beb32f59945096",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/arch_treehabitat.particles.bin",
-      "type": "3d",
-      "phase": "shared/other",
-      "bytes": 1400036,
-      "sha256": "0bc243e94747528d24ba678a90212e4aa9feb48c4f36569e61cc8ec24a287fba",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/arch_uabb_exhibit.particles.bin",
-      "type": "3d",
-      "phase": "shared/other",
-      "bytes": 1400036,
-      "sha256": "729798cdc969e0922c0d1047823df4e8bcb024a850581d3aa716b02ca00d45c8",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/arch_waterfront_complex.particles.bin",
-      "type": "3d",
-      "phase": "shared/other",
-      "bytes": 2240036,
-      "sha256": "58362edbc343168204b7086ca7a95d0af9b032b7efc42f4e66ae2cd18eae767b",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/game_detective_study.particles.bin",
-      "type": "3d",
-      "phase": "shared/other",
-      "bytes": 1960036,
-      "sha256": "b06f5808a900c6684a45b8f221d294e12cf1e0007d5e759f8c52e70071d69e00",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/game_shenzhen_waters.particles.bin",
-      "type": "3d",
-      "phase": "shared/other",
-      "bytes": 1680036,
-      "sha256": "dc60098c3463efbbc6af69d0f96faec0b88134c5a144f1b27b68ab8e99d982d5",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/profile/cultural.bin",
-      "type": "3d",
-      "phase": "shared/other",
-      "bytes": 4608016,
-      "sha256": "c4d13424b730dd522b9e88a196330abc7376b6582c9ac06e2f719700c96b0121",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/profile/cultural.json",
-      "type": "data/interface",
-      "phase": "shared/other",
-      "bytes": 3437,
-      "sha256": "7434766083b05fe71e0d74e2da73378412f4481fe3ec5ab10cfcc07f454d4874",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/profile/dumbo.bin",
-      "type": "3d",
-      "phase": "shared/other",
-      "bytes": 900016,
-      "sha256": "a7ad2c79127bc5f8b7c08153704ef779a4c3ecf91cb437cc0e8fd223830fabb4",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/profile/manifest.json",
-      "type": "data/interface",
-      "phase": "shared/other",
-      "bytes": 242756,
-      "sha256": "8e928ef1d8320079798f27c6425e7066dcab7052091a4eb3a5e686aa72fc0e39",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
-    },
-    {
-      "path": "apps/web/public/particles/profile/scene.bin",
-      "type": "3d",
-      "phase": "shared/other",
-      "bytes": 5400016,
-      "sha256": "eac74e4b652b5fe9c623fda50cadd8c1942042e8aa61fc325ad032e25cfbcda9",
-      "public": true,
-      "sourceOnly": false,
-      "shipping": true,
-      "exclusionCandidate": false
     },
     {
       "path": "apps/web/public/share/arch_3d_printing_architecture.jpg",
@@ -6902,12 +6290,12 @@
     {
       "path": "apps/web/public/share/arch_waterfront_complex.jpg",
       "type": "texture/image",
-      "phase": "shared/other",
+      "phase": "source-only",
       "bytes": 139981,
       "sha256": "c7925f325e195d848f49c2e902965636c493c2a42bfa1046494c14bda2a2e162",
       "public": true,
-      "sourceOnly": false,
-      "shipping": true,
+      "sourceOnly": true,
+      "shipping": false,
       "exclusionCandidate": false,
       "image": {
         "width": 1200,
@@ -7068,6 +6456,503 @@
         "pixels": 756000,
         "estimatedRgba8Bytes": 3024000
       }
+    },
+    {
+      "path": "apps/web/public/studio/Foley.wav",
+      "type": "audio",
+      "phase": "shared/other",
+      "bytes": 1436178,
+      "sha256": "0c09d5ef21c0c3b2b94b8d90a8737a34a57e355f371176c260fded82a4a6086a",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/studio/STR-Strings.wav",
+      "type": "audio",
+      "phase": "shared/other",
+      "bytes": 512044,
+      "sha256": "51fc7908a0db2ac79b5e16a8af02b638a5a8de92f386e22d269ad6ee66b18146",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/studio/STR.wav",
+      "type": "audio",
+      "phase": "shared/other",
+      "bytes": 247084,
+      "sha256": "ebab857908d4ffdc36a8429cf8314ba949e63f8484b05dc05f3a995fc820f762",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/studio/Standby.mp3",
+      "type": "audio",
+      "phase": "shared/other",
+      "bytes": 657111,
+      "sha256": "f3697d45b1f98be7c8afced849f0400813c0117aa87e0dc0646cc22c3e7c835c",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/studio/Sugi-Strings.wav",
+      "type": "audio",
+      "phase": "shared/other",
+      "bytes": 512044,
+      "sha256": "57048958b98595e1b8b1a36a9ddf20777f6f5f5d45a2fffb840facde869e1071",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/studio/Sugi.wav",
+      "type": "audio",
+      "phase": "shared/other",
+      "bytes": 247084,
+      "sha256": "aec4e27cb29035f8fcdc56de7b989a92a08f7675cc955a35d704bc748e807ffe",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/studio/subway.mp3",
+      "type": "audio",
+      "phase": "shared/other",
+      "bytes": 241389,
+      "sha256": "a8d3ea12f3c733a262050f8351b29f0ecc5f554ec9ec39a6e208259c4fdf3967",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/volumes/arch_3d_printing_architecture-1.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 21188,
+      "sha256": "8f23ee31128fe9e46db787f374a6dfe5664c64c0a81f3ef7c410c2435fdef7c4",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1280,
+        "height": 832,
+        "pixels": 1064960,
+        "estimatedRgba8Bytes": 4259840
+      }
+    },
+    {
+      "path": "apps/web/public/volumes/arch_3d_printing_architecture-2.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 38436,
+      "sha256": "b53b2c6a3cb5bfeac295c68d89cbbe5c158c8dfe8652a01e26938565f31404d2",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1280,
+        "height": 832,
+        "pixels": 1064960,
+        "estimatedRgba8Bytes": 4259840
+      }
+    },
+    {
+      "path": "apps/web/public/volumes/arch_3d_printing_architecture-3.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 40388,
+      "sha256": "5776fe93799d88d3c49bd15304ad64f2b3d0a97f6f88603a99cfbb0be593a269",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1280,
+        "height": 832,
+        "pixels": 1064960,
+        "estimatedRgba8Bytes": 4259840
+      }
+    },
+    {
+      "path": "apps/web/public/volumes/arch_3d_printing_architecture-4.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 35882,
+      "sha256": "6372a23a702c3e5171d3a6fa73a6a1db565f1f2520308698beec54a3a5487cc9",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1280,
+        "height": 832,
+        "pixels": 1064960,
+        "estimatedRgba8Bytes": 4259840
+      }
+    },
+    {
+      "path": "apps/web/public/volumes/arch_3d_printing_architecture.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 330163,
+      "sha256": "84968c8e28b30ac2525f1dbe315d33497f8f16d3dd7f814cca150e5c09a27fba",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/volumes/arch_antarctic_station.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 339158,
+      "sha256": "38a46e56a43d0f033228d426f6a83b380cf068f9a12c33ae5020c7501b490a89",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/volumes/arch_lunar_station.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 358043,
+      "sha256": "dee2a059ba7cb704aa81904ad138c6e2193ee6d7d7f8d0c5edbe490ea12afd48",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/volumes/arch_mongolia_new_city.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 470221,
+      "sha256": "58b80770cd4580587fdc1817fb8fd56ea46d1292a1cb09623101f866da2f7246",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/volumes/arch_sky_village-2.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 112344,
+      "sha256": "999f50fb76166c3bbe83aebf683e6170f24c77ec5d6cd8cf625e0e0699881ab6",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1280,
+        "height": 828,
+        "pixels": 1059840,
+        "estimatedRgba8Bytes": 4239360
+      }
+    },
+    {
+      "path": "apps/web/public/volumes/arch_sky_village-3.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 89614,
+      "sha256": "a9bb7c0d6417bd9b6b9c9787f193f097daa74d86748e9fac6057d2fb33414650",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1280,
+        "height": 828,
+        "pixels": 1059840,
+        "estimatedRgba8Bytes": 4239360
+      }
+    },
+    {
+      "path": "apps/web/public/volumes/arch_sky_village.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 665797,
+      "sha256": "2b65071df917b2cc1dc830efdef233f2826e50cab61a6c8a3867b16687699a56",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/volumes/arch_sovereignty_of_voices.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 328399,
+      "sha256": "98a48a5c3ec7e82a656c35a753f67460ae73e4894b9054598892ada6e9a6f9ae",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/volumes/arch_storyline_studio.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 654169,
+      "sha256": "df596f08bc229b2099679fcb9585d4390f2dfd368312c91e1347004588b19fb8",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/volumes/arch_the_home_alive.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 748103,
+      "sha256": "8ae9f9d2057e97de50fd8d07898d8f9e2a38a5959ce667a666bac2d55f63f6bf",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/volumes/arch_treehabitat.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 358304,
+      "sha256": "538ec458d07d6d5d6ae5aa9de2014ed407a72740b257559a56e4abe4256f3c54",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/volumes/arch_uabb_exhibit-2.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 183882,
+      "sha256": "4cee84be5fc5e6b721d9b496f0f1c4376bb0dcd808a377e4b78cdfeedcd5b240",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1280,
+        "height": 660,
+        "pixels": 844800,
+        "estimatedRgba8Bytes": 3379200
+      }
+    },
+    {
+      "path": "apps/web/public/volumes/arch_uabb_exhibit.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 451242,
+      "sha256": "32b5288a39f59cb7c4b058516215723fd19dbb45640a7eac615521492ee0a774",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/volumes/game_detective_study.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 740111,
+      "sha256": "9216f2f758800c3f9c8ddb868e7a7e412e345ec3c77645f6997cc77aa8993e8b",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/volumes/game_shenzhen_waters.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 412689,
+      "sha256": "4a381cf75d5ea5ccbbe36ce534b16eb0234d33d2ca8919f70ded38cb0baea5ce",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/volumes/music_peekaboo_live-1.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 55064,
+      "sha256": "e9929f2c745f40f3de32d12e1c379c8c8bc367b2123ecae772a7522cab9d8f04",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 798,
+        "pixels": 957600,
+        "estimatedRgba8Bytes": 3830400
+      }
+    },
+    {
+      "path": "apps/web/public/volumes/music_peekaboo_live-2.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 60224,
+      "sha256": "669cbbda0c9110f19f4236ce1f02a5655a0b9df04dd2f7977a04c1eb9a47b0be",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 800,
+        "pixels": 960000,
+        "estimatedRgba8Bytes": 3840000
+      }
+    },
+    {
+      "path": "apps/web/public/volumes/music_peekaboo_live-3.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 74358,
+      "sha256": "9c8d4492c9d9a4b62df8de9d22ec6f4170880478bf1f01875cd36459630027cf",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 800,
+        "pixels": 960000,
+        "estimatedRgba8Bytes": 3840000
+      }
+    },
+    {
+      "path": "apps/web/public/volumes/music_peekaboo_live-4.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 95948,
+      "sha256": "aa4ba191a1aa3f3aca173647dd8087e8963eb66ba34e298933f077d01c8195fc",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 800,
+        "pixels": 960000,
+        "estimatedRgba8Bytes": 3840000
+      }
+    },
+    {
+      "path": "apps/web/public/volumes/music_peekaboo_live-5.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 46866,
+      "sha256": "660a03f5915133ca7e2df4829ea8c445c37afb220fe9540df96c8b9522e44b92",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1200,
+        "height": 800,
+        "pixels": 960000,
+        "estimatedRgba8Bytes": 3840000
+      }
+    },
+    {
+      "path": "apps/web/public/volumes/music_peekaboo_live.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 490634,
+      "sha256": "85d700268ee9db7d28b77d8acc717fb3e9c878fff248ca9ea1d00fa8af0f9546",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/volumes/photo_nyc_storybook-2.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 76578,
+      "sha256": "81613caa8c4f2baf20d54f4b7dc4dff94f96cf7665577957faddfcdcb4454c67",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1280,
+        "height": 720,
+        "pixels": 921600,
+        "estimatedRgba8Bytes": 3686400
+      }
+    },
+    {
+      "path": "apps/web/public/volumes/photo_nyc_storybook.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 584959,
+      "sha256": "ef5e5924a550b06f9a80d77e66dc9f1828becce4a95576542c69136b9ab992e9",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
+    },
+    {
+      "path": "apps/web/public/volumes/tool_voxnip-2.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 53126,
+      "sha256": "1795501a167c1971edae4f33c129852423bbe7ea5e3b8ff24ae9281b2359dcfd",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1280,
+        "height": 768,
+        "pixels": 983040,
+        "estimatedRgba8Bytes": 3932160
+      }
+    },
+    {
+      "path": "apps/web/public/volumes/tool_voxnip-3.webp",
+      "type": "texture/image",
+      "phase": "shared/other",
+      "bytes": 42048,
+      "sha256": "b1a580d932c92dfdb80f1e7214d0b3352dfbbd8ffebd348e7f747e766d90e07d",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false,
+      "image": {
+        "width": 1280,
+        "height": 768,
+        "pixels": 983040,
+        "estimatedRgba8Bytes": 3932160
+      }
+    },
+    {
+      "path": "apps/web/public/volumes/tool_voxnip.bin",
+      "type": "3d",
+      "phase": "shared/other",
+      "bytes": 616908,
+      "sha256": "6a712a868af9d0b973c16f6df7ff729dfabaa78dfeb4cd2f11f75fa5fba7dafb",
+      "public": true,
+      "sourceOnly": false,
+      "shipping": true,
+      "exclusionCandidate": false
     },
     {
       "path": "docs/assets/lunar-station/axon-core.png",
@@ -7639,8 +7524,8 @@
       "path": "docs/assets/space-exhibit-index.xlsx",
       "type": "workbook/data-source",
       "phase": "source-only",
-      "bytes": 126839,
-      "sha256": "50af81c67f5eefd4fa53a5117d791ef954cccbabf85d5b50b6810ffa32b1e99a",
+      "bytes": 126840,
+      "sha256": "21d818d718818da418b7dbbf9061778140e0d57df18b17a84890501ac7d21c7f",
       "public": false,
       "sourceOnly": true,
       "shipping": false,
@@ -7651,217 +7536,153 @@
     "available": true,
     "manifest": null,
     "entrypoints": [
-      "apps/web/dist/assets/index-CM5Vw7Dr.js",
-      "apps/web/dist/assets/index-c_XpbX3w.css"
+      "apps/web/dist/assets/index-D1wIkV22.css",
+      "apps/web/dist/assets/index-DQEUtkNP.js"
     ],
     "files": [
       {
-        "path": "apps/web/dist/assets/ArchiveHub-D-oLDfk7.css",
-        "type": "stylesheet",
-        "phase": "shared/other",
-        "bytes": 14827,
-        "gzipBytes": 3031,
-        "sha256": "182c0e7b77b502f2cc7a43091d1e7b419457691c84c238575a2ac2179abce3e1"
-      },
-      {
-        "path": "apps/web/dist/assets/ArchiveHub-vsGS-Mdh.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 38782,
-        "gzipBytes": 14872,
-        "sha256": "74f311dc0c53257bdfbfe912c45d0f6aaca1075279f9fc2a2d97a3cf06feb77b"
-      },
-      {
-        "path": "apps/web/dist/assets/BuildJournal-BNL4gevy.js",
+        "path": "apps/web/dist/assets/ArchiveText-CeIzLFc7.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 1085,
-        "gzipBytes": 632,
-        "sha256": "d50496e9fb3dc7d30824d069f9eba5bfd3e705dc9be7b2bfc46fcd59e3cb5c55"
+        "gzipBytes": 566,
+        "sha256": "42d369ad8d61d97139d428465640b69ef1f48a1c1e02c7281771e7ed8cfd202e"
       },
       {
-        "path": "apps/web/dist/assets/DesktopApp-PuPoS3mi.js",
+        "path": "apps/web/dist/assets/Banyan-B_Zf5d3I.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 8945,
+        "gzipBytes": 4176,
+        "sha256": "56384e046870bc4fd5c482fe33b2f5a6b65345de02bd1d3e3011036597ea4684"
+      },
+      {
+        "path": "apps/web/dist/assets/DesktopApp-B4zb0mbL.js",
         "type": "javascript",
         "phase": "shared/app-shell",
-        "bytes": 19245,
-        "gzipBytes": 6489,
-        "sha256": "ecdf8e5506587c5f8ac00ddcfc9faf70e7bb2a055d1e9f428ca5b4b277b5a05e"
+        "bytes": 26719,
+        "gzipBytes": 10409,
+        "sha256": "ce8e49880c7be43b31c8da7f5cd0067d5a77a6e504a5041cac5c9b535bf18418"
       },
       {
-        "path": "apps/web/dist/assets/DesktopTopBar-BV7jEWro.js",
+        "path": "apps/web/dist/assets/DesktopApp-BocCJDd1.css",
+        "type": "stylesheet",
+        "phase": "shared/app-shell",
+        "bytes": 1471,
+        "gzipBytes": 655,
+        "sha256": "f13a0be84d79bda2953853730c94eaaf6f653a6e200485292ad019df2034e314"
+      },
+      {
+        "path": "apps/web/dist/assets/DesktopTopBar-Bo5LRjwi.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 5390,
-        "gzipBytes": 1851,
-        "sha256": "1dce1a0bee67b26498c5dc192ba783a49fc7e36d94010d0ebc0090ca77d28d02"
+        "bytes": 17075,
+        "gzipBytes": 6214,
+        "sha256": "3a3d3828ca4fcb918144d176d987e456bd62e9a31b2b76c33c0460ee82a41e30"
       },
       {
-        "path": "apps/web/dist/assets/JournalPlate-DBF_BxZ7.css",
+        "path": "apps/web/dist/assets/DesktopTopBar-DghqbE9Y.css",
         "type": "stylesheet",
         "phase": "shared/other",
-        "bytes": 1230,
-        "gzipBytes": 551,
-        "sha256": "13279ae9dca1a2d026b6155591277d98a164a7c1c96f10a1580df5caed97de49"
+        "bytes": 7938,
+        "gzipBytes": 2401,
+        "sha256": "a782d21fdcfba0df798efe477c4f6eba07aa29da7e2e022fa14d59c324dad853"
       },
       {
-        "path": "apps/web/dist/assets/JournalPlate-DcKKwdMc.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 17317,
-        "gzipBytes": 8187,
-        "sha256": "8fe219cb61a44caa0d6c964e0f8345362983557dd36eeb2bdc16e31e32c9171c"
-      },
-      {
-        "path": "apps/web/dist/assets/MobileApp-CAqhre9p.js",
-        "type": "javascript",
-        "phase": "mobile/cold",
-        "bytes": 84094,
-        "gzipBytes": 31015,
-        "sha256": "f7d3b9221b1f3b11ef1c677bb393af3022ec31d785edee5e01eaa6c9b137d8d1"
-      },
-      {
-        "path": "apps/web/dist/assets/MobileApp-D6ot1_w-.css",
+        "path": "apps/web/dist/assets/MobileApp-BOp1YKFn.css",
         "type": "stylesheet",
         "phase": "mobile/cold",
-        "bytes": 7655,
-        "gzipBytes": 2203,
-        "sha256": "8e3bb983b0b4f8793148844d4a6b790293904f890b19eaaad16786be8a12afe0"
+        "bytes": 11941,
+        "gzipBytes": 3553,
+        "sha256": "1153f0a389e4517237416e71153dc45141fb53bab9c6c5f23d2de6ddc0f500ec"
       },
       {
-        "path": "apps/web/dist/assets/ParticleDepthPicker-CxO5iBCk.js",
+        "path": "apps/web/dist/assets/MobileApp-CDhR6zlK.js",
+        "type": "javascript",
+        "phase": "mobile/cold",
+        "bytes": 17307,
+        "gzipBytes": 7152,
+        "sha256": "6c87d5cf455d802b00ddc57fa1aa24b5107f844f5980a6690c52c8b531ce9d02"
+      },
+      {
+        "path": "apps/web/dist/assets/ProjectLink-Xp15RFde.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 9529,
-        "gzipBytes": 3990,
-        "sha256": "7ff0f049ba16b07e341cc8fa7781536c03b955dbc0b4faae3e32556a0e29589e"
+        "bytes": 12030,
+        "gzipBytes": 5357,
+        "sha256": "4df1968a8efbff87b334bf959b5b849397173489cfbb50e0f7bfcf396441a913"
       },
       {
-        "path": "apps/web/dist/assets/ParticlePointsRenderer-C1K7VokX.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 23771,
-        "gzipBytes": 8639,
-        "sha256": "fa993dea1a5fde9d3dbfdd4c349cf5b07f6b0936ec5dbbcce7cd4ff04ca4235e"
-      },
-      {
-        "path": "apps/web/dist/assets/ProfileParticleHost-DADHFC1c.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 45790,
-        "gzipBytes": 16508,
-        "sha256": "97d41453a5240936051a33f74761fc62f54f08a8753f6856dffc39eb83f07afb"
-      },
-      {
-        "path": "apps/web/dist/assets/ProfileParticleHost-xwlnIar_.css",
-        "type": "stylesheet",
-        "phase": "shared/other",
-        "bytes": 284,
-        "gzipBytes": 224,
-        "sha256": "8e6b4d72a0202e30eb3aafed5b6d1a3ab2f1a9a08fd67776a65c37481c47d0ba"
-      },
-      {
-        "path": "apps/web/dist/assets/ProfileWorks-C57vrSXi.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 1075,
-        "gzipBytes": 725,
-        "sha256": "731b4f1dfdf87dd1b52c331341c421a2f93edda19648e7134156f4c4c72e0529"
-      },
-      {
-        "path": "apps/web/dist/assets/ProfileWorks-Cnk8T-tE.css",
-        "type": "stylesheet",
-        "phase": "shared/other",
-        "bytes": 881,
-        "gzipBytes": 421,
-        "sha256": "2c8034fbad3e96d19b2cfdd18cbc67cb8276c495a09fd544247a0dde00469e2a"
-      },
-      {
-        "path": "apps/web/dist/assets/ScrollPageShell-BPyHfxbr.css",
-        "type": "stylesheet",
-        "phase": "shared/other",
-        "bytes": 33955,
-        "gzipBytes": 7381,
-        "sha256": "7cb5712efa2c1b96a01b57c28f1ddc6436bbf692bc70b8cc9e46386327a3d083"
-      },
-      {
-        "path": "apps/web/dist/assets/ScrollPageShell-Cgnwu5PT.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 152987,
-        "gzipBytes": 56721,
-        "sha256": "781a5b1563fb3abdafbbb2b0acdaa2c0d84805f3d3f349f705eda337d8e27cd3"
-      },
-      {
-        "path": "apps/web/dist/assets/SpaceHost-ByzLCJIE.js",
+        "path": "apps/web/dist/assets/SpaceHost-26sTA2Y3.js",
         "type": "javascript",
         "phase": "boot/world",
-        "bytes": 226716,
-        "gzipBytes": 79332,
-        "sha256": "6d3626bbddc5bc3edb3d250427d858e8ab7edfdc434ab234eb986f0d46e6793a"
+        "bytes": 265630,
+        "gzipBytes": 95348,
+        "sha256": "a7c03ddc160f71ef5af68596b2e26b85b41893dd7338e99b7c4ec9c1d32f57e3"
       },
       {
-        "path": "apps/web/dist/assets/SpacePage-C9GJgw1g.css",
+        "path": "apps/web/dist/assets/SpaceHost-C8I09gdt.css",
+        "type": "stylesheet",
+        "phase": "boot/world",
+        "bytes": 5908,
+        "gzipBytes": 2029,
+        "sha256": "84b1556be0b16e8fed1a8e355e2f23e95b56dbc96d22e7b51a7d76efd8f72774"
+      },
+      {
+        "path": "apps/web/dist/assets/SpacePage-Bz51HL2T.css",
         "type": "stylesheet",
         "phase": "shared/other",
-        "bytes": 4581,
-        "gzipBytes": 1441,
-        "sha256": "d5a84effa240f76153d484699d2cc3077aaebd5dc141fe4f29d3b0bf0c5e7881"
+        "bytes": 5198,
+        "gzipBytes": 1665,
+        "sha256": "4bf25ad3c251ea0a3faabbc0c16dbe288102cd336f5b14c1a9aad826b7373f58"
       },
       {
-        "path": "apps/web/dist/assets/SpacePage-CVk5VoSt.js",
+        "path": "apps/web/dist/assets/SpacePage-DTwnCXRp.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 28130,
-        "gzipBytes": 10853,
-        "sha256": "9737f846a892d2e4d53f45187e585696c820a46117b8372281434a1ea7bfa188"
+        "bytes": 49877,
+        "gzipBytes": 19554,
+        "sha256": "a5bf473f57fbb2e00111f577c9067425c46fa641e148ea7ebad60e652937ce0f"
       },
       {
-        "path": "apps/web/dist/assets/WorkDetailPage-CQHX97LI.css",
+        "path": "apps/web/dist/assets/WorkZoom-CJv0XL8K.css",
         "type": "stylesheet",
         "phase": "shared/other",
-        "bytes": 1562,
-        "gzipBytes": 637,
-        "sha256": "dcfa37ed3733be06ee173f31b6f60665b038934e71737444eb22e604edd9676c"
+        "bytes": 2806,
+        "gzipBytes": 998,
+        "sha256": "2bc7352cca0dcfa419c362b5fa47324d05a881a25187d6df09a32caa646dd077"
       },
       {
-        "path": "apps/web/dist/assets/WorkDetailPage-heFfOAoi.js",
+        "path": "apps/web/dist/assets/WorkZoom-Ccf3p2WQ.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 25788,
-        "gzipBytes": 9806,
-        "sha256": "07c66665dff987c63bf66b9f05e83e95b6d6a4973d73a0a2a71ce7c113eb47e2"
+        "bytes": 7456,
+        "gzipBytes": 3168,
+        "sha256": "72fde49b02c5f6cd0faf2ba650d24ca8fd198cf67139644442735480d41e54d5"
       },
       {
-        "path": "apps/web/dist/assets/WorkLoop-Br20WE0j.js",
+        "path": "apps/web/dist/assets/cloudStage-DQyNqRn1.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 23706,
-        "gzipBytes": 10973,
-        "sha256": "ae213e50f87b1499fc92a7d5311ebf3e6947b8cb4c260de0a9d82467dd3ed44d"
+        "bytes": 10556,
+        "gzipBytes": 4998,
+        "sha256": "d0b2a7fedff6b4547e9ecf622e907ab9a5d492cd605f4607e9cda17af06e9dd0"
       },
       {
-        "path": "apps/web/dist/assets/WorkLoop-iardYx8q.css",
-        "type": "stylesheet",
-        "phase": "shared/other",
-        "bytes": 5850,
-        "gzipBytes": 1764,
-        "sha256": "94237ae0b34ebed3767162886a59305cc3959f8c0c190d29158429e7ca2bd01b"
-      },
-      {
-        "path": "apps/web/dist/assets/WorksIndex-DClBZtAk.js",
+        "path": "apps/web/dist/assets/collection-CiKavZ7G.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 583,
-        "gzipBytes": 420,
-        "sha256": "0508a8061df8f9a060412461d5f550b72a25109ed5a6f4077ede436d45300c1d"
+        "bytes": 20689,
+        "gzipBytes": 10216,
+        "sha256": "11bc82148982ef97c08ebcd3df8b430e5a68f7c3df6b9c8d7f91eb613b986c3a"
       },
       {
-        "path": "apps/web/dist/assets/cloudSource-DFGFTVe5.js",
+        "path": "apps/web/dist/assets/devStories.generated-BHSjLdGZ.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 2192,
-        "gzipBytes": 1217,
-        "sha256": "94dc87cf84677f836357360d62c457af31058d9d160de604a3cbbbe4981c548b"
+        "bytes": 26447,
+        "gzipBytes": 11506,
+        "sha256": "2ded52ccb8cd2d7921226f6d223bdc7dd550ece8af36bde7e487ab870eb10b67"
       },
       {
         "path": "apps/web/dist/assets/exhibitIndex.worker-DZJ7qxhW.js",
@@ -7872,14 +7693,6 @@
         "sha256": "36b54bcae58865122f593461bf8c0e95bb226cdd0e9d58c838e1356f6254c6be"
       },
       {
-        "path": "apps/web/dist/assets/exhibitLabels.generated-BZkHuxLL.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 1290,
-        "gzipBytes": 798,
-        "sha256": "036ef13fbb1f998213a00f208f34a2e9fd07cd4221cf96cf4ae83b6f43968b35"
-      },
-      {
         "path": "apps/web/dist/assets/exhibitLight-FkhChFLv.bin",
         "type": "3d",
         "phase": "shared/other",
@@ -7888,76 +7701,60 @@
         "sha256": "9b73e1c70f3faf088fa76087893c5e8b11e1b074d7805d937d41af6052ad6638"
       },
       {
-        "path": "apps/web/dist/assets/galleryConfig-Dx2Hh53U.js",
+        "path": "apps/web/dist/assets/gallerySound.worker-CmetYgF-.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 2082,
-        "gzipBytes": 988,
-        "sha256": "ec26ac3301174c48d1172cd586f72f80d4a1af6407b9c604f8641bd50bf7d1a8"
+        "bytes": 3181,
+        "gzipBytes": 1479,
+        "sha256": "3e6b3f0ed608c83b162df34bef842637bcc3bd060410662896fa93bfc103945a"
       },
       {
-        "path": "apps/web/dist/assets/gallerySound.worker-yn9OCP-d.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 2379,
-        "gzipBytes": 1112,
-        "sha256": "06be5731e84ac0730b47cb6b7f91775ba02a038e7d91ca92b27a1d719d2100ec"
-      },
-      {
-        "path": "apps/web/dist/assets/harbourWaves-Bl5e9zuB.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 5804,
-        "gzipBytes": 2820,
-        "sha256": "ea6825f3a505e7c7e324a6a0c92b596ba6070a3ba871716d5407cc1089819eca"
-      },
-      {
-        "path": "apps/web/dist/assets/index-CM5Vw7Dr.js",
-        "type": "javascript",
-        "phase": "shared/app-shell",
-        "bytes": 153211,
-        "gzipBytes": 48714,
-        "sha256": "142e9fe13d3a323d6afb09f6710a846590b4d58b85b874f84ab8b91042c858b3"
-      },
-      {
-        "path": "apps/web/dist/assets/index-c_XpbX3w.css",
+        "path": "apps/web/dist/assets/index-D1wIkV22.css",
         "type": "stylesheet",
         "phase": "shared/app-shell",
-        "bytes": 42168,
-        "gzipBytes": 9250,
-        "sha256": "4b2cd0c47ad55341710bcc3720402b4238ce1c9d63418504ccce795adf536db4"
+        "bytes": 24639,
+        "gzipBytes": 6221,
+        "sha256": "d74f25d6ed916b39dfe3ac205cb5bd88e3f2a451fc07d09f7aeb045a4230e653"
       },
       {
-        "path": "apps/web/dist/assets/primitives-UkGWHMRU.js",
+        "path": "apps/web/dist/assets/index-DQEUtkNP.js",
+        "type": "javascript",
+        "phase": "shared/app-shell",
+        "bytes": 154241,
+        "gzipBytes": 49592,
+        "sha256": "6fbb273878f926a66e0dae15c762147afa66d5984163bc8179cacb9319721aa9"
+      },
+      {
+        "path": "apps/web/dist/assets/main-BM8x4kVz.css",
+        "type": "stylesheet",
+        "phase": "shared/other",
+        "bytes": 5381,
+        "gzipBytes": 1688,
+        "sha256": "aa1f3a3cab820ba922097e94712126193c787b4d8cebb755c5901cf26d7ca543"
+      },
+      {
+        "path": "apps/web/dist/assets/main-CoQahIuY.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 980,
-        "gzipBytes": 393,
-        "sha256": "117fb4e20417b09b9662d8fbca05e868da2cf1f2981649d34ba4f31722c83e12"
+        "bytes": 2843663,
+        "gzipBytes": 1911435,
+        "sha256": "883dd36ed812037f4d39fad7d30dcfc0774f79125319221470678f4503287739"
       },
       {
-        "path": "apps/web/dist/assets/profileContacts-BfYp_w-t.js",
+        "path": "apps/web/dist/assets/publicAssets-CBaBWLzX.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 728,
-        "gzipBytes": 472,
-        "sha256": "8b09d96a4d897d8ef78e7152935e67f43a35bb2412663c37af43dcdd1b7aa002"
+        "bytes": 362,
+        "gzipBytes": 248,
+        "sha256": "ded72d209087f1e5d9c2de8933375e017712cd311ecb6730bd9fa39e85b1728a"
       },
       {
-        "path": "apps/web/dist/assets/projectedParticleDensity.worker-QGINkreR.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 6689,
-        "gzipBytes": 2895,
-        "sha256": "266ab5302aad1c9ba3e67defd44916c7cb927c4f1f8d96a99dda72bc8df3f23c"
-      },
-      {
-        "path": "apps/web/dist/assets/rapier-vendor-Ci57p84R.js",
+        "path": "apps/web/dist/assets/rapier-vendor-BWDNdkmb.js",
         "type": "javascript",
         "phase": "rapier/build-chunk",
         "bytes": 2261029,
-        "gzipBytes": 837332,
-        "sha256": "d19386ad24957e4f425fe8f38ea66ef5a93f801610de11dad0366cc31efbde6e"
+        "gzipBytes": 837334,
+        "sha256": "fb77fc52a0c70f7d94cd65683f0bccf2720764929f1792adf63cacd3a25d472c"
       },
       {
         "path": "apps/web/dist/assets/react-vendor-BG3ihn25.js",
@@ -7976,44 +7773,76 @@
         "sha256": "a48dc314a578fa826f7bf2a99d74dd7a1459021e1a723eaf44bf290ec0e676d6"
       },
       {
-        "path": "apps/web/dist/assets/seededRandom-yctvV1MH.js",
+        "path": "apps/web/dist/assets/roomMotion-Dhj7YVDo.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 3221,
-        "gzipBytes": 1499,
-        "sha256": "21c426451de83279c1b57fc7cc98c18cd0f0606f9bbc27b1c00109226535768d"
+        "bytes": 1022,
+        "gzipBytes": 561,
+        "sha256": "42cd64fa507b7a42ee7d9103ba8f1c28c92d7cc3fe69c38945cba4bd7a5e20dc"
       },
       {
-        "path": "apps/web/dist/assets/spaceOnboardingConfig-znxrbPHS.js",
+        "path": "apps/web/dist/assets/spaceInk-BGfYSjPM.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 5433,
-        "gzipBytes": 2388,
-        "sha256": "91f4fca2593dc5173cf2833b14f2b1f0b8a2db32c32b0330facd9cbf0131e38b"
+        "bytes": 348,
+        "gzipBytes": 258,
+        "sha256": "180a1bb6bc73afb3c4c8cd82dff388399b7ac8fdfeb10c6a85dd3675d929c64b"
       },
       {
-        "path": "apps/web/dist/assets/startLobbyExhibitText.generated-_M1Iwh6W.js",
+        "path": "apps/web/dist/assets/spaceOptics-BR13Wr1Z.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 6028,
-        "gzipBytes": 1975,
-        "sha256": "77c84accebb454ccbf42c36394445f0b43e5f8a943619430223f2e24371aec06"
+        "bytes": 195,
+        "gzipBytes": 165,
+        "sha256": "36a6ce1d63408b5cedac060b32d7c0c693df1b36c825a6e233b3179636f7cb9e"
       },
       {
-        "path": "apps/web/dist/assets/storybookAssets-cENWhN8j.js",
+        "path": "apps/web/dist/assets/spaceVisualTokens-B8-9Heem.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 1312,
-        "gzipBytes": 720,
-        "sha256": "4e34a3748795bbdb224028cae41fb9367a09afb8862d2926b1013ce26ca29ddf"
+        "bytes": 4858,
+        "gzipBytes": 2008,
+        "sha256": "3db150e5410e7572dfc5e7285a2da548dda434227febd6af60b06df1b39490bf"
       },
       {
-        "path": "apps/web/dist/assets/three-core-vendor-5UIxusIK.js",
+        "path": "apps/web/dist/assets/startLobbyExhibitText.generated-CP1RufXl.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 10255,
-        "gzipBytes": 3682,
-        "sha256": "de0ab4d8bcf8af8ccaef9f513dc25743e005c73aa885759e915cc1a35b104516"
+        "bytes": 4975,
+        "gzipBytes": 1469,
+        "sha256": "e437d099d271d0263e0145e55214fc6b53392f58140cdd0594bc967854c63a17"
+      },
+      {
+        "path": "apps/web/dist/assets/studio-BW5lU4PT.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 4112,
+        "gzipBytes": 1970,
+        "sha256": "a26b4398b217f591f8d71e0617dbbf0caa549c170fb701cb54b710d79926e571"
+      },
+      {
+        "path": "apps/web/dist/assets/studioRecords--sOuimqu.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 823,
+        "gzipBytes": 457,
+        "sha256": "abcc1aced8ca94ac8cea043ddb3ef9a22bc32f0c35e41419fd443efcf07603cc"
+      },
+      {
+        "path": "apps/web/dist/assets/studioSource-B0-3Q1nT.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 4550,
+        "gzipBytes": 2402,
+        "sha256": "324092c5c58858be61d0b9a644fee7258f357757aa9f3b5049805c86e00d8c49"
+      },
+      {
+        "path": "apps/web/dist/assets/suppressThirdPartyDeprecationWarnings-BnZuoOjb.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 720,
+        "gzipBytes": 421,
+        "sha256": "73d22f39470f896d31eabbb7aac9613b2c0fd34d608aaa544956f18e1da68bd8"
       },
       {
         "path": "apps/web/dist/assets/three-core-vendor-BDWY786c.js",
@@ -8024,28 +7853,12 @@
         "sha256": "ebaa32ec777f292fb890868862740cd7d4882e3ea5bae313d66a3b4bb12ff385"
       },
       {
-        "path": "apps/web/dist/assets/three-core-vendor-BG0lb2WA.js",
+        "path": "apps/web/dist/assets/three-core-vendor-BV2GD24p.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 102714,
-        "gzipBytes": 36492,
-        "sha256": "62c76b1bad9b91bb2b56d50a6d85b273c2c7c0346684cec5fd6c8bbd8f7292ca"
-      },
-      {
-        "path": "apps/web/dist/assets/three-core-vendor-BPdNMToV.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 147598,
-        "gzipBytes": 46606,
-        "sha256": "c14bf3df8ccabe0170f7c02f7ace45d260b15eee85ce5c4dd142ff8b77a8c461"
-      },
-      {
-        "path": "apps/web/dist/assets/three-core-vendor-BWsiOUnN.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 2054,
-        "gzipBytes": 1001,
-        "sha256": "ad2cc7c9411c56210d1d2914a234156c8c762afee3fe2c0ace25f0fc3a51de77"
+        "bytes": 68558,
+        "gzipBytes": 21075,
+        "sha256": "06fec00fd608a06dc5ed7df113ceb44074daa93e04959c2838a1310ef11de1a1"
       },
       {
         "path": "apps/web/dist/assets/three-core-vendor-Bht6Q1Qm.js",
@@ -8056,36 +7869,20 @@
         "sha256": "318bf5fa836433c98e64dc50107d787143f32895f400f284318aaeb189b4ea02"
       },
       {
-        "path": "apps/web/dist/assets/three-core-vendor-CUwvVLZD.js",
+        "path": "apps/web/dist/assets/three-core-vendor-C2GlwJWf.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 355555,
-        "gzipBytes": 86999,
-        "sha256": "bb8b43df768ba391777207afbf667c92c4768193e23a8394ad124c6f98a6d328"
+        "bytes": 147598,
+        "gzipBytes": 46607,
+        "sha256": "f50b528efc1d15fa22d3821999744a4208acc9d3e824f5033515d928833e8ce3"
       },
       {
-        "path": "apps/web/dist/assets/three-core-vendor-C_C65J4K.js",
+        "path": "apps/web/dist/assets/three-core-vendor-CcZrYnNz.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 605380,
-        "gzipBytes": 167482,
-        "sha256": "49ebf853dadc2782e35c28bdd4f6bd2d9068cb9369304801f23f00ecee810cb2"
-      },
-      {
-        "path": "apps/web/dist/assets/three-core-vendor-ClaiNVaC.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 749,
-        "gzipBytes": 461,
-        "sha256": "7e52fe7f34e7e7d21f09c2297bc24defe0ced93d4936fe53d6d6809296105afb"
-      },
-      {
-        "path": "apps/web/dist/assets/three-core-vendor-D2Fqbp1b.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 1671,
-        "gzipBytes": 746,
-        "sha256": "3ab74413719a8494f6c18574436338bd29822e09503793087086de7a7aa637a5"
+        "bytes": 10151,
+        "gzipBytes": 3624,
+        "sha256": "6337e36ae7975d7f219c8feba1f7ccb16a9f2970e4b552ddcfc22cf1431220a1"
       },
       {
         "path": "apps/web/dist/assets/three-core-vendor-D_yfcTZU.js",
@@ -8096,6 +7893,30 @@
         "sha256": "567c37355da4c1397a2b1922cff54cc3f893afe04e63f549e17f6bfb98b34a6b"
       },
       {
+        "path": "apps/web/dist/assets/three-core-vendor-DfCek_yX.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 605372,
+        "gzipBytes": 167477,
+        "sha256": "cac7a64a460477373897ac56e6bdc81004cac4fc7755f6c44085841949602a92"
+      },
+      {
+        "path": "apps/web/dist/assets/three-core-vendor-DmBvCAMp.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 2253,
+        "gzipBytes": 1012,
+        "sha256": "ad163c30147c586fb6f0801cff4bad5b73a767c57e063fc9b4517ec886751bc4"
+      },
+      {
+        "path": "apps/web/dist/assets/three-core-vendor-DoRVp5Rr.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 355570,
+        "gzipBytes": 87007,
+        "sha256": "9bf35ce9486fd50121d2cd11a68f982bf618503e21bcbeb768c76aa1e33f8fdb"
+      },
+      {
         "path": "apps/web/dist/assets/three-core-vendor-DvMRww-v.js",
         "type": "javascript",
         "phase": "shared/other",
@@ -8104,36 +7925,28 @@
         "sha256": "d2c51b8b0842b6522703c9a0d091b8bc264d3a20c6bfa04eb16f435204236f96"
       },
       {
-        "path": "apps/web/dist/assets/three-vendor-ZbyGQnjD.js",
+        "path": "apps/web/dist/assets/three-core-vendor-rUJwsXzL.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 2054,
+        "gzipBytes": 1002,
+        "sha256": "75c0c54d55704f9c4a6656f0b3242479625f208aff81ef2a663d8fd74ef871c9"
+      },
+      {
+        "path": "apps/web/dist/assets/three-vendor-CL-Rb6ee.js",
         "type": "javascript",
         "phase": "boot/world",
         "bytes": 78179,
         "gzipBytes": 23548,
-        "sha256": "af345fee99ae76897b709d557a36076a16b7e6f4bc1e5790486c6b1c97ddeda4"
+        "sha256": "3f4fbd72289c86dfe6e3a4f321d351977ed6a6fd55dd265ced3dd4eeaffe6064"
       },
       {
-        "path": "apps/web/dist/assets/useGallerySelection-Bp4fz0gS.css",
-        "type": "stylesheet",
-        "phase": "shared/other",
-        "bytes": 6654,
-        "gzipBytes": 1941,
-        "sha256": "9ab9057684624ca24458c42cc9603122c39b24a09ab8e1dd5a6b079901c438a8"
-      },
-      {
-        "path": "apps/web/dist/assets/useGallerySelection-G3SvB-sT.js",
+        "path": "apps/web/dist/assets/touch-paZCcgSR.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 17288,
-        "gzipBytes": 6865,
-        "sha256": "23da2d1cc569c3a8e7bc528e7d314917d95438c4dbeb9bb3a22bff02e7f372e2"
-      },
-      {
-        "path": "apps/web/dist/assets/usePageTitle-CnspHAdK.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 2402,
-        "gzipBytes": 1524,
-        "sha256": "dbebb649a121a0675fd56339ae6fca5e46eaa5d61316934de32531dcf28265a5"
+        "bytes": 4035,
+        "gzipBytes": 2089,
+        "sha256": "dbd415a11e84bea2559f49bfc4ea0abd62e4db9b4ad15e0a8518c661947db82d"
       },
       {
         "path": "apps/web/dist/assets/vite-preload-helper-C_TS3VOc.js",
@@ -8144,188 +7957,20 @@
         "sha256": "dec1a96e07f499d03804decc53856453ee9e7f23bbb796c227e8a4c8ff83b672"
       },
       {
-        "path": "apps/web/dist/assets/voxnip-BpaTJA0h.js",
+        "path": "apps/web/dist/assets/voxnip-QWW2v3zE.js",
         "type": "javascript",
         "phase": "shared/other",
-        "bytes": 316,
-        "gzipBytes": 255,
-        "sha256": "5ef5e90eee6179ff59faee0ccf50d040813727bd88d0ea692dd7e0028363e012"
-      },
-      {
-        "path": "apps/web/dist/assets/workVideoPoster-6lLISI5Q.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 636,
-        "gzipBytes": 300,
-        "sha256": "baf3fb7e1c93718961c48d8e304bdf7bb4a5e6ca3b72d7329c7e9eea48b95844"
-      },
-      {
-        "path": "apps/web/dist/clouds/arch_3d_printing_architecture.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 160000,
-        "gzipBytes": null,
-        "sha256": "d14651276a7b5f5c829d63f0d0a99b2da6825b493aecd1bfdcd2d2cbf21e0dfe"
-      },
-      {
-        "path": "apps/web/dist/clouds/arch_antarctic_station.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 160000,
-        "gzipBytes": null,
-        "sha256": "439af87679fff65aa49a4443ed7b4d1f44b6a77983bfe718c14f2976737aa737"
-      },
-      {
-        "path": "apps/web/dist/clouds/arch_lunar_station.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 160000,
-        "gzipBytes": null,
-        "sha256": "bc36462d180288f2ae93db3151355c9919ae19295af56f1bda1bdfa0824468ba"
-      },
-      {
-        "path": "apps/web/dist/clouds/arch_mongolia_new_city.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 160000,
-        "gzipBytes": null,
-        "sha256": "e95dc4026e2425ca66680b8a51ea9b8e4e199898d162926a2f0addcf583122c0"
-      },
-      {
-        "path": "apps/web/dist/clouds/arch_sky_village.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 160000,
-        "gzipBytes": null,
-        "sha256": "b021ea5b578fbbf21486e336a5620b11ee591eedf8740c0363803a174bf6e80d"
-      },
-      {
-        "path": "apps/web/dist/clouds/arch_sovereignty_of_voices.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 160000,
-        "gzipBytes": null,
-        "sha256": "b8512c0bdbe9fe8c2c425f21c8fa4d951aaa1c5f4e700284e2b974dab9735f46"
-      },
-      {
-        "path": "apps/web/dist/clouds/arch_the_home_alive.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 160000,
-        "gzipBytes": null,
-        "sha256": "df095138fad02735b61724d4521c6c7e27edf92cf1a84fc7718ca69f6c8e9d39"
-      },
-      {
-        "path": "apps/web/dist/clouds/arch_treehabitat.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 160000,
-        "gzipBytes": null,
-        "sha256": "fea3b93635af9f9a7e39be9ea1aeec55d44f826b0c75e3b53669d679249c674e"
-      },
-      {
-        "path": "apps/web/dist/clouds/arch_uabb_exhibit.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 160000,
-        "gzipBytes": null,
-        "sha256": "d448aa4d46102f875387135bc242ac01cf3c679330621b5c7821e0ae3f4baa27"
-      },
-      {
-        "path": "apps/web/dist/clouds/arch_waterfront_complex.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 160000,
-        "gzipBytes": null,
-        "sha256": "a7121c767d62c50d193ff4fecfbe7889fed3df6519daaaad1961e8f7a57e17b6"
-      },
-      {
-        "path": "apps/web/dist/clouds/cultural0.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 132560,
-        "gzipBytes": null,
-        "sha256": "b9c083a4fbf9346337909c869b9156bbfb630e5384cce1f52acf105e85e3ce36"
-      },
-      {
-        "path": "apps/web/dist/clouds/cultural1.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 140952,
-        "gzipBytes": null,
-        "sha256": "2e9d1c90a72aab601de96d5c9b11a52b2fee3ccc89954b5ee692c766f6248648"
-      },
-      {
-        "path": "apps/web/dist/clouds/cultural2.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 141088,
-        "gzipBytes": null,
-        "sha256": "f1ad12e06fbd6ff91c046d5d55ce977ba45779cf3cd4d6a96ebce6260a1b5559"
-      },
-      {
-        "path": "apps/web/dist/clouds/cultural3.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 131120,
-        "gzipBytes": null,
-        "sha256": "e0989addd5f17d1ea092ea2603b55eb11a6f86025d9ecf9f762bd9a05d0cb6d2"
-      },
-      {
-        "path": "apps/web/dist/clouds/cultural4.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 129952,
-        "gzipBytes": null,
-        "sha256": "52f6b75f2053de01ffae6b354d5f1b33b2f53acb728dc6493eccaaf9db401fdd"
-      },
-      {
-        "path": "apps/web/dist/clouds/cultural5.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 133928,
-        "gzipBytes": null,
-        "sha256": "e5f8480268066c12ca60697e9fe54d7b0422283b9e784c4011d1212161cca6bc"
-      },
-      {
-        "path": "apps/web/dist/clouds/dumbo.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 160000,
-        "gzipBytes": null,
-        "sha256": "259dacbbb64de3bac63e3e3bc8fe0dcd7a7f7e537283db4d8357c4c98684f1ec"
-      },
-      {
-        "path": "apps/web/dist/clouds/game_detective_study.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 160000,
-        "gzipBytes": null,
-        "sha256": "9e194f1ee849fd666cef24ac13127bbd3b1d33b528abccf514bdba6bd221b873"
-      },
-      {
-        "path": "apps/web/dist/clouds/game_shenzhen_waters.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 160000,
-        "gzipBytes": null,
-        "sha256": "875a809b089fe9e77d2c9dc4b5b970bdeb036225c50cf7e5c75554e8882b887f"
-      },
-      {
-        "path": "apps/web/dist/clouds/scene.bin",
-        "type": "3d",
-        "phase": "shared/other",
-        "bytes": 160000,
-        "gzipBytes": null,
-        "sha256": "8805c5dfb2ee632969a492ad9ecbfb9580c7f6b4f295a1eced8c84bc72e679bc"
+        "bytes": 140,
+        "gzipBytes": 148,
+        "sha256": "7902e33cd849017500099291239b674d4ba552412413a8ee0f85d58c3eb570f9"
       },
       {
         "path": "apps/web/dist/devstories/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2441,
-        "gzipBytes": 853,
-        "sha256": "6280b5e7dc40a622d6ffc645ae243d7cc6dc955d09bbb7e94db21e70fe309ddd"
+        "bytes": 2461,
+        "gzipBytes": 861,
+        "sha256": "445e114feafa89109a6debeecc4d3ff710fed8056c84d983cbadcdc083ae61fb"
       },
       {
         "path": "apps/web/dist/exhibits/arch_3d_printing_architecture/space_arch_3d_printing_architecture.glb",
@@ -8395,9 +8040,9 @@
         "path": "apps/web/dist/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2336,
-        "gzipBytes": 837,
-        "sha256": "8159226bae008725f27b98095500aa397fff242cf3267a638b438c771964a60a"
+        "bytes": 2356,
+        "gzipBytes": 846,
+        "sha256": "db71f0365b86835ed69cc87a0f4c632eb8c7d85e93417eb4c4a2b8f17f3e713e"
       },
       {
         "path": "apps/web/dist/models/space_main.glb",
@@ -8419,211 +8064,523 @@
         "path": "apps/web/dist/profile/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2502,
-        "gzipBytes": 863,
-        "sha256": "30d44416e1aa3bf4b24d47a19da0c3d599ebe00231b8167b20c15cbc3459d645"
+        "bytes": 2522,
+        "gzipBytes": 873,
+        "sha256": "2705da053d62b52fe802ee4a640a69f549066b7502e374029e0565ec4cf13612"
+      },
+      {
+        "path": "apps/web/dist/studio/Foley.wav",
+        "type": "audio",
+        "phase": "shared/other",
+        "bytes": 1436178,
+        "gzipBytes": null,
+        "sha256": "0c09d5ef21c0c3b2b94b8d90a8737a34a57e355f371176c260fded82a4a6086a"
+      },
+      {
+        "path": "apps/web/dist/studio/STR-Strings.wav",
+        "type": "audio",
+        "phase": "shared/other",
+        "bytes": 512044,
+        "gzipBytes": null,
+        "sha256": "51fc7908a0db2ac79b5e16a8af02b638a5a8de92f386e22d269ad6ee66b18146"
+      },
+      {
+        "path": "apps/web/dist/studio/STR.wav",
+        "type": "audio",
+        "phase": "shared/other",
+        "bytes": 247084,
+        "gzipBytes": null,
+        "sha256": "ebab857908d4ffdc36a8429cf8314ba949e63f8484b05dc05f3a995fc820f762"
+      },
+      {
+        "path": "apps/web/dist/studio/Standby.mp3",
+        "type": "audio",
+        "phase": "shared/other",
+        "bytes": 657111,
+        "gzipBytes": null,
+        "sha256": "f3697d45b1f98be7c8afced849f0400813c0117aa87e0dc0646cc22c3e7c835c"
+      },
+      {
+        "path": "apps/web/dist/studio/Sugi-Strings.wav",
+        "type": "audio",
+        "phase": "shared/other",
+        "bytes": 512044,
+        "gzipBytes": null,
+        "sha256": "57048958b98595e1b8b1a36a9ddf20777f6f5f5d45a2fffb840facde869e1071"
+      },
+      {
+        "path": "apps/web/dist/studio/Sugi.wav",
+        "type": "audio",
+        "phase": "shared/other",
+        "bytes": 247084,
+        "gzipBytes": null,
+        "sha256": "aec4e27cb29035f8fcdc56de7b989a92a08f7675cc955a35d704bc748e807ffe"
+      },
+      {
+        "path": "apps/web/dist/studio/desk.bin",
+        "type": "3d",
+        "phase": "shared/other",
+        "bytes": 8180223,
+        "gzipBytes": null,
+        "sha256": "cd9147758ef0fe950e7398a98575f0a735b5e192233554d0e795085aa47316f9"
+      },
+      {
+        "path": "apps/web/dist/studio/index.html",
+        "type": "html",
+        "phase": "shared/other",
+        "bytes": 526,
+        "gzipBytes": 336,
+        "sha256": "ad06f2adf50a02cb67c7eae12f4c8c86cd882ff42c82ab529a88f2c0c81573cf"
+      },
+      {
+        "path": "apps/web/dist/studio/subway.mp3",
+        "type": "audio",
+        "phase": "shared/other",
+        "bytes": 241389,
+        "gzipBytes": null,
+        "sha256": "a8d3ea12f3c733a262050f8351b29f0ecc5f554ec9ec39a6e208259c4fdf3967"
+      },
+      {
+        "path": "apps/web/dist/studio/touch.html",
+        "type": "html",
+        "phase": "shared/other",
+        "bytes": 525,
+        "gzipBytes": 338,
+        "sha256": "f8b76d0c1fa7115548a110876172d15d22ba22be6da3728853ce9d5fbd6bd87c"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_3d_printing_architecture-1.webp",
+        "type": "texture/image",
+        "phase": "shared/other",
+        "bytes": 21188,
+        "gzipBytes": null,
+        "sha256": "8f23ee31128fe9e46db787f374a6dfe5664c64c0a81f3ef7c410c2435fdef7c4"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_3d_printing_architecture-2.webp",
+        "type": "texture/image",
+        "phase": "shared/other",
+        "bytes": 38436,
+        "gzipBytes": null,
+        "sha256": "b53b2c6a3cb5bfeac295c68d89cbbe5c158c8dfe8652a01e26938565f31404d2"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_3d_printing_architecture-3.webp",
+        "type": "texture/image",
+        "phase": "shared/other",
+        "bytes": 40388,
+        "gzipBytes": null,
+        "sha256": "5776fe93799d88d3c49bd15304ad64f2b3d0a97f6f88603a99cfbb0be593a269"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_3d_printing_architecture-4.webp",
+        "type": "texture/image",
+        "phase": "shared/other",
+        "bytes": 35882,
+        "gzipBytes": null,
+        "sha256": "6372a23a702c3e5171d3a6fa73a6a1db565f1f2520308698beec54a3a5487cc9"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_3d_printing_architecture.bin",
+        "type": "3d",
+        "phase": "shared/other",
+        "bytes": 330163,
+        "gzipBytes": null,
+        "sha256": "84968c8e28b30ac2525f1dbe315d33497f8f16d3dd7f814cca150e5c09a27fba"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_antarctic_station.bin",
+        "type": "3d",
+        "phase": "shared/other",
+        "bytes": 339158,
+        "gzipBytes": null,
+        "sha256": "38a46e56a43d0f033228d426f6a83b380cf068f9a12c33ae5020c7501b490a89"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_lunar_station.bin",
+        "type": "3d",
+        "phase": "shared/other",
+        "bytes": 358043,
+        "gzipBytes": null,
+        "sha256": "dee2a059ba7cb704aa81904ad138c6e2193ee6d7d7f8d0c5edbe490ea12afd48"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_mongolia_new_city.bin",
+        "type": "3d",
+        "phase": "shared/other",
+        "bytes": 470221,
+        "gzipBytes": null,
+        "sha256": "58b80770cd4580587fdc1817fb8fd56ea46d1292a1cb09623101f866da2f7246"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_sky_village-2.webp",
+        "type": "texture/image",
+        "phase": "shared/other",
+        "bytes": 112344,
+        "gzipBytes": null,
+        "sha256": "999f50fb76166c3bbe83aebf683e6170f24c77ec5d6cd8cf625e0e0699881ab6"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_sky_village-3.webp",
+        "type": "texture/image",
+        "phase": "shared/other",
+        "bytes": 89614,
+        "gzipBytes": null,
+        "sha256": "a9bb7c0d6417bd9b6b9c9787f193f097daa74d86748e9fac6057d2fb33414650"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_sky_village.bin",
+        "type": "3d",
+        "phase": "shared/other",
+        "bytes": 665797,
+        "gzipBytes": null,
+        "sha256": "2b65071df917b2cc1dc830efdef233f2826e50cab61a6c8a3867b16687699a56"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_sovereignty_of_voices.bin",
+        "type": "3d",
+        "phase": "shared/other",
+        "bytes": 328399,
+        "gzipBytes": null,
+        "sha256": "98a48a5c3ec7e82a656c35a753f67460ae73e4894b9054598892ada6e9a6f9ae"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_storyline_studio.bin",
+        "type": "3d",
+        "phase": "shared/other",
+        "bytes": 654169,
+        "gzipBytes": null,
+        "sha256": "df596f08bc229b2099679fcb9585d4390f2dfd368312c91e1347004588b19fb8"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_the_home_alive.bin",
+        "type": "3d",
+        "phase": "shared/other",
+        "bytes": 748103,
+        "gzipBytes": null,
+        "sha256": "8ae9f9d2057e97de50fd8d07898d8f9e2a38a5959ce667a666bac2d55f63f6bf"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_treehabitat.bin",
+        "type": "3d",
+        "phase": "shared/other",
+        "bytes": 358304,
+        "gzipBytes": null,
+        "sha256": "538ec458d07d6d5d6ae5aa9de2014ed407a72740b257559a56e4abe4256f3c54"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_uabb_exhibit-2.webp",
+        "type": "texture/image",
+        "phase": "shared/other",
+        "bytes": 183882,
+        "gzipBytes": null,
+        "sha256": "4cee84be5fc5e6b721d9b496f0f1c4376bb0dcd808a377e4b78cdfeedcd5b240"
+      },
+      {
+        "path": "apps/web/dist/volumes/arch_uabb_exhibit.bin",
+        "type": "3d",
+        "phase": "shared/other",
+        "bytes": 451242,
+        "gzipBytes": null,
+        "sha256": "32b5288a39f59cb7c4b058516215723fd19dbb45640a7eac615521492ee0a774"
+      },
+      {
+        "path": "apps/web/dist/volumes/game_detective_study.bin",
+        "type": "3d",
+        "phase": "shared/other",
+        "bytes": 740111,
+        "gzipBytes": null,
+        "sha256": "9216f2f758800c3f9c8ddb868e7a7e412e345ec3c77645f6997cc77aa8993e8b"
+      },
+      {
+        "path": "apps/web/dist/volumes/game_shenzhen_waters.bin",
+        "type": "3d",
+        "phase": "shared/other",
+        "bytes": 412689,
+        "gzipBytes": null,
+        "sha256": "4a381cf75d5ea5ccbbe36ce534b16eb0234d33d2ca8919f70ded38cb0baea5ce"
+      },
+      {
+        "path": "apps/web/dist/volumes/music_peekaboo_live-1.webp",
+        "type": "texture/image",
+        "phase": "shared/other",
+        "bytes": 55064,
+        "gzipBytes": null,
+        "sha256": "e9929f2c745f40f3de32d12e1c379c8c8bc367b2123ecae772a7522cab9d8f04"
+      },
+      {
+        "path": "apps/web/dist/volumes/music_peekaboo_live-2.webp",
+        "type": "texture/image",
+        "phase": "shared/other",
+        "bytes": 60224,
+        "gzipBytes": null,
+        "sha256": "669cbbda0c9110f19f4236ce1f02a5655a0b9df04dd2f7977a04c1eb9a47b0be"
+      },
+      {
+        "path": "apps/web/dist/volumes/music_peekaboo_live-3.webp",
+        "type": "texture/image",
+        "phase": "shared/other",
+        "bytes": 74358,
+        "gzipBytes": null,
+        "sha256": "9c8d4492c9d9a4b62df8de9d22ec6f4170880478bf1f01875cd36459630027cf"
+      },
+      {
+        "path": "apps/web/dist/volumes/music_peekaboo_live-4.webp",
+        "type": "texture/image",
+        "phase": "shared/other",
+        "bytes": 95948,
+        "gzipBytes": null,
+        "sha256": "aa4ba191a1aa3f3aca173647dd8087e8963eb66ba34e298933f077d01c8195fc"
+      },
+      {
+        "path": "apps/web/dist/volumes/music_peekaboo_live-5.webp",
+        "type": "texture/image",
+        "phase": "shared/other",
+        "bytes": 46866,
+        "gzipBytes": null,
+        "sha256": "660a03f5915133ca7e2df4829ea8c445c37afb220fe9540df96c8b9522e44b92"
+      },
+      {
+        "path": "apps/web/dist/volumes/music_peekaboo_live.bin",
+        "type": "3d",
+        "phase": "shared/other",
+        "bytes": 490634,
+        "gzipBytes": null,
+        "sha256": "85d700268ee9db7d28b77d8acc717fb3e9c878fff248ca9ea1d00fa8af0f9546"
+      },
+      {
+        "path": "apps/web/dist/volumes/photo_nyc_storybook-2.webp",
+        "type": "texture/image",
+        "phase": "shared/other",
+        "bytes": 76578,
+        "gzipBytes": null,
+        "sha256": "81613caa8c4f2baf20d54f4b7dc4dff94f96cf7665577957faddfcdcb4454c67"
+      },
+      {
+        "path": "apps/web/dist/volumes/photo_nyc_storybook.bin",
+        "type": "3d",
+        "phase": "shared/other",
+        "bytes": 584959,
+        "gzipBytes": null,
+        "sha256": "ef5e5924a550b06f9a80d77e66dc9f1828becce4a95576542c69136b9ab992e9"
+      },
+      {
+        "path": "apps/web/dist/volumes/tool_voxnip-2.webp",
+        "type": "texture/image",
+        "phase": "shared/other",
+        "bytes": 53126,
+        "gzipBytes": null,
+        "sha256": "1795501a167c1971edae4f33c129852423bbe7ea5e3b8ff24ae9281b2359dcfd"
+      },
+      {
+        "path": "apps/web/dist/volumes/tool_voxnip-3.webp",
+        "type": "texture/image",
+        "phase": "shared/other",
+        "bytes": 42048,
+        "gzipBytes": null,
+        "sha256": "b1a580d932c92dfdb80f1e7214d0b3352dfbbd8ffebd348e7f747e766d90e07d"
+      },
+      {
+        "path": "apps/web/dist/volumes/tool_voxnip.bin",
+        "type": "3d",
+        "phase": "shared/other",
+        "bytes": 616908,
+        "gzipBytes": null,
+        "sha256": "6a712a868af9d0b973c16f6df7ff729dfabaa78dfeb4cd2f11f75fa5fba7dafb"
       },
       {
         "path": "apps/web/dist/works/arch_3d_printing_architecture/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2839,
-        "gzipBytes": 932,
-        "sha256": "2655d6b625ac1de35f89765fc6a5798638350e41f59c9045d9173adc8b69fa21"
+        "bytes": 2859,
+        "gzipBytes": 941,
+        "sha256": "d8dc1db45a70803b8b24069189b89171f305f7c423cd1ce5aae238d3f1e4cc48"
       },
       {
         "path": "apps/web/dist/works/arch_antarctic_station/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2683,
-        "gzipBytes": 901,
-        "sha256": "48c83ee38398f249a849fadf1315983234960587965434b3f89f72877bd9d77f"
+        "bytes": 2703,
+        "gzipBytes": 911,
+        "sha256": "e2d299f40cf0b8f3d817f1dcff746ffc0ae415d5e843b41794149bfee866f6a4"
       },
       {
         "path": "apps/web/dist/works/arch_lunar_station/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2733,
-        "gzipBytes": 917,
-        "sha256": "6293dc94d398f30f6950223af765b26936cc64b4aaeb456438d30ce155705340"
+        "bytes": 2753,
+        "gzipBytes": 927,
+        "sha256": "1ff493178f9f9ad104b466e93b5cc87eace7db4f4f7e36f4d97844705c00c1ba"
       },
       {
         "path": "apps/web/dist/works/arch_mongolia_new_city/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2585,
-        "gzipBytes": 894,
-        "sha256": "bbdc51a2f1eb37ffebcfeca9b33bebe2918cd0ab19eb97dbda9c7bc24c328304"
+        "bytes": 2605,
+        "gzipBytes": 903,
+        "sha256": "6d9da7aa079d393670021d834284dd342545d88a525ccb5c4fb8c1bbe6ed8014"
       },
       {
         "path": "apps/web/dist/works/arch_sky_village/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2657,
-        "gzipBytes": 902,
-        "sha256": "5f51f9368cdfe873a9bad5299ed3d4399ba71b4eef2e88bcf43f3bb080135a1e"
+        "bytes": 2677,
+        "gzipBytes": 914,
+        "sha256": "b9052b0cf00843367059b4f1e0b26f162e5b96b4c6859e447de0a7728d71769d"
       },
       {
         "path": "apps/web/dist/works/arch_sovereignty_of_voices/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2752,
-        "gzipBytes": 916,
-        "sha256": "192a8b584c8cd0cc2de8f24f292f1456d8fae4efd19be946ab8d9e818aa09fa9"
+        "bytes": 2772,
+        "gzipBytes": 926,
+        "sha256": "be447836ff48f3d493032d291d785b999b506ee25017ec0ba1bb43a15f4cfabe"
       },
       {
         "path": "apps/web/dist/works/arch_storyline_studio/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2811,
-        "gzipBytes": 927,
-        "sha256": "fb53a208f04c99e986d48c70d168e118ba2ce7b17c51435a0fc158a8f087b428"
+        "bytes": 2831,
+        "gzipBytes": 937,
+        "sha256": "fcd5e33698a2ab8b04329ad3685d98cc6a5a373f0f814888c3cd8a38ed78f758"
       },
       {
         "path": "apps/web/dist/works/arch_the_home_alive/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2687,
-        "gzipBytes": 916,
-        "sha256": "06532c9310983b6a67fa6f1da7f632f3310f51e9631e1cd6e2343d0f24465855"
+        "bytes": 2707,
+        "gzipBytes": 923,
+        "sha256": "017db7bf726208b896596162ffccde9c9195242415bdf0d567a2748debd267cb"
       },
       {
         "path": "apps/web/dist/works/arch_treehabitat/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2743,
-        "gzipBytes": 923,
-        "sha256": "22d3b694ac46057a599d41bf0e02746ec08d7182e5b5cdd8b087b5d328d3a640"
+        "bytes": 2763,
+        "gzipBytes": 933,
+        "sha256": "0cd5f1241b947e878ea4ebdc545be90e82b9cc7a49757091f7e90300b5920f84"
       },
       {
         "path": "apps/web/dist/works/arch_uabb_exhibit/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2813,
-        "gzipBytes": 933,
-        "sha256": "ebdf2eaa03c39aab51b139bb13231b55f924cee42057266594cd98a460110a9b"
-      },
-      {
-        "path": "apps/web/dist/works/arch_waterfront_complex/index.html",
-        "type": "html",
-        "phase": "shared/other",
-        "bytes": 2545,
-        "gzipBytes": 881,
-        "sha256": "85d2ebe799853385dad29e96911aeb60aaa0f94b7c3ba7eca4c5dc7c96a98c9a"
+        "bytes": 2833,
+        "gzipBytes": 944,
+        "sha256": "154d625b358f1d95e970d2bcc1760c01e153dc80d815d10fb90dfd6103cbf5d4"
       },
       {
         "path": "apps/web/dist/works/game_detective_study/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2992,
-        "gzipBytes": 973,
-        "sha256": "e56f74748d89ab568f1ad03d46304f2fe62632e09a0bb26c9e983b7446acef62"
+        "bytes": 3012,
+        "gzipBytes": 984,
+        "sha256": "155924128c7c2c78a7d3ce308a60ded5c054deac3ec994abef4c80c8699dee2e"
       },
       {
         "path": "apps/web/dist/works/game_shenzhen_waters/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2427,
-        "gzipBytes": 864,
-        "sha256": "9b4415239a9f8ed11f201f5f8ce0e9a2b8b9a0afb48dae2ccc225d6661829f76"
+        "bytes": 2447,
+        "gzipBytes": 874,
+        "sha256": "25d892c99394c331c860e7d0de931589271bc9f2f8e0002b223e0bb0858c8a7e"
       },
       {
         "path": "apps/web/dist/works/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2429,
-        "gzipBytes": 857,
-        "sha256": "20b6289c3e2f3570fb68c56b5e82642273b6d7c08688f11c56ab29a85a548cab"
+        "bytes": 2449,
+        "gzipBytes": 866,
+        "sha256": "4a5ed389b44d27f19651876f4fb226b615f8c62043ab6dd867146e221460ea8e"
       },
       {
         "path": "apps/web/dist/works/liberation-of-antarctica/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2683,
-        "gzipBytes": 901,
-        "sha256": "48c83ee38398f249a849fadf1315983234960587965434b3f89f72877bd9d77f"
+        "bytes": 2703,
+        "gzipBytes": 911,
+        "sha256": "e2d299f40cf0b8f3d817f1dcff746ffc0ae415d5e843b41794149bfee866f6a4"
       },
       {
         "path": "apps/web/dist/works/music_peekaboo_live/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2649,
-        "gzipBytes": 901,
-        "sha256": "0776880822128d9be82f639cc35573241f4e0430e79fde8ec9a3477ddaded9b5"
+        "bytes": 2669,
+        "gzipBytes": 910,
+        "sha256": "75ecd277d9bc549846e0cb87c3ba86eb93663b00ab6acc9b4af07b264dd6ba25"
       },
       {
         "path": "apps/web/dist/works/photo_nyc_storybook/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2777,
-        "gzipBytes": 934,
-        "sha256": "4f241e2175f34c670ecb45bba6ebaa5d08c30b2bb65af752955062dd4aeaa889"
+        "bytes": 2797,
+        "gzipBytes": 944,
+        "sha256": "873b00fbe3d01f836b7fd1eef689d55ae595c725c0cb3346ce70eac6b9eb58b8"
       },
       {
         "path": "apps/web/dist/works/sky-village/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2657,
-        "gzipBytes": 902,
-        "sha256": "5f51f9368cdfe873a9bad5299ed3d4399ba71b4eef2e88bcf43f3bb080135a1e"
+        "bytes": 2677,
+        "gzipBytes": 914,
+        "sha256": "b9052b0cf00843367059b4f1e0b26f162e5b96b4c6859e447de0a7728d71769d"
       },
       {
         "path": "apps/web/dist/works/sovereignty-of-voices/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2752,
-        "gzipBytes": 916,
-        "sha256": "192a8b584c8cd0cc2de8f24f292f1456d8fae4efd19be946ab8d9e818aa09fa9"
+        "bytes": 2772,
+        "gzipBytes": 926,
+        "sha256": "be447836ff48f3d493032d291d785b999b506ee25017ec0ba1bb43a15f4cfabe"
       },
       {
         "path": "apps/web/dist/works/storyline-studio/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2811,
-        "gzipBytes": 927,
-        "sha256": "fb53a208f04c99e986d48c70d168e118ba2ce7b17c51435a0fc158a8f087b428"
+        "bytes": 2831,
+        "gzipBytes": 937,
+        "sha256": "fcd5e33698a2ab8b04329ad3685d98cc6a5a373f0f814888c3cd8a38ed78f758"
       },
       {
         "path": "apps/web/dist/works/the-home-alive/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2687,
-        "gzipBytes": 916,
-        "sha256": "06532c9310983b6a67fa6f1da7f632f3310f51e9631e1cd6e2343d0f24465855"
+        "bytes": 2707,
+        "gzipBytes": 923,
+        "sha256": "017db7bf726208b896596162ffccde9c9195242415bdf0d567a2748debd267cb"
       },
       {
         "path": "apps/web/dist/works/tool_voxnip/index.html",
         "type": "html",
         "phase": "shared/other",
-        "bytes": 2941,
-        "gzipBytes": 971,
-        "sha256": "0cbb9f53d92cc90110fc1622365b054afc0c721566ae488e11c4e17cc8522f94"
+        "bytes": 2961,
+        "gzipBytes": 980,
+        "sha256": "211a7a5680cbda88d64b3745cc64018b23fad188f3db4aa5d18120853c0b5136"
       }
     ],
     "totals": {
-      "files": 118,
-      "bytes": 30440120,
-      "gzipBytes": 1810812,
+      "files": 127,
+      "bytes": 50483786,
+      "gzipBytes": 3602958,
       "byPhase": {
         "boot/world": {
-          "files": 12,
-          "bytes": 21822943
+          "files": 13,
+          "bytes": 21867765
         },
         "mobile/cold": {
           "files": 2,
-          "bytes": 91749
+          "bytes": 29248
         },
         "rapier/build-chunk": {
           "files": 1,
           "bytes": 2261029
         },
         "shared/app-shell": {
-          "files": 4,
-          "bytes": 403570
+          "files": 5,
+          "bytes": 396016
         },
         "shared/other": {
-          "files": 99,
-          "bytes": 5860829
+          "files": 106,
+          "bytes": 25929728
         }
       }
     }

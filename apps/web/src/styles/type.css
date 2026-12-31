@@ -1,3 +1,5 @@
+@import "./spaceInk.css";
+
 /* Latin and Han are separate so an English-only visit does not need both sets.
    The local fonts are subsets of the originals listed under /fonts/space. */
 @font-face {
@@ -81,7 +83,7 @@ body {
   outline-offset: 3px;
 }
 
-:where(.ark-page, .mobile-terminal-site, .start-lobby) ::selection {
+:where(.ark-page, .mobile-studio, .start-lobby) ::selection {
   background: #bfd3ee;
   color: #14253a;
 }

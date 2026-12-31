@@ -1,27 +1,25 @@
-import { useLayoutEffect } from "react";
 import StartLobby from "../lobby/StartLobby";
 
 export function SpacePage({
   disposing,
   onTrustedEnter,
+  onGalleryCovered,
+  onStudioCovered,
   onDisposed,
-  replayIntro = false,
-  onReady,
 }: {
   disposing: boolean;
   onTrustedEnter: () => void;
+  onGalleryCovered: () => void;
+  onStudioCovered: () => void;
   onDisposed: () => void;
-  replayIntro?: boolean;
-  onReady?: () => void;
 }) {
-  useLayoutEffect(() => onReady?.(), [onReady]);
   return (
     <StartLobby
       disposing={disposing}
       onTrustedEnter={onTrustedEnter}
+      onGalleryCovered={onGalleryCovered}
+      onStudioCovered={onStudioCovered}
       onDisposed={onDisposed}
-      replayIntro={replayIntro}
-      holdIntro={Boolean(onReady)}
     />
   );
 }

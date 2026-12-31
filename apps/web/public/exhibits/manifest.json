@@ -531,32 +531,6 @@
       }
     },
     {
-      "exhibitId": "arch_waterfront_complex",
-      "type": "model3d",
-      "media": {
-        "imageUrls": [
-          "/exhibits/arch_waterfront_complex/img/01.webp",
-          "/exhibits/arch_waterfront_complex/img/05.webp",
-          "/exhibits/arch_waterfront_complex/img/06.webp",
-          "/exhibits/arch_waterfront_complex/img/08.webp"
-        ],
-        "imageCaptions": {
-          "en": [
-            "The roof and Ferris wheel",
-            "Outdoor pools on the roof",
-            "The glazed atrium",
-            "View from the terrace"
-          ],
-          "zh": [
-            "屋面与摩天轮",
-            "屋顶露天水池",
-            "玻璃天窗下的商业中庭",
-            "露台望向对岸"
-          ]
-        }
-      }
-    },
-    {
       "exhibitId": "arch_sky_village",
       "type": "model3d",
       "media": {

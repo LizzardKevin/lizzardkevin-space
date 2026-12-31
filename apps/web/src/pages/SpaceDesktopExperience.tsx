@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { WorkVolume } from "../space/volume/WorkVolume";
+import { displayWork, type DisplayWork } from "../space/volume/cloudData";
 import { flushSync } from "react-dom";
 import type { ExhibitTarget, WorkExhibitTarget } from "../exhibits/exhibitTarget";
 import { loadManifest } from "../exhibits/manifest";
@@ -30,6 +32,7 @@ import { flushSpacePoseOnPageHide } from "../space/spacePosePageHide";
 import { spaceExplorationStore } from "../space/quests/spaceQuests";
 import { exhibitSummary } from "../space/exhibitContentSummary";
 import type { SpaceBootController } from "../boot/useSpaceBootController";
+import type { GalleryArrival } from "../lobby/galleryPassageMotion";
 
 /** 探索提示的 pose 事件节流:≤10Hz,不进 React state。 */
 const SPACE_EXPLORATION_POSE_INTERVAL_MS = 100;
@@ -65,18 +68,20 @@ function readDevFocusExhibitId(params: URLSearchParams) {
 
 export function SpaceDesktopExperience({
   boot,
+  arrival,
+  movingDuringArrival,
   entered,
   overlay,
   loadExhibits,
-  onNavigateToWork,
   onCanvasReady,
   routeBlocked,
 }: {
   boot: SpaceBootController;
+  arrival: GalleryArrival | null;
+  movingDuringArrival: boolean;
   entered: boolean;
   overlay: { isOverlayOpen: boolean };
   loadExhibits: boolean;
-  onNavigateToWork: (exhibitId: string) => void;
   onCanvasReady?: () => void;
   routeBlocked: boolean;
 }) {
@@ -87,6 +92,8 @@ export function SpaceDesktopExperience({
     fail: failBoot,
   } = boot;
   const attemptId = bootState.attemptId;
+  const [volume, setVolume] = useState<DisplayWork | null>(null);
+  if (routeBlocked && volume) setVolume(null);
   const [exhibitTarget, setExhibitTarget] = useState<ExhibitTarget | null>(null);
   const { t, i18n } = useTranslation();
   const audio = useAudioDirector();
@@ -182,15 +189,28 @@ export function SpaceDesktopExperience({
   }, [attemptId, failBoot, manifestResolved]);
 
   useEffect(() => {
-    if (!devFocusExhibitId || manifest === null || devFocusOpenedRef.current) return;
+    if (!entered || routeBlocked || !devFocusExhibitId || manifest === null || devFocusOpenedRef.current) return;
     const found = manifest.find((item) => item.exhibitId === devFocusExhibitId);
     if (!found) return;
-    devFocusOpenedRef.current = true;
     const timer = window.setTimeout(() => {
-      onNavigateToWork(found.exhibitId);
+      devFocusOpenedRef.current = true;
+      setVolume(displayWork(found.exhibitId));
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [devFocusExhibitId, manifest, onNavigateToWork]);
+  }, [devFocusExhibitId, manifest, entered, routeBlocked]);
+
+  useEffect(() => {
+    if (!entered || routeBlocked || volume || !manifest) return;
+    const select = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (!manifest.some(work => work.exhibitId === id)) return;
+      setExhibitTarget(null);
+      setVolume(displayWork(id));
+      spaceExplorationStore.dispatch({ type: "work-opened", exhibitId: id }, Date.now());
+    };
+    window.addEventListener("space:select-work", select);
+    return () => window.removeEventListener("space:select-work", select);
+  }, [entered, routeBlocked, volume, manifest]);
 
   const dailyResumeSavingEnabled = shouldSaveSpaceDailyResume({
     onboardingCompleted,
@@ -289,7 +309,7 @@ export function SpaceDesktopExperience({
 
   const handleFocusExhibit = useCallback(
     (target: WorkExhibitTarget) => {
-      if (!canOpenExhibit(target, exhibitSelector.getSnapshot())) return;
+      if (volume || !canOpenExhibit(target, exhibitSelector.getSnapshot())) return;
       const id = target.exhibitId;
       if (manifest === null) {
         setToast({ key: "space.exhibitLoading" });
@@ -302,23 +322,19 @@ export function SpaceDesktopExperience({
       }
       flushSync(() => {
         setExhibitTarget(null);
+        setVolume(displayWork(id, target.object.userData.animatedSurface === true));
       });
       spaceExplorationStore.dispatch({ type: "work-opened", exhibitId: found.exhibitId }, Date.now());
-      onNavigateToWork(found.exhibitId);
-      if (document.pointerLockElement) {
-        document.exitPointerLock();
-      }
     },
-    [manifest, onNavigateToWork],
+    [manifest, volume],
   );
 
   const isHovering = exhibitTarget !== null;
-  const spaceSurfaceVisible = entered && !routeBlocked && !overlay.isOverlayOpen;
-  const controlsEnabled =
-    spaceSurfaceVisible && !pointerLockUnavailable;
-  const pointerControlsEnabled = controlsEnabled;
-  const onboardingEnabled =
-    controlsEnabled && !onboardingCompleted;
+  const canControl = !volume && !routeBlocked && !overlay.isOverlayOpen && !pointerLockUnavailable;
+  const controlsEnabled = entered && canControl;
+  const pointerControlsEnabled = (entered || movingDuringArrival) && canControl;
+  // Mount the guide with the covered scene. Only a controlled frame can count a step.
+  const onboardingEnabled = (entered || !!arrival) && canControl && !onboardingCompleted;
   const projectorHintVisible =
     pointerLocked &&
     controlsEnabled &&
@@ -395,17 +411,21 @@ export function SpaceDesktopExperience({
     setCrosshairPulseNonce((n) => n + 1);
   }, [controlsEnabled]);
 
+  const dismissToast = useCallback(() => {
+    setToast(current => current === toast ? null : current);
+  }, [toast]);
   const toastMessage = toast ? (toast.values ? t(toast.key, toast.values) : t(toast.key)) : null;
 
   return (
     <>
       <SpaceCanvasHost
         boot={boot}
-        paused={routeBlocked}
+        paused={routeBlocked || !!volume}
         initialPose={initialResumePose}
         latestPoseRef={latestSpacePoseRef}
         onCanvasReady={onCanvasReady}
         session={{
+          arrival,
           exhibitTarget,
           onTargetChange: setExhibitTarget,
           loadExhibits,
@@ -419,7 +439,7 @@ export function SpaceDesktopExperience({
           onEmptyClick: handleEmptyClick,
           onboardingEnabled,
           onPoseSample: handleSpacePoseSample,
-          onboardingRun: { revision: guideRevision, step: onboardingStep, canPractice: pointerLocked, onStepChange: changeOnboardingStep },
+          onboardingRun: { revision: guideRevision, step: onboardingStep, canPractice: pointerControlsEnabled && pointerLocked, onStepChange: changeOnboardingStep },
         }}
         renderSurfaces={({ error, loading }) => (
           <>
@@ -427,8 +447,8 @@ export function SpaceDesktopExperience({
               pastEntrance={pastEntrance}
               aimObject={exhibitTarget?.object}
               entered={entered}
-              overlayOpen={overlay.isOverlayOpen}
-              pointerLocked={pointerLocked}
+              overlayOpen={overlay.isOverlayOpen || !!volume}
+              pointerLocked={pointerControlsEnabled && pointerLocked}
               isHovering={isHovering}
               crosshairPulseNonce={crosshairPulseNonce}
               projectorHintVisible={projectorHintVisible || storybookHintVisible || selectorHintVisible}
@@ -444,7 +464,7 @@ export function SpaceDesktopExperience({
               selectorBusy={selector.busy}
               toastMessage={toastMessage}
               toastDurationMs={toast?.key === "space.pointerLockFailed" ? 5200 : 2200}
-              onToastDone={() => setToast(null)}
+              onToastDone={dismissToast}
               rendererFailed={error !== null}
               rendererLoading={loading}
               poseRef={latestSpacePoseRef}
@@ -461,6 +481,7 @@ export function SpaceDesktopExperience({
           </>
         )}
       />
+      {volume && <WorkVolume work={volume} language={i18n.resolvedLanguage ?? i18n.language} onClose={() => setVolume(null)} />}
     </>
   );
 }

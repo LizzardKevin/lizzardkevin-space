@@ -22,7 +22,27 @@ export const START_LOBBY_INTRO_TOTAL_MS =
 
 export const START_LOBBY_INTRO_ASSEMBLED_CLOCK_S = START_LOBBY_INTRO_TOTAL_MS / 1000;
 
-export type LobbyShatterClock = { value: number; readonly playIntro: boolean };
+export const LOBBY_DIVE_MS = 960;
+
+export class LobbyShatterClock {
+  value: number;
+  readonly playIntro: boolean;
+  diveStart: number | null;
+  dive: number | null = null;
+
+  constructor(playIntro: boolean, diveStart: number | null = null) {
+    this.playIntro = playIntro;
+    this.value = playIntro ? 0 : START_LOBBY_INTRO_ASSEMBLED_CLOCK_S;
+    this.diveStart = diveStart;
+  }
+
+  /** Read the presentation clock once for the camera, all letters and the lens. */
+  sampleDive() {
+    this.dive = this.diveStart === null ? null
+      : clampUnit((Number(document.timeline.currentTime) - this.diveStart) / LOBBY_DIVE_MS);
+    return this.dive;
+  }
+}
 
 function clampUnit(value: number) {
   return Math.max(0, Math.min(1, value));
@@ -36,6 +56,11 @@ function smoothstep(value: number) {
 /** Both rows share one focus pull on the transparent type layer. */
 export function sampleLobbyIntroDefocus(elapsedMs: number) {
   return 1 - smoothstep((elapsedMs - 140) / 1110);
+}
+
+/** Run the same focus pull backwards as we cross the title plane. */
+export function sampleLobbyDefocus(introMs: number, dive: number | null) {
+  return sampleLobbyIntroDefocus(dive === null ? introMs : 1250 - 1110 * clampUnit((dive - 0.13) / 0.65));
 }
 
 function cubic(start: number, first: number, second: number, end: number, t: number) {
@@ -81,6 +106,29 @@ export function planLobbyShardFlight(
 
 type LobbyShardFlight = ReturnType<typeof planLobbyShardFlight>;
 type ScreenPoint = { x: number; y: number };
+
+/** A crack travels outwards, then each cut carries its own linear and angular momentum. */
+export function sampleLobbyDive(flight: LobbyShardFlight, pivot: ScreenPoint, letterX: number, progress: number) {
+  const lag = Math.abs(letterX + pivot.x) * 0.026 + flight.startMs * 0.00013;
+  const t = Math.max(0, progress - lag);
+  const impulse = t * smoothstep(t / 0.1);
+  const speed = 0.88 + flight.depth * 0.32;
+  const drift = impulse * speed;
+  const turn = drift * (1.3 + Math.abs(flight.roll));
+  return {
+    x: (pivot.x * 2.3 + flight.yaw * 1.4 + letterX * 0.32) * drift,
+    y: (pivot.y * 2.3 + flight.pitch * 1.5) * drift - 0.32 * t * t,
+    z: (1.2 + 2.6 * flight.depth) * drift,
+    pitch: turn * flight.pitch,
+    yaw: turn * flight.yaw,
+    roll: turn * flight.roll,
+  };
+}
+
+export function lobbyDiveDistance(progress: number) {
+  // Pull back slightly at fracture, then accelerate past both rows of type.
+  return 16 * progress ** 2.6 - 0.4 * smoothstep(progress / 0.18);
+}
 
 export function sampleLobbyShardFlight(flight: LobbyShardFlight, home: ScreenPoint, elapsedMs: number, aspect = 1) {
   if (elapsedMs >= flight.endMs) {

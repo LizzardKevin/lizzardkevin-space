@@ -97,13 +97,15 @@ test("asset audit is deterministic, content-addressed, and matches real files", 
   const outputs = new Set(first.build.files.map(file => file.path));
   for (const entry of first.build.entrypoints) assert(outputs.has(entry), `Missing built entrypoint ${entry}`);
   const {exhibits} = JSON.parse(readFileSync(resolve(repoRoot, "apps/web/public/exhibits/manifest.json"), "utf8"));
-  for (const {exhibitId, type} of exhibits) {
+  for (const {exhibitId} of exhibits) {
     assert(outputs.has(`apps/web/dist/works/${exhibitId}/index.html`), `Missing shared link for ${exhibitId}`);
-    if(type === "model3d") assert(outputs.has(`apps/web/dist/clouds/${exhibitId}.bin`), `Missing mobile point cloud for ${exhibitId}`);
+    assert(outputs.has(`apps/web/dist/volumes/${exhibitId}.bin`), `Missing work volume for ${exhibitId}`);
   }
-  for(const file of first.build.files.filter(file=>file.path.includes("/clouds/"))) {
-    assert(file.bytes > 0 && file.bytes <= 160000 && file.bytes % 8 === 0, `Check mobile point count in ${file.path}`);
+  for (const file of ["index.html","touch.html","desk.bin"]) {
+    assert(outputs.has("apps/web/dist/studio/"+file), "Build the complete browser player");
   }
+  assert(first.build.files.find(file=>file.path.endsWith("/studio/desk.bin")).bytes < 9_000_000,
+    "Keep the optimized STUDIO assembly below 9 MB");
   for (const asset of [...first.assets, ...first.build.files]) {
     assert(!asset.path.includes("\\"), `${asset.path} must use portable separators`);
     assert(!asset.path.includes(repoRoot), `${asset.path} must be repository-relative`);
@@ -346,7 +348,7 @@ test("Drei can recover every authored vertex, index and embedded image from the 
   await decoder.ready;
   const { exhibits } = JSON.parse(readFileSync(resolve(repoRoot,"apps/web/public/exhibits/manifest.json"),"utf8"));
   const models = ["/models/space_main.glb", "/models/space_minimap_strip.glb",
-    "/exhibits/game_shenzhen_waters/vessel.glb",
+    "/models/atrium-studies.glb", "/exhibits/game_shenzhen_waters/vessel.glb",
     ...exhibits.filter(item => item.scene).map(item => item.scene.modelUrl)];
   function glb(folder, model) {
     const bytes = readFileSync(resolve(repoRoot, "apps/web", folder, model.slice(1)));
@@ -360,6 +362,7 @@ test("Drei can recover every authored vertex, index and embedded image from the 
     raw += original.size;
     transmitted += packed.size;
     if (model === "/models/atrium-studies.glb") {
+      assert.deepEqual(packed.json.meshes.map(mesh => mesh.name), ["arch_sky_village"]);
       for (const mesh of packed.json.meshes) for (const primitive of mesh.primitives) {
         const index = packed.json.accessors[primitive.indices];
         const view = packed.json.bufferViews[index.bufferView];

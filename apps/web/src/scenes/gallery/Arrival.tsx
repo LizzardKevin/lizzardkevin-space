@@ -12,6 +12,7 @@ import {
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { entranceWordmark } from "../../space/minimap/galleryWayfinding";
 import { useCanvasFamily } from "./useCanvasFamily";
+import { inkFont } from "../../styles/spaceInk";
 import { ENTRY_MASK } from "./galleryViewLayers";
 
 function handrail() {
@@ -78,14 +79,14 @@ function entrancePlate(family: string) {
   const ink = plate.getContext("2d")!;
   ink.textAlign = "center";
   ink.textBaseline = "middle";
-  ink.font = "485 180px " + family;
+  ink.font = inkFont(180, family);
   ink.fillStyle = "#50555b";
   ink.fillText(entranceWordmark, 768, 132);
   return plate;
 }
 
 export function Arrival() {
-  const family = useCanvasFamily("display", entranceWordmark);
+  const family = useCanvasFamily();
   const print = useMemo(() => entrancePlate(family), [family]);
   const trim = useMemo(() => reveals(), []);
   const { tubes, metal } = useMemo(() => handrail(), []);

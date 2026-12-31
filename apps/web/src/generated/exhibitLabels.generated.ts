@@ -37,10 +37,6 @@ export const generatedExhibitLabels = {
     "en": "The Home Alive",
     "zh": "可变住宅"
   },
-  "arch_waterfront_complex": {
-    "en": "Waterfront Complex",
-    "zh": "水上中心"
-  },
   "arch_sky_village": {
     "en": "Sky Village",
     "zh": "Sky Village"
@@ -64,5 +60,68 @@ export const generatedExhibitLabels = {
   "tool_voxnip": {
     "en": "VoXnip",
     "zh": "VoXnip 截语"
+  }
+};
+
+export const exhibitIndexLabels = {
+  "arch_treehabitat": {
+    "en": "2021 · Shenzhen",
+    "zh": "2021 · 深圳"
+  },
+  "arch_uabb_exhibit": {
+    "en": "2025–26 · Shenzhen",
+    "zh": "2025–26 · 深圳"
+  },
+  "arch_3d_printing_architecture": {
+    "en": "2021 · Fabrication",
+    "zh": "2021 · 建造工艺"
+  },
+  "arch_lunar_station": {
+    "en": "Level Design",
+    "zh": "关卡设计"
+  },
+  "arch_sovereignty_of_voices": {
+    "en": "2022 · Manhattan, New York",
+    "zh": "2022 · 纽约曼哈顿"
+  },
+  "arch_antarctic_station": {
+    "en": "2022 · McMurdo Station, Antarctica",
+    "zh": "2022 · 南极麦克默多站"
+  },
+  "photo_nyc_storybook": {
+    "en": "New York · Photo Book",
+    "zh": "纽约 · 摄影书"
+  },
+  "arch_mongolia_new_city": {
+    "en": "Urban Design",
+    "zh": "城市设计"
+  },
+  "arch_the_home_alive": {
+    "en": "2020 · Levittown",
+    "zh": "2020 · 莱维敦"
+  },
+  "arch_sky_village": {
+    "en": "2019 · Brooklyn, New York",
+    "zh": "2019 · 纽约布鲁克林"
+  },
+  "arch_storyline_studio": {
+    "en": "2019 · Manhattan, New York",
+    "zh": "2019 · 纽约曼哈顿"
+  },
+  "music_peekaboo_live": {
+    "en": "PeeKaBoo · Live",
+    "zh": "PeeKaBoo · 现场"
+  },
+  "game_shenzhen_waters": {
+    "en": "2026 · Game",
+    "zh": "2026 · 游戏"
+  },
+  "game_detective_study": {
+    "en": "2026 · Game",
+    "zh": "2026 · 游戏"
+  },
+  "tool_voxnip": {
+    "en": "2026 · Screenshot tool",
+    "zh": "2026 · 截图工具"
   }
 };

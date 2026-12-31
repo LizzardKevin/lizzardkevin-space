@@ -1,6 +1,8 @@
 import { Physics, useRapier } from "@react-three/rapier";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useEffect, useRef, type RefObject } from "react";
+import { Suspense, useContext, useEffect, useRef, type RefObject } from "react";
+import { RoomDeparture } from "./roomDeparture";
+import { GalleryDolly } from "./GalleryDolly";
 import type { ExhibitTarget, WorkExhibitTarget } from "../exhibits/exhibitTarget";
 import type { ExhibitManifestItem } from "../exhibits/manifest";
 import { releaseExhibitBuilder } from "../scenes/exhibits/accelerateExhibitRaycasts";
@@ -20,6 +22,7 @@ import type { SpacePlayerPose } from "./spaceDailyResume";
 import type { SpaceOnboardingRun } from "../scenes/onboarding/spaceOnboardingConfig";
 import type { SpaceQualityConfig } from "./spaceVisualSettings";
 import type { ExhibitFocusSample } from "../rendering/exhibitFocusDepth";
+import type { GalleryArrival } from "../lobby/galleryPassageMotion";
 
 const SPACE_PHYSICS_TIME_STEP = 1 / 60;
 
@@ -37,6 +40,7 @@ function PhysicsBootBoundary({ onReady }: { onReady: () => void }) {
 }
 
 export type SpaceSessionProps = {
+  arrival: GalleryArrival | null;
   profile: RendererProfile;
   quality: SpaceQualityConfig;
   motionBlurEnabled: boolean;
@@ -102,6 +106,7 @@ function TargetFrameRateController({
 }
 
 export function SpaceSession({
+  arrival,
   profile,
   quality,
   motionBlurEnabled,
@@ -113,14 +118,18 @@ export function SpaceSession({
   ...sceneProps
 }: SpaceSessionProps) {
   const focusSampleRef = useRef<ExhibitFocusSample | null>(null);
+  const departure = useContext(RoomDeparture);
   useEffect(() => releaseExhibitBuilder, []);
   return (
     <>
-      <TargetFrameRateController
-        targetFps={quality.performance.targetFps}
-        onDprChange={onAdaptiveDprChange}
-        maxDpr={Math.max(1, Math.min(profile.maxDpr, window.devicePixelRatio || 1))}
-      />
+      {/* Shader compilation and the isolated shard draw are not samples of walking performance. */}
+      {!arrival && (
+        <TargetFrameRateController
+          targetFps={quality.performance.targetFps}
+          onDprChange={onAdaptiveDprChange}
+          maxDpr={Math.max(1, Math.min(profile.maxDpr, window.devicePixelRatio || 1))}
+        />
+      )}
       <color attach="background" args={[GALLERY_TOON.background]} />
       <GalleryAtmosphere />
       <ambientLight intensity={ENABLE_GALLERY_TOON ? GALLERY_TOON.ambientIntensity : 0.42} />
@@ -162,9 +171,11 @@ export function SpaceSession({
         <Physics gravity={[0, -9.81, 0]} timeStep={SPACE_PHYSICS_TIME_STEP} updatePriority={-2}>
           <PhysicsBootBoundary onReady={onPhysicsReady} />
           <SpaceScene {...sceneProps} focusSampleRef={focusSampleRef} quality={quality} profile={profile} />
+          {departure && <GalleryDolly flight={departure} />}
         </Physics>
         {profile.postProcessing || motionBlurEnabled || quality.post.ambientOcclusion.enabled || quality.post.exhibitFocus.enabled ? (
           <GalleryRenderPipeline
+            arrival={arrival}
             bloom={quality.post.bloom}
             ambientOcclusion={quality.post.ambientOcclusion}
             exhibitFocus={quality.post.exhibitFocus}

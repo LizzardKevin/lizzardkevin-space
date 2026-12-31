@@ -3,9 +3,10 @@ import { realpathSync, readFileSync, readdirSync, rmSync, writeFileSync } from '
 import { relative, resolve, sep } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { studioModel } from './studioModel.mjs'
 import { routeDocuments } from './vite.route-documents.ts'
-import { pointCloudAssets } from './vite.point-clouds.ts'
 import { isRuntimePublicAsset } from './vite.public-assets.ts'
+
 
 const KNOWN_LAZY_VENDOR_WARNING_LIMIT_KB = 3300
 
@@ -41,6 +42,32 @@ function pruneAuthoringAssets(): Plugin {
   }
 }
 
+// Serve the same production mesh in development and in the Pages artifact.
+// The editable assembly is outside public/ and never copied into dist.
+function studioAssets(): Plugin {
+  const fileName = 'studio/desk.bin'
+  return {
+    name: 'space-studio-model',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        if (req.headers.origin === 'null' && req.headers['sec-fetch-dest'] !== 'document' &&
+          /^\/(?:studio\/|audio\/|fonts\/|exhibits\/|volumes\/|covers\/|src\/|node_modules\/)/.test(req.url ?? '')) {
+          res.setHeader('Access-Control-Allow-Origin', 'null')
+        }
+        if (req.url !== server.config.base + fileName) return next()
+        try {
+          const model = await studioModel(webRoot)
+          res.setHeader('Content-Type','application/octet-stream')
+          res.end(model)
+        } catch(error) { next(error) }
+      })
+    },
+    async generateBundle() {
+      this.emitFile({type:'asset', fileName, source:await studioModel(webRoot)})
+    },
+  }
+}
+
 function packGalleryGeometry(): Plugin {
   let root = ""
   return {
@@ -51,7 +78,12 @@ function packGalleryGeometry(): Plugin {
       const { packScene } = await import("./packScene.ts")
       const manifest = JSON.parse(readFileSync(resolve(root,"exhibits/manifest.json"),"utf8"))
       const paths = new Set<string>(["/models/space_main.glb","/models/space_minimap_strip.glb","/models/atrium-studies.glb","/exhibits/game_shenzhen_waters/vessel.glb","/exhibits/game_detective_study/study.glb"])
-      for(const work of manifest.exhibits) if(work.scene)paths.add(work.scene.modelUrl)
+      for(const work of manifest.exhibits) {
+        if(work.scene)paths.add(work.scene.modelUrl)
+        if(work.focusGlbUrl && !isRuntimePublicAsset(work.focusGlbUrl))delete work.focusGlbUrl
+        if(work.media?.videoUrl && !isRuntimePublicAsset(work.media.videoUrl))delete work.media.videoUrl
+      }
+      writeFileSync(resolve(root,"exhibits/manifest.json"),JSON.stringify(manifest))
       for(const url of paths) {
         const path=resolve(root,url.slice(1))
         if (!path.startsWith(root+sep) || !path.endsWith(".glb")) throw new Error("Invalid scene path "+url)
@@ -70,10 +102,12 @@ if (realpathSync(process.cwd()) === webRoot && process.cwd() !== webRoot) proces
 
 export default defineConfig({
   root: webRoot,
+  // Opaque STUDIO iframes request static assets with Origin: null.
+  preview: { cors: { origin: 'null' } },
   // Discover the worker-only simplifier before the first visit. Discovering it
   // while the gallery starts would reload the development page mid-entry.
   optimizeDeps: { include: ['meshoptimizer/simplifier'] },
-  plugins: [react(), pointCloudAssets(), pruneAuthoringAssets(), packGalleryGeometry(), routeDocuments()],
+  plugins: [react(), studioAssets(), pruneAuthoringAssets(), packGalleryGeometry(), routeDocuments()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -86,6 +120,11 @@ export default defineConfig({
     modulePreload: false,
     chunkSizeWarningLimit: KNOWN_LAZY_VENDOR_WARNING_LIMIT_KB,
     rolldownOptions: {
+      input: {
+        index: resolve(webRoot, 'index.html'),
+        studio: resolve(webRoot, 'studio/index.html'),
+        touch: resolve(webRoot, 'studio/touch.html'),
+      },
       output: {
         codeSplitting: {
           groups: [

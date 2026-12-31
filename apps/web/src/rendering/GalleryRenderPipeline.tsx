@@ -1,5 +1,6 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { RoomDeparture } from "../space/roomDeparture";
 import * as THREE from "three";
 import { compileNextGalleryObject, prepareGalleryMaterials } from "./prepareGalleryMaterials";
 import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
@@ -24,8 +25,11 @@ import {
 } from "./galleryPipelineLifecycle";
 import { createAtriumScattering } from "./atriumScattering";
 import { GALLERY_KEY_LIGHT_NAME } from "../scenes/gallery/galleryShadow";
+import { createCorridorArrival } from "../lobby/corridorArrival";
+import type { GalleryArrival } from "../lobby/galleryPassageMotion";
 
 type PostFxContext = {
+  needsArrivalFrame: boolean;
   scattering: ReturnType<typeof createAtriumScattering>;
   scene: THREE.Scene;
   camera: THREE.Camera;
@@ -33,6 +37,7 @@ type PostFxContext = {
   sceneDepth: ReturnType<ReturnType<typeof pass>["getTextureNode"]>;
   motionBlur: Node<"bool">;
   motionVelocity: Node<"vec2">;
+  zoomShutter: Node<"float">;
   fullPostProcessing: boolean;
   toneMapping: THREE.ToneMapping;
   outputColorSpace: THREE.ColorSpace;
@@ -123,9 +128,10 @@ function applyExhibitDepthOfField(
       If(scale.greaterThan(.35), () => {
         const sum = source.rgb.toVar();
         const weight = float(1).toVar();
+        const shutter = ctx.motionVelocity.add(uv().sub(.5).mul(ctx.zoomShutter));
         Loop(directions.length, ({ i }) => {
           const tap = disk.element(i);
-          const p = uv().add(tap.xy.div(ctx.focusResolution).mul(scale)).add(ctx.motionVelocity.mul(tap.z));
+          const p = uv().add(tap.xy.div(ctx.focusResolution).mul(scale)).add(shutter.mul(tap.z));
           const sampleDistance = viewDepth(p);
           // Do not pull foreground exhibit colors across its silhouette.
           const w = smoothstep(ctx.focusFar.sub(0.2), ctx.focusFar.add(0.5), sampleDistance);
@@ -219,7 +225,7 @@ function buildPostFxOutput(
     out = out.mul(vec4(vec3(darken), 1.0)) as unknown as TslColorNode;
   }
 
-  if (ENABLE_GALLERY_FXAA) {
+  if (ENABLE_GALLERY_FXAA || ctx.needsArrivalFrame) {
     // FXAA expects display-referred sRGB input. RenderPipeline normally applies
     // this transform after outputNode, so do it explicitly before FXAA instead.
     out = renderOutput(out, ctx.toneMapping, ctx.outputColorSpace) as unknown as TslColorNode;
@@ -227,10 +233,11 @@ function buildPostFxOutput(
     const fxaaInput = rtt(out);
     if (fxaaInput.renderTarget) fxaaInput.renderTarget.depthBuffer = false;
     owned.fxaaInput = fxaaInput;
-    out = fxaa(fxaaInput) as unknown as TslColorNode;
+    const output = ENABLE_GALLERY_FXAA ? fxaa(fxaaInput) : fxaaInput;
+    return { output, display: fxaaInput.value };
   }
 
-  return out;
+  return { output: out, display: null };
 }
 
 /**
@@ -238,6 +245,7 @@ function buildPostFxOutput(
  * When all effects are off, R3F's default draw renders the scene directly.
  */
 export function GalleryRenderPipeline({
+  arrival,
   bloom: bloomConfig,
   ambientOcclusion: occlusionConfig,
   exhibitFocus: focusConfig,
@@ -248,6 +256,7 @@ export function GalleryRenderPipeline({
   fullPostProcessing,
   motionBlurEnabled,
 }: {
+  arrival: GalleryArrival | null;
   bloom: BloomConfig;
   ambientOcclusion: OcclusionConfig;
   exhibitFocus: FocusConfig;
@@ -259,10 +268,22 @@ export function GalleryRenderPipeline({
   motionBlurEnabled: boolean;
 }) {
   const gl = useThree((state) => state.gl as unknown as WebGPURenderer);
+  const departure = useContext(RoomDeparture);
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
   const viewportSize = useThree((state) => state.size);
   const pipelineRef = useRef<RenderPipeline | null>(null);
+  const displayRef = useRef<THREE.Texture | null>(null);
+  const assemblyRef = useRef<ReturnType<typeof createCorridorArrival> | null>(null);
+  useLayoutEffect(() => {
+    if (!arrival) return;
+    const assembly = createCorridorArrival(gl, camera, arrival);
+    assemblyRef.current = assembly;
+    return () => {
+      assemblyRef.current = null;
+      assembly.dispose();
+    };
+  }, [arrival, camera, gl]);
   const prepared = useRef(false);
   const scatteringRef = useRef<ReturnType<typeof createAtriumScattering>>(null);
   const [atriumLight, setAtriumLight] = useState<THREE.DirectionalLight | null>(null);
@@ -270,7 +291,8 @@ export function GalleryRenderPipeline({
   const focusFar = useMemo(() => uniform(1), []);
   const focusResolution = useMemo(() => uniform(new THREE.Vector2(1920, 1080)), []);
   const motionBlur = useMemo(() => uniform(false), []);
-  const uniformsRef = useRef({ motionBlur, strength: focusStrength, far: focusFar, resolution: focusResolution });
+  const zoomShutter = useMemo(() => uniform(0), []);
+  const uniformsRef = useRef({ motionBlur, zoomShutter, strength: focusStrength, far: focusFar, resolution: focusResolution });
   const focusTransition = useRef(createFocusTransition());
   const focusTarget = useRef<{
     object: THREE.Object3D;
@@ -297,8 +319,9 @@ export function GalleryRenderPipeline({
   const useColorGrade = fullPostProcessing && ENABLE_GALLERY_COLOR_GRADE;
   const useVignette = fullPostProcessing && ENABLE_GALLERY_VIGNETTE;
   const useFxaa = ENABLE_GALLERY_FXAA;
+  const needsArrivalFrame = !useFxaa && arrival !== null;
   const useOcclusion = fullPostProcessing && occlusionConfig.enabled;
-  const postFxEnabled = motionBlurEnabled || useBloom || useColorGrade || useVignette || useFxaa || useOcclusion || focusConfig.enabled;
+  const postFxEnabled = motionBlurEnabled || useBloom || useColorGrade || useVignette || useFxaa || useOcclusion || focusConfig.enabled || needsArrivalFrame;
   // Keep scene color, depth and transmission textures across the first shadow
   // map and motion-blur changes. Avoid four offscreen samples when FXAA runs.
   const scenePass = useMemo(() => pass(scene, camera, {
@@ -338,7 +361,7 @@ export function GalleryRenderPipeline({
     const pipeline = new RenderPipeline(gl);
     // FXAA already receives an explicitly transformed display-color node above.
     // Avoid applying tone mapping/output color conversion a second time.
-    pipeline.outputColorTransform = !useFxaa;
+    pipeline.outputColorTransform = !useFxaa && !needsArrivalFrame;
     const sceneColor = scenePass.getTextureNode("output");
     const sceneDepth = scenePass.getTextureNode("depth");
     const shadowDepth = atriumLight?.shadow.map?.depthTexture;
@@ -348,8 +371,9 @@ export function GalleryRenderPipeline({
     scatteringRef.current = scattering;
     const owned: Pick<GalleryPipelineResources, "bloomNode" | "fxaaInput" | "occlusionNode" | "occlusionNoise"> = {};
 
-    pipeline.outputNode = buildPostFxOutput(
+    const { output, display } = buildPostFxOutput(
       {
+        needsArrivalFrame,
         scattering,
         scene,
         camera,
@@ -357,6 +381,7 @@ export function GalleryRenderPipeline({
         sceneDepth,
         motionBlur,
         motionVelocity,
+        zoomShutter,
         fullPostProcessing,
         toneMapping: gl.toneMapping,
         outputColorSpace: gl.outputColorSpace as THREE.ColorSpace,
@@ -374,6 +399,8 @@ export function GalleryRenderPipeline({
       occlusionConfig,
       owned,
     );
+    pipeline.outputNode = output;
+    displayRef.current = display;
     pipeline.needsUpdate = true;
     pipelineRef.current = pipeline;
 
@@ -388,6 +415,7 @@ export function GalleryRenderPipeline({
         occlusionNoise: owned.occlusionNoise,
       });
       pipelineRef.current = null;
+      displayRef.current = null;
     };
   }, [
     gl,
@@ -397,6 +425,7 @@ export function GalleryRenderPipeline({
     atriumLight,
     motionBlur,
     motionVelocity,
+    zoomShutter,
     focusStrength,
     focusFar,
     focusResolution,
@@ -404,6 +433,7 @@ export function GalleryRenderPipeline({
     focusConfig.maxBlurPixels,
     fullPostProcessing,
     useFxaa,
+    needsArrivalFrame,
     occlusionConfig,
     postFxEnabled,
     useBloom,
@@ -422,7 +452,12 @@ export function GalleryRenderPipeline({
     if (fullPostProcessing && !atriumLight) {
       // The existing scene draw allocates the shadow map on the first lit frame.
       const light = scene.getObjectByName(GALLERY_KEY_LIGHT_NAME);
-      if (light instanceof THREE.DirectionalLight && light.shadow.map?.depthTexture) setAtriumLight(light);
+      if (light instanceof THREE.DirectionalLight && light.shadow.map?.depthTexture) {
+        setAtriumLight(light);
+        // This light rebuilds the post chain. Stage the fragments with that chain
+        // so its first GPU compilation never lands on the first step.
+        if (assemblyRef.current) return;
+      }
     }
     scatteringRef.current?.update(gl, delta);
     const sample = focusConfig.enabled && focusEnabled ? focusSampleRef.current : null;
@@ -448,6 +483,15 @@ export function GalleryRenderPipeline({
     } else if (transition.strength === 0) {
       // Do not retain an unloaded exhibit after its fade-out has finished.
       focusTarget.current = null;
+    }
+    uniformsRef.current.zoomShutter.value = 0;
+    if (departure) {
+      // Reuse the scene depth and the 16 aperture samples. A CSS blur over
+      // the whole viewport would also blur close objects and stall the dive.
+      const { defocus, shutter } = departure.sample(Number(document.timeline.currentTime));
+      uniformsRef.current.zoomShutter.value = shutter;
+      uniformsRef.current.strength.value = Math.max(defocus, transition.strength);
+      uniformsRef.current.far.value = .1;
     }
     gl.getDrawingBufferSize(drawingBufferSize);
     uniformsRef.current.resolution.value.copy(drawingBufferSize);
@@ -512,6 +556,10 @@ export function GalleryRenderPipeline({
     uniformsRef.current.motionBlur.value = motionBlurEnabled && dx * dx + dy * dy > .16;
     const pipeline = pipelineRef.current;
     if (!pipeline) return;
+    if (assemblyRef.current && displayRef.current && prepared.current) {
+      assemblyRef.current.render(pipeline, displayRef.current, drawingBufferSize);
+      return;
+    }
     if (prepared.current) {
       pipeline.render();
       compileNextGalleryObject(gl, scene, camera, scenePass.renderTarget);

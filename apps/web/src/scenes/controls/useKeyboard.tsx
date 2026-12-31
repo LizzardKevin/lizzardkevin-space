@@ -1,5 +1,7 @@
 import { useEffect, useMemo } from "react";
 
+import { readMotion, setGaitPreview } from "../../space/spaceMotionSettings";
+
 type KeysState = Record<string, boolean>;
 
 export function useKeyboard() {
@@ -7,8 +9,14 @@ export function useKeyboard() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey) return;
+      if (!document.pointerLockElement && e.target instanceof Element &&
+          e.target.closest("input:not([type=range]), textarea, [contenteditable=true]")) return;
+      if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
+        if (!e.repeat && readMotion().values.tapRun) state.runLatched = !state.runLatched;
+      }
       if (e.code.startsWith("Arrow")) {
-        if (!document.pointerLockElement || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (!document.pointerLockElement || e.altKey) return;
         e.preventDefault();
       }
       state[e.code] = true;
@@ -17,6 +25,7 @@ export function useKeyboard() {
       state[e.code] = false;
     };
     const onBlur = () => {
+      setGaitPreview(null);
       Object.keys(state).forEach((code) => {
         state[code] = false;
       });
@@ -35,4 +44,3 @@ export function useKeyboard() {
 
   return state;
 }
-

@@ -1,0 +1,86 @@
+{
+  "name": "SPACE · 透明外壳",
+  "engine": "Three.js r184",
+  "definition": "材质参数用于 Three.js 网页渲染。厚度、起伏尺度、指纹宽度以毫米计，指纹角度以度计。位置按截图估计，相对机壳中心，后三项是朝向。",
+  "sides": [
+    {
+      "side": "A",
+      "id": "satin",
+      "name": "03 细砂雾透",
+      "ior": 1.51,
+      "wall": 3.8,
+      "transmission": 0.91,
+      "roughness": 0.25,
+      "dispersion": 0.3,
+      "coat": 0.08,
+      "pattern": 0.26,
+      "aberration": 0.03,
+      "device": "radio",
+      "product": "收音机",
+      "surface": {
+        "scratch": 0.56,
+        "quantity": 0.44,
+        "dent": 0.31,
+        "pitch": 3.4,
+        "print": 0.41,
+        "width": 12.5,
+        "angle": -23,
+        "clean": false,
+        "marks": {
+          "radio": [
+            15.6,
+            7.8,
+            9.7,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "pose": [
+        0.451,
+        -0.068
+      ]
+    },
+    {
+      "side": "B",
+      "id": "smoke",
+      "name": "01 烟晶色散",
+      "ior": 1.7,
+      "wall": 6.5,
+      "transmission": 0.95,
+      "roughness": 0.06,
+      "dispersion": 6,
+      "coat": 0.9,
+      "pattern": 0,
+      "aberration": 0.5,
+      "device": "core",
+      "product": "主脑",
+      "front": { "panel": "中性白", "cover": "无色透明", "dispersion": 0, "aberration": 0, "diodes": "纯白" },
+      "surface": {
+        "scratch": 0.3,
+        "quantity": 0.45,
+        "dent": 0.2,
+        "pitch": 15,
+        "print": 0.15,
+        "width": 36,
+        "angle": 65,
+        "clean": false,
+        "marks": {
+          "core": [
+            144,
+            -37,
+            43,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "pose": [
+        0.69,
+        0.367
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import type { SelectorPhase } from "../scenes/gallery/exhibitSelectorMotion.ts";
-import { bassRatio, nextPulse } from "./clerestory.ts";
+import { beatSeconds, nextPulse, roomTuning } from "./galleryScore.ts";
 import type { ExhibitCue } from "./proceduralAudio.ts";
 import type { GallerySounds } from "./audioUnlock.ts";
 
@@ -34,6 +34,7 @@ function spatialInput(ctx: AudioContext, position: Point, output: AudioNode) {
 type Site = AcousticSite & {
   level: number;
   input?: PannerNode;
+  effect?: PannerNode;
   gain?: GainNode;
   air?: AudioBufferSourceNode;
 };
@@ -56,7 +57,7 @@ export function createGalleryAudio(
   const wet = ctx.createGain();
   reverb.normalize = false;
   reverb.buffer = sounds.response;
-  wet.gain.value = 0.28;
+  wet.gain.value = .31;
   floor.connect(sfx);
   floor.connect(reverb).connect(wet).connect(sfx);
   for (const bus of [ambient, music, sfx]) {
@@ -69,7 +70,9 @@ export function createGalleryAudio(
   let phase: SelectorPhase = "idle";
   const platform = sites.find(site => site.kind === "selector");
   let motor: { source: AudioBufferSourceNode; level: GainNode } | undefined;
-  let lastCue: { kind: ExhibitCue["kind"]; source: AudioBufferSourceNode } | undefined;
+  let lastCue: { kind: ExhibitCue["kind"]; source: AudioBufferSourceNode; level: GainNode } | undefined;
+  let lastFoot = -1;
+  let lastAction = -1;
   let nextPhrase = 0;
   let lastSite: Site | undefined;
   let entered = false;
@@ -94,35 +97,50 @@ export function createGalleryAudio(
       if (source === lastCue?.source) lastCue = undefined;
     };
     source.start(ctx.currentTime + delay);
-    return source;
+    return { source, level };
+  }
+
+  function effectInput(site: Site) {
+    return site.effect ??= spatialInput(ctx, site.position, floor);
   }
 
   function stopCue(kind?: ExhibitCue["kind"]) {
     if (!lastCue || (kind && lastCue.kind !== kind)) return;
-    lastCue.source.stop();
+    const end = ctx.currentTime + .014;
+    lastCue.level.gain.setValueAtTime(lastCue.level.gain.value, ctx.currentTime);
+    lastCue.level.gain.linearRampToValueAtTime(0, end);
+    lastCue.source.stop(end);
     lastCue = undefined;
   }
 
   function cue(cue: ExhibitCue) {
     if (!mix?.sfx || ctx.state !== "running") return;
+    if (lastCue?.kind === cue.kind && ctx.currentTime - lastAction < .035) return;
+    lastAction = ctx.currentTime;
     stopCue();
     const site = sites.find(site => site.kind === cue.kind);
-    const output = site ? spatialInput(ctx, site.position, floor) : floor;
+    const output = site ? effectInput(site) : floor;
     const rate = cue.kind === "selector" ? 2 ** ([0, 2, 4, 5][cue.slot] / 12) :
       cue.kind === "storybook" && cue.direction < 0 ? 0.86 : 1;
-    const volume = site ? 0.045 + site.level * 0.03 : 0.055;
-    lastCue = { kind: cue.kind, source: play(sounds[cue.kind], output, volume, rate) };
+    const volume = (site ? .15 + site.level * .09 : .18) * (cue.kind === "storybook" ? .79 : 1);
+    lastCue = { kind: cue.kind, ...play(sounds[cue.kind], output, volume, rate) };
   }
 
   function step(buffer: AudioBuffer | undefined, gain: number, walking: boolean) {
     if (!mix?.sfx || ctx.state !== "running") return;
+    if (walking && ctx.currentTime - lastFoot < .075) return;
+    if (walking) {
+      lastFoot = ctx.currentTime;
+      side *= -1;
+    }
     const pan = ctx.createStereoPanner();
-    if (walking) side *= -1;
     pan.pan.value = walking ? side : 0;
     pan.connect(floor);
-    const rate = 0.97 + 0.06 * Math.random();
+    const rate = .968 + .064 * Math.random();
     play(buffer ?? sounds.impact, pan, gain, rate);
-    play(sounds.sole, pan, gain * (walking ? 1 : 1.2), rate);
+    play(sounds.sole, pan, gain * (walking ? .82 + Math.random() * .2 : 1.18), rate);
+    const roll = walking ? .052 + Math.random() * .026 : .024;
+    play(sounds.toe, pan, gain * (walking ? .67 + Math.random() * .39 : 1.08), 1.08 - Math.random() * .16, roll);
   }
 
   function updateMotor(next: SelectorPhase) {
@@ -133,7 +151,7 @@ export function createGalleryAudio(
         motor.source.stop(ctx.currentTime + 0.14);
         motor = undefined;
         if (next === "idle" && platform.level) {
-          play(sounds.latch, spatialInput(ctx, platform.position, floor), 0.062 * platform.level);
+          play(sounds.latch, effectInput(platform), .19 * platform.level);
         }
       }
       return;
@@ -142,8 +160,8 @@ export function createGalleryAudio(
     if (!motor) {
       const level = ctx.createGain();
       level.gain.value = 0;
-      level.connect(spatialInput(ctx, platform.position, floor));
-      motor = { source: play(sounds.motor, level, 0.29, 0.6, 0, true), level };
+      level.connect(effectInput(platform));
+      motor = { source: play(sounds.motor, level, 0.29, 0.6, 0, true).source, level };
     }
     motor.level.gain.setTargetAtTime(platform.level, ctx.currentTime, 0.12);
     if (starting || phase !== next) {
@@ -172,20 +190,20 @@ export function createGalleryAudio(
       site.gain = gain;
       site.input = spatialInput(ctx, site.position, gain);
       if (site.kind === "projector") {
-        site.air = play(sounds.reel, site.input, 0.92, 1, 0, true);
+        site.air = play(sounds.reel, site.input, 0.92, 1, 0, true).source;
       } else if (room) {
         const filter = ctx.createBiquadFilter();
         filter.type = "bandpass";
         filter.frequency.value = site.pitch ?? 440;
         filter.Q.value = 1.1;
         filter.connect(site.input);
-        site.air = play(sounds.air, filter, 0.35, 0.85, 0, true);
+        site.air = play(sounds.air, filter, 0.35, 0.85, 0, true).source;
       }
     }
     site.gain?.gain.setTargetAtTime(level, ctx.currentTime, 0.055);
   }
 
-  // Keep the dry centre of Clerestory Walk clear. Only the nearest instrument answers.
+  // Only the nearest instrument answers. Time each response from the actual playhead.
   function phrase() {
     const now = ctx.currentTime;
     if (!mix?.music || now < nextPhrase) return;
@@ -200,14 +218,14 @@ export function createGalleryAudio(
       entered = true;
       if (scorePosition() !== null) return;
       const answer = sites.find(site => site !== nearest && site.kind === "entry");
-      play(sounds.halo, nearest.input, 0.76, 0.5);
-      if (answer?.input) play(sounds.halo, answer.input, 0.58, 0.75, 0.54);
+      play(sounds.halo, nearest.input, 0.76, roomTuning * .5);
+      if (answer?.input) play(sounds.halo, answer.input, 0.58, roomTuning * .75, beatSeconds / 2);
       for (const [beat, semitones, strength, reply] of [
         [0, -12, 0.67, 0], [1, -5, 0.54, 0], [3, 2, 0.4, 1], [4, 3, 0.47, 1],
         [7, -5, 0.52, 0], [9, 0, 0.48, 1], [10, 7, 0.33, 1],
       ]) {
         const input = reply ? answer?.input : nearest.input;
-        if (input) play(sounds.glass, input, strength, 2 ** (semitones / 12), beat * 0.54);
+        if (input) play(sounds.glass, input, strength, roomTuning * 2 ** (semitones / 12), beat * beatSeconds / 2);
       }
       nextPhrase = now + 8;
       return;
@@ -220,14 +238,17 @@ export function createGalleryAudio(
         [0, -12, 0.86], [4, 0, 0.44], [6, -5, 0.52], [11, 0, 0.29],
         [12, -12, 0.74], [20, 7, 0.28], [21, 0, 0.42],
       ]) {
-        const offset = delay + beat * 0.18;
-        play(sounds.bass, nearest.input, strength, bassRatio(score, offset, semitones), offset);
+        const offset = delay + beat * beatSeconds / 4;
+        // The recorded kick and low F already fill the centre while the track plays.
+        play(sounds.bass, nearest.input, strength * (score === null ? 1 : .59),
+          roomTuning * 2 ** (semitones / 12), offset);
       }
-      nextPhrase = now + delay + 8.32;
+      nextPhrase = now + delay + beatSeconds * 9.5;
     } else {
-      play(sounds.glass, nearest.input, 0.38, (nearest.pitch ?? 440) / 440, delay);
-      play(sounds.glass, nearest.input, 0.2, (nearest.pitch ?? 440) / 880, delay + 0.54);
-      nextPhrase = now + delay + 4.32;
+      const pitch = roomTuning * (nearest.pitch ?? 440) / 440;
+      play(sounds.glass, nearest.input, .32, pitch, delay);
+      play(sounds.glass, nearest.input, .15, pitch / 2, delay + beatSeconds / 2);
+      nextPhrase = now + delay + beatSeconds * 5;
     }
     lastSite = nearest;
   }
@@ -276,6 +297,7 @@ export function createGalleryAudio(
         site.level = 0;
       }
       lastCue = undefined;
+      lastFoot = -1;
       motor = undefined;
       phase = "idle";
       lastUpdate = -1;
@@ -287,6 +309,7 @@ export function createGalleryAudio(
     setMix, update, step, cue, stopCue,
     dispose() {
       setMix(null);
+      for (const site of sites) site.effect?.disconnect();
       for (const bus of [ambient, sfx, music, floor, reverb, wet]) bus.disconnect();
     },
   };

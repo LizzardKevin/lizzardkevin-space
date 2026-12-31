@@ -126,7 +126,7 @@ function SpaceSceneContent({
       ) : null}
 
       <PlayerController
-        enabled={controlsEnabled}
+        enabled={pointerControlsEnabled}
         spawn={ENABLE_GALLERY_GLB ? spawn : undefined}
         initialPose={initialPose}
         onPoseSample={onPoseSample}

@@ -1,9 +1,57 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import * as THREE from "three";
-import { importSourceModule } from "../helpers/projectPaths.mjs";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { importSourceModule, publicPath } from "../helpers/projectPaths.mjs";
 
-const { createExhibitOcclusion } = await importSourceModule("scenes/exhibits/accelerateExhibitRaycasts.ts");
+const { accelerateExhibitRaycasts, createExhibitOcclusion } = await importSourceModule("scenes/exhibits/accelerateExhibitRaycasts.ts");
+const { bindSceneExhibitId, EXHIBIT_INTERACTION_RAYCAST_FAR } = await importSourceModule("scenes/exhibits/exhibitPlacement.ts");
+const { resolveAimTarget } = await importSourceModule("exhibits/exhibitTarget.ts");
+
+test("the gallery stair landing and upper balconies can target the visible tower but not through the parapet", async (t) => {
+  const loader = new GLTFLoader().register(() => ({
+    name: "geometry-only",
+    loadTexture: async () => new THREE.Texture(),
+  }));
+  async function model(file) {
+    const bytes = readFileSync(publicPath(file));
+    const { scene } = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
+    scene.updateMatrixWorld(true);
+    return scene;
+  }
+  const gallery = await model("models/space_main.glb");
+  const tower = await model("exhibits/arch_treehabitat/space_arch_treehabitat.glb");
+  bindSceneExhibitId(tower, "arch_treehabitat");
+  t.after(accelerateExhibitRaycasts(tower));
+  const occlusion = createExhibitOcclusion(gallery);
+  t.after(occlusion.dispose);
+  const ray = new THREE.Raycaster();
+  ray.far = EXHIBIT_INTERACTION_RAYCAST_FAR;
+  ray.firstHitOnly = true;
+  const targets = [tower];
+  function aim(x, z, height) {
+    ray.ray.origin.set(x, 30.637, z);
+    ray.ray.direction.set(-12.59, height, -5.63).sub(ray.ray.origin).normalize();
+    const [hit] = ray.intersectObjects(targets, true);
+    assert.ok(hit && hit.distance > 5, "the ray must reach a real surface beyond the normal interaction range");
+    return occlusion.isBlocked(ray, hit.distance) ? null : resolveAimTarget(hit, null);
+  }
+  for (const [x, z, height] of [[-.6, -5.7, 30.5], [-5.8, -5.7, 29.8], [-13.5, 2.8, 29.6]]) {
+    const target = aim(x, z, height);
+    assert.equal(target?.exhibitId, "arch_treehabitat");
+    assert.equal(target.object, tower);
+    assert.equal(aim(x, z, 26), null, "keep the wall and floor in front of the tower solid");
+  }
+  const nearer = makeTarget(-5.7);
+  nearer.position.set(-7, 30.5, -5.7);
+  nearer.updateMatrixWorld();
+  bindSceneExhibitId(nearer, "another_work");
+  targets.push(nearer);
+  assert.equal(aim(-.6, -5.7, 30.5)?.object, nearer);
+  nearer.userData.exhibitMaxDistance = 5;
+  assert.equal(aim(-.6, -5.7, 30.5), null, "do not reach through an out-of-range model");
+});
 
 function makeWall(name, z, visible = false) {
   const wall = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 0.1), new THREE.MeshBasicMaterial());

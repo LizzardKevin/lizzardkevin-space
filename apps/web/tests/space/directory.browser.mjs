@@ -1,0 +1,90 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+
+const url = new URL(process.argv[2]);
+assert.ok(["localhost", "127.0.0.1"].includes(url.hostname));
+const { chromium } = createRequire(import.meta.url)(resolve(process.env.SPACE_PLAYWRIGHT_MODULE));
+const browser = await chromium.launch({ executablePath: process.env.SPACE_CHROMIUM_EXECUTABLE,
+  args: ["--enable-gpu", "--ignore-gpu-blocklist", "--mute-audio"] });
+try {
+  const page = await browser.newPage({ viewport: {width:1366,height:820}, locale: "zh-CN" });
+  const errors = [];
+  page.on("pageerror", e => { errors.push(e.message); console.log(e.message); });
+  const shot = async name => {
+    if (process.env.SPACE_SHOTS) await page.screenshot({path:resolve(process.env.SPACE_SHOTS, name + ".jpg"),quality:91});
+  };
+  const pause = ms => page.waitForTimeout(ms);
+  const index = page.locator('.work-directory button[aria-haspopup="dialog"]');
+  const pick = async title => {
+    await index.click();
+    const list = page.locator(".work-list[open]");
+    await list.waitFor();
+    assert.equal(await list.locator(".work-list__row").count(),15);
+    await shot("works-list");
+    await list.getByRole("button", { name:title }).click();
+    await list.waitFor({state:"hidden"});
+  };
+  const unlock = async () => {
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.pointerLockElement, null, {timeout:4000});
+  };
+  const checkViewer = async () => {
+    const viewer = page.locator(".ark-lightbox");
+    await viewer.waitFor({timeout:6000});
+    await pause(640);
+    await viewer.locator("img").hover();
+    await page.mouse.wheel(0, -450);
+    await viewer.locator('[data-zoom="in"]').waitFor({timeout:4000});
+    await page.keyboard.press("ArrowRight");
+    await pause(300);
+    await page.keyboard.press("Escape");
+    await viewer.waitFor({state:"detached",timeout:4000});
+  };
+  await page.goto(url.href);
+  await page.locator('.start-lobby[data-intro="settled"][data-ready=true]').waitFor();
+  await pause(400);
+  await shot("new-landing");
+  await page.locator('[data-room="space"]').click();
+  await index.waitFor({timeout:45000});
+  await pause(850);
+  await shot("space-nav");
+  await unlock();
+  await pick(/Storyline/);
+  const volume = page.locator(".work-volume");
+  await page.locator('.work-volume[data-state="ready"]').waitFor({timeout:6000});
+  await volume.locator(".work-volume__strip button").last().click();
+  await pause(1050);
+  await volume.locator(".work-volume__spread img").click();
+  await checkViewer();
+  assert.equal(await volume.getAttribute("data-reading"), "true");
+  await volume.locator("h1 button").click();
+  await pause(1050);
+  assert.match(await volume.locator(".work-share").getAttribute("href"), /\/works\/arch_storyline_studio$/);
+  await volume.locator(".work-volume__medium").click();
+  await volume.waitFor({state:"detached"});
+  await page.locator('.machine-room[data-stage="active"]').waitFor({timeout:40000});
+  await page.locator(".studio-enlarge").filter({hasText:"Storyline Studio"}).waitFor({timeout:6500});
+  await page.getByRole("button",{name:"个人简介",exact:true}).click();
+  await page.locator(".studio-enlarge").waitFor({state:"hidden"});
+  await pause(1600);
+  await shot("direct-profile");
+  await pick(/VoXnip/i);
+  const enlarge = page.locator('.studio-enlarge');
+  await enlarge.filter({hasText:/VoXnip/i}).waitFor({timeout:11000});
+  assert.match(await enlarge.locator(".work-share").getAttribute("href"), /\/works\/tool_voxnip$/);
+  await page.mouse.move(680,375);
+  await pause(810);
+  await shot("studio-index-open");
+  await enlarge.locator(".demo-trigger").click();
+  await page.waitForFunction(() => document.querySelector('.work-demo[open] video')?.currentTime > 0, null, {timeout:5000});
+  await page.keyboard.press("Escape");
+  await enlarge.locator("button").first().click();
+  await checkViewer();
+  await pick(/Sky Village/);
+  await page.locator(".studio-enlarge").filter({hasText:"Sky Village"}).waitFor({timeout:15000});
+  await pause(920);
+  await shot("studio-sky");
+  assert.deepEqual(errors,[]);
+  console.log("Esc unlock, both directories, two media, zoom, keyboard paging, title and pointer return passed.");
+} finally { await browser.close(); }

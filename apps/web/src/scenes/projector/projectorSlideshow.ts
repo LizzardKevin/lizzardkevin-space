@@ -137,10 +137,15 @@ export function createProjectorSlideshow(
   }
 
   function cancelChange() {
+    // A foreground work pauses the projector. Keep its one reserved slide,
+    // but never carry a pending navigation, hidden-tab job or disposed texture.
+    const keepPrefetch = !interactive && !hidden && !disposed && !desired;
     pending = null;
     desired = null;
-    if (current || disposed) cancelLoad();
-    clearCached();
+    if (!keepPrefetch) {
+      if (current || disposed) cancelLoad();
+      clearCached();
+    }
     // Keep the first decoded image while the tab is hidden or controls are
     // disabled. It will be presented when the renderer resumes.
     if (current || disposed) {
@@ -208,7 +213,6 @@ export function createProjectorSlideshow(
     dispose() {
       disposed = true;
       cancelChange();
-      cancelLoad();
       view.clear();
       current?.dispose();
       current = null;

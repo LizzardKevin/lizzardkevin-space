@@ -162,7 +162,7 @@ assert.equal(
   assert.equal(declarationValue(doneCheck, "background"), "var(--space-signal)", "完成方格填入位置标记色");
   const doneLabel = cssRule(css, ".space-quests__row[data-done] .space-quests__label");
   assert.equal(declarationValue(doneLabel, "opacity"), "0.68", "完成项需要在浅色纸上清晰可读");
-  assert.equal(declarationValue(doneLabel, "font-weight"), "700", "完成文字必须粗体");
+  assert.doesNotMatch(doneLabel, /font-weight:/, "完成项通过勾选和透明度区分，保留 SPACE Ink 的原字重");
   const check = cssRule(css, ".space-quests__check");
   assert.match(declarationValue(check, "transition"), /160ms/, "方格填充过渡约 160ms");
   const label = cssRule(css, ".space-quests__label");
@@ -172,6 +172,15 @@ assert.equal(
   assert.equal(declarationValue(cssRule(css, ".space-quests__row"), "color"), "var(--space-ink)");
   assert.doesNotMatch(doneLabel, /text-decoration|display:\s*none/, "完成的地点也保留原来的名称");
 }
+
+for (const rule of css.matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
+  if (!/\.space-(?:quests|mini(?:map)__location|exhibit-hint|onboarding-sign|toast)/.test(rule[1])) continue;
+  assert.doesNotMatch(rule[2], /text-shadow|-webkit-text-stroke|paint-order/,
+    "Keep gallery text clear of strokes and halos: " + rule[1].trim());
+}
+assert.match(cssRule(css, ".space-minimap__location"),
+  /calc\(var\(--space-minimap-base, 82%\) \+ clamp\(23px, 1\.55vw, 32px\)\)/,
+  "Allow extra space below the projected plan at every viewing angle.");
 
 // --- 小地图 CSS ---
 assert.match(css, /\.space-quests\s*\{[\s\S]*?z-index:\s*9;/, "quest panel stays below the topbar");

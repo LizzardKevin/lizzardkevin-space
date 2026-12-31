@@ -1,25 +1,29 @@
 import { Suspense } from "react";
 import type { SpaceBootController } from "../boot/useSpaceBootController";
+import type { GalleryArrival } from "../lobby/galleryPassageMotion";
 import { SpaceDesktopExperience } from "../pages/SpaceDesktopExperience";
 
 export default function SpaceHost({
   boot,
+  arrival,
+  movingDuringArrival,
   entered,
-  onNavigateToWork,
   routeBlocked,
 }: {
   boot: SpaceBootController;
+  arrival: GalleryArrival | null;
+  movingDuringArrival: boolean;
   entered: boolean;
-  onNavigateToWork: (exhibitId: string) => void;
   routeBlocked: boolean;
 }) {
   return (
     <Suspense fallback={null}>
       <SpaceDesktopExperience
         boot={boot}
+        arrival={arrival}
+        movingDuringArrival={movingDuringArrival}
         entered={entered}
         loadExhibits
-        onNavigateToWork={onNavigateToWork}
         overlay={{ isOverlayOpen: routeBlocked }}
         routeBlocked={routeBlocked}
       />

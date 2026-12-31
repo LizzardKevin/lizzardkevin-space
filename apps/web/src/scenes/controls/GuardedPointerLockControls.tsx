@@ -1,5 +1,5 @@
-import { useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
   POINTER_LOCK_MOUSE_SENSITIVITY,
@@ -12,6 +12,8 @@ import {
   isSpacePointerLockActive,
   resolveSpacePointerLockTarget,
 } from "../../space/spacePointerLockTarget";
+import { MOTION_PREVIEW_EVENT, readMotion } from "../../space/spaceMotionSettings";
+import { advanceLook, initialLookMotion, pushLook, takePitch, takeRotation } from "./lookMotion";
 
 const HALF_PI = Math.PI / 2;
 
@@ -37,10 +39,34 @@ export function GuardedPointerLockControls({
   const lockElement = resolveSpacePointerLockTarget(canvasElement) ?? canvasElement;
   const warmupMovesRef = useRef(POINTER_LOCK_WARMUP_MOVES);
   const enabledRef = useRef(enabled);
+  const motion = useRef(initialLookMotion(0));
+  const minPitch = HALF_PI - maxPolarAngle;
+  const maxPitch = HALF_PI - minPolarAngle;
+
+  const clearMotion = useCallback(() => {
+    motion.current = initialLookMotion(performance.now());
+    euler.setFromQuaternion(camera.quaternion);
+    euler.set(euler.x, euler.y, 0);
+    camera.quaternion.setFromEuler(euler);
+  }, [camera, euler]);
+
+  useFrame(() => {
+    if (!enabledRef.current) return;
+    const state = motion.current;
+    const settings = readMotion().values;
+    advanceLook(state, performance.now(), settings);
+    euler.setFromQuaternion(camera.quaternion);
+    const pitch = takePitch(state, euler.x, minPitch, maxPitch);
+    // Euler yaw and bank coincide at the poles. Fade the bank there.
+    const bank = Math.tanh(state.bank * 5) * THREE.MathUtils.degToRad(settings.lean * settings.amount / 100) * Math.cos(pitch);
+    euler.set(pitch, euler.y + takeRotation(state.yaw), bank);
+    camera.quaternion.setFromEuler(euler);
+  }, -3);
 
   useLayoutEffect(() => {
     enabledRef.current = enabled;
-  }, [enabled]);
+    if (!enabled) clearMotion();
+  }, [enabled, clearMotion]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -61,6 +87,26 @@ export function GuardedPointerLockControls({
   useEffect(() => {
     const onPointerLockChange = () => {
       warmupMovesRef.current = POINTER_LOCK_WARMUP_MOVES;
+      clearMotion();
+    };
+
+    const turn = (x: number, y: number) => {
+      const settings = readMotion().values;
+      const scale = POINTER_LOCK_MOUSE_SENSITIVITY * pointerSpeed * settings.sensitivity;
+      advanceLook(motion.current, performance.now(), settings);
+      euler.setFromQuaternion(camera.quaternion);
+      const pitch = y * scale * settings.vertical / 100 * (settings.invert ? 1 : -1);
+      pushLook(motion.current, -x * scale, pitch, euler.x, minPitch, maxPitch, settings);
+      invalidate();
+    };
+    const preview = (event: Event) => {
+      if (!enabledRef.current || document.pointerLockElement) return;
+      switch ((event as CustomEvent<string>).detail) {
+        case "left": turn(-140, 0); break;
+        case "right": turn(140, 0); break;
+        case "up": turn(0, -100); break;
+        case "down": turn(0, 100); break;
+      }
     };
 
     const onMouseMove = (event: MouseEvent) => {
@@ -84,12 +130,7 @@ export function GuardedPointerLockControls({
       });
       if (delta.dropped) return;
 
-      euler.setFromQuaternion(camera.quaternion);
-      euler.y -= delta.movementX * POINTER_LOCK_MOUSE_SENSITIVITY * pointerSpeed;
-      euler.x -= delta.movementY * POINTER_LOCK_MOUSE_SENSITIVITY * pointerSpeed;
-      euler.x = Math.max(HALF_PI - maxPolarAngle, Math.min(HALF_PI - minPolarAngle, euler.x));
-      camera.quaternion.setFromEuler(euler);
-      invalidate();
+      turn(delta.movementX, delta.movementY);
     };
 
     const lock = () => {
@@ -97,11 +138,15 @@ export function GuardedPointerLockControls({
       requestPointerLockWithRawFallback(lockElement);
     };
 
+    window.addEventListener("blur", clearMotion);
+    window.addEventListener(MOTION_PREVIEW_EVENT, preview);
     document.addEventListener("pointerlockchange", onPointerLockChange);
     document.addEventListener("mousemove", onMouseMove);
     canvasElement.addEventListener("click", lock);
 
     return () => {
+      window.removeEventListener("blur", clearMotion);
+      window.removeEventListener(MOTION_PREVIEW_EVENT, preview);
       document.removeEventListener("pointerlockchange", onPointerLockChange);
       document.removeEventListener("mousemove", onMouseMove);
       canvasElement.removeEventListener("click", lock);
@@ -112,8 +157,9 @@ export function GuardedPointerLockControls({
     euler,
     invalidate,
     lockElement,
-    maxPolarAngle,
-    minPolarAngle,
+    clearMotion,
+    minPitch,
+    maxPitch,
     pointerSpeed,
   ]);
 

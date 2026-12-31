@@ -4,6 +4,10 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import {
+  APPROACH_MS, DIVE_MS, MACHINE_HASH, MACHINE_NAME, RETURN_MS, WHITE_MS, WITHDRAW_MS,
+  createGalleryReturn, createRoomDeparture, sampleGalleryDive, sampleMachineApproach, sampleMachineWithdrawal,
+} from "../../src/space/roomMotion.ts";
+import {
   isSpacePointerLockActive,
   resolveSpacePointerLockTarget,
 } from "../../src/space/spacePointerLockTarget.ts";
@@ -137,25 +141,18 @@ test("the blocked-route guard synchronously removes its listener during a return
   assert.doesNotMatch(guard, /\buseEffect\(/);
 });
 
-test("scroll page return delegates to the DesktopApp pointer-lock resume chain exactly once", () => {
+test("STUDIO click and Escape return through the same pointer-lock coordinator", () => {
   const desktop = source("app/DesktopApp.tsx");
-  const shell = source("scroll/ScrollPageShell.tsx");
-  const escapeHook = source("scroll/useEscapeToSpace.ts");
+  const machine = source("desktop/MachineRoom.tsx");
   const pointerLockApi = source("space/requestSpacePointerLock.ts");
   const navigateBody = desktop.match(/const navigateToSpace = useCallback\([\s\S]*?\n  \);/)?.[0] ?? "";
   const escapeBody = pointerLockApi.match(/export function resumeSpaceFirstPersonAfterEscape[\s\S]*?\n\}/)?.[0] ?? "";
 
-  // 作品/档案页必须在点击或 Escape 手势链内调用 DesktopApp coordinator。
-  assert.match(desktop, /<WorkDetailPage\s+onNavigateToSpace=\{navigateToSpace\}\s*\/>/);
-  assert.equal(
-    (desktop.match(/<ArchiveHub\s+tab=["'](?:profile|devstories)["']\s+onNavigateToSpace=\{navigateToSpace\}\s*\/>/g) ?? []).length,
-    2,
-  );
-  assert.match(shell, /onClick=\{\(\) => leaveToSpace\(\)\}/);
-  assert.match(shell, /useEscapeToSpace\(leaveToSpace\)/);
-  assert.match(escapeHook, /onNavigateToSpace\(\{\s*fromEscape:\s*true\s*\}\)/);
-  assert.doesNotMatch(shell, /navigate\(["']\/["']\)/);
-  assert.doesNotMatch(shell, /resumeSpaceFirstPerson|requestSpacePointerLock/);
+  assert.match(desktop, /onSpace=\{navigateToSpace\}/);
+  assert.match(desktop, /onExit=\{\(options\) => navigateToSpace\(\{ \.\.\.options, immediate: true \}\)\}/);
+  assert.match(machine, /onExit\(\{ fromEscape: true \}\)/);
+  assert.doesNotMatch(machine, /resumeSpaceFirstPerson|requestSpacePointerLock/);
+  assert.doesNotMatch(desktop, /import\(["']\.\.\/pages\/(?:archive|works|dev)\/|lightweightDesktopRoutePrefetch/);
   assert.equal((navigateBody.match(/resumeSpaceFirstPersonAfterEscape/g) ?? []).length, 1);
   assert.equal((navigateBody.match(/resumeSpaceFirstPersonWithCursorReturn/g) ?? []).length, 1);
   assert.equal((escapeBody.match(/addEventListener\(["']keyup["']/g) ?? []).length, 1);
@@ -188,18 +185,81 @@ test("Focus arms the return handoff before making exactly one pointer-lock reque
   assert.equal((navigateBody.match(/resumeSpaceFirstPersonAfterEscape\(/g) ?? []).length, 1);
 });
 
-test("Works, Profile and DevStories navigate after the top bar plate covers the gallery", () => {
+test("the machine owns input only after the focus pull and leaves the gallery player in place", () => {
+  assert.equal(MACHINE_NAME, "STUDIO");
+  assert.equal(MACHINE_HASH, "#studio");
   const desktop = source("app/DesktopApp.tsx");
-  const topbar = source("desktop/DesktopTopBar.tsx");
-
-  assert.match(topbar, /onOpenArchive\(APP_ROUTE_PATHS\[tab\], plate\)/);
-  for (const path of ["works", "profile", "devstories"]) {
-    assert.ok(desktop.includes('<ArchiveCommit path="/' + path + '" onReady={revealTopBarDestination} />'),
-      'The ' + path + ' tab must uncover after its lazy content mounts.');
-  }
-  assert.match(desktop, /event\.animationName === "desktopArchiveCover"[\s\S]*?navigate\(topBarTransition\.path\)/);
-  assert.doesNotMatch(desktop, /beginOverlayClose|closingOverlay|ClosingOverlay|presentedOverlayTab/);
+  const player = source("desktop/MachineRoom.tsx");
+  const host = source("space/SpaceCanvasHost.tsx");
+  assert.match(desktop, /routePolicy\.routeBlocked \|\| \(inMachine && !firstVisitFromMachine\)/);
   assert.match(desktop, /routeBlocked=\{routeBlocked\}/);
+  assert.doesNotMatch(desktop, /return-to-lobby|setSpaceStarted\(false\)|topBarTransition/);
+  assert.match(host, /blocked && departure === null/);
+  assert.match(source("space/SpaceSession.tsx"), /<SpaceScene[^>]*\/>\s*\{departure && <GalleryDolly flight=\{departure\}/);
+  assert.match(source("space/GalleryDolly.tsx"), /world\.castShape\(/, "check available travel before moving the eye past a nearby wall");
+  assert.match(player, /inert=\{stage !== "active"\}/);
+  assert.match(player, /tabIndex=\{stage === "active" \? 0 : -1\}/);
+});
+
+test("late player preparation preserves dolly continuity instead of holding a blank frame", () => {
+  const travel = createRoomDeparture(200);
+  const late = travel.sample(4300);
+  assert.ok(late.zoom > 1 && !late.complete && late.exposure === 0);
+  travel.launch(4300);
+  assert.deepEqual(travel.sample(4300), late);
+  assert.equal(travel.sample(4300 + DIVE_MS).complete, true);
+  assert.equal(travel.sample(4300 + DIVE_MS).exposure, 1);
+});
+
+test("STUDIO returns through white and respects the first resumed gallery frame", () => {
+  const start = sampleMachineWithdrawal(0);
+  assert.equal(start.distanceRatio, 1);
+  assert.equal(start.exposure + start.blur, 0);
+  assert.equal(start.settled, false);
+  const end = sampleMachineWithdrawal(WITHDRAW_MS);
+  assert.ok(end.distanceRatio > 10 && end.blur > 0);
+  assert.equal(end.exposure, 1);
+  assert.equal(end.settled, true);
+  const flight = createGalleryReturn();
+  assert.equal(flight.sample(9980).exposure, 1);
+  assert.equal(flight.sample(9980).complete, false);
+  flight.launch(10000);
+  let last = flight.sample(10000 + WHITE_MS);
+  for (let frame = 1; frame <= 120; frame++) {
+    const time = 10000 + WHITE_MS + frame * RETURN_MS / 120;
+    flight.launch(time);
+    const current = flight.sample(time);
+    assert.ok(current.zoom <= last.zoom && current.exposure <= last.exposure);
+    assert.ok(current.defocus <= last.defocus && current.distance <= last.distance);
+    assert.equal(current.complete, frame === 120);
+    last = current;
+  }
+  assert.equal(last.zoom, 1);
+  assert.equal(last.distance + last.exposure + last.defocus, 0);
+});
+
+test("dive and approach cross full white, slow down continuously and hand back the exact home camera", () => {
+  assert.ok(WHITE_MS > 0);
+  assert.deepEqual(sampleGalleryDive(0), { distance: 0, zoom: 1, shutter: 0, exposure: 0, defocus: 0 });
+  assert.equal(sampleGalleryDive(DIVE_MS).defocus, 1);
+  assert.equal(sampleGalleryDive(DIVE_MS).exposure, 1);
+  assert.equal(sampleMachineApproach(0).exposure, 1);
+  assert.ok(sampleMachineApproach(0).blur > 0);
+  let previous = sampleMachineApproach(0);
+  let speed = Infinity;
+  for (let frame = 1; frame <= 240; frame++) {
+    const pose = sampleMachineApproach(frame / 240 * APPROACH_MS);
+    const advance = previous.distanceRatio - pose.distanceRatio;
+    assert.ok(advance >= 0 && advance <= speed, "the approach must never reverse or accelerate near handoff");
+    assert.ok(pose.blur <= previous.blur && pose.exposure <= previous.exposure);
+    assert.equal(pose.settled, frame === 240);
+    previous = pose;
+    speed = advance;
+  }
+  assert.ok(speed < .00001, "the last frame must not feel like a sprint");
+  assert.equal(previous.distanceRatio, 1);
+  assert.equal(previous.blur + previous.exposure + Math.abs(previous.turn) + Math.abs(previous.lift), 0);
+  assert.deepEqual(sampleMachineApproach(APPROACH_MS + 500), previous);
 });
 
 test("the return handoff clears on SPACE commit and pointer-lock failure or cancellation", () => {
@@ -214,7 +274,7 @@ test("the return handoff clears on SPACE commit and pointer-lock failure or canc
   );
   assert.match(
     desktop,
-    /if \(route\.kind === ["']space["'] && returningToSpace\) \{\s*setReturningToSpace\(false\);/,
+    /if \(route\.kind === ["']space["'] && !inMachine && returningToSpace\) \{\s*setReturningToSpace\(false\);/,
   );
-  assert.match(desktop, /if \(route\.kind === ["']space["']\) \{\s*returnAttemptRef\.current\.complete\(\);/);
+  assert.match(desktop, /if \(route\.kind === ["']space["'] && !inMachine\) \{\s*returnAttemptRef\.current\.complete\(\);/);
 });

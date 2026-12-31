@@ -130,15 +130,13 @@ assert.match(entryScriptMatch[1], /^\//,
 const entryAssetPath = assetPathFromHtmlPath(entryScriptMatch[1]);
 const entryJs = readText(join(distDir, entryAssetPath));
 
-const workEntry = assetFiles.find(file => /^WorkDetailPage-.*\.js$/.test(file));
-assert(workEntry, "Expected a work detail page chunk");
-const eagerRenderer = findStaticImportPath(workEntry, /^(?:ParticlePointsRenderer|three(?:-core)?-vendor)-/);
-assert(!eagerRenderer, `Photo and video links must load the 3D renderer only on a model visit: ${eagerRenderer?.join(" -> ")}`);
-for (const [, href] of indexHtml.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+\.css)"/g)) {
-  const css = readText(join(distDir, assetPathFromHtmlPath(href)));
-  assert(!css.includes(".ark-scroll"), "Load desktop reading styles with ScrollPageShell, outside the shared entry");
+for(const file of ["studio/index.html","studio/touch.html","studio/desk.bin","studio/Foley.wav"]) {
+  assert(existsSync(join(distDir,file)), "The public STUDIO needs "+file);
 }
-
+assert(!assetFiles.some(name=>/^(?:WorkDetailPage|ArchiveHub|ScrollPageShell|WorksIndex|ProfileParticleHost)-/.test(name)));
+assert(!existsSync(join(distDir,"particles")));
+assert(!existsSync(join(distDir,"clouds")));
+assert(!indexHtml.includes("desk.glb"), "Load the model when visiting STUDIO");
 const staticRapierImport =
   /(?:^|[;\n])\s*import(?!\()\s*(?:[\w*{}\s,$]+from\s*)?["'][^"']*rapier-vendor-[^"']+\.js["']/m;
 assert(!staticRapierImport.test(entryJs), "main index-*.js must not statically import rapier-vendor");
@@ -150,14 +148,21 @@ assert(
 
 const startLobbyRoots = assetFiles.filter((file) => {
   const source = readText(join(assetsDir, file));
-  return source.includes("start-lobby") && source.includes("data-disposing") && source.includes("LizzardKevin Space");
+  return source.includes("route.enterSpace") && source.includes("route.enterStudio") &&
+    source.includes("data-disposing");
 });
 assert(
   startLobbyRoots.length > 0,
   "production build must contain a chunk with the Desktop StartLobby implementation",
 );
 
-const preEnterRoots = [entryAssetPath.replace(/^assets\//, ""), ...startLobbyRoots];
+assert(!existsSync(join(distDir, "local-machine.html")), "Keep the private player outside the static distribution");
+const appRoots = ["DesktopApp", "MobileApp"].map(name => {
+  const file = assetFiles.find(asset => asset.startsWith(name + "-"));
+  assert(file, "Expected a separate entry chunk for " + name);
+  return file;
+});
+const preEnterRoots = [entryAssetPath.replace(/^assets\//, ""), ...appRoots, ...startLobbyRoots];
 
 for (const rootFile of preEnterRoots) {
   const rapierImportPath = findStaticImportPath(rootFile, /^rapier-vendor-[\w.-]+\.js$/);

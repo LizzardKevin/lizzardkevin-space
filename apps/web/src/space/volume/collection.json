@@ -1,0 +1,188 @@
+{
+  "arch_treehabitat": {
+    "medium": "vinyl",
+    "number": "01A",
+    "images": [
+      "/exhibits/arch_treehabitat/img/FL-10.webp",
+      "/exhibits/arch_treehabitat/img/FL-15.webp",
+      "/exhibits/arch_treehabitat/img/FL-16.webp",
+      "/exhibits/arch_treehabitat/img/FL-14.webp",
+      "/exhibits/arch_treehabitat/img/FL-9.webp"
+    ],
+    "note": "这是我在本科大四时期的专业课，内容是超高层塔楼，我选择在深圳的超总搭建了一个以红树林为主题的垂直城市，全面模拟了树根的盘虬错节到树干的挺立到枝叶的平行扩展。巧妙利用了三栋子塔楼的结构，是一个我一直觉得挺有想象力的设计。",
+    "noteEn": "For my fourth-year studio, the assignment was to design a supertall tower. I chose a site at the Shenzhen Bay Super Headquarters Base and designed a vertical city inspired by mangroves. The trick was to use the structure of three smaller towers to capture the whole tree, from the tangle of roots at the base to the upright trunk and the layers of branches and leaves spreading out sideways. I’ve always thought this was one of my more imaginative designs."
+  },
+  "arch_storyline_studio": {
+    "medium": "vinyl",
+    "number": "01B",
+    "images": [
+      "/covers/arch_storyline_studio.webp",
+      "/exhibits/arch_storyline_studio/img/07-stair-void.webp",
+      "/exhibits/arch_storyline_studio/img/01-storyline-studio.webp",
+      "/exhibits/arch_storyline_studio/img/08-screening-space.webp",
+      "/exhibits/arch_storyline_studio/img/03-design-sketches.webp"
+    ],
+    "note": "这是一个大二的项目，当时课堂设计是要求通过分析黑泽民导演的作品去从中提取空间逻辑，并以此去进行建筑的设计，我提取的是平行叙事和交叉剪辑，而且被教授怂恿，我基本上整个学期都没使用数字作图，全都在用手绘和模型，现在想起来还真是crazy。",
+    "noteEn": "In my second year, we were asked to watch Akira Kurosawa’s films, work out how he organized space and use what we found to design a building. I zeroed in on parallel storytelling and cross-cutting. And with a little egging on from my professor, I went practically the whole semester without drawing on a computer. Just hand drawings and physical models. Still sounds crazy to me."
+  },
+  "arch_uabb_exhibit": {
+    "medium": "vinyl",
+    "number": "02A",
+    "images": [
+      "/exhibits/arch_uabb_exhibit/img/uabb-board-01-grid.webp",
+      "/volumes/arch_uabb_exhibit-2.webp",
+      "/exhibits/arch_uabb_exhibit/img/uabb-board-05-page-005.webp",
+      "/exhibits/arch_uabb_exhibit/img/uabb-board-04-page-004.webp"
+    ],
+    "note": "我在深圳华强北的赛格电子世界做调研，想弄明白一个小档口怎么容得下交易、储货、拆机和打包发货这么多事。这里的电子市场兴起于 20 世纪 90 年代末，后来成了全球电子产品生产和分销的重要一站。不同楼层各有分工，档口绕着挑高的中庭排得密密麻麻。买家可以像赶集那样当面谈价，也可以像逛展那样把几件产品摆在一起比。我把拍下、量过的档口按布局归类，画成一套图谱。把图摊开一看，最有意思的是，同样的建筑条件下，每家都能按自己的生意改出一套用法。",
+    "noteEn": "At SEG Electronics Market in Huaqiangbei, Shenzhen, I wanted to see how vendors sell goods, store stock, take devices apart and pack orders in a single tiny stall. The electronics markets that sprang up here in the late 1990s became a key link in global electronics manufacturing and distribution. Each floor has its specialty, with stalls packed tightly around a multistory atrium. Buyers can haggle face to face as they would at a street market and compare products side by side as they would in a showroom. I sorted the stalls I photographed and measured by layout and drew an atlas of stall types. When I spread out the drawings, what struck me was how differently each vendor had adapted the same basic space to suit their trade."
+  },
+  "music_peekaboo_live": {
+    "medium": "vinyl",
+    "number": "02B",
+    "images": [
+      "/volumes/music_peekaboo_live-1.webp",
+      "/volumes/music_peekaboo_live-2.webp",
+      "/volumes/music_peekaboo_live-3.webp",
+      "/volumes/music_peekaboo_live-4.webp",
+      "/volumes/music_peekaboo_live-5.webp"
+    ],
+    "note": "在过去一年多的时间内，我重新拾起了弹贝斯的老爱好，然后遇到了很多很棒的朋友们，组了乐队PeeKaBoo，进行了好多次燃炸的成功的演出，并在26年11月14日进行了乐队的一周年活动，简直是爽炸了。自此，大树开发新的人生分支——贝斯手",
+    "noteEn": "In the past year and a bit, I’ve picked up the bass again, made some incredible friends and started a band with them called PeeKaBoo. We’ve played a whole bunch of shows and absolutely brought the house down. On November 14, 2026, we celebrated our first anniversary as a band. What a freaking blast. And just like that, Da Shu unlocked a new path in life as a bassist."
+  },
+  "arch_3d_printing_architecture": {
+    "medium": "vinyl",
+    "number": "03A",
+    "images": [
+      "/volumes/arch_3d_printing_architecture-1.webp",
+      "/volumes/arch_3d_printing_architecture-2.webp",
+      "/volumes/arch_3d_printing_architecture-3.webp",
+      "/volumes/arch_3d_printing_architecture-4.webp"
+    ],
+    "note": "大四那年，我研究怎么用一台巨大的 3D 打印机和一辆吊车盖房子。住宅的设计已经定了，我拿着模型反复推敲两台机器怎么交替施工。墙体每升高 90 厘米，打印机就停下来，等吊车把预制构件装到位，再接着往上打。这段间歇也给速凝混凝土留出了凝结的时间。我把从基座到屋顶的过程做成了动画，墙体每换一次颜色，就又高了 90 厘米。做完以后我一直在想，机器再大，打出来的墙终究还在用水泥。我更期待 AI 能帮我们找到全新的材料。到那时，连我们盖房子、建城市的方式都可能变。",
+    "noteEn": "In my fourth year of college, I studied how to build a house with a giant 3D printer and a crane. The house design was already set, so I used a model to work out when each machine should take its turn. Every time the walls rose another 90 cm, the printer paused while the crane set the prefabricated parts in place. The pause also gave the quick-setting concrete time to harden. I animated the whole process from the base to the roof. Each change in wall color marks another 90 cm of height. One thought stuck with me. However big the printer gets, we’re still building with cement. What excites me more is the prospect of AI helping us discover entirely new materials. That could change how we build our homes and cities."
+  },
+  "arch_lunar_station": {
+    "medium": "vinyl",
+    "number": "03B",
+    "images": [
+      "/exhibits/arch_lunar_station/img/01-overview.webp",
+      "/exhibits/arch_lunar_station/img/03-ecology-promenade.webp",
+      "/exhibits/arch_lunar_station/img/06-command-tower.webp",
+      "/exhibits/arch_lunar_station/pages/03-inner-ring.webp",
+      "/exhibits/arch_lunar_station/analysis/05-axon.webp"
+    ],
+    "note": "这是一个实验性的游戏关卡设计。其实是从具体使用和建筑角度，以及模块搭建和使用的方式，从零设计了整个月球基地的可能的形式，并且参考监狱建筑的管理方式以及框架结构，搭建了一个合乎逻辑的我对未来月球基地的一种假想。虽然后面游戏设计的部分有点不了了之了，但是我其实拥有很广泛的知识面和三维技能能够让我在各种场景和情况下制作出非常有说服力的设计出来。",
+    "noteEn": "This was an experiment in game level design. I worked out the design for an entire lunar base from scratch, thinking through the architecture, what people would actually do there and how they’d put the modules together and use them. I even looked at how prisons are run and how their structural frames work. That gave me a version of a future moon base that made sense to me. The game design side of things sort of fizzled out, but between the sheer range of things I know about and what I can do in 3D, I can come up with pretty convincing designs for all kinds of places and situations."
+  },
+  "arch_sovereignty_of_voices": {
+    "medium": "vinyl",
+    "number": "04A",
+    "images": [
+      "/exhibits/arch_sovereignty_of_voices/img/03-northwest-chamber.webp",
+      "/exhibits/arch_sovereignty_of_voices/img/04-covered-promenade.webp",
+      "/exhibits/arch_sovereignty_of_voices/img/05-exploded-axon.webp",
+      "/exhibits/arch_sovereignty_of_voices/img/01-north-lawn.webp",
+      "/exhibits/arch_sovereignty_of_voices/img/06-site-model.webp"
+    ],
+    "note": "这是我研究生的一个课题研究，名字叫parallel UN，这是我和我的好厚米Will一起完成的一个设计，利用起来整个UN总部在纽约的南草坪，进行了一个彻底的改造，将空间还给城市并且在不同的层级上安置了非常多不同功能和尺度的会议空间。不管是什么程度什么级别的议事，这个设计都能提供一个最优秀的环境给到人们与UN交流的机会，所以取名叫Sovereignty of Voices，众声主权。",
+    "noteEn": "My good buddy Will and I designed this together in a grad school studio called Parallel UN. We reworked the entire South Lawn at UN Headquarters in New York to give that space back to the city. Across several levels, we fitted in meeting spaces of all sizes for all sorts of purposes. Whatever people wanted to discuss, however big or small the gathering, we wanted them to have just the right setting to talk with the UN. That’s why we called it Sovereignty of Voices."
+  },
+  "arch_antarctic_station": {
+    "medium": "vinyl",
+    "number": "04B",
+    "images": [
+      "/exhibits/arch_antarctic_station/img/01-night-render.webp",
+      "/exhibits/arch_antarctic_station/img/02-physical-model.webp",
+      "/exhibits/arch_antarctic_station/img/03-five-phases.webp",
+      "/exhibits/arch_antarctic_station/img/05-plug-in-unit.webp",
+      "/exhibits/arch_antarctic_station/img/06-station-section.webp"
+    ],
+    "note": "对于南极，这个整个地球表面人类也许了解最少的地方，其实人类对于南极的探索本身，包括临时或永久建筑的搭建，都给南极带来了极大的生态影响，更别说很烧钱了。所以在各国的南极协会中已经达成逐步减少深入南极的科研探索的前提下，我探讨了目前已有的南极科考站建筑，该如何在一步步phase changing的概念下，利用好南极优渥的风力资源，以及对于插入式模块的使用，一步一步减少在南极的建筑面积，更重要的是减少‘床位’也就是人员，最终直到仅保留全面自动化可维护的科研监测中心，",
+    "noteEn": "Antarctica may be the place on Earth we know the least about. The very act of exploring it, right down to putting up a building, temporary or permanent, takes a huge toll on its ecology. And it costs a fortune. Given that national Antarctic organizations had agreed to gradually scale back research expeditions into the interior, I wondered what we could do with the stations already there. I looked at how we could use Antarctica’s abundant wind power and plug-in modules to shrink the stations in phases. With each phase we’d cut the floor area and, more importantly, the number of beds. Fewer beds mean fewer people on the ice. The aim was to end up with just a fully automated scientific monitoring center that we could keep in working order."
+  },
+  "arch_mongolia_new_city": {
+    "medium": "vinyl",
+    "number": "05A",
+    "images": [
+      "/exhibits/arch_mongolia_new_city/img/01.webp",
+      "/exhibits/arch_mongolia_new_city/img/05.webp",
+      "/exhibits/arch_mongolia_new_city/img/07.webp"
+    ],
+    "note": "蒙古国乌兰巴托的城市南侧靠山的一个行程的总体规划，这个work主要是穿起来一个很大面积的流动曲线把整个地块串起来，而且在国内现在建筑市场的情况下，能有机会推敲去细化考虑这样的建筑基本上就是再按摩大脑皮层了，重新激活大脑。",
+    "noteEn": "This is a master plan for a new town in the foothills just south of Ulaanbaatar, Mongolia. The whole thing hinges on one long, sweeping curve that ties the site together. Given the state of the architecture market back home in China, getting a chance to really think through a design like this, right down to the details, felt like a massage for my cerebral cortex. I could feel my brain waking up again."
+  },
+  "arch_the_home_alive": {
+    "medium": "vinyl",
+    "number": "05B",
+    "images": [
+      "/exhibits/arch_the_home_alive/img/01-home-alive.webp",
+      "/exhibits/arch_the_home_alive/img/04-inhabited-unit.webp",
+      "/exhibits/arch_the_home_alive/img/06-room-compositions.webp",
+      "/exhibits/arch_the_home_alive/img/02-lot-assembly-guide.webp",
+      "/exhibits/arch_the_home_alive/img/03-construction-sequence.webp"
+    ],
+    "note": "这是我本科大四的课设，是一个非常经典的模块化可变住宅的研究，其实上半学期我一直是在研究正经的可以动的建筑，有点类似于可变形的房车，只不过更大，但是很快我就会意识到，如果是空间拓展，那建筑往往我想象不到为啥非要变形到小空间的模式，房车是为了维持车辆形态，但是房子本身不是这样的。然后又想了想一些会改变空间格局的变化方式，后来因为可实现性的考量没有继续推进下去。所以开始研究整个房子是一个框架的另一种类型的可变形住宅。并且沿用了levittown作为基地，本质上就是批量开发的模块化标准设计，但是每户人家依然可以根据自己的使用习惯和家庭需求去搭配不同的模块，比如单车位双车位的车库，比如泳池等等，一个活着的房子，始终贴合着家庭最需要的功能。",
+    "noteEn": "For my fourth-year studio, I studied a classic problem in architecture. How do you design modular housing that can change over time? I spent the first half of the semester looking at buildings that could actually move. Think of an RV that folds out, only much bigger. But I soon got stuck on one question. If the whole point is to gain more space, why would you ever want to fold the house back up? An RV still has to fit on the road. A house doesn’t. I played around with ways to change the layout instead, then dropped those ideas when I started thinking about how to actually build them. So I tried another approach. What if the whole house were a frame? I kept Levittown as the site. A developer could build the same standard modular design over and over, and each family could still pick the modules that suited the way they lived and what they needed. A one-car garage or a two-car garage? A swimming pool? I wanted a living house that could keep giving a family what it needed most."
+  },
+  "arch_sky_village": {
+    "medium": "vinyl",
+    "number": "06A",
+    "images": [
+      "/exhibits/arch_sky_village/img/01-sky-village.webp",
+      "/volumes/arch_sky_village-2.webp",
+      "/volumes/arch_sky_village-3.webp",
+      "/exhibits/arch_sky_village/img/08-roof-garden.webp"
+    ],
+    "note": "这个是大二时期的课设，讲的是社区的共享住宅。设计的根本逻辑是画出几条不同的隐私到公共的边界线，有什么事情是版隐私的，有什么活动可以是半公共的，什么是可以共享的？在布鲁克林这片多代共居住宅里，我爸接到面在二楼重新引入到场地之中，让整个场地在内部形成了一个局部的街道和社区，以及自己的共享功能，比如健身房等。",
+    "noteEn": "This was a second-year studio project on cohousing. I started by drawing a series of lines between private and public life. What do you want to keep semi-private? What activities could be semi-public? What would you be happy to share? For this multigenerational housing project in Brooklyn, I brought the street back into the site one floor above ground. That gave the residents a little street and a neighborhood of their own inside the complex, with shared facilities like a gym."
+  },
+  "photo_nyc_storybook": {
+    "medium": "sd",
+    "number": "01",
+    "images": [
+      "/covers/photo_nyc_storybook.webp",
+      "/volumes/photo_nyc_storybook-2.webp",
+      "/exhibits/photo_nyc_storybook/bound-edition.webp",
+      "/exhibits/photo_nyc_storybook/page-06.webp"
+    ],
+    "note": "在纽约的摄影书，我一直认为摄影是一个非常自我表达智商的一个行为，因为和音乐等其他艺术媒介一样，他拥有着一个非常强大的效果和能力：穿越时空将摄影那一刻寄宿在画面中的情感细致且毫无偏差的进行传递，投射到未来任何一个时间点，正在看这个照片的你身上。",
+    "noteEn": "This is a photobook I made in New York. I’ve always felt that photography is, above all, an act of self-expression. Like music and other forms of art, it has this extraordinary power to travel through time and space. Whatever I felt the instant I took a photograph stays in the image. And whenever you happen to look at it, however far in the future, that feeling reaches you in every last detail, exactly as it was."
+  },
+  "game_shenzhen_waters": {
+    "medium": "usb",
+    "number": "01",
+    "images": [
+      "/exhibits/game_shenzhen_waters/img/04-tide.webp",
+      "/exhibits/game_shenzhen_waters/img/01-river.webp",
+      "/exhibits/game_shenzhen_waters/img/03-catch.webp",
+      "/exhibits/game_shenzhen_waters/img/05-deck.webp"
+    ],
+    "note": "这是尝试将FF14的海钓玩法用AI Vibe Coding的方式制作成一个体素小游戏，这样我在空闲时间之余就终于可以体验到海钓的时候幻海流带给你的得分暴击的快感了，还没有必须要下载FF14客户端的这个副作用哈哈哈哈。甚至连战场玩法都已经有其他人做成了网页端的联网小游戏，真的是有趣。",
+    "noteEn": "I tried vibe coding a little voxel game with AI to recreate Ocean Fishing from Final Fantasy XIV. Now, whenever I’ve got a few minutes to spare, I can finally get that rush of watching my score go through the roof when a Spectral Current kicks in. And I’m spared the unfortunate side effect of having to download the whole FFXIV client, hahaha. Someone’s even turned Frontline into a multiplayer browser game. I love that."
+  },
+  "tool_voxnip": {
+    "medium": "usb",
+    "number": "02",
+    "images": [
+      "/exhibits/tool_voxnip/brand/VoXnip-dark.svg",
+      "/volumes/tool_voxnip-2.webp",
+      "/volumes/tool_voxnip-3.webp"
+    ],
+    "note": "用截语提修改意见时，我在截图上圈住标题，说“再大一点”，再给按钮标个号，说“换成蓝色”。截语把两句话转成文字，分别配到圆圈和编号上。我可以把标好的图、文字说明和回放一起发给对方。回放按顺序重现我保留的标注，默认不带原声。截语有 Windows 11 x64 便携版，截图和标注不用登录，语音识别需要另装 SenseVoice。以前我有时登录微信，就为了按一下 Alt+A。后来我找 AI 帮我写代码，给自己做了截语，一直用到现在。等等，到底是 AI 帮我写，还是我帮 AI 写？",
+    "noteEn": "When I give feedback with VoXnip, I circle a headline on a screenshot and say “Make this bigger,” then number a button and say “Turn it blue.” VoXnip transcribes what I say and pairs each note with the right mark. I can send the annotated image, the written notes and a replay together. The replay shows the marks I kept, in order, without my original audio by default. VoXnip comes in a portable version for Windows 11 x64. You can capture and annotate without signing in. Voice recognition requires a separate SenseVoice installation. Sometimes I’d log in to WeChat just to hit Alt+A for a screenshot. Then I got AI to help me write the code for my own tool. I’ve used VoXnip ever since. Wait, did AI help me code, or did I help it?"
+  },
+  "game_detective_study": {
+    "medium": "usb",
+    "number": "03",
+    "images": [
+      "/exhibits/game_detective_study/img/01-office.webp",
+      "/exhibits/game_detective_study/img/02-desk.webp",
+      "/exhibits/game_detective_study/img/03-shelf.webp",
+      "/exhibits/game_detective_study/video/poster.webp",
+      "/exhibits/game_detective_study/img/08-verdict.webp"
+    ],
+    "note": "这是再2026年CiGA广州站和其他队友进行的48小时极限开发gamejam的成品，基本上我是一个统筹，以及全部阶段都深度参与的这么一个角色，也包括故事，玩法的设计以及整个框架和背后的AI流的实现。我记得很深刻，我当时还专门因此学习了一下如何使用coze搭建一个能够生成对话的这个工作流，以及如何让AI的输出以流式的方式对接进unity引擎等等，现在回想一下，真的是超级刺激但是又极度痛苦的48小时，太累了，基本都没睡觉说是。",
+    "noteEn": "This is what my teammates and I made in 48 hours at the 2026 CiGA Game Jam in Guangzhou. I coordinated the team and was hands-on at every stage of development, including writing the story, designing the gameplay and building the overall framework and the AI workflow behind it. I distinctly remember learning how to set up a workflow in Coze to generate dialogue just for this project, then figuring out how to stream the AI’s responses straight into Unity. Looking back, those were 48 of the most exhilarating and painful hours of my life. I was absolutely wiped out. I got practically no sleep."
+  }
+}

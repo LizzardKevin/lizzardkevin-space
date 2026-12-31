@@ -1,0 +1,58 @@
+.machine-room {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: #fff;
+  overflow: hidden;
+}
+
+.machine-room[data-stage="warm"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.machine-room:is([data-stage="dive"], [data-stage="returning"]) {
+  background: rgb(255 255 255 / var(--wash, 0));
+}
+
+.machine-room iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.machine-room iframe[hidden] { display: none; }
+
+.machine-room:is([data-stage="entering"],[data-stage="active"],[data-stage="withdrawing"]) iframe { opacity: 1; }
+.machine-room[data-stage="active"] iframe { pointer-events: auto; }
+.desktop-app:has(.machine-room[data-stage="active"]) > .topbar {
+  z-index: 56;
+  animation: machineMenuIn 280ms ease-out;
+}
+.desktop-app:has(.machine-room:not([data-stage="warm"])) :is(.space-onboarding-sign,.space-toast,.crosshair) { visibility: hidden; }
+.desktop-app:has(.machine-room:not([data-stage="warm"])):not(:has(.topbar:hover,.machine-room__failure:hover)) > .space-cursor-layer {
+  display: none;
+}
+.machine-room__wait {
+  position: absolute;
+  right: clamp(22px, 2.6vw, 56px);
+  bottom: clamp(18px, 3.2vh, 42px);
+  color: #66645b;
+  font: 400 12px/1.5 var(--type-space-ink);
+  letter-spacing: .09em;
+  animation: machineMenuIn 240ms .6s ease-out backwards;
+}
+.machine-room__failure {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  color: #30363c;
+  font: 400 16px var(--type-space-ink);
+}
+.machine-room__failure button { background: transparent; color: inherit; border: none; padding: 12px; cursor: pointer; }
+@keyframes machineMenuIn { from { opacity: 0; transform: translateY(-4px); } }

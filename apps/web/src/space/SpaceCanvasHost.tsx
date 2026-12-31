@@ -4,6 +4,7 @@ import type { CanvasProps } from "@react-three/fiber";
 import { PCFShadowMap, PerspectiveCamera, Scene } from "three";
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -11,6 +12,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { RoomDeparture } from "./roomDeparture";
 import { BootAttemptErrorBoundary } from "../boot/BootAttemptErrorBoundary";
 import { isBootReportingEnabled } from "../boot/bootReportingGate";
 import { watchRendererDeviceLoss } from "../boot/rendererDeviceLoss";
@@ -50,6 +52,7 @@ import {
   type SpaceCanvasStatus,
 } from "./spaceCanvasStatus";
 import { GalleryLoadingFrame, SpaceSession, type SpaceSessionProps } from "./SpaceSession";
+import { readMotion } from "./spaceMotionSettings";
 import { useSpaceVisualSettings } from "./spaceVisualSettings";
 
 type BootOwnedSessionCallbacks =
@@ -70,9 +73,10 @@ type SpaceCanvasSessionProps = Omit<
 // configurations the same objects so the first viewport measurement stays valid.
 function GalleryCanvas(props: Omit<CanvasProps, "camera" | "scene">) {
   const [view] = useState(() => {
-    const camera = new PerspectiveCamera(70, 1, 0.01, 200);
-    if (ENABLE_GALLERY_GLB) camera.position.fromArray(spawnToCameraPosition(GALLERY_SPAWN));
-    else camera.position.set(0, 1.6, 6);
+    const { eye, fov } = readMotion().values;
+    const camera = new PerspectiveCamera(fov, 1, 0.01, 200);
+    if (ENABLE_GALLERY_GLB) camera.position.fromArray(spawnToCameraPosition(GALLERY_SPAWN, eye));
+    else camera.position.set(0, eye / 100, 6);
     camera.lookAt(0, 0, 0);
     return { camera, scene: new Scene() };
   });
@@ -81,7 +85,7 @@ function GalleryCanvas(props: Omit<CanvasProps, "camera" | "scene">) {
 
 export function SpaceCanvasHost({
   boot,
-  paused,
+  paused: blocked,
   initialPose,
   latestPoseRef,
   session,
@@ -105,6 +109,8 @@ export function SpaceCanvasHost({
     fail: failBoot,
     deviceLost,
   } = boot;
+  const departure = useContext(RoomDeparture);
+  const paused = blocked && departure === null;
   const attemptId = bootState.attemptId;
   const { quality, settings } = useSpaceVisualSettings();
   const focusVignetteRef = useRef<HTMLDivElement>(null);

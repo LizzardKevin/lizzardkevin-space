@@ -8,12 +8,26 @@ function policy(overrides = {}) {
   const source = readSourceFile("pages/SpaceDesktopExperience.tsx");
   const start = source.indexOf("  const isHovering =");
   const end = source.indexOf("  const projectorHintVisible =", start);
-  return vm.runInNewContext(`${source.slice(start, end)}; ({ controlsEnabled, onboardingEnabled });`, {
-    entered: true, overlay: { isOverlayOpen: false }, routeBlocked: false,
+  return vm.runInNewContext(`${source.slice(start, end)}; ({ controlsEnabled, pointerControlsEnabled, onboardingEnabled });`, {
+    entered: true, arrival: null, movingDuringArrival: false, overlay: { isOverlayOpen: false }, routeBlocked: false,
     pointerLockUnavailable: false, dailyResumePose: null, onboardingCompleted: false,
-    exhibitTarget: null, ...overrides,
+    volume: null, exhibitTarget: null, ...overrides,
   });
 }
+
+test("the corridor opens walking and looking early without enabling exhibits or crossing overlays", () => {
+  const assembling = { entered: false, arrival: {} };
+  assert.equal(policy(assembling).pointerControlsEnabled, false);
+  const interactive = { ...assembling, movingDuringArrival: true };
+  assert.equal(policy(interactive).pointerControlsEnabled, true);
+  assert.equal(policy(interactive).controlsEnabled, false);
+  assert.equal(policy(interactive).onboardingEnabled, true);
+  for (const block of [{ volume: { id: "arch_sky_village" } }, { routeBlocked: true }, { pointerLockUnavailable: true }, { overlay: { isOverlayOpen: true } }]) {
+    const state = policy({ ...interactive, ...block });
+    assert.equal(state.pointerControlsEnabled, false);
+    assert.equal(state.onboardingEnabled, false);
+  }
+});
 
 test("incomplete onboarding hides on Profile, DevStories and Work and returns unchanged", () => {
   for (const page of ["profile", "devstories", "work"]) {

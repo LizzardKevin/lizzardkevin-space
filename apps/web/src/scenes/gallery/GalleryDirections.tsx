@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useCanvasFamily } from "./useCanvasFamily";
+import { inkFont, inkLine } from "../../styles/spaceInk";
 import { usePageLanguage } from "../../scroll/usePageLanguage";
 import {
   BoxGeometry,
@@ -60,12 +61,16 @@ function typeset(language: SupportedLanguage, openings: Openings, family: string
   const vertices: number[] = [],
     uv: number[] = [],
     indices: number[] = [];
-  function face(i: number, x: number, y: number, z: number, angle: number, width: number) {
+  function face(i: number, x: number, y: number, z: number, angle: number, width: number, floorDepth = 0) {
     const side = new Vector3(Math.cos(angle) * width, 0, -Math.sin(angle) * width);
+    // Stretch floor lettering along the approach to compensate for foreshortening.
+    const up = floorDepth
+      ? new Vector3(-Math.sin(angle) * floorDepth, 0, -Math.cos(angle) * floorDepth)
+      : new Vector3(0, width * h / w, 0);
     const offset = vertices.length / 3;
     for (const v of [0, 1])
       for (const u of [0, 1]) {
-        const point = new Vector3(x, y + ((0.5 - v) * width * h) / w, z).addScaledVector(side, u - 0.5);
+        const point = new Vector3(x, y, z).addScaledVector(side, u - 0.5).addScaledVector(up, 0.5 - v);
         vertices.push(...point.toArray());
         uv.push(u, 1 - (i + v) / count);
       }
@@ -73,22 +78,22 @@ function typeset(language: SupportedLanguage, openings: Openings, family: string
   }
 
   const ink = "#363a3d";
-  hallGuides.forEach(([stop, x, y, z, angle, width, direction], i) => {
+  hallGuides.forEach(([stop, x, y, z, angle, width, direction, floorDepth], i) => {
     const label = hallTitle(stop, language);
     ctx.save();
     ctx.translate(0, i * h);
     ctx.fillStyle = ink;
     ctx.globalAlpha = 0.89;
-    ctx.font = "680 212px " + family;
-    ctx.fillText(hallNumbers[stop], 8, 189, 262);
+    inkLine(ctx, family, 190, hallNumbers[stop], 8, 182, 262);
     ctx.fillRect(294, 36, 3, 152);
-    ctx.font = "600 " + (language === "zh" ? 58 : 47) + "px " + family;
+    const size = language === "zh" ? 58 : 47;
+    ctx.font = inkFont(size, family);
     ctx.textBaseline = "middle";
-    if (ctx.measureText(label).width > 345 && label.includes(" ")) {
+    if (ctx.measureText(label).width > 293 && label.includes(" ")) {
       const split = label.indexOf(" ");
-      ctx.fillText(label.slice(0, split), 338, 88, 293);
-      ctx.fillText(label.slice(split + 1), 338, 143, 293);
-    } else ctx.fillText(label, 338, 117, 293);
+      inkLine(ctx, family, size, label.slice(0, split), 338, 88, 293);
+      inkLine(ctx, family, size, label.slice(split + 1), 338, 143, 293);
+    } else inkLine(ctx, family, size, label, 338, 117, 293);
     if (direction !== "none") {
       ctx.translate(711, 112);
       if (direction === "up-left") ctx.rotate(-Math.PI * 0.75);
@@ -105,15 +110,14 @@ function typeset(language: SupportedLanguage, openings: Openings, family: string
       ctx.stroke();
     }
     ctx.restore();
-    face(i, x, y, z, angle, width);
+    face(i, x, y, z, angle, width, floorDepth);
   });
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = ink;
   let row: number = hallGuides.length;
   for (const door of openings) {
-    ctx.font = "500 59px " + family;
-    ctx.fillText(
+    inkLine(ctx, family, 59,
       galleryLettering[language].construction,
       w / 2,
       row * h + h / 2,
@@ -123,18 +127,15 @@ function typeset(language: SupportedLanguage, openings: Openings, family: string
   }
   for (const id of games) {
     const { x, y, z, width, height, depth } = gamePlinths[id];
-    ctx.font = "600 68px " + family;
-    ctx.fillText(generatedExhibitLabels[id][language], w / 2, row * h + 85, 710);
-    ctx.font = "500 38px " + family;
-    ctx.fillText(id === "game_detective_study" ? "CiGA 2026 Game Jam" : galleryLettering[language].city, w / 2, row * h + 158);
+    inkLine(ctx, family, 68, generatedExhibitLabels[id][language], w / 2, row * h + 85, 710);
+    inkLine(ctx, family, 38, id === "game_detective_study" ? "CiGA 2026 Game Jam" : galleryLettering[language].city, w / 2, row * h + 158, 710);
     for (const side of [-1, 1]) {
       face(row, x, y + height * 0.6, z + side * (depth / 2 + 0.004), side > 0 ? 0 : Math.PI, width * 0.51);
     }
     row++;
   }
   const screen = LIVE_SCREEN;
-  ctx.font = "600 58px " + family;
-  ctx.fillText(generatedExhibitLabels[screen.id][language], w / 2, row * h + h / 2, w * 0.91);
+  inkLine(ctx, family, 58, generatedExhibitLabels[screen.id][language], w / 2, row * h + h / 2, w * .91);
   face(
     row,
     screen.position.x,
@@ -157,7 +158,7 @@ export function GalleryDirections({ root }: { root: Object3D }) {
   const openings = useMemo(() => doorOpenings(root), [root]);
   const frames = useMemo(() => aluminium(openings), [openings]);
   const signs = useMemo(() => stairBoards(), []);
-  const family = useCanvasFamily("sign", hallNumbers.main + hallTitle("main", language));
+  const family = useCanvasFamily();
   const { geometry, canvas } = useMemo(() => typeset(language, openings, family), [language, openings, family]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => frames.dispose(), [frames]);

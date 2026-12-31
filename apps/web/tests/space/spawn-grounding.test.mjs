@@ -7,6 +7,15 @@ function roundedTuple(tuple) {
   return tuple.map((value) => Number(value.toFixed(3)));
 }
 
+test("camera starts at the tuned eye height above the feet without moving the capsule", async () => {
+  const { PLAYER_FOOT_OFFSET, EYE_OFFSET, spawnToCameraPosition } = await importSourceModule("scenes/gallery/resolveGallerySpawn.ts");
+  const spawn = [1, 3 + PLAYER_FOOT_OFFSET, -7];
+  assert.deepEqual(roundedTuple(spawnToCameraPosition(spawn)), [1, 4.65, -7]);
+  assert.deepEqual(roundedTuple(spawnToCameraPosition(spawn, 155)), [1, 4.55, -7]);
+  assert.equal(EYE_OFFSET + PLAYER_FOOT_OFFSET, 1.65);
+  assert.deepEqual(spawn, [1, 3 + PLAYER_FOOT_OFFSET, -7]);
+});
+
 test("resolveGallerySpawn offsets spawn_player_main forward and grounds the offset point", async () => {
   const spawnModule = await importSourceModule("scenes/gallery/resolveGallerySpawn.ts");
   const galleryConfig = await importSourceModule("scenes/gallery/galleryConfig.ts");

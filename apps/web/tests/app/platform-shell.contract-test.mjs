@@ -135,7 +135,7 @@ for (const token of appForbidden) {
 
 function resolveRelativeModule(importer, specifier) {
   const base = resolve(dirname(importer), specifier);
-  const candidates = extname(base)
+  const candidates = [".ts",".tsx",".js",".jsx",".mjs",".css",".json"].includes(extname(base))
     ? [base]
     : [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, `${base}.jsx`, resolve(base, "index.ts"), resolve(base, "index.tsx")];
   return candidates.find((candidate) => existsSync(candidate));

@@ -1,0 +1,122 @@
+[
+ {
+  "id": "arch_treehabitat",
+  "slot": 0,
+  "side": 0,
+  "title": "Tree Habitat",
+  "label": "Tree Habitat",
+  "caption": ""
+ },
+ {
+  "id": "arch_storyline_studio",
+  "slot": 0,
+  "side": 1,
+  "title": "Storyline Studio",
+  "label": "Storyline Studio",
+  "caption": ""
+ },
+ {
+  "id": "arch_uabb_exhibit",
+  "slot": 1,
+  "side": 0,
+  "title": "华强北档口研究",
+  "label": "UABB Exhibit",
+  "caption": ""
+ },
+ {
+  "id": "music_peekaboo_live",
+  "slot": 1,
+  "side": 1,
+  "title": "PeeKaBoo 现场",
+  "label": "PeeKaBoo Live",
+  "caption": ""
+ },
+ {
+  "id": "arch_3d_printing_architecture",
+  "slot": 2,
+  "side": 0,
+  "title": "3D 打印建筑",
+  "label": "3D Printing Architecture",
+  "caption": ""
+ },
+ {
+  "id": "arch_lunar_station",
+  "slot": 2,
+  "side": 1,
+  "title": "月面空间站",
+  "label": "Lunar Station",
+  "caption": ""
+ },
+ {
+  "id": "arch_sovereignty_of_voices",
+  "slot": 3,
+  "side": 0,
+  "title": "众声主权",
+  "label": "Sovereignty of Voices",
+  "caption": ""
+ },
+ {
+  "id": "arch_antarctic_station",
+  "slot": 3,
+  "side": 1,
+  "title": "南极科考站",
+  "label": "Antarctic Station",
+  "caption": ""
+ },
+ {
+  "id": "arch_mongolia_new_city",
+  "slot": 4,
+  "side": 0,
+  "title": "蒙古新城",
+  "label": "Mongolia New City",
+  "caption": ""
+ },
+ {
+  "id": "arch_the_home_alive",
+  "slot": 4,
+  "side": 1,
+  "title": "可变住宅",
+  "label": "The Home Alive",
+  "caption": ""
+ },
+ {
+  "id": "arch_sky_village",
+  "slot": 5,
+  "side": 0,
+  "title": "Sky Village",
+  "label": "Sky Village",
+  "caption": ""
+ },
+ {
+  "id": "photo_nyc_storybook",
+  "slot": 10,
+  "side": 0,
+  "title": "记忆胶囊",
+  "label": "Memory Capsule",
+  "caption": "记忆胶囊"
+ },
+ {
+  "id": "game_shenzhen_waters",
+  "slot": 13,
+  "side": 0,
+  "title": "摸鱼",
+  "label": "Moyu",
+  "caption": "摸鱼"
+ },
+ {
+  "id": "tool_voxnip",
+  "slot": 14,
+  "side": 0,
+  "title": "VoXnip 截语",
+  "label": "VoXnip",
+  "caption": "VoXnip 截语"
+ },
+ {
+  "id": "game_detective_study",
+  "slot": 15,
+  "side": 0,
+  "title": "这案子有点锚病",
+  "label": "Something Anchored Wrong",
+  "caption": "这案子有点锚病"
+ }
+]

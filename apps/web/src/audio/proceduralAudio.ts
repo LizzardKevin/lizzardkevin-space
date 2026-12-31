@@ -27,23 +27,44 @@ function strike(time: number, hz: number, decay: number, partial: number) {
   return envelope * (0.78 * Math.sin(phase) + 0.22 * Math.exp(-time * 25) * Math.sin(phase * partial));
 }
 
-// Early glass reflections, then a darker and increasingly diffuse tail.
+// Tap the side glass and overhead ribs before the returns blur together. Remove
+// the bottom octave from the diffuse field so heel strikes stay in the dry path.
 function roomResponse(sampleRate: number) {
-  const length = Math.round(sampleRate * 1.06);
+  const length = Math.round(sampleRate * .93);
   const buffer = [new Float32Array(length), new Float32Array(length)];
-  for (let channel = 0; channel < 2; channel++) {
-    const data = buffer[channel];
-    let low = 0;
-    for (let i = Math.round(sampleRate * 0.046); i < data.length; i++) {
-      const t = i / sampleRate;
-      low += (noise() - low) * (0.36 / (1 + t * 6));
-      data[i] = low * 0.12 * Math.exp(-t * 6.3);
+  const highPass = 1 - Math.exp(-tau * 149 / sampleRate);
+  const scale = .077 * Math.sqrt(48_000 / sampleRate);
+  for (const [channel, data] of buffer.entries()) {
+    for (const [left, right, gain] of [
+      [15, 18, .39], [31, 26, -.27], [38, 45, .18], [62, 56, .13], [83, 91, -.09],
+    ]) {
+      data[Math.round(sampleRate * (channel ? right : left) / 1000)] = gain;
     }
-    for (const [ms, gain] of [[18, 0.37], [29, -0.24], [47, 0.17], [71, 0.09]]) {
-      data[Math.round(sampleRate * (ms + channel * gain * 9) / 1000)] = gain;
+    let low = 0;
+    let floor = 0;
+    for (let i = Math.round(sampleRate * .042); i < data.length; i++) {
+      const t = i / sampleRate;
+      low += (noise() - low) * (1 - Math.exp(-tau * 3600 / ((1 + t * 6) * sampleRate)));
+      floor += (low - floor) * highPass;
+      data[i] += (low - floor) * scale * Math.exp(-t * 5.9) * Math.min(1, (t - .042) * 40);
     }
   }
   return buffer;
+}
+
+// Rubbing materials lose both the highest hiss and the low thump of a strike.
+function friction(lowHz: number, highHz: number) {
+  const high = 1 - Math.exp(-tau * highHz / rate);
+  const low = 1 - Math.exp(-tau * lowHz / rate);
+  let surface = 0;
+  let base = 0;
+  let grit = 0;
+  return () => {
+    grit += (noise() - grit) * high;
+    surface += (grit - surface) * high;
+    base += (surface - base) * low;
+    return surface - base;
+  };
 }
 
 export function renderGallerySounds(sampleRate: number) {
@@ -85,23 +106,40 @@ export function renderGallerySounds(sampleRate: number) {
     const bearing = 0.024 * Math.sin(phase) + 0.006 * Math.sin(phase * 3) + 0.004 * Math.sin(phase * 7);
     return (bearing + low * (0.055 + 0.095 * gear)) * Math.min(1, t * 100);
   });
-  // The low impact is in the original clips. Add the sole and toe after it.
-  const sole = mono(0.16, t =>
-    0.017 * strike(t, 318, 59, 3.73) + 0.008 * strike(t - 0.049, 225, 51, 2.1) +
-    noise() * (0.012 * Math.exp(-t * 70) + 0.006 * Math.exp(-Math.abs(t - 0.054) * 74)));
-  const impact = mono(0.16, t => 0.1 * strike(t, 98, 40, 1.98));
-  const projector = mono(0.17, t =>
-    0.77 * strike(t, 215, 68, 2.17) + 0.23 * strike(t - 0.045, 290, 74, 2.17) +
-    0.1 * strike(t - 0.051, 1450, 95, 1.1) + 0.11 * noise() * Math.exp(-t * 140));
-  const selector = mono(0.18, t =>
-    0.59 * strike(t, 880, 44, 1.53) + 0.14 * strike(t, 176, 90, 2.64));
-  const latch = mono(0.22, t =>
-    0.56 * strike(t, 122, 34, 2.29) + 0.24 * strike(t - 0.024, 364, 62, 1.49));
-  const storybook = mono(0.25, t => {
-    low += (noise() - low) * 0.42;
-    return low * (0.32 * Math.exp(-Math.abs(t - 0.046) * 53) + 0.44 * Math.exp(-Math.abs(t - 0.14) * 32)) +
-      0.27 * strike(t - 0.155, 255, 50, 1.5);
+  // The recorded footfalls contain the heel below 120 Hz. Rubber contact
+  // and the forefoot roll are independent so they need not repeat in lockstep.
+  const heel = friction(420, 2550);
+  const leather = friction(370, 1980);
+  const sole = mono(.133, t =>
+    .032 * strike(t, 226, 62, 2.82) + .008 * strike(t - .004, 627, 92, 1.87) +
+    heel() * (.048 * Math.exp(-t * 92) + .028 * Math.exp(-Math.abs(t - .019) * 76)));
+  const toe = mono(.146, t =>
+    .026 * strike(t, 174, 58, 2.53) + .007 * strike(t - .013, 449, 82, 1.66) +
+    leather() * (.042 * Math.exp(-t * 97) + .029 * Math.exp(-Math.abs(t - .027) * 68)));
+  const impact = mono(.16, t => .1 * strike(t, 98, 40, 1.98));
+
+  // The gate catches, slips one tooth, then settles against the film.
+  const gate = friction(600, 2800);
+  const projector = mono(.234, t =>
+    .56 * strike(t, 253, 59, 2.17) + .24 * strike(t - .011, 977, 88, 2.23) +
+    .36 * strike(t - .061, 179, 43, 2.22) + .15 * strike(t - .066, 667, 69, 3.12) +
+    gate() * (.48 * Math.exp(-t * 104) + .23 * Math.exp(-Math.abs(t - .055) * 52)));
+  const selector = mono(.224, t =>
+    .36 * strike(t, 356, 57, 2.61) + .18 * strike(t - .005, 802, 61, 1.9) +
+    .27 * strike(t - .026, 210, 47, 2.49) + .11 * strike(t - .029, 1307, 57, 1.41) +
+    gate() * .38 * Math.exp(-Math.abs(t - .023) * 91));
+  const latch = mono(.287, t =>
+    .57 * strike(t, 122, 31, 2.29) + .23 * strike(t - .024, 364, 62, 1.49) +
+    .16 * strike(t - .037, 784, 73, 1.63) + gate() * .22 * Math.exp(-t * 78));
+
+  const paper = friction(620, 2620);
+  const crease = friction(224, 1600);
+  const storybook = mono(.354, t => {
+    const flutter = 1 + .24 * Math.sin(tau * (54 * t - 96 * t * t));
+    const edge = .47 * Math.exp(-Math.abs(t - .037) * 47) + .52 * Math.exp(-Math.abs(t - .172) * 39);
+    const sheet = Math.exp(-Math.abs(t - .109) * 24);
+    return paper() * edge * flutter + crease() * sheet * .74 + .31 * strike(t - .185, 257, 52, 1.84);
   });
-  const voices = { air, reel, halo, glass, bass, motor, sole, impact, projector, selector, latch, storybook };
+  const voices = { air, reel, halo, glass, bass, motor, sole, toe, impact, projector, selector, latch, storybook };
   return { voices, rate, response: roomResponse(sampleRate) };
 }

@@ -2,8 +2,6 @@ import { useRef } from "react";
 import { useAudioDirector } from "../../audio/useAudioDirector";
 import { consumeStepSound, initialStepCycle } from "./playerMotion";
 
-export const SPRINT_SPEED = 3.85;
-
 export function useFootsteps() {
   const audio = useAudioDirector();
   const stepCycleRef = useRef(initialStepCycle());

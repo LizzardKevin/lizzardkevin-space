@@ -3,11 +3,15 @@ import { workInProgressDoors } from "./galleryScreenLayout.ts";
 import type { NumberedHall } from "../../space/minimap/galleryWayfinding.ts";
 
 type Direction = "right" | "up-left" | "up-right" | "left" | "none";
-type Waymark = readonly [NumberedHall, number, number, number, number, number, Direction];
+type Waymark = readonly [NumberedHall, number, number, number, number, number, Direction, number?];
+
+const landingY = 28.976776;
+const mainDoorZ = -5.65893;
 
 // The direction is from the perspective of a visitor facing the inscription.
 export const hallGuides = [
-  ["main", -4.024, 30.72, -2.13, Math.PI / 2, 3.78, "right"],
+  // Read from the last flight; the arrow runs through the centre of the doorway.
+  ["main", -.51, landingY + .004, mainDoorZ, Math.PI, 3.15, "right", 2.1],
   ["screening", -0.68, 26.92, 21.469, Math.PI, 5.2, "right"],
   ["archive", -10.5, 29.80, 4.672, Math.PI, 1.04, "up-right"],
   ["archive", -29.02, 29.80, 4.672, Math.PI, 1.04, "up-left"],
@@ -34,7 +38,7 @@ export function mainHallReveal() {
     colors.push(recess, recess, recess);
   }
   liner.setAttribute("color", new Float32BufferAttribute(colors, 3));
-  return liner.rotateY(Math.PI / 2).translate(-5.05205, 28.976776, -5.65893);
+  return liner.rotateY(Math.PI / 2).translate(-5.05205, landingY, mainDoorZ);
 }
 
 export function doorOpenings(root: Object3D) {
