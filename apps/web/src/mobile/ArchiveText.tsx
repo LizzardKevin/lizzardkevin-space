@@ -1,5 +1,6 @@
 import { Fragment, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { archiveMentions } from "../content/archiveMentions";
 import { workRoute } from "../app/routeConfig";
 import type { SupportedLanguage } from "../i18n/resolveInitialLanguage";
 import { generatedDevStoriesByLanguage } from "../generated/devStories.generated";
@@ -14,6 +15,7 @@ export default function ArchiveText({ section, anchor, language, positions }: {
   section: Section; anchor?: string; language: SupportedLanguage;
 }) {
   const paper = useRef<HTMLElement>(null);
+  const { search } = useLocation();
 
   // Keep the current paragraph in view as its translation reflows.
   useLayoutEffect(() => {
@@ -52,40 +54,27 @@ export default function ArchiveText({ section, anchor, language, positions }: {
           <small>{entry.number} / {entry.period}</small>
           <h3>{entry.title}</h3>
           {[entry.summary, ...entry.built, ...entry.trouble, entry.next].filter(Boolean)
-            .map((line, i) => <p key={i}>{line}</p>)}
+            .map((line, i) => <p key={i}>{linkWorks(line, language, "journal", search)}</p>)}
         </section>)}
   </article>;
 }
 
-// The same references in the STUDIO tree lead to their respective works.
-const mentions = [
-  ["arch_sovereignty_of_voices", "联合国北草坪", "lawn at the United Nations"],
-  ["arch_antarctic_station", "南极的科考站", "research station in Antarctica"],
-  ["photo_nyc_storybook", "Memory Capsule", "Memory Capsule"],
-  ["music_peekaboo_live", "PeeKaBoo", "PeeKaBoo"],
-  ["game_shenzhen_waters", "深圳的三段水岸", "fishing game"],
-  ["game_detective_study", "推理游戏", "AI detective"],
-  ["tool_voxnip", "截语", "VoXnip"],
-];
+function linkWorks(text: string, language: SupportedLanguage, section: Section, search: string) {
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  for (const { id, start, end } of archiveMentions(text, language, section)) {
+    parts.push(text.slice(cursor, start), <Link key={start} to={{ pathname: workRoute(id), search }}
+      state={{ fromStudio: true }}>{text.slice(start, end)}</Link>);
+    cursor = end;
+  }
+  return [...parts, text.slice(cursor)];
+}
 
 function Profile({ language }: { language: SupportedLanguage }) {
   const { search } = useLocation();
   const { identity, sections, links } = generatedProfileByLanguage[language];
   const [name, nick] = identity.displayName.split(" / ");
   const zh = language === "zh";
-
-  function linkWorks(text: string) {
-    const parts: ReactNode[] = [];
-    for (const [id, cn, en] of mentions) {
-      const word = zh ? cn : en;
-      const index = text.indexOf(word);
-      if (index < 0) continue;
-      parts.push(text.slice(0, index), <Link key={id} to={{ pathname: workRoute(id), search }}
-        state={{ fromStudio: true }}>{word}</Link>);
-      text = text.slice(index + word.length);
-    }
-    return [...parts, text];
-  }
 
   return <>
     <section id="profile-identity">
@@ -94,7 +83,7 @@ function Profile({ language }: { language: SupportedLanguage }) {
     </section>
     {sections.map(entry => <section key={entry.id} id={entry.id}>
       <h3 id={entry.id === "profile-architecture" ? "skills" : undefined}>{entry.title}</h3>
-      <p>{linkWorks(entry.summary)}</p>
+      <p>{linkWorks(entry.summary, language, "profile", search)}</p>
       {entry.details.map((detail, i) => <p key={i}>{detail}</p>)}
     </section>)}
     <section id="profile-links">

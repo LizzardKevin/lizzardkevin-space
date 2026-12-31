@@ -49,6 +49,7 @@
 - Source files use `<exhibitId>.source.glb`.
 - SPACE runtime models use `space_<exhibitId>.glb` and normally stay under 50k triangles. Tree Habitat, UABB and Lunar Station retain more detail for close viewing. See the per-model limits in `apps/web/tests/exhibits/scene-assets.test.mjs`.
 - Mongolia New City is an intentional exception: its city blocks and public buildings need the supplied detailed geometry to remain legible, so its SPACE model is capped at 150k triangles and uses four shared materials. `scripts/build-mongolia-city-blender.py` rebuilds its placed model from the separately supplied, support-free detailed visual-source GLB; the 50,000-point work-page cache is shipped independently.
+- LP 05A includes a 2048 × 1548 orthographic view of `space_arch_mongolia_new_city.glb` as its second plate. The light roofs, slate ground and shadows show the geometry of the exhibition model. No road centerlines, survey data or construction details have been added.
 - Focus source models use `focus_<exhibitId>.glb` and must stay under 150k triangles. An exhibit with a verified baked particle cache can omit a duplicate Focus GLB from the website manifest.
 - `apps/web/public/exhibits/manifest.json` uses `scene.distanceCenter` for load distance and `scene.modelUrl` for the SPACE model.
 - Runtime assigns `userData.exhibitId` to the loaded independent exhibit root and children, so raycast, hover label, and Focus continue to use the existing `exhibitId` contract.

@@ -196,6 +196,7 @@ export function MediaDrawer({ mode, current, highlight, language, onMode, onPick
   const effects = useRef<HTMLDivElement>(null);
   const touch = useRef(false);
   const open = mode === "open";
+  const raised = open && catalogue.find(item => item.id === highlight);
 
   useLayoutEffect(() => {
     if (mode === "closed") effects.current!.replaceChildren();
@@ -263,7 +264,11 @@ export function MediaDrawer({ mode, current, highlight, language, onMode, onPick
         </div>
       </div>
     </div>
-    <div className="md-lip" {...handlers} />
+    <div className="md-lip" {...handlers}>
+      {raised && <span className="md-subject" role="status">
+        {raised.subject[language]}<span>{raised.code}</span>
+      </span>}
+    </div>
     <DrawerButton className="md-collapse" inert={!open} aria-controls={id}
       aria-label={zh ? "收起作品" : "Collapse works"} onTap={collapse}>
       <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor" aria-hidden="true">

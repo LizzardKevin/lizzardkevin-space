@@ -22,7 +22,7 @@
       "/exhibits/arch_storyline_studio/img/08-screening-space.webp",
       "/exhibits/arch_storyline_studio/img/03-design-sketches.webp"
     ],
-    "note": "这是一个大二的项目，当时课堂设计是要求通过分析黑泽民导演的作品去从中提取空间逻辑，并以此去进行建筑的设计，我提取的是平行叙事和交叉剪辑，而且被教授怂恿，我基本上整个学期都没使用数字作图，全都在用手绘和模型，现在想起来还真是crazy。",
+    "note": "大二那年，老师让我们从黑泽明的电影里找出空间逻辑，再拿来设计一栋建筑。我选了平行叙事和交叉剪辑，把两条故事线画成了两条穿过工作室的路径。被教授一怂恿，我几乎一整个学期都没用电脑画图，全靠手绘和模型。现在想起来还真是 crazy。",
     "noteEn": "In my second year, we were asked to watch Akira Kurosawa’s films, work out how he organized space and use what we found to design a building. I zeroed in on parallel storytelling and cross-cutting. And with a little egging on from my professor, I went practically the whole semester without drawing on a computer. Just hand drawings and physical models. Still sounds crazy to me."
   },
   "arch_uabb_exhibit": {
@@ -85,8 +85,8 @@
       "/exhibits/arch_sovereignty_of_voices/img/01-north-lawn.webp",
       "/exhibits/arch_sovereignty_of_voices/img/06-site-model.webp"
     ],
-    "note": "这是我研究生的一个课题研究，名字叫parallel UN，这是我和我的好厚米Will一起完成的一个设计，利用起来整个UN总部在纽约的南草坪，进行了一个彻底的改造，将空间还给城市并且在不同的层级上安置了非常多不同功能和尺度的会议空间。不管是什么程度什么级别的议事，这个设计都能提供一个最优秀的环境给到人们与UN交流的机会，所以取名叫Sovereignty of Voices，众声主权。",
-    "noteEn": "My good buddy Will and I designed this together in a grad school studio called Parallel UN. We reworked the entire South Lawn at UN Headquarters in New York to give that space back to the city. Across several levels, we fitted in meeting spaces of all sizes for all sorts of purposes. Whatever people wanted to discuss, however big or small the gathering, we wanted them to have just the right setting to talk with the UN. That’s why we called it Sovereignty of Voices."
+    "note": "我和好朋友 Wentao Liu 在哥伦比亚大学的 Parallel UN 设计课上，一起做了《众声主权》。我们想把纽约联合国总部的北草坪还给城市。代表们在会议厅里议事，普通人也该有个地方说话。\n\n我们把四座大小、形状各异的剧场放到地下。剧场的屋顶在草坪上隆起，变成舞台、座席和步道。你可以走上台，也可以坐下来听，或者只是从这里穿过。",
+    "noteEn": "Wentao Liu and I designed Sovereignty of Voices in the Parallel UN studio at Columbia. We wanted to open the North Lawn at UN Headquarters in New York to the city. The delegates had their chambers. Where could the public speak?\n\nWe placed four theaters of different shapes and sizes underground. Their roofs rise through the lawn to form stages, seats and paths. You could take the stage, stay to listen or simply walk through."
   },
   "arch_antarctic_station": {
     "medium": "vinyl",
@@ -98,19 +98,20 @@
       "/exhibits/arch_antarctic_station/img/05-plug-in-unit.webp",
       "/exhibits/arch_antarctic_station/img/06-station-section.webp"
     ],
-    "note": "对于南极，这个整个地球表面人类也许了解最少的地方，其实人类对于南极的探索本身，包括临时或永久建筑的搭建，都给南极带来了极大的生态影响，更别说很烧钱了。所以在各国的南极协会中已经达成逐步减少深入南极的科研探索的前提下，我探讨了目前已有的南极科考站建筑，该如何在一步步phase changing的概念下，利用好南极优渥的风力资源，以及对于插入式模块的使用，一步一步减少在南极的建筑面积，更重要的是减少‘床位’也就是人员，最终直到仅保留全面自动化可维护的科研监测中心，",
-    "noteEn": "Antarctica may be the place on Earth we know the least about. The very act of exploring it, right down to putting up a building, temporary or permanent, takes a huge toll on its ecology. And it costs a fortune. Given that national Antarctic organizations had agreed to gradually scale back research expeditions into the interior, I wondered what we could do with the stations already there. I looked at how we could use Antarctica’s abundant wind power and plug-in modules to shrink the stations in phases. With each phase we’d cut the floor area and, more importantly, the number of beds. Fewer beds mean fewer people on the ice. The aim was to end up with just a fully automated scientific monitoring center that we could keep in working order."
+    "note": "我在哥伦比亚大学做这个个人项目时，给自己出了道题。如果驻留在南极的人逐步减少，科考站还能怎样继续观测？\n\n我从麦克默多站的床位数开始画。五个阶段里，床位从 150 张减到 50 张，最后归零。接驳走廊给各个单元供水、供暖、供电。冬天可以先停用个别单元，往后再逐步拆走，回收原有构件。最后留在冰面上的，是一座能靠风力供电、远程维护的自动监测中心。",
+    "noteEn": "For this individual project at Columbia, I asked how a research station could keep taking measurements as fewer people stayed in Antarctica.\n\nI started by counting beds at McMurdo Station. Across five proposed phases, the count falls from 150 to 50 and eventually to zero. A service corridor supplies water, heat and power to plug-in modules. A crew could shut individual units down for winter, then dismantle them over time and reuse the parts. A wind-powered monitoring center would stay on the ice, maintained remotely."
   },
   "arch_mongolia_new_city": {
     "medium": "vinyl",
     "number": "05A",
     "images": [
       "/exhibits/arch_mongolia_new_city/img/01.webp",
+      "/exhibits/arch_mongolia_new_city/img/08-model-overhead.webp",
       "/exhibits/arch_mongolia_new_city/img/05.webp",
       "/exhibits/arch_mongolia_new_city/img/07.webp"
     ],
-    "note": "这是乌兰巴托南侧山脚下一座新城的总体规划。远看，双塔标出了城市中心。走到地面上，我更关心的是怎么用一条长长的曲线，把住宅组团、院子和公共建筑串起来。第二张图能看到公共建筑之间的连廊。\n\n在国内现在的建筑市场里，能有机会把这样的设计一路推敲到细节，简直像给大脑皮层做了一次按摩。",
-    "noteEn": "This is a master plan for a new town in the foothills south of Ulaanbaatar. From a distance, the twin towers mark the centre. At ground level I was more interested in how one long curve could connect the housing clusters, courtyards and public buildings. The second image shows the walkway between the public buildings.\n\nGiven the state of the architecture market back home in China, getting to think through a design like this down to the details felt like a massage for my cerebral cortex."
+    "note": "这是乌兰巴托南侧山脚下一座新城的总体规划。远看，双塔标出了城市中心。走到地面上，我更关心的是怎么用一条长长的曲线，把住宅组团、院子和公共建筑串起来。第二张是展厅模型的俯视图。顺着双塔之间的弧线往下看，步道绕过庭院，伸向两侧的住宅组团。第三张能看到公共建筑之间的连廊。\n\n在国内现在的建筑市场里，能有机会把这样的设计一路推敲到细节，简直像给大脑皮层做了一次按摩。",
+    "noteEn": "This is a master plan for a new town in the foothills south of Ulaanbaatar. From a distance, the twin towers mark the centre. At ground level I was more interested in how one long curve could connect the housing clusters, courtyards and public buildings. The second image looks straight down on the exhibition model. Follow the curve between the towers as the paths wind past courtyards and branch off toward the housing clusters. The third image shows the walkway between the public buildings.\n\nGiven the state of the architecture market back home in China, getting to think through a design like this down to the details felt like a massage for my cerebral cortex."
   },
   "arch_the_home_alive": {
     "medium": "vinyl",
@@ -134,8 +135,8 @@
       "/volumes/arch_sky_village-3.webp",
       "/exhibits/arch_sky_village/img/08-roof-garden.webp"
     ],
-    "note": "这个是大二时期的课设，讲的是社区的共享住宅。设计的根本逻辑是画出几条不同的隐私到公共的边界线，有什么事情是版隐私的，有什么活动可以是半公共的，什么是可以共享的？在布鲁克林这片多代共居住宅里，我爸接到面在二楼重新引入到场地之中，让整个场地在内部形成了一个局部的街道和社区，以及自己的共享功能，比如健身房等。",
-    "noteEn": "This was a second-year studio project on cohousing. I started by drawing a series of lines between private and public life. What do you want to keep semi-private? What activities could be semi-public? What would you be happy to share? For this multigenerational housing project in Brooklyn, I brought the street back into the site one floor above ground. That gave the residents a little street and a neighborhood of their own inside the complex, with shared facilities like a gym."
+    "note": "在普瑞特的 ARCH 301 设计课上，我和 Tiancheng Ye 一起做了这个多代共居住宅。我们先在图上画了几条线，试着分清从私密到公共的不同层次。哪些事想留在自己家里？哪些空间适合跟几户邻居合用？又有哪些活动可以向整个社区开放？\n\n在布鲁克林这块场地上，我们把街道引到二层。连桥从一组住宅通向另一组，沿途串起健身房、茶室和小舞台。出门走上一段，就有了碰见邻居的机会。",
+    "noteEn": "Tiancheng Ye and I designed this multigenerational housing project for ARCH 301 at Pratt. We started with a few lines on a plan. What belongs inside one home? What could a few neighbors share? Which activities could bring the whole neighborhood together?\n\nWe brought the street into the Brooklyn site one floor above ground. Bridges link clusters of homes, passing a gym, a tearoom and a small stage. Even a short walk gives you a chance to run into a neighbor."
   },
   "game_twin_gallery": {
     "medium": "vinyl",
@@ -283,7 +284,7 @@
       "/exhibits/photo_nyc_storybook/bound-edition.webp",
       "/exhibits/photo_nyc_storybook/page-06.webp"
     ],
-    "note": "在纽约的摄影书，我一直认为摄影是一个非常自我表达智商的一个行为，因为和音乐等其他艺术媒介一样，他拥有着一个非常强大的效果和能力：穿越时空将摄影那一刻寄宿在画面中的情感细致且毫无偏差的进行传递，投射到未来任何一个时间点，正在看这个照片的你身上。",
+    "note": "这是我在纽约做的一本摄影书。我一直觉得，摄影首先是一种自我表达。和音乐一样，它能穿过很长的时间。按下快门那一刻的感受留在了画面里。也许很多年以后，你翻到这一页，还能感受到我当时的心情。",
     "noteEn": "This is a photobook I made in New York. I’ve always felt that photography is, above all, an act of self-expression. Like music and other forms of art, it has this extraordinary power to travel through time and space. Whatever I felt the instant I took a photograph stays in the image. And whenever you happen to look at it, however far in the future, that feeling reaches you in every last detail, exactly as it was."
   },
   "game_shenzhen_waters": {

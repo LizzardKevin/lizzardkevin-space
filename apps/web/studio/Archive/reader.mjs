@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {archiveMentions} from '../../src/content/archiveMentions.ts'
 import {inkVertex,inkFragment,setInkGrid} from '../Web/ink.mjs'
 import {wrap} from '../Web/pixel-gallery.mjs'
 const {clamp}=T.MathUtils
@@ -37,15 +38,6 @@ const fragmentShader=inkFragment+`
 const family='"SPACE Ink","Microsoft YaHei","PingFang SC",sans-serif'
 const font=size=>'400 '+Math.round(size)+'px '+family
 const black='#000',secondary='rgba(0,0,0,.81)',muted='rgba(0,0,0,.62)'
-const profileWorks=[
-   ['arch_sovereignty_of_voices','联合国北草坪','lawn at the United Nations'],
-   ['arch_antarctic_station','南极的科考站','research station in Antarctica'],
-   ['photo_nyc_storybook','Memory Capsule','Memory Capsule'],
-   ['music_peekaboo_live','PeeKaBoo','PeeKaBoo'],
-   ['game_shenzhen_waters','深圳的三段水岸','fishing game'],
-   ['game_detective_study','推理游戏','AI detective'],
-   ['tool_voxnip','截语','VoXnip']
-]
 export function makeReader(a,editions){
  let lang=''
  const u={paperLight:{value:1},glyphs:{value:null},sheet:{value:new T.Vector3()},grid:{value:new T.Vector2()},
@@ -63,12 +55,7 @@ export function makeReader(a,editions){
     rows=[];links=[]
     function line(txt,h=size,color=black,step=1.49,works=false){
        pen.font=font(h)
-       const ranges=[]
-       if(works)for(const [id,zh,en] of profileWorks){
-          const word=lang==='en'?en:zh
-          const start=txt.indexOf(word)
-          if(start>=0)ranges.push({id,start,end:start+word.length})
-       }
+       const ranges=works?archiveMentions(txt,lang,kind):[]
        let cursor=0
        for(const text of wrap(pen,txt,max)){
           const cy=y+.585*h
@@ -103,7 +90,7 @@ export function makeReader(a,editions){
           line(s.number+'   /   '+s.period,.79*size,secondary,1.77)
           line(s.title,size*1.31,black,1.43)
           y+=size*.15
-          for(const body of s.paragraphs){line(body);y+=size*.48}
+          for(const body of s.paragraphs){line(body,size,black,1.49,true);y+=size*.48}
           y+=size*.97
        }
     }

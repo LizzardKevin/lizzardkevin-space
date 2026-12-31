@@ -11,6 +11,7 @@ for (const language of ["en", "zh"]) {
   assert(stories.length && stories.every(s => s.title.trim() && s.summary.trim()));
   for (const work of catalogue) {
     assert(work.title[language].trim(), "Missing title for " + work.id);
+    assert(work.subject[language].trim(), "Add a concise subject for the active drawer card " + work.id);
     assert(work.indexLabel[language].trim(), "Missing sleeve metadata for " + work.id);
     assert((language === "en" ? work.noteEn : work.note).trim(), "Missing projection note for " + work.id);
   }

@@ -45,7 +45,7 @@ export const generatedProfileByLanguage = {
         "number": "01",
         "title": "Education",
         "subtitle": "Pratt Institute · Columbia University GSAPP",
-        "summary": "At Pratt I studied how rooms fit together. At Columbia the questions moved outdoors, from a lawn at the United Nations to a research station in Antarctica.",
+        "summary": "At Pratt I studied how rooms fit together. At Columbia the questions moved outdoors, from the North Lawn at the United Nations to a research station in Antarctica.",
         "details": [
           "2022–2023 · Columbia University GSAPP, Manhattan, New York · M.S. Advanced Architectural Design.",
           "2017–2022 · Pratt Institute School of Architecture, Brooklyn, New York · Bachelor of Architecture (2022), minor in Interior Design."

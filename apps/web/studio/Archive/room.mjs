@@ -184,7 +184,7 @@ export function bindArchive(a,fx,tree,project,data){
     const key=reader.control(uv)
     if(key==='close')close()
     else if(key)open(key)
-    else if(active==='profile'){
+    else {
        const id=reader.workAt(uv)
        if(id)a.openWork(id)
     }

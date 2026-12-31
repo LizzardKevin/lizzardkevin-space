@@ -12,8 +12,10 @@ test("the STUDIO rack uses the same 16 work addresses and photographs as the gal
     "LP 05A","LP 05B","LP 06A","LP 06B","SD 01","USB 01","USB 02","USB 03",
   ]);
   assert.deepEqual(catalogue.map(item => item.images.length), [
-    5,5, 4,5, 4,5, 5,5, 3,5, 4,2, 4, 4,3,5
+    5,5, 4,5, 4,5, 5,5, 4,5, 4,2, 4, 4,3,5
   ], "Keep the selected plates with their own side, including four on 06A and the two portraits on 06B");
+  assert.match(catalogue.find(item => item.id === "arch_mongolia_new_city").images[1], /08-model-overhead\.webp$/,
+    "The second plate is the model view referenced in both editions.");
   for (const { id, images, color } of catalogue) {
     assert.ok(existsSync(publicPath("covers", id + ".webp")), "Missing sleeve for " + id);
     assert.match(color, /^#[0-9a-f]{6}$/i);

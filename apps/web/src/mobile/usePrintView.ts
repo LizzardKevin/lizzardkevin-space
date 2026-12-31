@@ -20,6 +20,14 @@ export function usePrintView(turn: (step: number) => void, canZoom: boolean) {
   const hand = useRef({ points: new Map<number, Point>(), pose: fit, origin: { x: 0, y: 0 },
     browsing: false, dragged: false, touch: false });
   const [zoomed, setZoomed] = useState(false);
+  const pending = useRef<{ at: Point; timer: number; run: () => void } | null>(null);
+
+  function cancelTap() {
+    const last = pending.current;
+    pending.current = null;
+    if (last) clearTimeout(last.timer);
+    return last;
+  }
 
   function position({ x, y, scale }: Pose) {
     const frame = surface.current;
@@ -27,13 +35,37 @@ export function usePrintView(turn: (step: number) => void, canZoom: boolean) {
     if (!frame || !image) return;
     const next = {
       scale,
-      x: limit(x, (image.offsetWidth * scale - frame.clientWidth) / 2),
-      y: limit(y, (image.offsetHeight * scale - frame.clientHeight) / 2),
+      // Clamp to the original print, not the taller or wider area around
+      // it. Otherwise a landscape print loses its focal point on the first pinch.
+      x: limit(x, image.offsetWidth * (scale - 1) / 2),
+      y: limit(y, image.offsetHeight * (scale - 1) / 2),
     };
     if ((hand.current.pose.scale > 1) !== (scale > 1)) setZoomed(scale > 1);
     hand.current.pose = next;
     image.style.transform = scale === 1 ? "" :
       "translate3d(" + next.x + "px," + next.y + "px,0) scale(" + scale + ")";
+  }
+
+  function tap(at: Point, step: number) {
+    if (!canZoom) return turn(step);
+    const prior = cancelTap();
+    if (prior && distance(prior.at, at) <= 26) {
+      if (hand.current.pose.scale > 1) return position(fit);
+      const box = surface.current!.getBoundingClientRect();
+      const scale = 2.5;
+      position({ scale,
+        x: (at.x - box.left - box.width / 2) * (1 - scale),
+        y: (at.y - box.top - box.height / 2) * (1 - scale),
+      });
+      return;
+    }
+    prior?.run();
+    const run = () => {
+      pending.current = null;
+      if (hand.current.pose.scale > 1) position(fit);
+      else turn(step);
+    };
+    pending.current = { at, run, timer: window.setTimeout(run, 230) };
   }
 
   useEffect(() => {
@@ -46,18 +78,20 @@ export function usePrintView(turn: (step: number) => void, canZoom: boolean) {
     const pageZoom = () => frame.toggleAttribute("data-page-zoom", (viewport?.scale ?? 1) > 1.01);
     pageZoom();
     viewport?.addEventListener("resize", pageZoom);
-    return () => { resized.disconnect(); viewport?.removeEventListener("resize", pageZoom); };
+    return () => { cancelTap(); resized.disconnect(); viewport?.removeEventListener("resize", pageZoom); };
   }, []);
 
   function press(e: PointerEvent<HTMLButtonElement>) {
     const h = hand.current;
     h.touch = e.pointerType === "touch";
     if (e.button !== 0 || (!canZoom && !e.isPrimary) || h.points.size >= 2 || (window.visualViewport?.scale ?? 1) > 1.01) return;
+    if (pending.current && distance(pending.current.at, point(e)) <= 26) clearTimeout(pending.current.timer);
     if (!h.points.size) {
       h.origin = point(e);
       h.browsing = h.pose.scale === 1;
       h.dragged = false;
     } else {
+      cancelTap();
       h.browsing = false;
       h.dragged = true;
     }
@@ -71,7 +105,10 @@ export function usePrintView(turn: (step: number) => void, canZoom: boolean) {
     const before = centre(h.points);
     h.points.set(e.pointerId, point(e));
     const after = centre(h.points);
-    if (distance(point(e), h.origin) > 8) h.dragged = true;
+    if (distance(point(e), h.origin) > 8) {
+      cancelTap();
+      h.dragged = true;
+    }
     if (h.browsing) return;
     const rect = surface.current!.getBoundingClientRect();
     const scale = Math.min(7, Math.max(1, h.pose.scale * after.span / before.span));
@@ -90,27 +127,32 @@ export function usePrintView(turn: (step: number) => void, canZoom: boolean) {
     const h = hand.current;
     if (!h.points.delete(e.pointerId)) return;
     if (e.type === "pointercancel") {
+      cancelTap();
       h.dragged = true;
       h.browsing = false;
     }
     if (h.points.size) return;
-    if (!h.browsing) {
-      if (h.pose.scale <= 1.04 || (h.touch && !h.dragged && distance(h.origin, point(e)) <= 8)) position(fit);
-      return;
-    }
     const dx = e.clientX - h.origin.x, dy = e.clientY - h.origin.y;
     h.dragged ||= Math.hypot(dx, dy) > 8;
+    if (h.touch && !h.dragged) return tap(point(e), step);
+    if (!h.browsing) {
+      if (h.pose.scale <= 1.04) position(fit);
+      return;
+    }
     if (Math.abs(dx) >= 26 && Math.abs(dx) > Math.abs(dy) * 1.2) turn(dx < 0 ? 1 : -1);
-    else if (!h.dragged && h.touch) turn(step);
   }
 
   function activate(step: number, fromPointer: boolean) {
     if (fromPointer && (hand.current.touch || hand.current.dragged || (window.visualViewport?.scale ?? 1) > 1.01)) return;
+    cancelTap();
     if (hand.current.pose.scale > 1) position(fit);
     else turn(step);
   }
 
-  const toggle = () => position(zoomed ? fit : { x: 0, y: 0, scale: 2.5 });
+  const toggle = () => {
+    cancelTap();
+    position(zoomed ? fit : { x: 0, y: 0, scale: 2.5 });
+  };
   // A browser can omit the synthetic click just after a pinch or fling.
   // Commit a touch on release. Keep native clicks for mouse and keyboard.
   return {

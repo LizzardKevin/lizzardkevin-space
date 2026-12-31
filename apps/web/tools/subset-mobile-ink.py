@@ -14,6 +14,7 @@ web = Path(__file__).resolve().parents[1]
 source = web / "public/fonts/space-ink/SPACE-Ink.woff2"
 target = web / "src/mobile/entry-ink.woff2"
 text = (web / "src/generated/exhibitLabels.generated.ts").read_text(encoding="utf-8")
+text += (web / "src/mobile/studioCatalogue.ts").read_text(encoding="utf-8")
 text += "中关于我作品个人简介开发日志播放收起返回声音陀螺仪·，。！：－（）「」"
 # Include the physical desk inscriptions and standee lines. The full face
 # remains available for custom text supplied by the visitor.

@@ -54,6 +54,7 @@ async function selectCard(id) {
   await card.tap();
   await page.locator('[data-project="'+id+'"][aria-pressed="true"]').waitFor();
   assert.equal(await page.locator(".projection-reader").count(),0);
+  await page.locator(".md-subject").waitFor();
   await card.tap();
   await page.waitForURL("**/works/"+id);
   await page.locator('.media-drawer[data-mode="peek"]').waitFor();
@@ -80,9 +81,9 @@ try {
   const picture=reader.locator(".projection-frame img");
   const src=await picture.getAttribute("src");
   await reader.locator(".projection-frame button").last().tap();
-  assert.notEqual(await picture.getAttribute("src"),src);
+  await page.waitForFunction(src => document.querySelector(".projection-frame img")?.getAttribute("src") !== src, src);
   await reader.locator(".projection-frame button").first().tap();
-  assert.equal(await picture.getAttribute("src"),src);
+  await page.waitForFunction(src => document.querySelector(".projection-frame img")?.getAttribute("src") === src, src);
   const zoom = reader.locator(".projection-magnify");
   const size = () => picture.evaluate(img => img.getBoundingClientRect().width);
   const originalWidth = await size();
@@ -111,6 +112,7 @@ try {
     await touch("touchEnd");
     assert.notEqual(await picture.getAttribute("src"), src, "Swiping a fitted image still turns exactly one page.");
     await reader.locator(".projection-frame button").first().tap();
+    await page.waitForFunction(src => document.querySelector(".projection-frame img")?.getAttribute("src") === src, src);
     await input.detach();
   }
   await page.getByRole("button", { name:"切换到英文" }).tap();
@@ -130,6 +132,17 @@ try {
   await page.locator('.md-key[aria-current="true"]').tap();
   await selectCard("photo_nyc_storybook");
   await reader.filter({hasText:'SD 01'}).waitFor();
+  await reader.locator(".projection-frame button").last().tap();
+  await reader.getByRole("status").filter({hasText:"02 / 04"}).waitFor();
+  const spread = await picture.getAttribute("src");
+  for (const enlarged of [true, false]) {
+    await page.touchscreen.tap(272,212);
+    await page.waitForTimeout(112);
+    await page.touchscreen.tap(273,213);
+    await page.waitForTimeout(320);
+    assert.equal(await reader.locator(".projection-frame").getAttribute("data-zoomed"), String(enlarged));
+    assert.equal(await picture.getAttribute("src"), spread, "Double tap must never advance the spread.");
+  }
   await page.locator('.md-key[aria-current="true"]').tap();
   await selectCard("tool_voxnip");
   const demo = page.locator(".demo-trigger");
@@ -146,6 +159,30 @@ try {
   await page.locator(".md-trigger").tap();
   await selectCard("game_detective_study");
   await checkFrame();
+  if (process.argv[3] !== "webkit") {
+    await page.setViewportSize({width:390,height:844});
+    await reader.locator(".projection-frame button").first().tap();
+    await reader.getByRole("status").filter({hasText:"05 / 05"}).waitFor();
+    await picture.evaluate(img => img.decode());
+    const input = await page.context().newCDPSession(page);
+    const point = async () => picture.evaluate(img => {
+      const b = img.getBoundingClientRect();
+      return {u:(243-b.x)/b.width, v:(291-b.y)/b.height};
+    });
+    const origin = await point();
+    const pinch = (type, half) => input.send("Input.dispatchTouchEvent", {
+      type, touchPoints:half ? [{id:1,x:243-half,y:291},{id:2,x:243+half,y:291}] : [],
+    });
+    await pinch("touchStart",27);
+    for (const gap of [38,50,68,84,102]) await pinch("touchMove",gap);
+    await pinch("touchEnd",0);
+    const end = await point();
+    const rect = await picture.boundingBox();
+    assert(rect.width > 1000 && Math.hypot((end.u-origin.u)*rect.width, (end.v-origin.v)*rect.height)<2,
+      "The chosen line of dialogue must stay under the midpoint of the pinch.");
+    await input.detach();
+    await zoom.tap();
+  }
   await page.locator(".studio-about").tap();
   await page.waitForURL("**/profile");
   await page.locator('.projection-reader[data-reader="archive"]').waitFor();
@@ -160,9 +197,17 @@ try {
   await page.getByRole("button", { name: "Switch to Chinese" }).tap();
   await page.waitForFunction(()=>document.title.startsWith("开发日志"),null,{timeout:3000});
   await page.setViewportSize({width:390,height:844});
+  const boat = page.locator("#devlog-14 a[href*='game_shenzhen_waters']");
+  await boat.scrollIntoViewIfNeeded();
+  const boatY = (await boat.boundingBox()).y;
+  await boat.tap();
+  await page.waitForURL("**/works/game_shenzhen_waters");
+  await page.locator(".studio-back").tap();
+  await boat.waitFor();
+  assert(Math.abs((await boat.boundingBox()).y - boatY) < 3, "Return to the same sentence in the log.");
   await page.locator(".projection-sections button").first().tap();
   const profile = page.locator(".projection-copy");
-  const link = profile.locator('a[href*="game_shenzhen_waters"]');
+  const link = profile.locator('#profile-experiments a[href*="game_shenzhen_waters"]');
   await link.scrollIntoViewIfNeeded();
   await page.waitForFunction(() => document.querySelector(".projection-copy")?.scrollTop > 100);
   const saved = await profile.evaluate(node => node.scrollTop);
