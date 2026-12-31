@@ -8660,20 +8660,20 @@
         "sha256": "d74f25d6ed916b39dfe3ac205cb5bd88e3f2a451fc07d09f7aeb045a4230e653"
       },
       {
+        "path": "apps/web/dist/assets/main-2oz3Moir.js",
+        "type": "javascript",
+        "phase": "shared/other",
+        "bytes": 2878881,
+        "gzipBytes": 1927909,
+        "sha256": "86711916549c8a87079850daae3442da009980e60dbda64a335f5e2be90e45ff"
+      },
+      {
         "path": "apps/web/dist/assets/main-CEMpojsu.css",
         "type": "stylesheet",
         "phase": "shared/other",
         "bytes": 5272,
         "gzipBytes": 1623,
         "sha256": "1044d6923f67048a018bf0b0f468136ddd2d0103e1228d8b3e3ed697b185e5cb"
-      },
-      {
-        "path": "apps/web/dist/assets/main-CgA-wqW7.js",
-        "type": "javascript",
-        "phase": "shared/other",
-        "bytes": 2878578,
-        "gzipBytes": 1927794,
-        "sha256": "6164ed5e1c188b299ea5f65589be49950523dcc13df884461d680d8e891305ca"
       },
       {
         "path": "apps/web/dist/assets/meshopt_decoder-DDLmvpjg.js",
@@ -8780,12 +8780,12 @@
         "sha256": "eb1081243e2e66153bc8fee38f04e0aea96746d956523a7aae99932510ffdeaf"
       },
       {
-        "path": "apps/web/dist/assets/studio-CjuwLxdh.js",
+        "path": "apps/web/dist/assets/studio-C6zmw0su.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 4178,
         "gzipBytes": 1989,
-        "sha256": "8319a7b34664ef161a47ac454738c0850071c1f48074e900c5198af47345a562"
+        "sha256": "27f2ab823aee735c19b74cbe942e18d346a3634b3651d1b9842e59ea7c965044"
       },
       {
         "path": "apps/web/dist/assets/studio-dark-CVT0OUkK.webp",
@@ -8924,12 +8924,12 @@
         "sha256": "3f4fbd72289c86dfe6e3a4f321d351977ed6a6fd55dd265ced3dd4eeaffe6064"
       },
       {
-        "path": "apps/web/dist/assets/touch-j30WpEjz.js",
+        "path": "apps/web/dist/assets/touch-LUzICN3b.js",
         "type": "javascript",
         "phase": "shared/other",
         "bytes": 4504,
-        "gzipBytes": 2436,
-        "sha256": "b477c397244a98f5762cc79eeac7e250b91f448a2cdc7b67ae805eaaca3c3d3c"
+        "gzipBytes": 2434,
+        "sha256": "6b0f9e5f969a11dbbf1142cdf7344b4829c9838f2c8aaefe9809d42c78a2fec8"
       },
       {
         "path": "apps/web/dist/assets/turntable-dark-C1vASi4X.webp",
@@ -11208,8 +11208,8 @@
         "type": "html",
         "phase": "shared/other",
         "bytes": 599,
-        "gzipBytes": 348,
-        "sha256": "7158f4f4b429dded9fbd3940601fb0e673b99b7bc689f93c7fb9c44b2f6daeb8"
+        "gzipBytes": 349,
+        "sha256": "80417e5b437df3cf531e9b4e768b8bf501d595dc167c4c7ffdcd1f5a9c7e20a8"
       },
       {
         "path": "apps/web/dist/studio/samples/01.mp3",
@@ -11801,7 +11801,7 @@
         "phase": "shared/other",
         "bytes": 525,
         "gzipBytes": 337,
-        "sha256": "7d466736e948b3a82d33ec377fdcc7af9452e23c48e3c243ca5df8fb0becf651"
+        "sha256": "06a4675f069557fc59993fb7575aad4680f5b6f3422490cea86d837650cf1001"
       },
       {
         "path": "apps/web/dist/volumes/arch_3d_printing_architecture-1.webp",
@@ -12230,8 +12230,8 @@
     ],
     "totals": {
       "files": 478,
-      "bytes": 254075996,
-      "gzipBytes": 3705668,
+      "bytes": 254076299,
+      "gzipBytes": 3705782,
       "byPhase": {
         "audio": {
           "files": 8,
@@ -12263,7 +12263,7 @@
         },
         "shared/other": {
           "files": 173,
-          "bytes": 26998353
+          "bytes": 26998656
         },
         "studio/interactive": {
           "files": 1,

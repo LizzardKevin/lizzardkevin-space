@@ -67,6 +67,38 @@ async function exercise(touch) {
     }
     await page.mouse.click(...await project(target), {delay:65});
   }
+  async function exposure(zone) {
+    const png = await page.screenshot({clip:zone});
+    return page.evaluate(async data => {
+      const image = new Image();
+      image.src = "data:image/png;base64," + data;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(image, 0, 0);
+      const pixels = ctx.getImageData(0,0,image.width,image.height).data;
+      const luminance = [];
+      const linear = byte => byte < 11 ? byte/3294.6 : ((byte/255+.055)/1.055)**2.4;
+      for (let j=0;j<pixels.length;j+=4) {
+        luminance.push(.2126*linear(pixels[j])+.7152*linear(pixels[j+1])+.0722*linear(pixels[j+2]));
+      }
+      luminance.sort((a,b)=>a-b);
+      const high = luminance[Math.floor(luminance.length*.98)];
+      return {high, contrast:(.05+high)/(.05+luminance[Math.floor(luminance.length*.03)])};
+    }, png.toString("base64"));
+  }
+  if (touch) {
+    // A printed card and the acrylic share an emissive texture, but only
+    // the card changes its lighting and draw order when picked up.
+    const center = await frame.evaluate(name => {
+      const print = window.printer.scene.getObjectByName(name);
+      print.geometry.computeBoundingBox();
+      return print.localToWorld(print.geometry.boundingBox.getCenter(print.position.clone())).toArray();
+    }, assembly.standee.print);
+    const [x,y] = await project(center);
+    const {high} = await exposure({x:Math.round(x)-6, y:Math.round(y)-9, width:12, height:15});
+    assert(high > .32, "The standee's printed face has lost its lighting.");
+  }
   const evidence = await frame.evaluate(() => {
     const {scene} = window.printer;
     const mark = scene.getObjectByName("T_IDSticker");
@@ -163,23 +195,7 @@ async function exercise(touch) {
     const zone = { x:174, y:410, width:42, height:24 };
     for (let i=0; i<4; i++) {
       await page.waitForTimeout(280);
-      const png = await page.screenshot({clip:zone});
-      const contrast = await page.evaluate(async data => {
-        const image = new Image();
-        image.src = "data:image/png;base64," + data;
-        await image.decode();
-        const canvas = document.createElement("canvas");
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(image, 0, 0);
-        const pixels = ctx.getImageData(0,0,image.width,image.height).data;
-        const luminance = [];
-        const linear = byte => byte < 11 ? byte/3294.6 : ((byte/255+.055)/1.055)**2.4;
-        for (let j=0;j<pixels.length;j+=4) {
-          luminance.push(.2126*linear(pixels[j])+.7152*linear(pixels[j+1])+.0722*linear(pixels[j+2]));
-        }
-        luminance.sort((a,b)=>a-b);
-        return (.05+luminance[Math.floor(luminance.length*.98)])/(.05+luminance[Math.floor(luminance.length*.03)]);
-      }, png.toString("base64"));
+      const {contrast} = await exposure(zone);
       assert(contrast > 3, "Keep the lifted name visible across bright bands, contrast was " + contrast);
     }
   }

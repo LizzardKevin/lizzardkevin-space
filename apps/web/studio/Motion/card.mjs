@@ -251,7 +251,7 @@ void main(){
   c.translate(600,300)
   c.scale(.5*c.measureText(spec.name).width+size*1.2,size*1.42)
   const ink=c.createRadialGradient(0,0,0,0,0,1)
-  ink.addColorStop(0,'#03060c75');ink.addColorStop(.48,'#03060c60');ink.addColorStop(1,'#03060c00')
+  ink.addColorStop(0,'#03060ca6');ink.addColorStop(.54,'#03060c91');ink.addColorStop(1,'#03060c00')
   c.fillStyle=ink;c.fillRect(-1,-1,2,2)
   c.restore()
   c.shadowColor='#080923c0';c.shadowBlur=w*.006;c.shadowOffsetY=w*.0018

@@ -78,7 +78,12 @@ void main(){
  float light=.34+.19*world.y+.33*key+.29*fill;
  float shine=.26+.18*rough+cards*(.92-.49*rough);
  vec3 col=diffuseColor.rgb*mix(light,shine,metal);
- col+=vec3(.033*cards+.038*rim)*(1.-metal)+emission;
+ #ifdef PRINTED_INK
+  // On the paper, the same animated ink modulates both light and color.
+  col+=diffuseColor.rgb*emission+.005*vec3(cards+rim);
+ #else
+  col+=vec3(.033*cards+.038*rim)*(1.-metal)+emission;
+ #endif
  if(finish.z>0.){
    col=vec3(.34,.385,.43)+cards*.33+rim*.18;
    diffuseColor.a*=min(.84,finish.z+.38*rim+.11*cards);
@@ -94,8 +99,9 @@ function coating(source){
  if(key.endsWith('::spine')||key.endsWith('|archive-peel'))return null
  const lens=source.name==='Tactile / LensCrystal'
  const glass=source.transmission>0||lens
+ const ink=source.map?.isCanvasTexture&&source.emissiveMap===source.map
  const material=new T.ShaderMaterial({
-   vertexShader,fragmentShader,
+   vertexShader,fragmentShader,defines:ink?{PRINTED_INK:1}:{},
    uniforms:{
      tint:{value:source.color},emission:{value:new T.Color()},
      alphaTest:{value:source.alphaTest},
@@ -120,9 +126,7 @@ export function phonePass(scene,invalidate){
  let batches,detail
  let frame=0
  function finish(m){
-   // Printed cards animate their emissive map and draw order on pickup.
-   // The uniform-only coating would brighten even the darkest ink.
-   if(!m?.isMeshStandardMaterial||m.alphaMap||m.emissiveMap)return m
+   if(!m?.isMeshStandardMaterial||m.alphaMap)return m
    let mat=coatings.get(m)
    if(mat===undefined){
       mat=coating(m)
@@ -132,6 +136,10 @@ export function phonePass(scene,invalidate){
    if(mat.userData.frame===frame)return mat
    mat.userData.frame=frame
    const u=mat.uniforms
+   if(mat.defines.PRINTED_INK){
+      mat.transparent=m.transparent
+      mat.depthTest=m.depthTest
+   }
    u.emission.value.copy(m.emissive).multiplyScalar(m.emissiveIntensity)
    const haze=m.transmission>0 ? .23 : m.name==='Tactile / LensCrystal' ? .13 : 0
    u.finish.value.set(m.roughness,m.metalness,haze,m.opacity)
