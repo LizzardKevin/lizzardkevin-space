@@ -242,11 +242,19 @@ void main(){
     c.fillStyle=shade;c.fillRect(0,390,1200,210)
   }
   c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff'
-  c.shadowColor='#08092388';c.shadowBlur=w*.012;c.shadowOffsetY=w*.0018
   const face=' Arial,"Microsoft YaHei",sans-serif'
   c.font='bold 76px'+face
   const size=Math.min(76,76*1024/Math.max(1,c.measureText(spec.name).width))
   c.font='bold '+size+'px'+face
+  // Keep the brightest part of the moving band from washing out thin strokes.
+  c.save()
+  c.translate(600,300)
+  c.scale(.5*c.measureText(spec.name).width+size*1.2,size*1.42)
+  const ink=c.createRadialGradient(0,0,0,0,0,1)
+  ink.addColorStop(0,'#03060c75');ink.addColorStop(.48,'#03060c60');ink.addColorStop(1,'#03060c00')
+  c.fillStyle=ink;c.fillRect(-1,-1,2,2)
+  c.restore()
+  c.shadowColor='#080923c0';c.shadowBlur=w*.006;c.shadowOffsetY=w*.0018
   c.fillText(spec.name,600,300)
   if(mode==='card'){
     c.shadowBlur=0;c.shadowOffsetY=0;c.fillStyle='#ffffffeb'

@@ -309,6 +309,11 @@ test("the lightweight turntable keeps real actions and stays within its angle sh
     assert.equal(pickTurntable(view,tx,ty),"profile");
     assert.equal(pickTurntable(view,bx,by),"journal");
     assert.equal(pickTurntable(view,sx,sy),"arch_treehabitat");
+    for (const id of ["arch_storyline_studio", "game_twin_gallery", "photo_nyc_storybook", "tool_voxnip"]) {
+      assert.equal(pickTurntable(view, sx, sy, id), id, "Confirm the raised card at every camera angle");
+      assert.equal(pickTurntable(view, tx, ty, id), "profile");
+      assert.equal(pickTurntable(view, bx, by, id), "journal");
+    }
     assert.equal(pickTurntable(view,lx,ly),"arch_treehabitat");
     assert.equal(pickTurntable(view,rx,ry),"arch_sky_village");
     assert.equal(pickTurntable(view,mx,my),"tool_voxnip");

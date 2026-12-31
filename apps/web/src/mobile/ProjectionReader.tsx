@@ -1,9 +1,12 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { voxnipWordmark } from "../content/voxnip";
 import type { SupportedLanguage } from "../i18n/resolveInitialLanguage";
 import { Screening } from "../media/Screening";
+import { DemoClip } from "../media/DemoClip";
 import { publicAssetUrl } from "../platform/publicAssets";
 import type { StudioItem } from "./studioCatalogue";
+import type { ArchiveBookmarks } from "./ArchiveText";
+import { usePrintView } from "./usePrintView";
 import "./projectionReader.css";
 
 const ArchiveText = lazy(() => import("./ArchiveText"));
@@ -11,6 +14,7 @@ type Archive = "profile" | "journal";
 type ReaderProps = {
   work?: StudioItem;
   archive?: Archive;
+  bookmarks: ArchiveBookmarks;
   anchor?: string;
   language: SupportedLanguage;
   dark: boolean;
@@ -18,7 +22,7 @@ type ReaderProps = {
   onArchive: (next: Archive) => void;
 };
 
-export function ProjectionReader({ work, archive, anchor, language, dark, sound, onArchive }: ReaderProps) {
+export function ProjectionReader({ work, archive, anchor, bookmarks, language, dark, sound, onArchive }: ReaderProps) {
   if (work) return <WorkProjection key={work.id} work={work} language={language} dark={dark} sound={sound} />;
   if (!archive) return null;
   const zh = language === "zh";
@@ -30,7 +34,7 @@ export function ProjectionReader({ work, archive, anchor, language, dark, sound,
           onClick={() => { if (section !== archive) onArchive(section); }}>{names[section]}</button>)}
     </nav>
     <Suspense fallback={null}>
-      <ArchiveText section={archive} anchor={anchor} language={language} />
+      <ArchiveText positions={bookmarks} section={archive} anchor={anchor} language={language} />
     </Suspense>
   </section>;
 }
@@ -58,6 +62,7 @@ function WorkProjection({ work, language, dark, sound }: Pick<ReaderProps, "lang
       </h2>
       <div className="projection-credit">
         <span>{work.indexLabel[language]}</span>
+        {work.id === "tool_voxnip" && <DemoClip zh={zh} />}
         {"film" in work && <Screening film={work.film} title={title} zh={zh} sound={sound} />}
       </div>
       <p>{zh ? work.note : work.noteEn}</p>
@@ -71,8 +76,6 @@ function Photographs({ work, language, dark }: { work: StudioItem; language: Sup
     return matchMedia("(prefers-reduced-motion: reduce)").matches ? "pair" : "preview";
   });
   const showPair = useCallback(() => setFrame("pair"), []);
-  const start = useRef<{ id: number; x: number; y: number } | null>(null);
-  const dragged = useRef(false);
   const count = work.images.length;
   const zh = language === "zh";
   const logo = work.id === "tool_voxnip" && frame === 0;
@@ -89,36 +92,17 @@ function Photographs({ work, language, dark }: { work: StudioItem; language: Sup
     return step < 0 ? (zh ? "上一张" : "Previous photo") : (zh ? "下一张" : "Next photo");
   }
 
-  function press(event: PointerEvent<HTMLButtonElement>) {
-    if (!event.isPrimary || event.button !== 0) {
-      start.current = null;
-      dragged.current = true;
-      return;
-    }
-    dragged.current = false;
-    start.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }
-
-  function release(event: PointerEvent<HTMLButtonElement>) {
-    const point = start.current;
-    if (point?.id !== event.pointerId) return;
-    start.current = null;
-    const x = event.clientX - point.x;
-    const y = event.clientY - point.y;
-    // A swipe can finish on the opposite half and still dispatch a click.
-    dragged.current = Math.hypot(x, y) > 10;
-    if (Math.abs(x) >= 26 && Math.abs(x) > Math.abs(y) * 1.2) turn(x < 0 ? 1 : -1);
-  }
+  const { surface, zoomed, activate, toggle, events } = usePrintView(turn, frame !== "preview");
+  const zoomAction = zoomed ? (zh ? "还原图片" : "Fit image") : (zh ? "放大图片" : "Zoom in");
 
   return <figure className="projection-photos"
     onKeyDown={event => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
-      turn(event.key === "ArrowRight" ? 1 : -1);
+      activate(event.key === "ArrowRight" ? 1 : -1, false);
     }}>
-    <div className="projection-frame">
+    <div className="projection-frame" ref={surface} data-zoomed={zoomed}>
       {frame === "preview" && "film" in work &&
         <SilentPreview id={work.id} src={work.film.preview} onFinish={showPair} />}
       {typeof frame === "number"
@@ -130,19 +114,24 @@ function Photographs({ work, language, dark }: { work: StudioItem; language: Sup
           </div>)}
         </div>}
       {count > 1 && (frame === "preview" ? [1] : [-1, 1]).map(step =>
-        <button key={step} type="button" aria-label={action(step)}
-          onPointerDown={press} onPointerUp={release} onPointerCancel={() => { start.current = null; }}
-          onClick={event => { if (!dragged.current || event.detail === 0) turn(step); }} />)}
+        <button key={step} type="button" aria-label={zoomed ? zoomAction : action(step)}
+          {...events(step)} onClick={event => activate(step, event.detail !== 0)} />)}
     </div>
     <figcaption>
       <span><i style={{ backgroundColor: work.color }} />{work.code}</span>
       <span className="projection-steps" aria-hidden="true">
         {work.images.map((image, i) => <i key={image} data-active={frame === "pair" || frame === i} />)}
       </span>
-      <span role="status" aria-atomic="true">
-        {frame === "preview" ? (zh ? "预览" : "Preview") : frame === "pair" ? "01 + 02" :
-          String(frame + 1).padStart(2, "0") + " / " + String(count).padStart(2, "0")}
-      </span>
+      {frame === "preview" ? <span role="status">{zh ? "预览" : "Preview"}</span> :
+        <button type="button" className="projection-magnify" {...toggle} aria-label={zoomAction}>
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true"
+            stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+            <circle cx="8" cy="8" r="6" /><path d="M12.5 12.5 18 18M5.5 8h5" />
+            {!zoomed && <path d="M8 5.5v5" />}
+          </svg>
+          <span role="status" aria-atomic="true">{frame === "pair" ? "01 + 02" :
+            String(frame + 1).padStart(2, "0") + " / " + String(count).padStart(2, "0")}</span>
+        </button>}
     </figcaption>
   </figure>;
 }

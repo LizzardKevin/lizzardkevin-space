@@ -1,0 +1,21 @@
+.work-demo { width: min(90vw, 1280px); padding: 0; border: 0; color: white; background: #16171a; }
+.work-demo::backdrop { background: #101114e8; }
+.work-demo video { display: block; width: 100%; max-height: 78vh; cursor: auto !important; }
+.work-demo footer { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: 6px 16px; font: 14px/1.4 system-ui; }
+.work-demo button {
+  align-self: center;
+  min-height: 44px;
+  min-width: 52px;
+  flex: none;
+  font: inherit;
+  color: inherit;
+  border: none;
+  padding: 8px 0;
+  background: none;
+  cursor: pointer !important;
+}
+@media (pointer: coarse) {
+  .work-demo { width: min(100vw, 1280px); max-width: 100%; max-height: 100dvh; margin: auto; }
+  .work-demo video { max-height: calc(100dvh - 74px - env(safe-area-inset-bottom)); }
+  .work-demo footer { padding: 5px max(12px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); }
+}

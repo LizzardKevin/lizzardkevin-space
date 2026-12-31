@@ -7,6 +7,7 @@ import { StudioPlayer } from "./StudioPlayer";
 import { StudioIntro } from "./StudioAtmosphere";
 import { projectionPath } from "./mobileRouteView";
 import type { StudioItem } from "./studioCatalogue";
+import type { ArchiveBookmarks } from "./ArchiveText";
 import { MediaDrawer } from "./MediaDrawer";
 import { dissolve, type Target } from "./projectionDust";
 import "./studio.css";
@@ -40,6 +41,8 @@ export function Studio({ visible, directory, language, dark, tools, work, archiv
   const [view] = useState(createView);
   const home = useRef<HTMLElement>(null);
   const ink = useRef<HTMLCanvasElement>(null);
+  // Keep both reading positions while the visitor follows a work link.
+  const bookmarks: ArchiveBookmarks = useRef(new Map());
   const anchors = useRef<Partial<Record<Archive,Point>>>({});
   const previous = useRef("");
   const departing = useRef("");
@@ -205,7 +208,7 @@ export function Studio({ visible, directory, language, dark, tools, work, archiv
       onReady={setReady} onSource={(id, point) => { anchors.current[id] = point; }} />
     {opened && <div key={archive ? "archive" : selection} className="studio-projection" data-archive={!!archive}>
       <Suspense fallback={null}>
-        <ProjectionReader work={work} archive={archive} anchor={anchor} language={language}
+        <ProjectionReader bookmarks={bookmarks} work={work} archive={archive} anchor={anchor} language={language}
           dark={dark} sound={sound !== false} onArchive={select} />
       </Suspense>
     </div>}

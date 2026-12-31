@@ -83,6 +83,36 @@ try {
   assert.notEqual(await picture.getAttribute("src"),src);
   await reader.locator(".projection-frame button").first().tap();
   assert.equal(await picture.getAttribute("src"),src);
+  const zoom = reader.locator(".projection-magnify");
+  const size = () => picture.evaluate(img => img.getBoundingClientRect().width);
+  const originalWidth = await size();
+  await zoom.tap();
+  assert(await size() > originalWidth * 2);
+  await zoom.tap();
+  if (process.argv[3] !== "webkit") {
+    const input = await page.context().newCDPSession(page);
+    const touch = (type, ...xx) => input.send("Input.dispatchTouchEvent", {
+      type, touchPoints:xx.map((x,i) => ({id:i+1,x,y:210})),
+    });
+    await touch("touchStart",145,245);
+    await touch("touchMove",95,295);
+    await touch("touchEnd");
+    assert(await size() > originalWidth * 1.6);
+    const left = () => picture.evaluate(img => img.getBoundingClientRect().left);
+    const startX = await left();
+    await touch("touchStart",162);
+    await touch("touchMove",250);
+    await touch("touchEnd");
+    assert(await left() > startX + 40);
+    assert.equal(await picture.getAttribute("src"), src, "Dragging a magnified plan must never turn the page.");
+    await zoom.tap();
+    await touch("touchStart",250);
+    await touch("touchMove",128);
+    await touch("touchEnd");
+    assert.notEqual(await picture.getAttribute("src"), src, "Swiping a fitted image still turns exactly one page.");
+    await reader.locator(".projection-frame button").first().tap();
+    await input.detach();
+  }
   await page.getByRole("button", { name:"切换到英文" }).tap();
   await page.getByRole("button", { name:"Switch to Chinese" }).waitFor();
   assert.equal(await page.locator(".studio-about").innerText(),"About");
@@ -100,6 +130,15 @@ try {
   await page.locator('.md-key[aria-current="true"]').tap();
   await selectCard("photo_nyc_storybook");
   await reader.filter({hasText:'SD 01'}).waitFor();
+  await page.locator('.md-key[aria-current="true"]').tap();
+  await selectCard("tool_voxnip");
+  const demo = page.locator(".demo-trigger");
+  await demo.waitFor();
+  assert(!openingRequests.some(url=>url.endsWith("showcase.mp4")), "Do not download the demo before an explicit tap.");
+  await demo.tap();
+  await page.waitForFunction(() => document.querySelector(".work-demo[open] video")?.currentTime > 0);
+  await page.locator(".work-demo[open] button").tap();
+  await page.locator(".work-demo[open]").waitFor({state:"detached"});
   await page.getByRole("button", {name:"收起投影"}).tap();
   await reader.waitFor({state:"detached"});
   await page.setViewportSize({width:844,height:390});
@@ -120,6 +159,22 @@ try {
   await page.waitForFunction(()=>document.title.startsWith("Dev Stories"),null,{timeout:3000});
   await page.getByRole("button", { name: "Switch to Chinese" }).tap();
   await page.waitForFunction(()=>document.title.startsWith("开发日志"),null,{timeout:3000});
+  await page.setViewportSize({width:390,height:844});
+  await page.locator(".projection-sections button").first().tap();
+  const profile = page.locator(".projection-copy");
+  const link = profile.locator('a[href*="game_shenzhen_waters"]');
+  await link.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.querySelector(".projection-copy")?.scrollTop > 100);
+  const saved = await profile.evaluate(node => node.scrollTop);
+  for (const back of ["site", "browser"]) {
+    await link.tap();
+    await page.waitForURL("**/works/game_shenzhen_waters");
+    await page.locator(".projection-title").waitFor();
+    if (back === "site") await page.locator(".studio-back").tap();
+    else await page.goBack();
+    await link.waitFor();
+    await page.waitForFunction(y => Math.abs(document.querySelector(".projection-copy").scrollTop - y) < 3, saved);
+  }
   assert.equal(frames, 1, "Keep one machine through reading, history and rotation");
 
   await page.route("**/studio/touch.html", route =>

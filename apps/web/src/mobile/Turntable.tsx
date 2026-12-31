@@ -21,7 +21,11 @@ export function Turntable({ view, dark, highlight, onSelect, onHold, loading, on
   const [ready, setPainted] = useState(false);
   useEffect(() => { preview.current?.dispatchEvent(new Event("studio-paint")); }, [dark, highlight]);
   const shown = useRef(homeFrame);
-  const select = useEffectEvent(onSelect);
+  const select = useEffectEvent((index: number, x: number, y: number) => {
+    const id = pickTurntable(index, x, y, highlight);
+    if (id) onSelect(id);
+    else view.setHand(centre);
+  });
   useEffect(() => {
     const canvas = preview.current!;
     const control = new AbortController();
@@ -94,9 +98,7 @@ export function Turntable({ view, dark, highlight, onSelect, onHold, loading, on
         const { zoom = 1, panX = 0, panY = 0 } = view.pose;
         const x = (start.clientX - bounds.left - bounds.width * (.5 + panX)) / (scale * width * zoom);
         const y = (start.clientY - bounds.top - (bounds.height + pad * zoom) / 2 - bounds.height * panY) / (scale * height * zoom);
-        const id = pickTurntable(frameFor(combineView(view.hand, view.tilt)), (x + .5) * 1000, (y + .5) * 1000);
-        if (id) select(id);
-        else view.setHand(centre);
+        select(frameFor(combineView(view.hand, view.tilt)), (x + .5) * 1000, (y + .5) * 1000);
         onHold(false);
       },
     });

@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { workRoute } from "../app/routeConfig";
 import type { SupportedLanguage } from "../i18n/resolveInitialLanguage";
@@ -7,17 +7,18 @@ import { generatedProfileByLanguage } from "../generated/profile.generated";
 
 type Section = "profile" | "journal";
 type Position = { anchor?: string; id: string; fraction: number };
+export type ArchiveBookmarks = RefObject<Map<Section, Position>>;
 
-export default function ArchiveText({ section, anchor, language }: {
+export default function ArchiveText({ section, anchor, language, positions }: {
+  positions: ArchiveBookmarks;
   section: Section; anchor?: string; language: SupportedLanguage;
 }) {
   const paper = useRef<HTMLElement>(null);
-  const positions = useRef<Partial<Record<Section, Position>>>({});
 
   // Keep the current paragraph in view as its translation reflows.
   useLayoutEffect(() => {
     const el = paper.current!;
-    const saved = positions.current[section];
+    const saved = positions.current.get(section);
     const position = saved?.anchor === anchor ? saved : anchor && { id: anchor, fraction: 0 };
     const entry = position && el.querySelector<HTMLElement>("#" + CSS.escape(position.id));
     if (!entry || !position) {
@@ -35,7 +36,7 @@ export default function ArchiveText({ section, anchor, language }: {
       if (active && el.scrollTop === top) restore();
     });
     return () => { active = false; };
-  }, [section, anchor, language]);
+  }, [section, anchor, language, positions]);
 
   return <article className="projection-copy" ref={paper} tabIndex={0}
     aria-label={section === "profile" ? (language === "zh" ? "个人简介" : "Profile") : (language === "zh" ? "开发日志" : "Dev Log")}
@@ -43,7 +44,7 @@ export default function ArchiveText({ section, anchor, language }: {
       const entries = Array.from(el.children) as HTMLElement[];
       const top = el.scrollTop + entries[0].offsetTop;
       const entry = entries.findLast(item => item.offsetTop <= top + 1) ?? entries[0];
-      positions.current[section] = { anchor, id: entry.id, fraction: (top - entry.offsetTop) / entry.offsetHeight };
+      positions.current.set(section, { anchor, id: entry.id, fraction: (top - entry.offsetTop) / entry.offsetHeight });
     }}>
     {section === "profile" ? <Profile language={language} /> :
       generatedDevStoriesByLanguage[language].toReversed().map(entry =>

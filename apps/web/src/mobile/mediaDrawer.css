@@ -133,6 +133,13 @@
   height: auto;
   filter: drop-shadow(0 1px 0 #fff3);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .md-play { transform-origin: center; animation: md-confirm .38s var(--md-ease); }
+  @keyframes md-confirm {
+    from { transform: scale(.52); }
+    55% { transform: scale(1.18); }
+  }
+}
 .md-card::after {
   content: "";
   position: absolute;

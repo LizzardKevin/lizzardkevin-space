@@ -5,7 +5,7 @@ import { resolveDesktopRoute } from "./desktopRoute";
 import { exhibitSummary } from "../space/exhibitContentSummary";
 import { releaseSpacePointerLock } from "../space/requestSpacePointerLock";
 import collection from "../space/volume/collection.json";
-import { DemoClip } from "./DemoClip";
+import { DemoClip } from "../media/DemoClip";
 import { Screening } from "../media/Screening";
 import { StudioProjection, type Projection } from "./studioProjection";
 import { exhibitIndexLabels } from "../generated/exhibitLabels.generated";

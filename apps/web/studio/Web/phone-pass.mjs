@@ -120,7 +120,9 @@ export function phonePass(scene,invalidate){
  let batches,detail
  let frame=0
  function finish(m){
-   if(!m?.isMeshStandardMaterial||m.alphaMap)return m
+   // Printed cards animate their emissive map and draw order on pickup.
+   // The uniform-only coating would brighten even the darkest ink.
+   if(!m?.isMeshStandardMaterial||m.alphaMap||m.emissiveMap)return m
    let mat=coatings.get(m)
    if(mat===undefined){
       mat=coating(m)

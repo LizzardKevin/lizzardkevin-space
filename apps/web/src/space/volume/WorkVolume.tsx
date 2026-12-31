@@ -5,7 +5,7 @@ import { onOuterMargin } from "./framing";
 import { flushSync } from "react-dom";
 import { documentTitle } from "../../app/sitePreview";
 import { loadExhibitContentPartial } from "../../exhibits/exhibitContent";
-import { DemoClip } from "../../desktop/DemoClip";
+import { DemoClip } from "../../media/DemoClip";
 import { Screening } from "../../media/Screening";
 import { normalizeSupportedLanguage } from "../../i18n/resolveInitialLanguage";
 import { publicAssetUrl } from "../../platform/publicAssets";

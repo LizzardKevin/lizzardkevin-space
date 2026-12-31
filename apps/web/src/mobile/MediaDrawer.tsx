@@ -228,7 +228,7 @@ export function MediaDrawer({ mode, current, highlight, language, onMode, onPick
             return <div className="md-slot" key={item.id}>
               <DrawerButton className="md-key" data-project={item.id}
                 aria-pressed={open ? selected : undefined} aria-current={active || undefined}
-                aria-label={open ? name : (zh ? "展开作品" : "Show works") + " · " + name}
+                aria-label={selected ? (zh ? "打开" : "Open ") + name : open ? name : (zh ? "展开作品" : "Show works") + " · " + name}
                 onFocus={e => {
                   if (e.currentTarget.matches(":focus-visible")) reveal(e.currentTarget.parentElement!);
                 }}
@@ -253,7 +253,7 @@ export function MediaDrawer({ mode, current, highlight, language, onMode, onPick
                   style={{ "--tint": item.color, "--stamp": stampColor(item.color) } as CSSProperties}>
                   <span className="md-cap">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.15"
-                      strokeLinecap="round" strokeLinejoin="round"><path d={marks[item.id]} /></svg>
+                      strokeLinecap="round" strokeLinejoin="round">{selected ? <path className="md-play" fill="currentColor" d="M7 5.5 18 12 7 18.5Z" /> : <path d={marks[item.id]} />}</svg>
                   </span>
                   <span className="md-print"><span data-long={name.length > 17}>{name}</span></span>
                 </span>

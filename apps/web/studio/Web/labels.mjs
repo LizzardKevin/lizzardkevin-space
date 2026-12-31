@@ -256,7 +256,8 @@ export function printTable(a,source,fx,shadow){
    const destination=a.camera.localToWorld(view.multiplyScalar(-distance/view.z))
    const [w,h]=a.size
    const width=Math.min(.849*w,1.305*h)
-   const scale=2*distance*Math.tan(T.MathUtils.degToRad(a.camera.fov*.5))*width/h/paperW
+   // Include the camera view offset so a pinch on the desk cannot crop the lifted print.
+   const scale=2*distance*width/(w*paperW*a.camera.projectionMatrix.elements[0])
    const q=a.camera.quaternion.clone()
    if(!a.reduced)q.multiply(new Q().setFromEuler(new T.Euler(.056*Math.sin(now*.0019),.041*Math.cos(now*.0016),-.048+.018*Math.cos(now*.0013),'YXZ')))
    m.position.lerpVectors(p.target,destination,k)

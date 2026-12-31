@@ -109,8 +109,8 @@
       "/exhibits/arch_mongolia_new_city/img/05.webp",
       "/exhibits/arch_mongolia_new_city/img/07.webp"
     ],
-    "note": "蒙古国乌兰巴托的城市南侧靠山的一个行程的总体规划，这个work主要是穿起来一个很大面积的流动曲线把整个地块串起来，而且在国内现在建筑市场的情况下，能有机会推敲去细化考虑这样的建筑基本上就是再按摩大脑皮层了，重新激活大脑。",
-    "noteEn": "This is a master plan for a new town in the foothills just south of Ulaanbaatar, Mongolia. The whole thing hinges on one long, sweeping curve that ties the site together. Given the state of the architecture market back home in China, getting a chance to really think through a design like this, right down to the details, felt like a massage for my cerebral cortex. I could feel my brain waking up again."
+    "note": "这是乌兰巴托南侧山脚下一座新城的总体规划。远看，双塔标出了城市中心。走到地面上，我更关心的是怎么用一条长长的曲线，把住宅组团、院子和公共建筑串起来。第二张图能看到公共建筑之间的连廊。\n\n在国内现在的建筑市场里，能有机会把这样的设计一路推敲到细节，简直像给大脑皮层做了一次按摩。",
+    "noteEn": "This is a master plan for a new town in the foothills south of Ulaanbaatar. From a distance, the twin towers mark the centre. At ground level I was more interested in how one long curve could connect the housing clusters, courtyards and public buildings. The second image shows the walkway between the public buildings.\n\nGiven the state of the architecture market back home in China, getting to think through a design like this down to the details felt like a massage for my cerebral cortex."
   },
   "arch_the_home_alive": {
     "medium": "vinyl",
@@ -319,7 +319,7 @@
       "/exhibits/game_detective_study/video/poster.webp",
       "/exhibits/game_detective_study/img/08-verdict.webp"
     ],
-    "note": "这是再2026年CiGA广州站和其他队友进行的48小时极限开发gamejam的成品，基本上我是一个统筹，以及全部阶段都深度参与的这么一个角色，也包括故事，玩法的设计以及整个框架和背后的AI流的实现。我记得很深刻，我当时还专门因此学习了一下如何使用coze搭建一个能够生成对话的这个工作流，以及如何让AI的输出以流式的方式对接进unity引擎等等，现在回想一下，真的是超级刺激但是又极度痛苦的48小时，太累了，基本都没睡觉说是。",
-    "noteEn": "This is what my teammates and I made in 48 hours at the 2026 CiGA Game Jam in Guangzhou. I coordinated the team and was hands-on at every stage of development, including writing the story, designing the gameplay and building the overall framework and the AI workflow behind it. I distinctly remember learning how to set up a workflow in Coze to generate dialogue just for this project, then figuring out how to stream the AI’s responses straight into Unity. Looking back, those were 48 of the most exhilarating and painful hours of my life. I was absolutely wiped out. I got practically no sleep."
+    "note": "2026 年 CiGA 广州站，我们用 48 小时做了这款推理游戏。我负责统筹、开发和场景美术，也参与了故事和玩法设计。我们用 AI 辅助房间和道具建模，也用它梳理对白分支。\n\n玩家选好证据，我用 Coze 搭的工作流就根据这组线索生成侦探的推理。我把回答流式接进 Unity，文字一边生成，一边出现在对话框里。翻到最后一张，看看侦探是怎么把保险合同和第 472 页的「喜剧物理公式」扯到一起的。\n\n那 48 小时真是又刺激又痛苦，基本没睡。",
+    "noteEn": "My team and I made this detective game in 48 hours at the 2026 CiGA Game Jam in Guangzhou. I led development, created the environment art and worked on the story and gameplay. We used AI to help model the rooms and props and map out the dialogue branches.\n\nWhen a player chooses evidence, the workflow I built in Coze uses those clues to generate the detective’s reasoning. I streamed the response into Unity so the dialogue appeared as it was written. In the last image, the detective manages to connect an insurance policy to a formula for slapstick physics on page 472.\n\nThose 48 hours were exhilarating and painful. I barely slept."
   }
 }

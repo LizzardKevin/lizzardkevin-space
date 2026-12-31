@@ -106,7 +106,7 @@ async function exercise(touch) {
       if (name !== label) await hit(target);
       await visibleInk(name,"f9f9f6");
       const before = await pose(name);
-      assert.equal(before.face,"front");
+      assert.equal(before.face,"front", name+" starts on the front after centring");
       await page.emulateMedia({ colorScheme:"light" });
       await visibleInk(name,"191918");
       await page.emulateMedia({ colorScheme:"dark" });
@@ -122,6 +122,8 @@ async function exercise(touch) {
       assert.equal((await pose(name)).face,"side",name+" must follow the cabinet after a turn");
       await page.touchscreen.tap(15,220);
       await frame.waitForFunction(id=>!window.printer.scene.getObjectByName(id)?.visible,name,{timeout:3000});
+      // The first blank tap dismisses the caption. A separate tap resets the orbit.
+      await page.touchscreen.tap(15,220);
       await page.waitForTimeout(750);
     }
     await cdp.detach();
@@ -137,7 +139,7 @@ async function exercise(touch) {
   await hit([.354,.348,-.004]);
   await frame.waitForFunction(() => !window.printer.scene.getObjectByName("T_IDMemory").visible);
   assert.ok(await frame.evaluate(()=>!!window.printer.scene.getObjectByName("T_IDMemory_Dust")));
-  await frame.locator("input[type=text]").fill("SPACE 06");
+  await frame.locator("input[type=text]").fill(touch ? "许澄" : "SPACE 06");
   await page.keyboard.press("Enter");
   // Hit Print before the 1.2 s particle animation has finished.
   await page.waitForTimeout(340);
@@ -155,6 +157,32 @@ async function exercise(touch) {
   await hit(paper);
   await frame.locator("#copyimage").waitFor();
   assert.ok(await frame.locator("#savecode").isVisible());
+  if (touch) {
+    // Sample the rendered card, not its source canvas. The mobile material
+    // used to add uniform white light even to the dark parts of the print.
+    const zone = { x:174, y:410, width:42, height:24 };
+    for (let i=0; i<4; i++) {
+      await page.waitForTimeout(280);
+      const png = await page.screenshot({clip:zone});
+      const contrast = await page.evaluate(async data => {
+        const image = new Image();
+        image.src = "data:image/png;base64," + data;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(image, 0, 0);
+        const pixels = ctx.getImageData(0,0,image.width,image.height).data;
+        const luminance = [];
+        const linear = byte => byte < 11 ? byte/3294.6 : ((byte/255+.055)/1.055)**2.4;
+        for (let j=0;j<pixels.length;j+=4) {
+          luminance.push(.2126*linear(pixels[j])+.7152*linear(pixels[j+1])+.0722*linear(pixels[j+2]));
+        }
+        luminance.sort((a,b)=>a-b);
+        return (.05+luminance[Math.floor(luminance.length*.98)])/(.05+luminance[Math.floor(luminance.length*.03)]);
+      }, png.toString("base64"));
+      assert(contrast > 3, "Keep the lifted name visible across bright bands, contrast was " + contrast);
+    }
+  }
   assert.deepEqual(errors, []);
   await page.close();
 }

@@ -146,7 +146,10 @@ export function attach(desk: Desk, rig: Machine, press: (event: PointerEvent, ho
   desk.turnCabinet = hit => {
     rig.closeCaptions();
     if (hit === "speaker" && !sound.disabled) rig.handleButton(hit);
-    else if (hit) {
+    else if (hit === "show" && preview) {
+      // Tapping the displayed title confirms the preview, including a different side of the mounted record.
+      void desk.openWork(preview).catch(fail);
+    } else if (hit) {
       if (rig.loaded >= 0) rig.handleButton("show");
       else {
         const work = rig.content(rig.chosen);

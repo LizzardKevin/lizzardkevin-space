@@ -13,7 +13,7 @@ export function frameFor(view: View) {
 
 const records = catalogue.filter(item => item.medium === "vinyl" && item.number.endsWith("A"));
 const cards = catalogue.filter(item => item.medium !== "vinyl");
-export function pickTurntable(index: number, x: number, y: number) {
+export function pickTurntable(index: number, x: number, y: number, preview = "") {
   const [tx, ty, bx, by, sx, sy, left, top, right, bottom, mx, my] = targets[index];
   if (Math.abs(x - bx) < 122 && Math.abs(y - by) < 114) return "journal";
   const dx = right - left, dy = bottom - top;
@@ -29,6 +29,6 @@ export function pickTurntable(index: number, x: number, y: number) {
     return cards[Math.min(cards.length - 1, Math.floor((x - mx + 68) * cards.length / 136))].id;
   }
   if (rack < 77 && rack <= screen) return records[Math.round(position * (records.length - 1))].id;
-  if (Math.abs(x - sx) < 190 && Math.abs(y - sy) < 140) return catalogue[0].id;
-  if (x > 250 && x < 775 && y > 210 && y < 800) return catalogue[0].id;
+  if (Math.abs(x - sx) < 190 && Math.abs(y - sy) < 140) return preview || catalogue[0].id;
+  if (x > 250 && x < 775 && y > 210 && y < 800) return preview || catalogue[0].id;
 }

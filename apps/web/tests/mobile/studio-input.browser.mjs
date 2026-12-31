@@ -168,6 +168,20 @@ try {
       await page.locator(".md-trigger").waitFor();
       await page.waitForTimeout(400);
     }
+    // Switch from a mounted title to a different LP. A tap on the main
+    // display must agree with the raised card, even in the angle-sheet view.
+    await page.locator(".md-trigger").tap();
+    const card = id => page.locator('[data-project="' + id + '"]');
+    await card("arch_uabb_exhibit").tap();
+    await card("arch_uabb_exhibit").tap();
+    await page.waitForURL("**/works/arch_uabb_exhibit");
+    await page.locator(".md-key[aria-current=true]").tap();
+    await card("arch_3d_printing_architecture").tap();
+    await card("arch_3d_printing_architecture").locator(".md-play").waitFor();
+    await page.waitForTimeout(560);
+    await page.touchscreen.tap(167,289);
+    await page.waitForURL("**/works/arch_3d_printing_architecture");
+    await page.locator(".projection-title").filter({hasText:"3D"}).waitFor();
   }
   // Hold a tap across the real first frame. Replacing the preview under
   // the finger used to drop pointerup, leaving the work unopened.
