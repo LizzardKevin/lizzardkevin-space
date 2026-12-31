@@ -11,7 +11,9 @@ export async function soundFile(id) {
   if(!response.ok)throw Error('Missing audio '+id)
   return response.arrayBuffer()
 }
+export const AudioEngine = globalThis.AudioContext ?? globalThis.webkitAudioContext
 export let contacts
 export async function primeContacts() {
-  contacts=await soundFile('foley')
+  if (!AudioEngine) return
+  contacts=await soundFile('foley').catch(() => null)
 }

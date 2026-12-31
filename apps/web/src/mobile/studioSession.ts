@@ -25,21 +25,16 @@ type Desk = {
 const { port1: port, port2 } = new MessageChannel();
 connectRecords(port);
 parent.postMessage("space:touch-studio", location.origin, [port2]);
-const fail = () => port.postMessage({ type: "failed" });
+export const fail = () => port.postMessage({ type: "failed" });
 window.addEventListener("error", fail, { once: true });
 // Context creation can fail before the player's startup label is observable.
 document.addEventListener("webglcontextcreationerror", fail, { capture: true, once: true });
 window.addEventListener("pagehide", event => { if (!event.persisted) port.close(); });
-const busy = new MutationObserver(fail);
-document.addEventListener("DOMContentLoaded", () => {
-  const label = document.querySelector("#busy span");
-  if (label) busy.observe(label, { childList: true, characterData: true, subtree: true });
-}, { once: true });
 
 // Installed at the player's own frame callback. Work, tree and book taps from
 // the 3D scene and taps on the large sleeves have one owner for their motion.
 export function attach(desk: Desk, rig: Machine) {
-  const sound = document.getElementById("sound")!;
+  const sound = document.querySelector<HTMLButtonElement>("#sound")!;
   const lens = desk.settings.lens;
   const projection = () => rig.archive.active || (rig.project.visible && rig.project.item?.id) || "";
   let reported = "", active = true;
@@ -59,11 +54,15 @@ export function attach(desk: Desk, rig: Machine) {
       if (status === gl.TIMEOUT_EXPIRED) return requestAnimationFrame(check);
       gl.deleteSync(fence);
       if (status === gl.WAIT_FAILED) return fail();
-      requestAnimationFrame(() => port.postMessage({ type: "ready", ticket }));
+      requestAnimationFrame(() => {
+        // Later non-graphics errors must not dismantle an already drawn scene.
+        window.removeEventListener("error", fail);
+        port.postMessage({ type: "ready", ticket });
+      });
     };
     requestAnimationFrame(check);
   }
-  let audio = true;
+  let audio: boolean | null = true;
   function frameDesk(open: boolean) {
     // The authored camera reserves a wide desktop margin on square canvases.
     // Bring the sleeves within thumb reach and return space for the hologram.
@@ -178,7 +177,6 @@ export function attach(desk: Desk, rig: Machine) {
     compose(rig.project.panel, false);
     compose(rig.archive.panel, true);
     if (pendingPaint && canvas.clientWidth && canvas.clientHeight) {
-      busy.disconnect();
       const ticket = pendingPaint;
       pendingPaint = 0;
       queueMicrotask(() => afterDraw(ticket));
@@ -191,7 +189,7 @@ export function attach(desk: Desk, rig: Machine) {
       lastPhoto = index;
       if (work) port.postMessage({ type: "photo", work, index });
     }
-    const enabled = sound.getAttribute("aria-pressed") === "true";
+    const enabled = sound.disabled ? null : sound.getAttribute("aria-pressed") === "true";
     if (audio !== enabled) {
       audio = enabled;
       port.postMessage({ type: "sound", enabled });

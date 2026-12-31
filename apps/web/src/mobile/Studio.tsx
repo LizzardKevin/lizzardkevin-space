@@ -29,7 +29,7 @@ export function Studio({ visible, language, dark, tools, work, archive, anchor, 
 }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [sound, setSound] = useState(true);
+  const [sound, setSound] = useState<boolean | null>(true);
   const [live, setLive] = useState(false);
   const zh = language === "zh";
   const selection = work?.id ?? archive ?? "";
@@ -66,7 +66,7 @@ export function Studio({ visible, language, dark, tools, work, archive, anchor, 
         <Icon name="back" />STUDIO
       </button> : <h1>STUDIO</h1>}
       <div className="studio-tools">
-        {live && !reading && <button aria-pressed={sound} aria-label={zh ? "声音" : "Sound"} onClick={() => setSound(!sound)}>
+        {live && !reading && sound !== null && <button aria-pressed={sound} aria-label={zh ? "声音" : "Sound"} onClick={() => setSound(!sound)}>
           <Icon name={sound ? "sound" : "mute"} />
         </button>}
         {tools}

@@ -5,7 +5,7 @@ import { useAudioDirector } from "../audio/useAudioDirector";
 import { playGatewaySound } from "../lobby/gatewaySound";
 import { rememberRecords } from "../space/studioRecords";
 import { readStudioLens } from "./workLens";
-import { studioUrl } from "../studioSource";
+import { studioUrl, watchStudioConnection } from "../studioSource";
 import "./machineRoom.css";
 
 const playerUrl = studioUrl(false);
@@ -37,10 +37,12 @@ export function MachineRoom({ open, initialWork, leaving, departure, sound, onSh
 
   useLayoutEffect(() => {
     if (frameFailed) return;
+    const connected = watchStudioConnection(player.current!, () => setStatus({ revision, phase: "failed" }));
     function bind(event: MessageEvent) {
       if (event.source !== player.current?.contentWindow || event.origin !== "null" ||
           event.data !== "space:machine-frame" || !event.ports[0]) return;
       window.removeEventListener("message", bind);
+      connected();
       const port = session.current = event.ports[0];
       rememberRecords(port);
       port.onmessage = ({ data }) => {
@@ -64,6 +66,7 @@ export function MachineRoom({ open, initialWork, leaving, departure, sound, onSh
     }
     window.addEventListener("message", bind);
     return () => {
+      connected();
       window.removeEventListener("message", bind);
       if (session.current) session.current.onmessage = null;
       session.current?.close();
@@ -170,7 +173,6 @@ export function MachineRoom({ open, initialWork, leaving, departure, sound, onSh
         sandbox="allow-scripts allow-downloads allow-popups allow-popups-to-escape-sandbox"
         src={playerUrl}
         hidden={phase === "outside" || ((!open || !!departure) && status?.revision === revision && status.phase === "staged")}
-        onLoad={() => { if (!session.current) setStatus({ revision, phase: "failed" }); }}
         inert={stage !== "active"}
         tabIndex={stage === "active" ? 0 : -1}
       />}

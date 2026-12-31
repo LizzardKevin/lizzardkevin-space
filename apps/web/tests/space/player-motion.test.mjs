@@ -13,8 +13,8 @@ test("desktop limits reduced motion to the archive miniature while mobile STUDIO
     .map(path => path.replaceAll("\\", "/"));
   const desktop = overrides.filter(path => !path.startsWith("mobile/") && path !== "pages/MobileExperience.tsx");
   assert.deepEqual(desktop, ["scenes/gallery/Banyan.tsx"], "桌面端只在小榕树展品内响应减少动态效果。");
-  assert(overrides.includes("mobile/MobileCloudArt.tsx") && /if \(!reduced\) request\(\)/.test(readSourceFile("mobile/MobileCloudArt.tsx")),
-    "手机进入 STUDIO 和详情页时，系统减少动态效果应停止点云自动播放。");
+  assert.match(readSourceFile("mobile/studioSession.ts"), /desk\.reduced/,
+    "手机端的机箱视角应遵循减少动态效果偏好。");
 });
 
 const { defaultMotion, normalizeMotionValues } = await importSourceModule("space/spaceMotionSettings.ts");

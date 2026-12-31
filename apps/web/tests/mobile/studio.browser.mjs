@@ -4,15 +4,15 @@ import { resolve } from "node:path";
 
 const url = new URL(process.argv[2]);
 assert.ok(["127.0.0.1", "localhost"].includes(url.hostname));
-const { chromium } = createRequire(import.meta.url)(resolve(process.env.SPACE_PLAYWRIGHT_MODULE));
-const browser = await chromium.launch({
+const { chromium, webkit } = createRequire(import.meta.url)(resolve(process.env.SPACE_PLAYWRIGHT_MODULE));
+const browser = process.argv[3] === "webkit" ? await webkit.launch({ headless: true }) : await chromium.launch({
   headless: true,
   executablePath: process.env.SPACE_CHROMIUM_EXECUTABLE,
   args: ["--mute-audio", "--enable-gpu", "--ignore-gpu-blocklist"],
 });
 const page = await browser.newPage({
   isMobile: true, hasTouch: true, locale: "zh-CN", reducedMotion: "reduce",
-  viewport: { width: 390, height: 844 },
+  viewport: { width: 390, height: 844 }, colorScheme: "dark",
 });
 const errors = [];
 let frames = 0;
@@ -47,6 +47,9 @@ async function checkFrame() {
 try {
   await page.goto(url.href);
   await checkFrame();
+  const poster = page.locator(".studio-poster");
+  await poster.waitFor({ state: "hidden" });
+  assert.equal(await page.locator(".pocket-cloud").count(), 0);
   assert.match(await page.title(), /STUDIO/);
   const sky = page.locator('[data-project="arch_sky_village"]');
   await sky.scrollIntoViewIfNeeded();
@@ -92,9 +95,27 @@ try {
   assert.equal(await page.locator(".studio-photos img").count(), 5);
   await page.getByRole("button", { name: "收起投影" }).tap();
   await page.locator(".studio-sleeves").waitFor();
+  await poster.waitFor({ state: "visible" });
+  await poster.evaluate(image => image.decode());
+  assert.match(await poster.getAttribute("src"), /studio-dark/);
+  await page.locator(".studio-theme").tap();
+  await page.waitForFunction(() => document.querySelector(".studio-poster")?.src.includes("studio-light"));
+  await poster.evaluate(image => image.decode());
   await page.locator(".studio-about").tap();
   await page.locator(".studio-text").waitFor();
   assert.equal(frames, 2);
+
+  // WebKit may deliver the port in a later task than iframe.onload. A load
+  // alone is neither success nor failure. Delay connection deliberately.
+  await page.route("**/studio/touch.html", route => route.fulfill({ contentType: "text/html", body:
+    '<body><script>window.onload=()=>setTimeout(()=>{' +
+    'const c=new MessageChannel();c.port1.onmessage=e=>{if(e.data.type==="paint")' +
+    'c.port1.postMessage({type:"ready",ticket:e.data.ticket})};' +
+    'parent.postMessage("space:touch-studio",location.origin,[c.port2])},200)</script></body>'
+  }));
+  await page.goto(url.href);
+  await page.locator('.studio-stage[data-phase="live"]').waitFor({ timeout: 5000 });
+  assert.equal(frames, 3);
   assert.deepEqual(errors, []);
   console.log("Mobile STUDIO touch, GPU readiness, direct links, history and reading mode passed.");
 } finally {

@@ -168,6 +168,7 @@ function subtitles(a,spec,fx){
  const dir=new T.Vector3(...spec.axisGLB)
  const pos=new T.Vector3(...spec.pivotGLB).add(new T.Vector3(.009,.107,.005))
  let take,at=0,index=-1
+ const clock=()=>fx.context?.currentTime??performance.now()*.001
  window.addEventListener('studio-language',()=>{
     if(!mesh.visible)return
     index=-1
@@ -176,12 +177,12 @@ function subtitles(a,spec,fx){
  })
  function start(line){
     mesh.visible=true;take=line;index=-1
-    at=fx.context.currentTime
+    at=clock()
     frame()
  }
  function frame(){
     if(!mesh.visible)return false
-    const t=fx.context.currentTime-at
+    const t=clock()-at
     if(t>take.duration+.63){mesh.visible=false;return true}
     let n=0
     while(n+1<take.lines.length&&t>=take.lines[n+1][0])n++

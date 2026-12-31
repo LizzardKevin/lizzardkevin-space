@@ -12,7 +12,7 @@ assert.match(session, /webglcontextlost/);
 assert.match(session, /fenceSync[\s\S]*clientWaitSync/, "Do not expose an unfinished frame on slow devices.");
 assert.match(player, /data.ticket === ticket.current/, "Only a draw at the latest viewport size may uncover the player.");
 for (const file of [shell, reader, studio, player, style, readSourceFile("styles/global.css"),
-  readSourceFile("mobile/reading.css"), readSourceFile("mobile/MobileCloudArt.tsx")]) {
+  readSourceFile("mobile/reading.css")]) {
   assert.doesNotMatch(file, /mobile-terminal|mobile-start-menu|MobileTerminal|mobileTabSwipe|space-cli|\$ cat |\$ grep |Skills\.md|Soul\.md/i,
     "Touch devices open STUDIO directly. Keep command prompts and document-wide tab gestures out of production.");
 }
@@ -34,6 +34,9 @@ assert.doesNotMatch(player, /allow-same-origin|srcDoc|dangerouslySetInnerHTML|SP
 assert.match(player, /const source = studioUrl\(true\)/);
 assert.doesNotMatch(player, /X-Space-Player|local-machine|\bHEAD\b|isLocal|location\.hostname/);
 assert.match(player, /<PhotoSet/);
+assert.match(player, /className="studio-poster"/);
+assert.doesNotMatch(player, /MobileCloudArt|onLoad=\{.*!channel/);
+assert.match(style, /data-phase="live"\] \.studio-poster/);
 assert.match(player, /<ArchiveText/);
 assert.match(session, /desk\.openWork/);
 assert.match(session, /if \(!width \|\| !height\) return false;[\s\S]*display\(pendingSelection\)/);

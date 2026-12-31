@@ -5,7 +5,7 @@ import {shuffledDeck} from './shuffle.mjs'
 import {$,notice} from './params.mjs'
 
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x))
-import {soundFile, contacts, music} from './audio.mjs'
+import {AudioEngine, soundFile, contacts, music} from './audio.mjs'
 const gap={focus:.116,dial:.032,browse:.041,press:.026,type:.031,cord:.25,flutter:.19,align:.14,sdDrop:.044,usbDrop:.05,air:.11,release:.026,touch:.08,shelf:.14}
 const pan={dial:.39,press:.12,browse:-.28,confirm:-.22,pause:.33,advance:.36,doorOpen:.42,doorClose:.42,motor:.42,motorBack:.42,spindle:.42,jackIn:-.4,jackOut:-.4,usbIn:-.28,usbOut:-.28,sdIn:-.32,sdOut:-.32,cord:-.55,cushion:-.55,project:-.48,lightOut:-.48,dust:.36,type:.38}
 
@@ -82,7 +82,8 @@ export function mixer(bank,strings){
     }
  }
  let ctx,master,output,ambience,foley,compressor,levels=[],musicBuffer,track,started=0,offset=0
- let index=-1,enabled=true,running=false,volume=.64,serial=0
+ let available=!!contacts
+ let index=-1,enabled=available,running=false,volume=.64,serial=0
  const deck=shuffledDeck(music.length)
  const storageKey='studio-records'
  if(window===parent){
@@ -118,14 +119,17 @@ export function mixer(bank,strings){
  const last={},variant={},active=new Set()
  let decoding
  function display(){
+   $('sound').disabled=!available
    const heard=enabled&&volume>0
    $('sound').setAttribute('aria-pressed',String(heard))
    const en=document.documentElement.lang==='en'
    $('sound').setAttribute('aria-label',heard?(en?'Mute':'静音'):(en?'Unmute':'恢复声音'))
  }
  function unlock(){
+    if(!available)return
     if(!ctx){
-       ctx=new AudioContext({latencyHint:'interactive'})
+       try{ctx=new AudioEngine({latencyHint:'interactive'})}
+       catch{available=enabled=false;display();return}
        master=ctx.createGain();output=ctx.createGain();ambience=ctx.createGain()
        compressor=ctx.createDynamicsCompressor()
        compressor.threshold.value=-10;compressor.knee.value=9;compressor.ratio.value=4
@@ -161,6 +165,7 @@ export function mixer(bank,strings){
  }
  function adjust(step){
     unlock()
+    if(!ctx)return volume
     volume=clamp(Math.round((volume+.025*step)*1000)/1000)
     if(step>0)enabled=true
     gain()
@@ -169,7 +174,7 @@ export function mixer(bank,strings){
  function medium(slot,action,opt={}){
     if(!enabled||!roomActive||document.hidden||volume===0)return false
     if(!ctx)unlock()
-    return mediaVoice(slot,action,opt)
+    return mediaVoice?.(slot,action,opt)??false
  }
  function play(name,opt={}){
     if(!ctx||!enabled||document.hidden||volume===0)return
@@ -245,6 +250,7 @@ export function mixer(bank,strings){
  }
  function toggle(){
     unlock()
+    if(!ctx)return
     if(running){
       ++serial
       if(track)offset=(ctx.currentTime-started)%musicBuffer.duration
@@ -254,11 +260,12 @@ export function mixer(bank,strings){
  }
  function next(){
     unlock()
+    if(!ctx)return
     const fromRoom=!running
     play('advance');running=true
     return start(true,fromRoom)
  }
- $('sound').onclick=()=>{unlock();enabled=!enabled;if(!enabled){for(const key of solos.keys())cut(key);space.silence()}if(enabled&&!volume)volume=.48;gain();if(enabled)play('release')}
+ $('sound').onclick=()=>{unlock();if(!ctx)return;enabled=!enabled;if(!enabled){for(const key of solos.keys())cut(key);space.silence()}if(enabled&&!volume)volume=.48;gain();if(enabled)play('release')}
  display()
  window.addEventListener('studio-language',display)
  if(window===parent)setRoomActive(true)
