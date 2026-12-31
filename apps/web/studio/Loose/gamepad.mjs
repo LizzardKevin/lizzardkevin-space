@@ -854,15 +854,18 @@ export function bindGamepad(a,fx,closeCaptions) {
     q.setFromEuler(new T.Euler(PI/2-.19+roll.x,roll.y,0,'YXZ')).premultiply(camera.quaternion)
     root.quaternion.copy(rest).slerp(q,clamp(anim,0,1))
     if((drag&&!inspect)||airborne)root.rotateY(lean.y).rotateX(lean.x).rotateZ(lean.z)
+    contactShadow()
+    return true
+  }
+  function contactShadow(){
     shadow.rotation.y=heading+lean.y
     shadow.material.opacity=Math.max(0,1-anim)*Math.exp(-Math.max(0,root.position.y-home.y)*18)
     shadow.position.x=root.position.x;shadow.position.z=root.position.z
-    return true
   }
   // Only the displayed rest height changes, never the grab target or throw.
   function cableSupport(height){
     if(inspect||anim||drag)return
     root.position.y=airborne||carrying.lengthSq()?Math.max(root.position.y,home.y+height):home.y+height
   }
-  return {root,parts,sticker,tick,home,find,capture,cableSupport,get cableActive(){return !inspect&&!anim},get airborne(){return airborne},get bounces(){return bounces},get hovered(){return !!hot},get held(){return down.size>0},get active(){return down.values().next().value?.part.name??hot?.name??null},get inspecting(){return inspect}}
+  return {root,parts,sticker,tick,home,find,capture,cableSupport,contactShadow,get cableActive(){return !inspect&&!anim},get airborne(){return airborne},get bounces(){return bounces},get hovered(){return !!hot},get held(){return down.size>0},get active(){return down.values().next().value?.part.name??hot?.name??null},get inspecting(){return inspect}}
 }

@@ -362,5 +362,6 @@ export function positioning(a,root,nodes,options,fx){
    return movingStrap||oldReach!==reach||old!==lift||lift!==next||!!held||wasFalling||!aim.equals(given)
  }
  return {home,shadow:ground.pad,down,move,release,tick,open,close,
+   contactShadow(){ground.refresh(root.position,heading,lift,root.scale.x,false)},
    get inspecting(){return inspect},get falling(){return falling},get fraction(){return lift}}
 }

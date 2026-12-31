@@ -225,13 +225,13 @@ export function printTable(a,source,fx,shadow){
  function at(ray){
    if(picked||grip||!stack.length)return null
    const hit=ray.intersectObjects(stack.map(p=>p.sheet),false)[0]
-   if(hit)return sheets[hit.object.userData.sheet]
+   if(hit)return {id:"paper",paper:sheets[hit.object.userData.sheet],d:hit.distance}
    // Tolerance is only used when no real triangle is under the pointer.
    const inverse=new T.Matrix4(),v=new V()
    for(let i=stack.length-1;i>=0;i--){
       const p=stack[i],local=ray.ray.clone().applyMatrix4(inverse.copy(p.sheet.matrixWorld).invert())
       const d=-local.origin.z/local.direction.z
-      if(d>0){local.at(d,v);if(Math.abs(v.x)<.045&&Math.abs(v.y)<.026)return p}
+      if(d>0){local.at(d,v);if(Math.abs(v.x)<.045&&Math.abs(v.y)<.026)return {id:'paper',paper:p,d:Infinity}}
    }
    return null
  }
@@ -556,10 +556,13 @@ export function printTable(a,source,fx,shadow){
      else if(!p.landed){release(p,now);busy=true}
      if(!p.sheet.visible)continue
      if(frameArt(p,now))busy=true
-     p.shadow(p.sheet.position,p.spin,Math.max(0,p.sheet.position.y-rest),a.settings.active.shadow*.39)
    }
    return busy
  }
- return {frame,put,at,open,grab,drag,drop,close,contains,sheets,
+ function shadows(){
+   for(const p of sheets)if(p.sheet.visible)
+     p.shadow(p.sheet.position,p.spin,Math.max(0,p.sheet.position.y-rest),a.settings.active.shadow*.39)
+ }
+ return {frame,shadows,put,at,open,grab,drag,drop,close,contains,sheets,
    get grabbed(){return grip?.p??null},get picked(){return picked}}
 }

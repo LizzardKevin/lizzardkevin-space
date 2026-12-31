@@ -122,7 +122,6 @@ export function contacts(a,lead,cards){
  const wire=cableShadow(a.scene,lead,cups)
  const geo=new T.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2)
  function stain(w,h,name,round=false){
-   const disc=a.touch&&round
    const night={value:false}
    const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,uniforms:{amount:{value:0.},night},
      vertexShader:`varying vec2 pt;
@@ -131,7 +130,7 @@ export function contacts(a,lead,cards){
       uniform float amount;
       uniform bool night;
       void main(){
-        ${disc?`
+        ${round?`
         float d=max(0.,length(pt)-.278);
         float opacity=(.65*exp(-280.*d*d)+.20*exp(-90.*d*d))*amount;`:`
         vec2 q=max(abs(pt)-vec2(.18,.225),vec2(0.));
@@ -145,7 +144,7 @@ export function contacts(a,lead,cards){
       sh.visible=height<.17
       if(!sh.visible)return
       sh.position.set(p.x+height*.28,floor+.00002,p.z-height*.16);sh.rotation.y=angle
-      sh.scale.set(w*1.57+height*.82,1,h*(disc?1.57:1.48)+height*.82)
+      sh.scale.set(w*1.57+height*.82,1,h*(round?1.57:1.48)+height*.82)
       mat.uniforms.amount.value=opacity*Math.exp(-height*34)
    }
  }

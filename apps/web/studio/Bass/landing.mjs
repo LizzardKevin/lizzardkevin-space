@@ -24,16 +24,6 @@ function obstacles(scene,own) {
 export function rest(a,scene,own,point,velocity,yaw,floor,cabinet,safe){
   ray.origin.copy(a.camera?.position??a.pointer(0,0).ray.origin)
   const avoid=obstacles(scene,own),s=own.scale
-  // A turned neck can sweep over the row of dropped media, even if
-  // both bodies are well clear. Include their current table footprints.
-  const tray=a.root?.getObjectByName('Carry_Assembly')
-  for(const card of tray?.children??[]){
-    if(!/^Carry_(?:SD|USB)\d+$/.test(card.name)||card.position.y>floor+.018)continue
-    const box=new T.Box3().setFromObject(card)
-    if(box.isEmpty())continue
-    box.getCenter(probe)
-    avoid.push([probe.x,probe.z,.5*hypot(box.max.x-box.min.x,box.max.z-box.min.z)])
-  }
   const [w,h]=a.size??[Infinity,Infinity]
   const x0=T.MathUtils.clamp(point.x+velocity.x*.066,-.415,.67)
   const z0=T.MathUtils.clamp(point.z+velocity.z*.066,-.315,.307)

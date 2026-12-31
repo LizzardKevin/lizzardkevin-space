@@ -109,7 +109,6 @@ function strand(points,rad,floor){
         if(bound.distanceToSquared(p)>reach*reach)bound.sub(p).setLength(reach).add(p)
       }
       bound.y=Math.max(floorY,bound.y)
-      if(bound.x>-.16&&bound.x<-.014&&bound.z<.084)bound.y=Math.min(bound.y,.106)
       outside(bound,rad+.0006)
     }
     prev[held].copy(x[held])
@@ -269,11 +268,12 @@ export function bindLead(root,spec,onImpact=()=>{}){
   const rope=strand(points,radius,floor)
   const axis=restAxis.clone(),goal=read(a.jackTip),pos=goal.clone()
   let desk,contactDelay=0,pressing=false,restingOnProp=false
-  function collideWith(pad,finder){
-    desk=deskContact(root,pad,finder,floor,radius)
+  function collideWith(pad,finder,extras){
+    desk=deskContact(root,pad,finder,floor,radius,extras,{pivot,start:start0,node:head,quaternion:head.quaternion})
     desk.sample(points,pos,true)
     desk.pose(1)
   }
+  const support=object=>desk?.support(object,points)??0
   const updateTube=tubeUpdater(wire,start0,points,cable.ringVertices,radius)
   const start=start0.clone(),tangent=down.clone()
   const temp=vec(),drift=vec(),velocity=vec(),hand=vec(),dest=vec(),offset=vec(),lastTail=read(a.wireEnd)
@@ -291,6 +291,8 @@ export function bindLead(root,spec,onImpact=()=>{}){
   const pushStart=approach.clone()
   let overProp=0
   const tip=(out=vec())=>out.copy(pos)
+  const jackFixed=()=>inserted||mode==='guide'||mode==='withdraw'
+  const prepare=()=>desk?.prepare(points,jackFixed()?port0:null)
   const grip=(out=vec())=>out.copy(pos).addScaledVector(axis,.018-long)
   const port=(out=vec())=>out.copy(port0)
   function pose(){
@@ -597,6 +599,7 @@ export function bindLead(root,spec,onImpact=()=>{}){
     if(goal.x>caseX-long-.005)goal.z=Math.max(goal.z,port0.z+.002)
   }
   const half=long*.5,center=vec(),radial=vec(),before=vec(),fixed=vec()
+  const previousTip=vec(),previousAxis=vec()
   let bounds=null,spinRate=0,rolling=false,impactCooldown=0
   function release(hit=false,flight){
     const action=gesture
@@ -691,13 +694,13 @@ export function bindLead(root,spec,onImpact=()=>{}){
       floorHit()
       tether()
       obstacle(caseX,Infinity,-Infinity,caseZ)
-      obstacle(-.157,-.01,.105,.103)
       obstacle(caseX,.08,.10,.025)
       if(center.y<.07)obstacle(.026,.087,-Infinity,.052)
       obstacle(.28,.404,-Infinity,.047)
       if(desk){
         temp.copy(center).addScaledVector(axis,half)
-        if(desk.plug(temp,axis,velocity)){
+        const hit=pass?desk.plug(temp,axis,velocity):desk.sweepPlug(previousTip,previousAxis,temp,axis,velocity)
+        if(hit){
           supported=temp.y>center.y+half*axis.y
           center.copy(temp).addScaledVector(axis,-half)
           if(center.y>floorJack+.0001)rolling=false
@@ -732,6 +735,8 @@ export function bindLead(root,spec,onImpact=()=>{}){
     }else align(true)
   }
   function movePlug(){
+    previousTip.copy(pos)
+    previousAxis.copy(axis)
     age+=step
     if(mode==='loose'){
       if(restingOnProp){
@@ -741,11 +746,12 @@ export function bindLead(root,spec,onImpact=()=>{}){
           restingOnProp=false
           rolling=false
           phase('drop')
-        }
+        }else pos.copy(temp)
       }
-      if(!restingOnProp&&desk&&desk.plug(pos,axis)){
+      if(!restingOnProp&&desk){
+        desk.plug(pos,axis)
         pos.y=Math.max(pos.y,floorJack+long*axis.y)
-        if(pos.y>floorJack+.0002){rolling=false;phase('drop')}
+        if(pos.y>floorJack+glow+.0002){rolling=false;phase('drop')}
       }
       pose()
       return
@@ -808,7 +814,7 @@ export function bindLead(root,spec,onImpact=()=>{}){
       axis.set(Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch),Math.sin(yaw)*Math.cos(pitch))
       pos.y=Math.max(floorJack+long*axis.y,pos.y)
       if(desk&&mode==='drag'){
-        desk.plug(pos,axis)
+        desk.sweepPlug(previousTip,previousAxis,pos,axis)
         pos.y=Math.max(pos.y,floorJack+long*axis.y)
       }
       // Swept plug can approach from either side. Test the entire grip,
@@ -823,7 +829,6 @@ export function bindLead(root,spec,onImpact=()=>{}){
           if(temp.x>.28)z=.047
           if(temp.z<z)pos.z+=z-temp.z
         }
-        if(temp.x<-.01&&temp.x>-.157&&temp.y>.105&&temp.z<.103)pos.z+=.103-temp.z
       }
     }
     pose()
@@ -854,6 +859,23 @@ export function bindLead(root,spec,onImpact=()=>{}){
     const turning=holdingTurn||holdingHead
     omega.y+=(((holdingTurn?turnGoal:aimHead.y)-theta.y)*(turning?410:72)-(turning?32:7.8)*omega.y)*step
     theta.addScaledVector(omega,step)
+    head.position.copy(pivot).y+=lift
+    limitHead()
+    if(desk){
+      for(let i=0;i<3;i++){
+        if(!desk.phones.deflect(head.position,swing,theta,omega))break
+        limitHead()
+        if(i===2)desk.phones.update(head.position,swing)
+      }
+    }
+    swivel.quaternion.copy(spin)
+    swivel.updateWorldMatrix(true,true)
+    head.quaternion.copy(swing).multiply(headRest)
+    head.updateMatrix()
+    start.subVectors(start0,pivot).applyQuaternion(swing).add(head.position)
+    tangent.copy(down).applyQuaternion(swing)
+  }
+  function limitHead(){
     // The nearest spindle changes as the headset yaws. Couple the roll
     // stop to this angle, keeping both sides clear through a reversal.
     const yawStop=clamp(theta.y,-.07,.23)
@@ -867,22 +889,16 @@ export function bindLead(root,spec,onImpact=()=>{}){
     swing.setFromAxisAngle(X,theta.x)
       .multiply(roll.setFromAxisAngle(Z,theta.z))
       .multiply(spin.setFromAxisAngle(up,theta.y))
-    swivel.quaternion.copy(spin)
-    swivel.updateWorldMatrix(true,true)
-    head.position.copy(pivot).y+=lift
-    head.quaternion.copy(swing).multiply(headRest)
-    head.updateMatrix()
-    start.subVectors(start0,pivot).applyQuaternion(swing).add(head.position)
-    tangent.copy(down).applyQuaternion(swing)
   }
   function tick(t,dt){
-    const guided=inserted||mode==='guide'||mode==='withdraw'
-    if(desk&&desk.sample(points,pos,untouched,guided?port0:null)){
+    const guided=jackFixed()
+    const elapsed=clamp(dt,0,.0667)
+    const reach=elapsed*(mode==='drop'?velocity.length()+9.81*elapsed:mode==='drag'?1.2:0)
+    if(desk&&desk.sample(points,pos,untouched,guided?port0:null,reach)){
       untouched=false
       wake()
     }
     if(!awake){desk?.pose(1);return false}
-    const elapsed=clamp(dt,0,.0667)
     hoverClock+=elapsed
     bank+=elapsed
     const flick=hovered&&mode==='loose'
@@ -949,6 +965,9 @@ export function bindLead(root,spec,onImpact=()=>{}){
     return true
   }
   const aTail=read(a.wireEnd)
-  return {tick,hover,begin,drag,release,cancel,snap,tip,grip,port,jack,wire,points,pick,over,press,move,end,collideWith,
-    headset:head,hoverHead,pressHead,dragHead,releaseHead,swivel,get lift(){return lift},get plugged(){return inserted}}
+  return {tick,hover,begin,drag,release,cancel,snap,tip,grip,port,jack,wire,points,pick,over,press,move,end,collideWith,prepare,support,
+    headset:head,hoverHead,pressHead,dragHead,releaseHead,swivel,get lift(){return lift},get plugged(){return inserted},
+    get headHeld(){return holdingHead||holdingTurn},get jackHeld(){return gesture!=='none'},
+    get jackMoving(){return mode!=='loose'&&mode!=='seated'},
+    get jackFixed(){return jackFixed()}}
 }

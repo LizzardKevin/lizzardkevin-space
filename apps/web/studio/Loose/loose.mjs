@@ -626,8 +626,9 @@ function picker(root, items) {
   const groups = new Set(items.map(o=>o.node))
   root.updateWorldMatrix(true,true)
   const ray = new T.Raycaster(), hits = [], center = new V()
-  // Raycast the same triangles as the renderer, but leave the interaction
-  // surface where the piece rests. Never move the visible group to test it.
+  // Tray slots keep a steady footprint during the small hover animation.
+  // On the desk the displayed pose includes support from the book, records
+  // or cable. Aiming at the nominal floor point would pick through the card.
   const rest = new T.Matrix4(), offset = new T.Matrix4()
   const rotation = new T.Quaternion(), up = new V(0,1,0)
   const probe = new T.Mesh()
@@ -650,7 +651,7 @@ function picker(root, items) {
     for (let index=0;index<items.length;index++) {
       const {node,state,home} = items[index]
       if (!node.visible) continue
-      const fixed = state==='tray' || state==='floor'
+      const fixed = state==='tray'
       node.updateWorldMatrix(true,false)
       if(fixed){
         rotation.setFromAxisAngle(up,home.yaw)
@@ -1001,5 +1002,5 @@ export function bindLoose(root,cards,onImpact=()=>{}) {
     }
     return awake
   }
-  return {hover,tick,begin,pull,drag,release,load,eject,hit:picker(root,items),state:i=>items[i].state,node:i=>items[i].node}
+  return {hover,tick,begin,pull,drag,release,load,eject,hit:picker(root,items),state:i=>items[i].state,destination:i=>items[i].endState,node:i=>items[i].node}
 }

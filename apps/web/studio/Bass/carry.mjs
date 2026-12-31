@@ -47,6 +47,11 @@ export function followPoint(g,rotation,scale,bottom,safe,desk,goal) {
   const ray=g.pointer
   const pull=smoothstep(g.age,0,.21)
   let d=(g.depth-.068*scale*pull)/max(.3,ray.direction.dot(g.axis))
+  if(g.reach!=null){
+    const height=max(.012,arm.y-scale*bottom+.009)
+    const seat=g.reach-height/max(.17,-ray.direction.y)
+    d+=max(0,min(1,(g.reach-g.depth)/.05))*(seat-d)
+  }
   const cross=ray.intersectBox(safe,next)
   if(cross&&!safe.containsPoint(ray.origin))d=min(d,ray.origin.distanceTo(cross)-.002)
   if(ray.direction.y<-.0001)d=min(d,(desk+scale*(.013*pull-bottom)+arm.y-ray.origin.y)/ray.direction.y)

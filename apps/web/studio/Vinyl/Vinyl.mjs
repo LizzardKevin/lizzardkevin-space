@@ -292,10 +292,10 @@ export function bindVinyl(scene,api,touch=false) {
     s.cover.rotation.y=ajar+(s.lidOpenDegrees*rad-ajar)*lidK
     return casePoint
   }
-  function transit(index,t,side,caseTime=t){
+  function transit(index,t,side){
     const s=slots[index],[lift,above,entry,hub]=s.path
     if(t>=.16)s.pickup=null
-    const casePoint=moveCase(s,step(caseTime,0,.16)-step(caseTime,.48,.64),step(caseTime,.16,.255)-step(caseTime,.375,.48))
+    const casePoint=moveCase(s,step(t,0,.16)-step(t,.48,.64),step(t,.16,.255)-step(t,.375,.48))
     let p
     if(t<=.16)p=[s.center[0],casePoint[1],casePoint[2]]
     else if(t<.47){
@@ -322,14 +322,6 @@ export function bindVinyl(scene,api,touch=false) {
     if(exchangeAngle!=null)door(exchangeAngle+(1-exchangeAngle)*step(t,0,.115))
   }
   function hold(i,t,end){
-    if(!end){
-      // Once the disc has cleared the lid, let the empty sleeve return to
-      // the rack. A cancelled grab retraces the same path to meet the disc.
-      press('',0)
-      transit(i,Math.min(.47,t*.74),'A',t*.74)
-      if(t>.47/.74)put(slots[i].disc,curve(slots[i].path[1],[.498,.491,.139],[.441,.49,.175],[.378,.466,.175],step(t,.47/.74,1)))
-      return
-    }
     // Only the saddle requires axial travel. Clear the front lip, let the
     // case close behind the record and meet the hand without visiting the drive.
     const s=slots[i],lift=s.path[0]
@@ -356,19 +348,24 @@ export function bindVinyl(scene,api,touch=false) {
     }
     s.disc.rotation.set(0,0,0,'YXZ')
   }
-  function seat(i,start,t,side){
+  // In either direction the drive opens before the vinyl slides off the
+  // axle. Reverse the same curve to reach the hand without visiting the rack.
+  function spindlePath(i,start,t,side){
     const disc=slots[i].disc
     press('',0)
-    if(!side)transit(i,.47+.53*t,'A',1)
-    const back=side==='B'
-    const approach=back?.45:.55
-    if(t<approach)put(disc,curve(start,[.484,start[1],.175],[.522,.16,.137],outside,step(t,0,approach)))
-    else put(disc,mix(outside,center,step(t,back?.625:.60,.78)))
-    if(!side)return
-    disc.rotation.set(0,back?Math.PI*step(t,approach,.625):0,0,'YXZ')
+    if(t<.55)put(disc,curve(start,[.484,start[1],.175],[.522,.16,.137],outside,step(t,0,.55)))
+    else put(disc,mix(outside,center,step(t,.60,.78)))
+    disc.rotation.set(0,side==='B'?Math.PI:0,0,'YXZ')
+    arm.rotation.x=0;spin(0)
+  }
+  function seat(i,start,t,side='A'){
+    spindlePath(i,start,t,side)
     lid.rotation.y=open*(emptyAngle+(1-emptyAngle)*step(t,0,.33))*(1-step(t,.78,1))
     if(t===1)emptyAngle=0
-    arm.rotation.x=0;spin(0)
+  }
+  function unseat(i,end,t,side='A'){
+    spindlePath(i,end,1-t,side)
+    door(step(t,0,.22))
   }
   function flip(i,t,side='A',pressedKey){
     const s=slots[i]
@@ -385,5 +382,5 @@ export function bindVinyl(scene,api,touch=false) {
     spin(angle)
     s.disc.rotation.x=back?-angle:angle
   }
-  return {door,volume,hitRack,highlight,pick,pressKey,mount,hold,seat,flip,eject,read,levels,hover,tick,sortGlass,slots,seconds:{door:api.door.duration,mount:2.45,flip:1.6,eject:2.35}}
+  return {door,volume,hitRack,highlight,pick,pressKey,mount,hold,seat,unseat,flip,eject,read,levels,hover,tick,sortGlass,slots,seconds:{door:api.door.duration,mount:2.45,flip:1.6,eject:2.35}}
 }

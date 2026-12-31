@@ -1,8 +1,7 @@
-import {Box3,MathUtils,Quaternion,Vector3} from 'three'
+import {Quaternion,Vector3} from 'three'
 import {viewport} from '../Web/throw.mjs'
 
 const floor=-.022,up=new Vector3(0,1,0),axis=new Vector3(1,0,0)
-const {clamp}=MathUtils
 
 // An oriented cylinder rests on its outer rim until one face is horizontal.
 export function support(normal,radius,half){
@@ -99,9 +98,17 @@ function deskView(a){
   }
 }
 
-export function recordFloor(a,slots,spec,shadow,obstacles,onImpact){
+export function recordFloor(a,slots,spec,shadow,onImpact){
   const view=deskView(a),records=new Map(),edge=viewport(view,()=>{}),radius=spec.diameter/2
   const hitPoint=new Vector3(),normal=new Vector3()
+  function face(i){
+    const item=records.get(i)
+    if(!item)return 'A'
+    // The model's local +X normal is the A label.
+    normal.copy(axis).applyQuaternion(item.disc.quaternion)
+    const facing=item.fall?normal.dot(a.camera.position)-normal.dot(item.disc.position):normal.y
+    return facing<0?'B':'A'
+  }
   function hit(ray){
     let nearest=null
     for(const [index,{disc}] of records){
@@ -136,19 +143,19 @@ export function recordFloor(a,slots,spec,shadow,obstacles,onImpact){
   function restore(index,{item,position,rotation}){
     item.disc.position.copy(position)
     item.disc.quaternion.copy(rotation)
-    item.shade(position,0,Math.max(0,position.y-floor-spec.thickness/2),a.settings.active.shadow*.52)
     records.set(index,item)
   }
   // A line of touching discs can pin the next one between a neighbour and
   // the cabinet. Find the nearest reachable space rather than pushing an
   // earlier record underneath the machine or off the bottom of the shot.
-  function freeSpot(index,p,boxes){
+  function freeSpot(index,p){
     const [width,height]=a.size,point=new Vector3(),step=radius/6
+    // On desktop, moving the cursor down to pick up a record also lowers
+    // the lens. Keep the centre reachable through that change of view.
+    const follow=!a.touch&&!a.reduced&&a.settings.lens?.follow
+    const reach=follow?height*.115:0,inset=follow?Math.max(32,width*.07):32
     function clear(x,z){
       if(x<.409+radius&&z<.008+radius)return false
-      for(const {min,max} of boxes){
-        if(min.y<floor+.015&&Math.hypot(x-clamp(x,min.x,max.x),z-clamp(z,min.z,max.z))<radius+.001)return false
-      }
       for(const [key,other] of records){
         if(key===index)continue
         const q=other.spot||other.disc.position
@@ -156,8 +163,8 @@ export function recordFloor(a,slots,spec,shadow,obstacles,onImpact){
       }
       point.set(x,floor+spec.thickness/2,z)
       const [u,v]=view.project(point)
-      const bottom=height-(u>width*.18&&u<width*.82?70:30)
-      if(u<32||u>width-32||v<24||v>bottom)return false
+      const bottom=height-Math.max(reach,u>width*.18&&u<width*.82?70:30)
+      if(u<inset||u>width-inset||v<24||v>bottom)return false
       for(let i=0;i<8;i++){
         const angle=i*Math.PI/4
         const [left,top]=view.project(point.set(x+radius*Math.cos(angle),point.y,z+radius*Math.sin(angle)))
@@ -181,14 +188,10 @@ export function recordFloor(a,slots,spec,shadow,obstacles,onImpact){
   function drop(index,momentum){
     const disc=slots[index].disc
     const shade=shadow(index)
-    const boxes=obstacles().filter(o=>o?.visible).map(object=>{
-      object.updateWorldMatrix(true,true)
-      return new Box3().setFromObject(object)
-    })
     const item={disc,shade,spot:null}
     const constrain=(p,v,previous,grounded,h)=>{
       if(grounded&&Math.hypot(v.x,v.z)<.04){
-        item.spot??=freeSpot(index,p,boxes)
+        item.spot??=freeSpot(index,p)
         const k=1-Math.exp(-21*h)
         p.x+=(item.spot.x-p.x)*k
         p.z+=(item.spot.z-p.z)*k
@@ -196,10 +199,6 @@ export function recordFloor(a,slots,spec,shadow,obstacles,onImpact){
       }
       // Never convert vertical speed into a sideways launch at the edge.
       edge.contain(p,v,.012,true)
-      for(const {min,max} of boxes){
-        if(p.y>max.y+radius||p.y<min.y-radius)continue
-        repel(p,v,clamp(p.x,min.x,max.x),clamp(p.z,min.z,max.z),radius+.001)
-      }
       if(p.y<floor+radius+.016)for(const [key,other] of records){
         if(key!==index)repel(p,v,other.disc.position.x,other.disc.position.z,2*radius+.001)
       }
@@ -218,18 +217,27 @@ export function recordFloor(a,slots,spec,shadow,obstacles,onImpact){
     let changed=false
     for(const item of records.values()){
       if(!item.fall)continue
-      const {disc,shade}=item
       // Reduced motion displays the outcome in one draw, with identical
       // contact, overlap and picking rules.
       if(item.fall(a.reduced?1.6:dt)){
-        if(item.spot)disc.position.copy(item.spot)
+        if(item.spot)item.disc.position.copy(item.spot)
+        item.spot=null
         item.fall=null
       }
-      const p=disc.position
-      shade(p,0,Math.max(0,p.y-floor-spec.thickness/2),a.settings.active.shadow*.52)
       changed=true
     }
     return changed
   }
-  return {hit,nearby,take,restore,drop,frame,has:i=>records.has(i)}
+  function bodies(){
+    return Array.from(records,([index,{disc,fall}])=>({index,disc,falling:!!fall}))
+  }
+  // A support can slide or lift even a settled record. Draw its shadow
+  // after the desk has resolved all contacts for this frame.
+  function shadows(){
+    for(const {disc,shade} of records.values()){
+      const p=disc.position
+      shade(p,0,Math.max(0,p.y-floor-spec.thickness/2),a.settings.active.shadow*.52)
+    }
+  }
+  return {face,hit,nearby,take,restore,drop,frame,bodies,shadows,has:i=>records.has(i)}
 }

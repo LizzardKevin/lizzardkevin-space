@@ -233,6 +233,10 @@ export function bindBass(a,fx,options={}) {
     turn+=angle(turn,desiredTurn)*(reduced?1:1-exp(-t*15))
     roll=swing(g,turn,roll,scale,t,reduced)*(1-guide)
     const bottom=profile.lower(tilt,roll)
+    const surface=g.target?Infinity:a.deskSurface(g.pointer,instrument)
+    g.support=Number.isFinite(surface)?surface:null
+    const depth=g.support??g.depth
+    g.reach=T.MathUtils.damp(g.reach??g.depth,depth,14,t)
     followPoint(g,rot.set(tilt,turn,roll,'YXZ'),scale,bottom,safe,floor,goal)
     goal.x=clamp(goal.x,-.415,.675)
     goal.y=min(goal.y,.522)
@@ -307,7 +311,15 @@ export function bindBass(a,fx,options={}) {
       update()
     }else{
       const spinOut=clamp(angle(turn,desiredTurn),-.6,.6)
-      const site=rest(a,scene,own,instrument.position,g.momentum,turn+spinOut,floor,cabinet,safe)
+      // The camera sees a different depth at the case and at the tabletop.
+      // Place the gripped part, not the tail of the instrument, on the item
+      // underneath the fingertip. A flick retains its original momentum.
+      const at=instrument.position.clone()
+      if(g.support!=null&&g.momentum.length()<.42){
+        const arm=g.part.clone().multiplyScalar(scale).applyEuler(rot.set(profile.flat,turn+spinOut,0,'YXZ'))
+        g.pointer.at(g.support,at).sub(arm)
+      }
+      const site=rest(a,scene,own,at,g.momentum,turn+spinOut,floor,cabinet,safe)
       const vy=clamp(g.momentum.y,-.94,.58)
       const spin=clamp(g.lastTilt*.19-1.22,-2.65,-.69)
       flight={site,vy,spin,rollSpeed:g.rollSpeed,age:0,bounces:0,landed:false,
@@ -428,7 +440,7 @@ export function bindBass(a,fx,options={}) {
     model.pluck(i);a.invalidate()
   }
   return {id,root,instrument,stand,hit,hover,press,move,release,tick,pluck,open,close,ready:model.ready,
-    get inspecting(){return view.active},
+    updateBounds(){bodyBounds.setFromObject(instrument)},get inspecting(){return view.active},
     get mounted(){return !!host},get mountedOn(){return host?.id??null},
     get occupiedBy(){return own.occupant},get held(){return !!held},
     get falling(){return !!flight},get candidate(){return held?.target?.id??null}}

@@ -166,7 +166,7 @@ export function bindFinder(a,fx,options={}){
    }
  }
  return {root,nodes,eye:view.eye,home:pose.home,hit,hover,press,move,release,wheel,tick,cableSupport,
-   get cableActive(){return !pose.inspecting&&pose.fraction<=.04},
+   contactShadow:pose.contactShadow,get cableActive(){return !pose.inspecting&&pose.fraction<=.04},
    beforeRender:view.beforeRender,open,close,
    get inspecting(){return pose.inspecting},get falling(){return pose.falling},get held(){return !!held},get active(){return held?.part||hovered},
    get powered(){return view.powered},get playing(){return view.playing},get shots(){return view.shots},

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Object3D, PerspectiveCamera, Ray, Raycaster, Vector3 } from "three";
 import assembly from "../../studio/assembly.json" with { type: "json" };
-import { recordGrip } from "../../studio/Vinyl/record-grip.mjs";
+import { recordGrip, recordPlane } from "../../studio/Vinyl/record-grip.mjs";
 import { fallingRecord, recordFloor, support } from "../../studio/Vinyl/record-floor.mjs";
 import { wrist } from "../../studio/Web/wrist.mjs";
 
@@ -70,7 +70,7 @@ test("wrist motion changes the held angle while vertical acceleration rocks the 
   assert.ok(disc.quaternion.angleTo(rest) > .2);
 });
 
-test("a wide mobile orbit neither hides the resting face nor freezes the drag at a side view", () => {
+test("an oblique desktop orbit neither hides the resting face nor freezes the drag at a side view", () => {
   for (const angle of [-34, -26, -18, 30, 55, 80, 90, 94]) {
     const bearing = angle * Math.PI / 180;
     const eye = new Vector3(.135 + 2.36 * Math.sin(bearing), 1.51, -.057 + 2.36 * Math.cos(bearing));
@@ -89,6 +89,48 @@ test("a wide mobile orbit neither hides the resting face nor freezes the drag at
     for (let i = 0; i < 120; i++) drag(target, 1 / 120);
     assert.ok(y - disc.position.y > .08, `pointer tracking at ${angle} degrees`);
   }
+});
+
+test("portrait drags stay under the finger and in front of the cabinet even from the left", () => {
+  const camera=new PerspectiveCamera(35,390/844,.01,18);
+  const pointer=new Raycaster(),p=new Vector3();
+  for(const eye of [[-1.58,1.93,2.52],[1.33,1.52,1.97],[2.52,1.15,-.11]]){
+    camera.position.fromArray(eye);
+    camera.lookAt(.135,.23,-.057);
+    camera.updateMatrixWorld();
+    const plane=recordPlane(camera.position,true);
+    for(const [x,y] of [[24,191],[50,200],[354,636],[370,734],[195,50]]){
+      pointer.setFromCamera({x:x/195-1,y:1-y/422},camera);
+      assert.ok(plane.point(pointer.ray,p));
+      assert.ok(p.y>=.044 && (p.x>.4999 || p.z>.0999),"a released record must not jump out of the cabinet");
+      p.project(camera);
+      assert.ok(Math.hypot((1+p.x)*195-x,(1-p.y)*422-y)<.01,"use the finger ray, including near the screen edges");
+    }
+  }
+});
+
+test("gripping B keeps its label in front with the same inertia, and realigns only on a return to the sleeve",()=>{
+  const eye=new Vector3(.8,.9,1.2),ray=new Ray(eye);
+  const sides=[0,Math.PI].map(yaw=>{
+    const disc=new Object3D();
+    disc.position.copy(origin);
+    disc.rotation.set(0,yaw,0,"YXZ");
+    return {disc,grip:recordGrip(disc,spec,eye)};
+  });
+  const normal=d=>new Vector3(1,0,0).applyQuaternion(d.quaternion);
+  for(let i=0;i<180;i++){
+    ray.lookAt(new Vector3(i<35?.42:.10,.24,.175));
+    for(const {grip} of sides)grip.drag(ray,1/120,.3);
+    assert.ok(sides[0].disc.position.distanceTo(sides[1].disc.position)<1e-8);
+    assert.ok(normal(sides[0].disc).dot(normal(sides[1].disc))<-.99999);
+  }
+  const {disc,grip}=sides[1],rotation=disc.quaternion.clone();
+  assert.ok(normal(disc).dot(eye.clone().sub(disc.position))<0);
+  const release=grip.handoff(.86,()=>disc.rotation.set(0,0,0,"YXZ"),true);
+  release(0);
+  assert.ok(disc.quaternion.angleTo(rotation)<1e-6);
+  release(.27);
+  assert.ok(normal(disc).x>.99999,"the record must clear the hinge before entering the sleeve");
 });
 
 for (const insert of [true, false]) {
@@ -188,14 +230,14 @@ test("releasing from rest falls vertically, retaining the actual grip pose at ha
   assert.ok(Math.abs(disc.position.z - p.z) < .0001);
 });
 
-test("all six records remain separately reachable after repeated drops at the same point", () => {
+for(const reduced of [false,true])test(`all six records remain separately reachable after repeated drops at one point, reduced=${reduced}`, () => {
   const camera = new PerspectiveCamera(35, 4/3, .01, 8);
   camera.position.set(.80, .90, 1.08);
   camera.lookAt(.135, .23, -.057);
   camera.updateMatrixWorld();
   const ray = new Raycaster();
   const view = {
-    reduced: true, camera, size: [1200, 900], settings: { active: { shadow: 1 } },
+    reduced, camera, size: [1200, 900], settings: { active: { shadow: 1 }, lens:{follow:true} },
     project(p) {
       const ndc = p.clone().project(camera);
       return [(1+ndc.x)*600, (1-ndc.y)*450];
@@ -206,26 +248,45 @@ test("all six records remain separately reachable after repeated drops at the sa
     },
   };
   const slots = assembly.vinyl.discs.map(() => ({ disc: new Object3D() }));
-  const floor = recordFloor(view, slots, spec, () => () => {}, () => [], () => {});
+  const shadows = [];
+  const floor = recordFloor(view, slots, spec, i => (p,angle,height,opacity) => {
+    shadows[i]={position:p.clone(),height,opacity};
+  }, () => {});
   for (const [i,{disc}] of slots.entries()) {
     disc.position.set(.26,.41,.175);
+    disc.rotation.z=i%2?-.35:.35;
     floor.drop(i, {velocity: new Vector3(), spin: new Vector3()});
-    floor.frame(1/60);
+    const body=floor.bodies().at(-1);
+    assert.equal(body.index,i);
+    assert.equal(body.disc,disc);
+    assert.equal(body.falling,true);
+    for(let f=0;f<120&&floor.bodies().at(-1).falling;f++)floor.frame(1/60);
+    assert.equal(floor.bodies().at(-1).falling,false);
+    assert.equal(floor.face(i),i%2?"B":"A","select the work on the label facing up");
   }
   for (const [i,{disc}] of slots.entries()) {
     const p = disc.position.clone();
+    disc.position.add(new Vector3(.006,.012,-.003));
+    floor.shadows();
+    assert.ok(shadows[i].position.equals(disc.position),"the shadow must follow a shifted support");
+    assert.ok(Math.abs(shadows[i].height-.012)<.0001);
+    disc.position.copy(p);
     const [x,y] = view.project(p);
     assert.ok(x>0 && x<1200 && y>0 && y<900);
+    if(!reduced)assert.ok(x>=84&&x<=1116&&y<=796.5,"moving the pointer down must not carry the centre offscreen");
     assert.ok(p.x>.464 || p.z>.063);
     assert.equal(floor.hit(view.pointer(x,y).ray)?.index, i);
     for (const {disc:other} of slots) {
       if (other!==disc) assert.ok(p.distanceTo(other.position)>=spec.diameter);
     }
     const taken = floor.take(i);
+    assert.equal(shadows[i].opacity,0,"do not leave a shadow behind on pickup");
     assert.equal(floor.has(i), false);
+    assert.ok(floor.bodies().every(body=>body.index!==i),"the hand now owns the record");
     assert.equal(floor.take(i), null);
     disc.position.copy(origin);
     floor.restore(i,taken);
+    assert.equal(floor.face(i),i%2?"B":"A");
     assert.ok(disc.position.equals(p));
     assert.equal(floor.hit(view.pointer(x,y).ray)?.index, i);
   }
@@ -252,7 +313,7 @@ test("pinching into the player does not stack drops off screen after returning t
     },
   };
   const slots=assembly.vinyl.discs.map(()=>({disc:new Object3D()}));
-  const floor=recordFloor(view,slots,spec,()=>()=>{},()=>[],()=>{});
+  const floor=recordFloor(view,slots,spec,()=>()=>{},()=>{});
   for (const [i,{disc}] of slots.entries()){
     disc.position.set(.225,.44,.175);
     floor.drop(i,{velocity:new Vector3(),spin:new Vector3()});

@@ -12,8 +12,10 @@ import {alphaPlacement} from '../Camera/placement.mjs'
 import {bindFinder} from '../Finder/finder.mjs'
 import {viewport} from './throw.mjs'
 import {desk} from './desk.mjs'
+import {deskBodies} from './desk-bodies.mjs'
+import {deskContacts} from './desk-contacts.mjs'
 import {sound} from './sound.mjs'
-import {ramp,mix} from './paths.mjs'
+import {ramp} from './paths.mjs'
 import {contacts} from './contact.mjs'
 import {bindGamepad} from '../Loose/gamepad.mjs'
 import {bindLoose} from '../Loose/loose.mjs'
@@ -49,13 +51,19 @@ export function machine(a,spec){
  const vinyl=bindVinyl(a.root,spec.vinyl,a.touch)
  vinyl.levels(0,0)
  const slides=vinyl.slots
- const content=(i,b='A')=>books.find(p=>p.slot===i&&p.side===Number(b==='B'))
+ const content=(i,b=face(i))=>books.find(p=>p.slot===i&&p.side===Number(b==='B'))
  const cardIndex=slot=>spec.cards.findIndex(card=>card.slot===slot)
  const ports=[-1,-1,-1],memory=[0,0,0],recent=[],jobs=new Map(),actions=new Set()
  const sleeves=slides.map(sleeveMotion)
  let selected=0,loaded=-1,discSide='A',angle=0,progress=0,hover=-1,feedback=-1000
  let intent=0,browsing=false,armed=null,volumeUntil=-1
- const face=i=>i===ports[LP]?discSide:'A'
+ let transport=null
+ function face(i){
+    if(i===ports[LP])return discSide
+    if(armed?.i===i&&armed.side)return armed.side
+    if(transport?.i===i)return transport.side
+    return floor.face(i)
+ }
  const side=()=>face(loaded)
  const busy=i=>jobs.has(kind(i))
  let preview=null,carriedSleeve=-1,dispatching=null,doorGoal=null
@@ -65,9 +73,17 @@ export function machine(a,spec){
     if(project.visible&&dispatching?.item.slot===i)return dispatching.item.side?'B':'A'
     return face(i)
  }
+ // Trim the record and its transport together. Air and alignment recordings
+ // are shared with other objects, so the mixer itself keeps its normal level.
+ const vinylGain=a.touch?10**(-3/20):1
+ const sleeveHoverGain=a.touch?vinylGain:10**(-6/20)
+ function playVinyl(name,gain=1,pan,rate){
+    fx.play(name,{gain:gain*vinylGain,pan,rate})
+ }
  function mediaSound(i,action,side=face(i),gain=1,balance){
     const origin=i<10?slides[i].box:loose.node(cardIndex(i))
-    fx.medium(i,action,{side,gain,pan:balance??pan(origin.position)})
+    const level=i>=10?1:action==='hover'?sleeveHoverGain:vinylGain
+    fx.medium(i,action,{side,gain:gain*level,pan:balance??pan(origin.position)})
  }
  function previewWork(id){
     const item=books.find(row=>row.id===id)??null
@@ -88,7 +104,7 @@ export function machine(a,spec){
           for(const event of cues)if(!event.played&&t>=event[0]){
              event.played=true
              if(typeof event[1]==='function')event[1]()
-             else if(!a.reduced||event[0]===0||event[0]>.86)fx.play(event[1],{gain:event[2],pan:event[3],rate:event[4]})
+             else if(!a.reduced||event[0]===0||event[0]>.86)playVinyl(event[1],event[2],event[3],event[4])
           }
        }}
        act.frame(0);actions.add(act);a.invalidate()
@@ -98,13 +114,13 @@ export function machine(a,spec){
     if(jobs.has(src))return false
     const task=Promise.resolve().then(fn).catch(e=>{
        console.error(e);notice(document.documentElement.lang==='en'?'Action interrupted. Select an item again.':'动作中断，请重新选取')
-    }).finally(()=>{if(src===LP)carriedSleeve=-1;jobs.delete(src);a.invalidate()})
+    }).finally(()=>{if(src===LP){carriedSleeve=-1;transport=null}jobs.delete(src);a.invalidate()})
     jobs.set(src,task);return task
  }
  a.blockProps=()=>!!(motionUI.active||paper.picked||paper.grabbed||armed||props.held||props.inspecting||finder.held||finder.inspecting)
  // The pad captures pointer events before the scene handler. Its normal
  // chassis intersection excludes the loose models attached directly to scene.
- a.deskInFront=(ray,d)=>floor?.hit(ray.ray)?.d<d||project.hit(ray)?.d<d||archive.pageHit(ray)?.d<d||archive.journalHit(ray)?.d<d||finder.hit(ray)?.d<d||props.instruments.some(b=>b.hit(ray)?.d<d)
+ a.deskInFront=(ray,d)=>paper.at(ray)?.d<d||floor.hit(ray.ray)?.d<d||project.hit(ray)?.d<d||archive.pageHit(ray)?.d<d||archive.journalHit(ray)?.d<d||finder.hit(ray)?.d<d||props.instruments.some(b=>b.hit(ray)?.d<d)
  const pad=bindGamepad(a,fx,closeCaptions)
  function closeCaptions(keep){
     if(keep!=='station')props.subway.close()
@@ -112,17 +128,21 @@ export function machine(a,spec){
     if(keep!=='idSticker')idSticker.close()
     if(keep!=='knight')pad.sticker.close()
  }
- lead.collideWith(pad,finder)
  const recordShadows=[],diameter=spec.vinyl.disc.diameter
- const floor=a.touch?recordFloor(a,slides,spec.vinyl.disc,
+ const floor=recordFloor(a,slides,spec.vinyl.disc,
    i=>recordShadows[i]??=shadows.stain(diameter,diameter,'Shadow_'+slides[i].node,true),
-   ()=>[archive.object,pad.root,finder.root,lead.jack,lead.wire,...spec.cards.map((_,i)=>loose.node(i))],
-   (i,speed)=>{if(!a.reduced&&speed>.18)mediaSound(i,'land','A',clip(speed*.25,.18,.85),pan(slides[i].disc.position))}):null
+   (i,speed)=>{if(!a.reduced&&speed>.18)mediaSound(i,'land','A',clip(speed*.25,.18,.85),pan(slides[i].disc.position))})
+ const bodies=deskBodies({props,pad,finder,lead,paper,loose,floor},spec.cards,()=>armed,a.cam)
+ const solids=deskContacts(lead,a)
+ a.deskSurface=solids.surface
  const occupied=()=>ports.map((v,i)=>v<0?-1:v-base[i])
+ function syncFace(){
+    if(selected<10)hand.state.preview=displayedSide(selected)==='B'?1:0
+ }
  function sync(){
     hand.setOccupied(occupied())
     hand.setMedia(kind(selected),local(selected),!browsing&&selected===loaded)
-    if(selected<10)hand.state.preview=displayedSide(selected)==='B'?1:0
+    syncFace()
  }
  function choose(i,preview=false){
     if(!content(i))return
@@ -258,6 +278,7 @@ export function machine(a,spec){
     })
  }
  function mount(i,b,projected=false){
+    if(b==null&&floor.has(i))b=floor.face(i)
     if(!content(i,b)||busy(i))return false
     const src=kind(i)
     if(ports[src]===i){
@@ -265,10 +286,11 @@ export function machine(a,spec){
        ++intent;present(i,projected);return true
     }
     const ticket=++intent
+    if(src===LP)transport={i,side:b??'A'}
     choose(i,true)
     return start(src,async()=>{
        if(src===LP)doorGoal=null
-       const resting=src===LP&&floor?.has(i)
+       const resting=src===LP&&floor.has(i)
        if(resting){
           carriedSleeve=i
           slides[i].caseOnly=true
@@ -276,7 +298,7 @@ export function machine(a,spec){
        }else await settle(i)
        if(ports[src]>=0)await ejectInternal(src,true)
        if(resting){
-          await liftRecord(i,floor.take(i),new V(.33,.20,.18))
+          await liftRecord(i,floor.take(i),new V(.33,.20,.18),b)
           await feedRecord(i,b||'A')
        }else if(src===LP){
           const marks=[[0,()=>mediaSound(i,'pick',b)],[.194,'lid',.74,-.13],[.255,'slide',.88,-.08],[.433,'air',.9,.22],
@@ -291,15 +313,21 @@ export function machine(a,spec){
        mounted(i,b||'A',ticket,projected)
     })
  }
- function liftRecord(i,resting,target,returning=false){
-    const disc=slides[i].disc,top=returning?disc.quaternion.clone():new T.Quaternion()
+ function liftRecord(i,resting,target,side,returning=false){
+    const disc=slides[i].disc,yaw=side==='B'?PI:0
+    const top=returning?disc.quaternion.clone():new T.Quaternion().setFromAxisAngle(new V(0,1,0),yaw)
     return motion(.34,t=>{
        const u=returning?1-t:t,k=ramp(u)
        disc.position.lerpVectors(resting.position,typeof target==='function'?target():target,k)
        disc.position.y+=.084*Math.sin(Math.PI*k)
-       disc.position.z=Math.max(disc.position.z,Math.min(.063,.495-disc.position.x))
+       // A record on the far side of the corner must clear the right
+       // wall before coming forward. Start and end at its actual support.
+       if(resting.position.z<.063){
+          const x=disc.position.x,edge=Math.min(resting.position.x,.465)
+          disc.position.x+=Math.max(0,edge-x)*(1-ramp(disc.position.z,.063,.10))
+       }
        disc.quaternion.slerpQuaternions(resting.rotation,top,ramp(u,.25,.97))
-       if(!returning&&t===1)disc.rotation.set(0,0,0,'YXZ')
+       if(!returning&&t===1)disc.rotation.set(0,yaw,0,'YXZ')
     },[[0,()=>mediaSound(i,returning?'land':'pick')]])
  }
  async function feedRecord(i,b,record){
@@ -320,15 +348,24 @@ export function machine(a,spec){
     const i=g.i,point=new V(),end=[]
     g.parked=doorGoal??vinyl.door()
     doorGoal=null
-    g.plane=recordPlane(a.camera.position)
+    g.plane=recordPlane(a.camera.position,a.touch)
+    g.side=face(i)
     g.resting=floor.take(i)
     const target=()=>{
        const ray=a.pointer(g.x,g.y).ray
        g.plane.point(ray,point,landing(g,ray)==='rack'?diameter*.41:0)
        return point
     }
-    if(g.resting){
-       await liftRecord(i,g.resting,target)
+    if(g.pull){
+       g.showing=project.visible
+       await halt()
+       remove(i)
+       discSide='A'
+       await motion(.94,t=>vinyl.unseat(i,target().toArray(end),t,g.side),
+          [[0,'doorOpen'],[.23,()=>mediaSound(i,'eject',g.side,.8,.43)],[.46,'air',.73,.46]])
+       g.destination='insert'
+    }else if(g.resting){
+       await liftRecord(i,g.resting,target,g.side)
     }else{
        await settle(i)
        await motion(.83,t=>{
@@ -339,25 +376,25 @@ export function machine(a,spec){
  }
  async function dropRecord(g){
     const {i,record,object,resting,release}=g
-    if(release==='insert'){
+    if(release==='insert'||g.pull&&release==='cancel'){
        doorGoal=null
-       return feedRecord(i,'A',record)
+       return feedRecord(i,g.side||'A',record)
     }
     doorGoal=g.parked
     if(release==='floor'){
        floor.drop(i,record.momentum())
     }else if(release==='cancel'&&resting){
-       await liftRecord(i,resting,object.position.clone(),true)
+       await liftRecord(i,resting,object.position.clone(),g.side,true)
        floor.restore(i,resting)
     }else{
        await settle(i,true)
        const from=object.position.toArray()
-       await motion(.86,record.handoff(.86/a.settings.active.speed,t=>vinyl.hold(i,1-t,from)),
+       await motion(.86,record.handoff(.86/a.settings.active.speed,t=>vinyl.hold(i,1-t,from),true),
           [[0,'air',.7],[.42,'slide',.73],[.65,'lid',.75,-.1],[.92,()=>mediaSound(i,'land')]])
     }
  }
- function grab(i,x,y){
-    if(!content(i)||busy(i)||armed||i===ports[LP])return null
+ function grab(i,x,y,inserted=false){
+    if(!content(i)||busy(i)||armed||i<10&&inserted!==(i===ports[LP]))return null
     const src=kind(i),pull=ports[src]===i
     const grip={i,x,y,startX:x,startY:y,release:null,stage:'lift',object:null,pull,guide:false}
     const ticket=++intent
@@ -366,13 +403,7 @@ export function machine(a,spec){
        try{
           if(src===LP){
              grip.object=slides[i].disc
-             if(floor)await pickRecord(grip)
-             else{
-                await settle(i)
-                if(ports[LP]>=0)await ejectInternal(LP,true)
-                await motion(1.06,p=>vinyl.hold(i,p),[[0,()=>mediaSound(i,'pick')],[.34,'lid',.8,-.15],[.54,'slide',1,-.09]])
-                grip.origin=grip.object.position.clone()
-             }
+             await pickRecord(grip)
              grip.record=recordGrip(grip.object,spec.vinyl.disc,a.camera.position,a.reduced,grip.plane)
           }else{
              await settle(i)
@@ -392,18 +423,8 @@ export function machine(a,spec){
           if(i>=10){
              if(insert&&ports[src]>=0)await ejectInternal(src,true)
              await loose.release(cardIndex(i),grip.release,grip.dropPoint,grip.flight)
-          }else if(floor)await dropRecord(grip)
-          else{
-             const from=grip.object.position.toArray()
-             const carry=(seconds,path,cues)=>motion(seconds,grip.record.handoff(seconds/a.settings.active.speed,path),cues)
-             if(insert)await carry(1.29,t=>vinyl.seat(i,from,t),[[0,'air',.8],[.18,'doorOpen'],[.69,()=>mediaSound(i,'insert','A',1,.42)],[.96,'doorClose']])
-             else{
-                const origin=grip.origin.toArray()
-                await carry(.315,t=>grip.object.position.fromArray(mix(from,origin,ramp(t))),[[0,'air',.7]])
-                await motion(1.05,t=>vinyl.hold(i,1-t),[[.12,'slide',.73],[.73,'lid',.75,-.1],[.82,()=>mediaSound(i,'land')]])
-             }
-          }
-          if(insert||pull&&grip.release==='cancel')mounted(i,'A',ticket)
+          }else await dropRecord(grip)
+          if(insert||pull&&grip.release==='cancel')mounted(i,grip.side||'A',ticket,src===LP&&!insert&&!grip.showing)
           else if(ticket===intent){
              if(loaded>=0)choose(loaded)
              else{browsing=false;project.hide();sync()}
@@ -413,6 +434,13 @@ export function machine(a,spec){
     return grip
  }
  function aim(i){return i<10?[.411,.125,-.061]:spec.hub[spec.cards[cardIndex(i)].kind].center}
+ // The opening is a thin panel on the side. A circular screen-space zone
+ // also accepted drops well outside the visible chassis at a shallow angle.
+ const driveMouth=new T.Box3().setFromCenterAndSize(new V(...spec.vinyl.spindle.center),new V(.03,diameter,diameter))
+ driveMouth.expandByScalar(a.touch?.016:.006)
+ // The two vertical guide rails are also visible head-on. On a narrow
+ // screen a fingertip can cover them without intersecting the side panel.
+ const driveRails=new T.Box3(new V(.349,.039,-.016),new V(.401,.19,.008))
  const projection=a.project
  const deskEdge=viewport(a,()=>{}),foot=new V(),resting=new V()
  function trayAt(g){
@@ -423,9 +451,11 @@ export function machine(a,spec){
     if(!g)return 'cancel'
     if(g.release)return g.release
     if(g.i<10){
-       if(floor&&vinyl.hitRack(ray??a.pointer(g.x,g.y).ray,.012))return 'rack'
-       const [x,y]=projection(aim(g.i),g.x),[u,v]=projection([.411,.233,-.061],g.x)
-       return Math.hypot(g.x-x,g.y-y)<Math.max(47,Math.hypot(u-x,v-y))?'insert':floor?'floor':'cancel'
+       ray??=a.pointer(g.x,g.y).ray
+       if(vinyl.hitRack(ray,.012))return 'rack'
+       const door=ray.direction.x<0&&ray.intersectsBox(driveMouth)
+       const rails=ray.direction.z<0&&ray.intersectsBox(driveRails)
+       return door||rails?'insert':'floor'
     }
     if(g.guide)return 'insert'
     if(!g.pull&&Math.hypot(g.x-g.startX,g.y-g.startY)<8)return 'cancel'
@@ -439,7 +469,7 @@ export function machine(a,spec){
     if(g!==armed||g.release)return
     g.release=cancel?'cancel':landing(g)
     if(g.release==='tray')g.dropPoint=trayAt(g)
-    if(g.i<10&&g.release==='insert')fx.play('align')
+    if(g.i<10&&g.release==='insert')playVinyl('align')
     g.finish?.();a.invalidate()
  }
  function inZone(g){const goal=landing(g);return goal==='insert'||goal==='rack'}
@@ -505,11 +535,12 @@ export function machine(a,spec){
  function dragFrame(g,dt){
     const ray=a.pointer(g.x,g.y).ray
     if(g.i<10){
-       const goal=floor&&landing(g,ray)
-       g.record.drag(ray,dt,g.twist,goal==='rack')
-       if(goal&&g.destination!==goal){
-          if(goal==='insert'&&g.parked<.9)fx.play('doorOpen')
-          if(g.destination==='insert'&&g.parked<.9)fx.play('doorClose')
+       const goal=landing(g,ray)
+       const surface=goal==='floor'?solids.surface(ray,g.object):Infinity
+       g.record.drag(ray,dt,g.twist,goal==='rack',surface)
+       if(g.destination!==goal){
+          if(goal==='insert'&&g.parked<.9)playVinyl('doorOpen')
+          if(g.destination==='insert'&&g.parked<.9)playVinyl('doorClose')
           g.destination=goal
           doorGoal=goal==='insert'?1:g.parked
        }
@@ -526,6 +557,10 @@ export function machine(a,spec){
           if(distance>0&&Number.isFinite(distance))ray.at(distance,p)
        }
        const mode=landing(g)
+       if(mode==='floor'){
+          const distance=solids.surface(ray,g.object)
+          if(Number.isFinite(distance))ray.at(Math.max(.01,distance-.029),p)
+       }
        if(mode==='floor'&&(a.pose==='home'||a.pose==='floor')){
           // Leave room for the fall beneath a stationary grip. In a steep
           // shot its projection can otherwise land under the view controls.
@@ -540,6 +575,7 @@ export function machine(a,spec){
     }
  }
  function frame(now,dt){
+   solids.before()
    fx.vibrations()
    let redraw=false
    for(const act of actions){
@@ -556,22 +592,31 @@ export function machine(a,spec){
       redraw=true
    }
    const rate=a.settings.active.speed
-   if(floor?.frame(dt))redraw=true
+   if(floor.frame(dt)){
+      if(floor.has(selected))syncFace()
+      redraw=true
+   }
    if(loose.tick(now*.001,Math.min(.12,dt*rate)))redraw=true
    if(pad.tick(dt))redraw=true
    if(stand.tick(dt))redraw=true
    if(idSticker.tick(now,dt))redraw=true
    if(props.tick(now,dt))redraw=true
    if(finder.tick(now,dt))redraw=true
+   if(paper.frame(now))redraw=true
+   const actors=bodies()
+   lead.prepare()
+   if(solids.step(actors,dt,a.reduced))redraw=true
    if(lead.tick(now*.001,dt))redraw=true
    if(vinyl.tick(now*.001))redraw=true
+   paper.shadows()
+   floor.shadows()
    shadows.frame()
    hand.setPlaying(fx.on,fx.trackName)
    for(let i=0;i<sleeves.length;i++){
       const inserted=i===ports[LP],spring=sleeves[i]
       if(i===carriedSleeve||inserted&&jobs.has(LP)&&!spring.height)continue
-      slides[i].caseOnly=inserted||!!floor&&(floor.has(i)||armed?.i===i)
-      const hint=preview?.slot===i&&!(inserted&&jobs.has(LP))&&!(floor&&armed?.i===i)
+      slides[i].caseOnly=inserted||floor.has(i)||armed?.i===i
+      const hint=preview?.slot===i&&!(inserted&&jobs.has(LP))&&armed?.i!==i
       const pointed=!preview&&!jobs.has(LP)&&!inserted&&(i===hover||hover<0&&browsing&&i===selected)
       const returning=armed?.i===i&&armed.stage==='held'&&armed.destination==='rack'
       // Close a receiving sleeve before resuming a directory preview.
@@ -581,7 +626,7 @@ export function machine(a,spec){
          redraw=true
       }
    }
-   if(!jobs.has(LP)||floor&&armed?.i<10&&armed.release!=='insert'){
+   if(!jobs.has(LP)||armed?.i<10&&!armed.pull&&armed.release!=='insert'){
       if(ports[LP]>=0&&loaded===ports[LP]&&!a.reduced){
          progress=Math.min(1,progress+dt/68)
          angle=(angle+dt*PI*1.1)%(2*PI)
@@ -591,9 +636,8 @@ export function machine(a,spec){
    const pending=project.visible&&!preview&&dispatching?.item
    const target=pending?pending.slot:selected
    const moving=!!pending||busy(selected)&&browsing
-   if(motionUI.tick(now,dt,{loaded,side:side(),hover:preview?.slot??hover,hoverSide:preview?(preview.side?'B':'A'):null,
+   if(motionUI.tick(now,dt,{loaded,side:side(),hover:preview?.slot??hover,hoverSide:preview?(preview.side?'B':'A'):hover>=0?face(hover):null,
       selected:target,previewSide:displayedSide(target),progress,moving,browsing:browsing||!!pending,content}))redraw=true
-   if(paper.frame(now))redraw=true
    if(fx.tick(now,dt,vinyl.levels,lead.plugged)||now*.001<volumeUntil)redraw=true
    if(now-feedback<326&&!a.reduced){
       const t=Math.max(0,(now-feedback)/326),total=a.settings.active.shake
@@ -604,7 +648,7 @@ export function machine(a,spec){
    return redraw
  }
  sync()
- return {hand,fx,idSticker,stand,props,archive,finder,pad,paper,vinyl,lead,loose,floor,cardIndex,motionUI,project,landing,frame,mount,eject,flip,grab,release,inZone,aim,handleButton,hideCard:project.hide,content,busy,
+ return {hand,fx,idSticker,stand,raised:solids.raised,props,archive,finder,pad,paper,vinyl,lead,loose,floor,cardIndex,motionUI,project,landing,frame,mount,eject,flip,grab,release,inZone,aim,handleButton,hideCard:project.hide,content,busy,
   get ports(){return ports.slice()},get loaded(){return loaded},get side(){return side()},get pending(){return !!jobs.size},get grip(){return armed},
   previewWork,closeCaptions,get chosen(){return selected},hover(i){
      if(preview)return

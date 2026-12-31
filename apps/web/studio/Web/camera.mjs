@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {deskAim} from './desk-aim.mjs'
 import {BASS_SHOT} from '../Bass/placement.mjs'
 const V=T.Vector3
 const {degToRad:rad,radToDeg:deg,clamp,lerp}=T.MathUtils
@@ -25,6 +26,7 @@ const rampHigh=d=>smooth(clamp((d-15)/25,0,1))
 const smooth=t=>t*t*t*(t*(t*6-15)+10)
 export const shotNames=Object.keys(shots)
 export function rigCamera(camera,canvas,settings,chosen,reduced,invalidate,outline){
+ const pickup=deskAim(camera)
  const edge=new V(),rest=outline.map(p=>new V(...p))
  let correctionX=0,correctionY=0
  function bodyOffset(cam,w,h){
@@ -50,9 +52,11 @@ export function rigCamera(camera,canvas,settings,chosen,reduced,invalidate,outli
  }
  // The three public compositions share the orbit, lens and cabinet datum.
  // Detail cameras remain available to the modelling workbench.
- let composition='idle',framing=0,lower=0,reading=0
+ let composition='idle',framing=0,lower=0,reading=0,reachDrive=0,driveView=0
  function frame(which,show){
     if(!show&&composition!==which)return
+    if(show)pickup.reset()
+    if(!show||which!=='work'||composition!==which)reachDrive=0
     composition=show?which:'idle'
     if(show&&which==='archive'&&view!=='home')focus('home')
     retarget();invalidate()
@@ -158,16 +162,34 @@ export function rigCamera(camera,canvas,settings,chosen,reduced,invalidate,outli
     const [y,p]=(!v.follow&&frozen)||aimAngles()
     const h=lastMouse&&v.follow&&!reduced?lastMouse:[0,0]
     const work=adjusting()
-    targetYaw=y+v.reachX*h[0]*(work?.24*Math.min(1,y/4):1-.54*reading)
+    const dial=work&&v.follow&&!reduced?reachDrive:0
+    targetYaw=y+v.reachX*h[0]*(work?.24*Math.min(1,y/4):1-.54*reading)+dial*Math.max(0,31-y)
     targetPitch=clamp(p+v.reachY*h[1]*(work?.19*Math.min(1,p/4):1-.66*reading),work?0:.25,85)
     if(reduced&&view==='home'){yaw=targetYaw;tilt=targetPitch;spin.fill(0)}
  }
  // Keep the camera live over the body, HUD, media viewer and printed page.
  // Store pointer targets in stage space, never integrate a mouse-drag delta.
  const stage=canvas.parentElement
- stage.addEventListener('pointermove',e=>{
-    if(e.buttons||!controls.enabled||e.pointerType==='touch')return
-    lastMouse=offsetFromPointer(e);retarget();invalidate()
+ function aimAt(e){
+    // Object presses disable the controls. An unclaimed left drag on the
+    // background should keep the same aim as moving with the button up.
+    if(e.pointerType==='touch'||(e.buttons&&e.buttons!==1))return
+    lastMouse=offsetFromPointer(e)
+    if(composition==='idle'&&view==='home'&&settings.lens.follow&&!reduced)pickup.aim(e,canvas.getBoundingClientRect())
+    else pickup.reset()
+    // Bring the physical flip/eject keys within reach only when looking
+    // towards the drive. Reading the print or using the header keeps the
+    // original full-size, front-facing projection.
+    reachDrive=adjusting()?smooth(clamp((lastMouse[0]-.56)/.34,0,1))*
+      smooth(clamp((.52-lastMouse[1])/.65,0,1)):0
+    retarget();invalidate()
+ }
+ stage.addEventListener('pointermove',e=>{if(controls.enabled)aimAt(e)},{passive:true,capture:true})
+ // Start settling towards the release point as soon as the object is free.
+ // Otherwise the next tiny mouse movement jumps from the original pickup
+ // coordinates, dragging the target away from the cursor.
+ stage.addEventListener('pointerup',e=>{
+    if(!controls.enabled&&e.pointerType==='mouse'&&e.button===0)aimAt(e)
  },{passive:true,capture:true})
  function fit(key,az=yaw,elevation=tilt,drift=true,pan=framing){
     const lens=settings.lens
@@ -211,6 +233,7 @@ export function rigCamera(camera,canvas,settings,chosen,reduced,invalidate,outli
  function focus(key='home',instant=false){
     if(!shots[key])return
     // A requested shot takes precedence over freezing the previous view.
+    pickup.reset()
     lastMouse=null;view=key;frozen=null;previousFollow=settings.lens.follow;retarget()
     yaw=targetYaw;tilt=targetPitch;spin.fill(0)
     const start=camera.position.clone().sub(look)
@@ -266,7 +289,10 @@ export function rigCamera(camera,canvas,settings,chosen,reduced,invalidate,outli
        lower=k===1?below:lerp(travel.low,below,k)
        if(k===1)travel=null
     }
-    if(!anim&&!moving&&!changed&&!force&&!breathing&&!shifting)return false
+    const reach=work&&l.follow&&!reduced?reachDrive:0
+    const reaching=controls.enabled&&driveView!==reach
+    if(reaching)driveView=Math.abs(reach-driveView)<.0005?reach:lerp(driveView,reach,1-Math.exp(-dt*10))
+    if(!anim&&!moving&&!changed&&!force&&!breathing&&!shifting&&!reaching&&!pickup.settling)return false
     if(moving){
       yaw=easeAxis(0,yaw,targetYaw,dt)
       tilt=clamp(easeAxis(1,tilt,targetPitch,dt),work?0:.025,85)
@@ -293,6 +319,17 @@ export function rigCamera(camera,canvas,settings,chosen,reduced,invalidate,outli
     const x=.5*(zoom-1)-(l.panX??0)-zoom*(l.shiftX+correctionX+framing)
     const y=.5*(zoom-1)-(l.panY??0)+zoom*(l.shiftY+correctionY-lower)
     camera.setViewOffset(w*zoom,h*zoom,w*x,h*y,w,h)
+    if(!l.follow)pickup.reset()
+    pickup.track(dt,controls.enabled)
+    if(pickup.x||pickup.y)camera.setViewOffset(w*zoom,h*zoom,w*(x+pickup.x),h*(y+pickup.y),w,h)
+    if(driveView>0){
+       const cap=chosen('VP_Flip_Cap')
+       if(cap){
+          const right=(1+cap.getWorldPosition(edge).project(camera).x)/2
+          const shift=Math.max(0,right-.903)*driveView
+          if(shift)camera.setViewOffset(w*zoom,h*zoom,w*(x+shift),h*y,w,h)
+       }
+    }
     return true
  }
  function resize(w,h){
@@ -301,5 +338,5 @@ export function rigCamera(camera,canvas,settings,chosen,reduced,invalidate,outli
     if(!hasManual){focus('home',true);hasManual=true}
     tick(performance.now(),0,true);invalidate()
  }
- return {controls,bindWorkLens,workLens,angles,tick,focus,resize,frameProject,frameArchive,reference,get composition(){return composition},get lower(){return lower},get framing(){return framing},get pose(){return view},get moving(){return !!anim}}
+ return {controls,bindPickups:pickup.bind,bindWorkLens,workLens,angles,tick,focus,resize,frameProject,frameArchive,reference,get composition(){return composition},get lower(){return lower},get framing(){return framing},get pose(){return view},get moving(){return !!anim}}
 }

@@ -5,6 +5,7 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { webPath } from "../helpers/projectPaths.mjs";
 import { bindVinyl } from "../../studio/Vinyl/Vinyl.mjs";
+import { recordGrip } from "../../studio/Vinyl/record-grip.mjs";
 import { sleeveMotion } from "../../studio/Vinyl/sleeve-motion.mjs";
 import assembly from "../../studio/assembly.json" with { type: "json" };
 
@@ -122,16 +123,17 @@ test("only moulded plastic uses case optics; both printed faces and the records 
 
 test("the hinge clears its neighbours in front of the shelf and the closed case returns while the disc is held",()=>{
   const camera=new PerspectiveCamera();
+  const hand=[.378,.466,.175];
   camera.position.set(.81,1.05,1.23);
   const near=(v,p)=>assert.ok(v.distanceTo(new Vector3(...p))<1e-7);
   for(const [i,s] of deck.slots.entries()){
     deck.highlight(i,1.19,camera);
     const hover=s.box.position.toArray();
     deck.pick(i);
-    deck.hold(i,0);
+    deck.hold(i,0,hand);
     near(s.box.position,hover);
     for(let n=0;n<=180;n++){
-      deck.hold(i,n/180);
+      deck.hold(i,n/180,hand);
       assert.ok(s.box.position.y-s.sleeveCenter[1]<.05,"Keep the lid in frame during pickup");
       if(s.cover.rotation.y>.001){
         assert.ok(s.box.position.z-s.sleeveCenter[2]>assembly.vinyl.sleeveSize[2]+.045,
@@ -204,6 +206,30 @@ test("handling a different record leaves B playing and an open loading door stay
   assert.equal(deck.door(),0);
   assert.equal(deck.slots[2].disc.rotation.y,Math.PI);
   deck.eject(2,1,"B");
+});
+
+test("pulling from the drive opens it before extraction, reaches the hand directly and keeps the playing side on reinsert",()=>{
+  const hand=[.16,.28,.175],hub=new Vector3(...assembly.vinyl.spindle.center);
+  for(const [i,s] of deck.slots.entries())for(const side of ["A","B"]){
+    deck.mount(i,1,side);
+    const original=s.disc.quaternion.clone();
+    for(let step=0;step<=120;step++){
+      deck.unseat(i,hand,step/120,side);
+      if(deck.door()<1)assert.ok(s.disc.position.distanceTo(hub)<1e-6,"open the door before moving the record");
+      assert.ok(s.disc.quaternion.angleTo(original)<1e-6,"the drive must not turn over the playing side on pickup");
+      assert.equal(s.cover.rotation.y,0,"manual removal must not visit the sleeve");
+      assert.ok(s.disc.position.y<=hand[1]+1e-6);
+    }
+    assert.equal(deck.door(),1);
+    assert.ok(s.disc.position.distanceTo(new Vector3(...hand))<1e-6);
+    const grip=recordGrip(s.disc,assembly.vinyl.disc,new Vector3(.8,.9,1.2));
+    const seat=grip.handoff(1.29,t=>deck.seat(i,hand,t,side));
+    for(let n=0;n<=120;n++)seat(n/120);
+    assert.ok(s.disc.position.distanceTo(hub)<1e-6);
+    assert.ok(s.disc.quaternion.angleTo(original)<1e-6,"the grip must not overwrite the B-side rotation");
+    assert.equal(deck.door(),0);
+    deck.eject(i,1,side);
+  }
 });
 
 test("only a returning sleeve opens slightly, stays targetable, and closes even if reduced motion skips frames",()=>{

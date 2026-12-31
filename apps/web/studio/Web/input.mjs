@@ -30,8 +30,8 @@ export function pointerInput(a,rig,spec){
    if(rig.finder.inspecting)return device
    const exhibit=rig.project.hit(ray)
    const paper=rig.paper.at(ray)
-   if(paper)return {id:'paper',paper}
    const hits=device?[device]:[]
+   if(paper)hits.push(paper)
    rig.props.hits(ray,hits)
    const music=rig.hand.musicHit(ray)
    if(music)hits.push(music)
@@ -69,7 +69,7 @@ export function pointerInput(a,rig,spec){
    }
    const rack=rig.vinyl.hitRack(ray.ray)
    if(rack&&!rig.busy(rack.index))hits.push({...rack,id:'medium'})
-   const record=rig.floor?.hit(ray.ray)
+   const record=rig.floor.hit(ray.ray)
    if(record&&!rig.busy(record.index))hits.push({...record,id:'medium'})
    const picked=rig.loose.hit(ray)
    if(picked){
@@ -116,7 +116,8 @@ export function pointerInput(a,rig,spec){
    if(!sticker)test('label',new V(.354,.350,-.004),[.081,.044,.003])
    test('speaker',new V(.189,.096,-.004),[.194,.18,.003])
    if(rig.loaded>=0||a.turnCabinet)test('show',new V(.144,.291,-.004),[.285,.165,.005])
-   if(rig.ports[0]>=0)test('disc',new V(.404,.123,-.068),[.005,.119,.12])
+   const mounted=rig.ports[0]
+   if(mounted>=0&&!rig.busy(mounted))test('medium',new V(.404,.123,-.068),[.005,.119,.12],{index:mounted,inserted:true})
    if(exhibit)hits.push(exhibit)
    return hits.sort((p,q)=>p.d-q.d)[0]
  }
@@ -208,16 +209,36 @@ export function pointerInput(a,rig,spec){
     a.invalidate()
     return true
  }
+ function onStack(x,y,hit){
+    for(const [dx,dy] of [[0,0],[-3,0],[3,0],[0,-3],[0,3]]){
+      const ray=a.pointer(x+dx,y+dy).ray,top=rig.raised(ray)
+      if(!top||top.d>=(hit?.d??Infinity))continue
+      const point=ray.at(top.d,new V())
+      const bass=rig.props.instruments.find(b=>b.instrument===top.object)
+      if(bass)return {id:bass.id,bass,point,d:top.d,body:true}
+      const i=spec.cards.findIndex((_,i)=>rig.loose.node(i)===top.object)
+      if(i>=0&&rig.loose.state(i)==='floor'&&!rig.busy(spec.cards[i].slot))
+        return {id:'medium',index:spec.cards[i].slot,d:top.d,point}
+      const disc=rig.floor.hit(ray)
+      if(disc&&!rig.busy(disc.index)&&top.id==='vinyl'+disc.index)
+        return {...disc,id:'medium'}
+    }
+    return null
+ }
  function press(event,hold){
     if(rig.paper.picked||rig.motionUI.active||rig.motionUI.editing){
        if(!hold)capture(event)
        return false
     }
     const [x,y]=a.local(event)
-    const pad=rig.pad.find(x,y)
+    let pad=rig.pad.find(x,y)
     let obj=pad?null:find(x,y)
+    if(pad||!obj||obj.id==='journal'||obj.id==='alpha'||obj.floor||obj.id==='paper'){
+       const top=onStack(x,y,obj)
+       if(top){obj=top;pad=null}
+    }
     if(hold&&!pad&&!obj){
-       const index=rig.floor?.nearby(x,y)
+       const index=rig.floor.nearby(x,y)
        if(index!=null&&!rig.busy(index))obj={id:'medium',index,floor:true}
     }
     const id=pad===rig.pad.sticker?'knight':obj?.id
@@ -247,7 +268,7 @@ export function pointerInput(a,rig,spec){
        rig.pad.capture(event,hold)
        return rig.pad.held
     }
-    if(!obj||['show','speaker','disc'].includes(id)){
+    if(!obj||['show','speaker'].includes(id)){
        if(!hold)a.turnCabinet(id)
        return false
     }
@@ -283,7 +304,7 @@ export function pointerInput(a,rig,spec){
     }
     // Capturing the press prevents the browser's default focus transfer.
     // Inside STUDIO the player still needs Escape and page navigation keys.
-    if(document.activeElement!==canvas)canvas.focus({preventScroll:true})
+    if(!a.touch&&document.activeElement!==canvas)canvas.focus({preventScroll:true})
     over(obj)
     if(e.pointerType==='touch'&&['station','standee'].includes(obj.id))rig.fx.space.focus(obj.id,true)
     cursor.press(obj)
@@ -337,10 +358,10 @@ export function pointerInput(a,rig,spec){
        if(obj.index>=10)setupPort(act,rig.aim(obj.index))
        act.acquire=()=>{
           if(act!==down||act.grip)return
-          const grip=rig.grab(act.index,x,y)
+          const grip=rig.grab(act.index,x,y,act.inserted)
           if(grip){act.grip=grip;grip.x=act.last[0];grip.y=act.last[1]}
        }
-       if(!act.inserted){
+       if(!act.inserted||act.index<10){
           if(hold)act.acquire()
           else act.timer=setTimeout(act.acquire,235)
        }
@@ -393,8 +414,8 @@ export function pointerInput(a,rig,spec){
        return
     }
     if(act.id==='medium'){
-       const pulling=act.inserted&&!act.grip&&pulls(dx,-dy)
-       if(pulling||(!act.inserted&&travel>9))act.acquire()
+       const pulling=act.index>=10&&act.inserted&&!act.grip&&pulls(dx,-dy)
+       if(pulling||((!act.inserted||act.index<10)&&travel>9))act.acquire()
        if(act.grip){
           const g=act.grip;g.x=x;g.y=y;g.twist=act.twist
           if(act.index<10)cursor.dock(rig.inZone(g))
@@ -468,7 +489,6 @@ export function pointerInput(a,rig,spec){
     if(act.id==='musicLabel'){rig.hand.toggleMusic();rig.fx.play('touch',{gain:.67,pan:.44})}
     else if(act.id==='standee')rig.stand.greet()
     else if(act.id==='medium')rig.mount(act.index)
-    else if(act.id==='disc')rig.mount(rig.ports[0])
     else if(act.id==='archive'&&!act.rail)rig.archive.tap(act.uv)
     else if(act.id==='preview'&&!act.rail)rig.project.toggle()
     else if(act.id==='paper')rig.paper.open(act.paper)
