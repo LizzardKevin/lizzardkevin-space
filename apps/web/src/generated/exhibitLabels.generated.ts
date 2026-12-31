@@ -67,6 +67,17 @@ export const generatedExhibitLabels = {
   }
 };
 
+export const exhibitTitleOverrides: Partial<typeof generatedExhibitLabels> = {
+  "arch_uabb_exhibit": {
+    "en": "UABB · Huaqiangbei Stalls",
+    "zh": "UABB · 华强北档口研究"
+  },
+  "arch_antarctic_station": {
+    "en": "Liberation of Antarctica",
+    "zh": "解放南极"
+  }
+};
+
 export const exhibitIndexLabels = {
   "arch_treehabitat": {
     "en": "2021 · Shenzhen",

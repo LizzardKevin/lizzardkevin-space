@@ -134,7 +134,7 @@ export function bindArchive(a,fx,tree,project,data){
  function pageHit(ray){
     if(!active||!panel.visible||sources[active].p<.56)return null
     const page=plane.hit(ray,'archive')
-    if(page&&reader.scrollMax)page.grabbable=!reader.control(page.uv)&&!reader.workAt(page.uv)
+    if(page&&reader.scrollMax)page.grabbable=!reader.control(page.uv)&&!reader.linkAt(page.uv)
     return page
  }
  function hit(ray,hits){
@@ -185,8 +185,9 @@ export function bindArchive(a,fx,tree,project,data){
     if(key==='close')close()
     else if(key)open(key)
     else {
-       const id=reader.workAt(uv)
-       if(id)a.openWork(id)
+       const link=reader.linkAt(uv)
+       if(link?.href)window.open(link.href,'_blank','noopener,noreferrer')
+       else if(link?.id)a.openWork(link.id)
     }
  }
  function tick(ms,dt){
@@ -221,7 +222,9 @@ export function bindArchive(a,fx,tree,project,data){
     return reader.tick(ms,dt,amount)||dirty
  }
  return {panel,reader,sourcePosition,pageHit,journalHit,hit,open,close,over,press,move,release,tap,tick,dragV:plane.dragV,chooseObject,
-   get held(){return carry.held},get placed(){return carry.placed},
+   contactShadow:()=>carry.contactShadow(),get held(){return carry.held},get placed(){return carry.placed},get falling(){return carry.falling},
+   get lifting(){return carry.lifting},
+   get projecting(){return sources.journal.p>0},
    get active(){return active},get model(){return model},get object(){return journal},
    get progress(){return sources[active||reader.kind]?.p??0}}
 }

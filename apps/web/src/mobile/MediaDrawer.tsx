@@ -223,7 +223,7 @@ export function MediaDrawer({ mode, current, highlight, language, onMode, onPick
       <div className="md-window" {...handlers}>
         <div className="md-reel" ref={rail}>
           {catalogue.map((item, index) => {
-            const name = item.title[language];
+            const name = item.spine[language];
             const selected = item.id === highlight;
             const active = item.id === current;
             return <div className="md-slot" key={item.id}>

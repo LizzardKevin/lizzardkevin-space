@@ -75,15 +75,32 @@ export function makeReader(a,editions){
        }
     }
     if(kind==='profile'){
-       const [name,nick]=data.name.split(' / ')
+       const {identity,sections,links:contacts}=data.profile
+       const [name,nick]=identity.displayName.split(' / ')
        line(name,size*1.81,black,1.11)
        if(nick)line(nick,size*1.16,secondary,1.58)
        y+=size*.39
-       line(data.bio)
-       for(const s of data.profile){
+       line(identity.bio)
+       for(const s of sections){
           y+=size*.7
           line(s.title,1.08*size,black,1.4)
           line(s.summary,size,black,1.49,true)
+       }
+       y+=size*.7
+       line(lang==='en'?'Contact':'联系方式',1.08*size,black,1.4)
+       // Align the values and keep even the longest address on one line.
+       const labelSize=size*.84
+       pen.font=font(labelSize)
+       const indent=Math.max(...contacts.map(link=>pen.measureText(link.label).width))+size*.6
+       pen.font=font(size)
+       const longest=Math.max(...contacts.map(link=>pen.measureText(link.value).width))
+       const h=Math.min(size,Math.floor(size*(max-indent)/longest))
+       pen.font=font(h)
+       for(const {label,value,href} of contacts){
+          const cy=y+.585*size,left=x+indent
+          rows.push({text:label,h:labelSize,x,y:cy,color:secondary},{text:value,h,x:left,y:cy,color:black})
+          if(href)links.push({href,y:cy,left,right:left+pen.measureText(value).width})
+          y+=size*1.49
        }
     }else{
        for(const s of data.journal){
@@ -197,11 +214,11 @@ export function makeReader(a,editions){
     if(uv.y<1-head/H)return ''
     return uv.x>.82?'close':uv.x<.335?'profile':uv.x<.69?'journal':''
  }
- function workAt(uv){
+ function linkAt(uv){
     const x=uv.x*W,v=1-uv.y
     if(!links.length||uv.x>.92||v<=head/H||v>.985||v>=u.amount.value)return
     const y=v*H-head+offset
-    return links.find(link=>Math.abs(y-link.y)<size*.7&&x>=link.left-size*.1&&x<=link.right+size*.1)?.id
+    return links.find(link=>Math.abs(y-link.y)<size*.7&&x>=link.left-size*.1&&x<=link.right+size*.1)
  }
  function beginDrag(uv){
     if(1-uv.y<head/H||!limit)return null
@@ -212,6 +229,6 @@ export function makeReader(a,editions){
     return {rail,v:uv.y,start:offset,slope:rail?-limit/(.955-head/H-thumb):H}
  }
  function drag(grip,v){if(grip&&v!=null)jump(grip.start+(v-grip.v)*grip.slope)}
- return {panel,layout,dots,tick,control,workAt,scroll,beginDrag,drag,
+ return {panel,layout,dots,tick,control,linkAt,scroll,beginDrag,drag,
     get scrollTop(){return offset},get scrollMax(){return limit},get kind(){return kind}}
 }

@@ -6,10 +6,8 @@ import { generatedProfileByLanguage as profile } from '../../src/generated/profi
 import { generatedDevStoriesByLanguage as journal } from '../../src/generated/devStories.generated.ts'
 
 function edition(lang) {
-  const {identity,sections}=profile[lang]
   return {
-    name:identity.displayName, bio:identity.bio,
-    profile:sections.map(({title,summary})=>({title,summary})),
+    profile:profile[lang],
     journal:journal[lang].slice().reverse().map(({number,period,title,summary,built,trouble,next})=>({
       number,period,title,paragraphs:[summary,...built,...trouble,next].filter(Boolean)
     }))

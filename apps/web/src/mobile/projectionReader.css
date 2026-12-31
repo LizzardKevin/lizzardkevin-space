@@ -25,6 +25,8 @@
   outline: 2px solid var(--ink);
   outline-offset: -2px;
 }
+/* WebKit can return focus to the entire scroll region when a film closes. */
+.mobile-studio[data-input="touch"] .projection-copy:focus { outline: none; }
 .projection-photos, .projection-copy, .projection-sections {
   width: 100%;
   max-width: var(--measure);
@@ -111,6 +113,15 @@
   color: var(--muted);
 }
 .projection-photos figcaption span { display: flex; align-items: center; gap: .45em; }
+.projection-photos .projection-flip {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 100%;
+  gap: .36em;
+  white-space: nowrap;
+}
+.projection-flip:active { color: var(--accent); }
 .projection-photos figcaption span:first-child i {
   width: .36em;
   height: .95em;
@@ -227,14 +238,8 @@
   .projection-photos figcaption { height: clamp(30px, 8dvh, 48px); font-size: clamp(13px, 1.8vw, 17px); }
   .projection-copy .projection-title { font-size: clamp(24px, 3.9vw, 44px); }
 }
-/* Refine only the screen of dots when the language changes. The underlying
-   text stays present, selectable and at its restored scroll position. */
 @media (prefers-reduced-motion: no-preference) {
   .projection-frame video, .projection-pair { transition: opacity .24s ease-out; }
-  .projection-copy:lang(zh) { animation: projection-han .18s steps(4); }
-  .projection-copy:lang(en) { animation: projection-latin .18s steps(4); }
-  @keyframes projection-han { from { mask-size: auto, 6px 6px; } }
-  @keyframes projection-latin { from { mask-size: auto, 5px 7px; } }
 }
 @media (prefers-reduced-motion: reduce) {
   .projection-steps i { transition: none; }

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { existsSync } from "node:fs";
 import { catalogue, neighbour } from "../../src/mobile/studioCatalogue.ts";
-import { generatedExhibitLabels } from "../../src/generated/exhibitLabels.generated.ts";
+import { exhibitTitleOverrides, generatedExhibitLabels } from "../../src/generated/exhibitLabels.generated.ts";
+import { exhibitSummary } from "../../src/space/exhibitContentSummary.ts";
 import { publicPath } from "../helpers/projectPaths.mjs";
 
 test("the STUDIO rack uses the same 16 work addresses and photographs as the gallery", () => {
@@ -20,6 +21,17 @@ test("the STUDIO rack uses the same 16 work addresses and photographs as the gal
     assert.ok(existsSync(publicPath("covers", id + ".webp")), "Missing sleeve for " + id);
     assert.match(color, /^#[0-9a-f]{6}$/i);
     for (const image of images) assert.ok(existsSync(publicPath(image)), image);
+  }
+});
+
+test("mobile projections and page titles match the directory while narrow spines keep the physical labels", () => {
+  for (const { id, title, spine } of catalogue) {
+    assert.equal(Object.hasOwn(exhibitTitleOverrides, id), title.zh !== spine.zh || title.en !== spine.en,
+      `Only include a second title for ${id} if the printed label is shortened`);
+    for (const lang of ["zh", "en"]) {
+      assert.equal(title[lang], exhibitSummary(id, lang).title, `Use the full directory title for ${id} (${lang})`);
+      assert.equal(spine?.[lang], generatedExhibitLabels[id][lang], `Keep the short spine label for ${id} (${lang})`);
+    }
   }
 });
 

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {bindLanguageInk} from './language-ink.mjs'
 import {makeWear} from '../materials/wear.mjs'
 
 // The label sits on the flat part of the printer's front glass, inside its R5 return.
@@ -121,6 +122,7 @@ export function bindIDBadge(a){
   const map=new T.CanvasTexture(sheet)
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
   const material=new T.MeshBasicMaterial({map,vertexColors:true,toneMapped:false,transparent:true,depthWrite:true})
+  bindLanguageInk(a,material,true)
   const sticker=new T.Mesh(dieCut(),material)
   sticker.name='T_IDSticker'
   sticker.position.copy(centre)

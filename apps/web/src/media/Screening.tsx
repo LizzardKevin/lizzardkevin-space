@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { publicAssetUrl } from "../platform/publicAssets";
 import { useAudioDirector } from "../audio/useAudioDirector";
+import { useMediaLayer } from "./useMediaLayer";
 import "./screening.css";
 
 type Text = { zh: string; en: string };
@@ -10,24 +11,26 @@ type Props = { film: Film; title: string; zh: boolean; sound?: boolean; gallery?
 
 export function Screening({ film, title, zh, sound, gallery = false }: Props) {
   const audio = useAudioDirector();
-  const [show, setShow] = useState(false);
+  const layer = useMediaLayer("screening");
+  const [index, setIndex] = useState(0);
   const describe = zh ? "观看实机" : "Watch gameplay";
   return <>
     <button type="button" className="screening-trigger" aria-label={describe + " · " + title}
-      aria-haspopup="dialog" onClick={() => setShow(true)}>
+      aria-haspopup="dialog" onClick={() => { setIndex(0); layer.show(); }}>
       <svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path fill="currentColor" d="M1 1v12l11-6z"/></svg>
       <span>{zh ? "实机" : "Watch"}</span>
     </button>
-    {show && createPortal(<Player film={film} title={title} zh={zh} gallery={gallery}
-      sound={sound ?? audio.channelVolume("bgm") > 0} close={() => setShow(false)} />, document.body)}
+    {layer.open && createPortal(<Player film={film} title={title} zh={zh} gallery={gallery} index={index} setIndex={setIndex}
+      sound={sound ?? audio.channelVolume("bgm") > 0} close={layer.close} />, document.body)}
   </>;
 }
 
-function Player({ film, title, zh, sound, gallery, close }: Props & { close: () => void }) {
+function Player({ film, title, zh, sound, gallery, close, index, setIndex }: Props & {
+  close: () => void; index: number; setIndex: (next: number) => void;
+}) {
   const audio = useAudioDirector();
   const dialog = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const [index, setIndex] = useState(0);
   const [cue, setCue] = useState(0);
   const [failed, setFailed] = useState(false);
   const part = film.parts[index];

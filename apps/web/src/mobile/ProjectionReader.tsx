@@ -4,7 +4,7 @@ import type { SupportedLanguage } from "../i18n/resolveInitialLanguage";
 import { Screening } from "../media/Screening";
 import { DemoClip } from "../media/DemoClip";
 import { publicAssetUrl } from "../platform/publicAssets";
-import type { StudioItem } from "./studioCatalogue";
+import { catalogue, type StudioItem } from "./studioCatalogue";
 import type { ArchiveBookmarks } from "./ArchiveText";
 import { usePrintView } from "./usePrintView";
 import "./projectionReader.css";
@@ -19,11 +19,11 @@ type ReaderProps = {
   language: SupportedLanguage;
   dark: boolean;
   sound: boolean;
-  onArchive: (next: Archive) => void;
+  onSelect: (next: string) => void;
 };
 
-export function ProjectionReader({ work, archive, anchor, bookmarks, language, dark, sound, onArchive }: ReaderProps) {
-  if (work) return <WorkProjection key={work.id} work={work} language={language} dark={dark} sound={sound} />;
+export function ProjectionReader({ work, archive, anchor, bookmarks, language, dark, sound, onSelect }: ReaderProps) {
+  if (work) return <WorkProjection key={work.id} work={work} language={language} dark={dark} sound={sound} onSelect={onSelect} />;
   if (!archive) return null;
   const zh = language === "zh";
   const names = { profile: zh ? "个人简介" : "Profile", journal: zh ? "开发日志" : "Dev Log" };
@@ -31,7 +31,7 @@ export function ProjectionReader({ work, archive, anchor, bookmarks, language, d
     <nav className="projection-sections" aria-label={zh ? "关于我" : "About"}>
       {(["profile", "journal"] as const).map(section =>
         <button key={section} type="button" aria-current={section === archive ? "page" : undefined}
-          onClick={() => { if (section !== archive) onArchive(section); }}>{names[section]}</button>)}
+          onClick={() => { if (section !== archive) onSelect(section); }}><span>{names[section]}</span></button>)}
     </nav>
     <Suspense fallback={null}>
       <ArchiveText positions={bookmarks} section={archive} anchor={anchor} language={language} />
@@ -39,7 +39,7 @@ export function ProjectionReader({ work, archive, anchor, bookmarks, language, d
   </section>;
 }
 
-function WorkProjection({ work, language, dark, sound }: Pick<ReaderProps, "language" | "dark" | "sound"> & { work: StudioItem }) {
+function WorkProjection({ work, language, dark, sound, onSelect }: Pick<ReaderProps, "language" | "dark" | "sound" | "onSelect"> & { work: StudioItem }) {
   const title = work.title[language];
   const zh = language === "zh";
   const copy = useRef<HTMLDivElement>(null);
@@ -51,7 +51,7 @@ function WorkProjection({ work, language, dark, sound }: Pick<ReaderProps, "lang
   }, [language]);
 
   return <article className="projection-reader" data-reader="work" aria-label={title}>
-    <Photographs work={work} language={language} dark={dark} />
+    <Photographs work={work} language={language} dark={dark} onSelect={onSelect} />
     <div className="projection-copy" ref={copy} tabIndex={0} role="region" aria-label={title}
       onScroll={({ currentTarget: el }) => {
         const range = el.scrollHeight - el.clientHeight;
@@ -70,7 +70,10 @@ function WorkProjection({ work, language, dark, sound }: Pick<ReaderProps, "lang
   </article>;
 }
 
-function Photographs({ work, language, dark }: { work: StudioItem; language: SupportedLanguage; dark: boolean }) {
+function Photographs({ work, language, dark, onSelect }: Pick<ReaderProps, "language" | "dark" | "onSelect"> & { work: StudioItem }) {
+  const reverse = work.medium === "vinyl" && catalogue.find(item =>
+    item.medium === "vinyl" && item.number !== work.number && item.number.slice(0, -1) === work.number.slice(0, -1));
+  const code = <span><i style={{ backgroundColor: work.color }} /><span className="projection-format">{work.code}</span></span>;
   const [frame, setFrame] = useState<number | "preview" | "pair">(() => {
     if (!("film" in work)) return 0;
     return matchMedia("(prefers-reduced-motion: reduce)").matches ? "pair" : "preview";
@@ -118,7 +121,13 @@ function Photographs({ work, language, dark }: { work: StudioItem; language: Sup
           {...events(step)} onClick={event => activate(step, event.detail !== 0)} />)}
     </div>
     <figcaption>
-      <span><i style={{ backgroundColor: work.color }} />{work.code}</span>
+      {reverse ? <button type="button" className="projection-flip" onClick={() => onSelect(reverse.id)}
+        aria-label={work.code + (zh ? "，翻面到" : ", flip to ") + reverse.title[language]}>
+        {code}
+        <svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          <path d="M2 6h13l-3-3m4 9H3l3 3" strokeLinejoin="round" />
+        </svg>
+      </button> : code}
       <span className="projection-steps" aria-hidden="true">
         {work.images.map((image, i) => <i key={image} data-active={frame === "pair" || frame === i} />)}
       </span>

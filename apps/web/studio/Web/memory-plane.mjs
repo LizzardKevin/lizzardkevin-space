@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {bindLanguageInk} from './language-ink.mjs'
 import {darkDesk} from './desk-tone.mjs'
 
 const {clamp}=T.MathUtils
@@ -13,6 +14,7 @@ export function setMemoryInk(material){
 // Position type along one of the physical axes. A narrow view may put it in
 // front of the cabinet, but never turns it into a camera-facing billboard.
 export function memoryPlane(a,text,anchor,kind){
+  bindLanguageInk(a,text.material)
   const view=new T.Matrix4(),last=new T.Matrix4(),inverse=new T.Matrix4()
   const point=new T.Vector3(),sight=new T.Vector3(),box=new T.Box2(),screen=new T.Vector2()
   let width=0,height=0,face=-1

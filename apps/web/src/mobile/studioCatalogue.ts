@@ -1,5 +1,5 @@
 import collection from "../space/volume/collection.json" with { type: "json" };
-import { exhibitIndexLabels, generatedExhibitLabels } from "../generated/exhibitLabels.generated.ts";
+import { exhibitIndexLabels, exhibitTitleOverrides, generatedExhibitLabels } from "../generated/exhibitLabels.generated.ts";
 
 // Use the same physical order, titles and selected photographs as the gallery.
 const vinyl = ["#b8d75c", "#544897", "#e86650", "#68ceb9", "#6353b6", "#ecd366",
@@ -30,7 +30,8 @@ export const catalogue = (Object.keys(collection) as (keyof typeof collection)[]
   const color = medium === "vinyl" ? vinyl[index * 2 + Number(number.endsWith("B"))]
     : medium === "usb" ? usb[index] : "#657ab5";
   const code = (medium === "vinyl" ? "LP" : medium.toUpperCase()) + " " + number;
-  return { ...selection, id, title: generatedExhibitLabels[id], subject: subject(id), indexLabel: exhibitIndexLabels[id], code, color };
+  const spine = generatedExhibitLabels[id];
+  return { ...selection, id, title: exhibitTitleOverrides[id] ?? spine, spine, subject: subject(id), indexLabel: exhibitIndexLabels[id], code, color };
 });
 
 export type StudioItem = typeof catalogue[number];

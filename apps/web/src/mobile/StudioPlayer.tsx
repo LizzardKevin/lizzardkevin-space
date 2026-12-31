@@ -70,8 +70,11 @@ export function StudioPlayer({ view, visible, language, dark, selection, highlig
     };
     window.addEventListener("message", connect);
     const screening = (e: Event) => channel.current?.postMessage({ type:"screening", open:(e as CustomEvent<boolean>).detail });
+    const ink = (e: Event) => channel.current?.postMessage({ type: "ink", frame: (e as CustomEvent<number[]>).detail });
+    window.addEventListener("studio-ink", ink);
     window.addEventListener("space:screening", screening);
     return () => {
+      window.removeEventListener("studio-ink", ink);
       window.removeEventListener("space:screening", screening);
       connected();
       size.disconnect();

@@ -47,6 +47,52 @@ async function checkFrame() {
 }
 
 page.setDefaultTimeout(8500);
+// Observe real taps, the compositor masks, and text added by lazy readers.
+async function languagePixels() {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const language = page.locator(".studio-language");
+  for (const target of ["en", "zh"]) {
+    await page.evaluate(() => {
+      window.inkFrames = [];
+      function sample(e) {
+        const root = document.querySelector(".mobile-studio");
+        const missing = [];
+        const brand = root.querySelector(".studio-brand h1,.studio-back,.studio-wordmark");
+        const cell = e.detail[0];
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let visible = 0;
+        while (walker.nextNode()) {
+          const node = walker.currentNode, element = node.parentElement;
+          if (!node.textContent.trim() || !element || brand?.contains(element) ||
+              element.closest("svg,.studio-tray-host[aria-hidden=true]")) continue;
+          const rect = element.getBoundingClientRect();
+          if (!rect.width || !rect.height || rect.right < 0 || rect.bottom < 0 ||
+              rect.left >= innerWidth || rect.top >= innerHeight ||
+              getComputedStyle(element).fontSize === "0px" || getComputedStyle(element).visibility === "hidden") continue;
+          visible++;
+          const ink = element.closest('[style*="repeating-conic-gradient"]');
+          if (!!cell !== !!ink) missing.push(node.textContent.slice(0, 32));
+        }
+        window.inkFrames.push({ cell, lang: root.lang, visible, missing,
+          staticBrand: !!brand && !brand.closest('[style*="repeating-conic-gradient"]') });
+        if (!cell) window.removeEventListener("studio-ink", sample);
+      }
+      window.addEventListener("studio-ink", sample);
+    });
+    await language.tap();
+    await page.waitForFunction(() => window.inkFrames.at(-1)?.cell === 0);
+    const steps = await page.evaluate(() => window.inkFrames);
+    assert.equal(steps.at(-1).lang, target);
+    assert.notEqual(steps[0].lang, target);
+    assert.ok(steps.some(s => s.cell > 0 && s.lang === target));
+    for (const frame of steps) {
+      assert(frame.visible >= 3 && frame.staticBrand, "Keep STUDIO still while switching language");
+      assert.deepEqual(frame.missing, [], "Every visible label should dissolve together");
+    }
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+}
+
 async function selectCard(id) {
   const card=page.locator('[data-project="'+id+'"]');
   await page.keyboard.press("Tab");
@@ -72,12 +118,15 @@ try {
   assert.match(await page.title(), /STUDIO/);
   assert.equal(await page.locator(".media-drawer").getAttribute("data-mode"),"closed");
   assert.equal(await page.locator(".mobile-studio").getAttribute("data-theme"),"dark");
+  await languagePixels();
   await page.locator(".md-trigger").tap();
   await page.locator('.media-drawer[data-mode="open"]').waitFor();
   assert.equal(await page.locator(".md-key").count(),16);
+  await languagePixels();
   await selectCard("arch_treehabitat");
   const reader=page.locator(".projection-reader");
   await reader.waitFor();
+  await languagePixels();
   const picture=reader.locator(".projection-frame img");
   const src=await picture.getAttribute("src");
   await reader.locator(".projection-frame button").last().tap();
@@ -186,12 +235,15 @@ try {
   await page.locator(".studio-about").tap();
   await page.waitForURL("**/profile");
   await page.locator('.projection-reader[data-reader="archive"]').waitFor();
+  await page.locator(".projection-copy").waitFor();
+  await languagePixels();
   assert.equal(await page.locator(".studio-tray-host").getAttribute("aria-hidden"),"true");
   assert.equal(await page.locator(".media-drawer").getAttribute("data-mode"),"closed");
   await checkFrame();
   await page.locator(".projection-sections button").last().tap();
   await page.waitForURL("**/devstories");
   await checkFrame();
+  await languagePixels();
   await page.getByRole("button", { name: "切换到英文" }).tap();
   await page.waitForFunction(()=>document.title.startsWith("Dev Stories"),null,{timeout:3000});
   await page.getByRole("button", { name: "Switch to Chinese" }).tap();

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { usePageLanguage } from "../i18n/usePageLanguage";
 import { usePageTitle } from "../app/usePageTitle";
+import { useLanguagePixels } from "../mobile/languagePixels";
 import { changeStudioTheme } from "../mobile/StudioAtmosphere";
 import { Studio, Icon } from "../mobile/Studio";
 import type { MobileRouteView } from "../mobile/mobileRouteView";
@@ -24,6 +25,7 @@ export function MobileExperience({ routeView }: { routeView: MobileRouteView }) 
   const visible = kind !== "not-found";
   const root = useRef<HTMLDivElement>(null);
   const [dark, setDark] = useState(initialDark);
+  const switchInk = useLanguagePixels(root);
   useLayoutEffect(() => {
     const media = matchMedia(systemTheme);
     const followSystem = () => {
@@ -50,8 +52,12 @@ export function MobileExperience({ routeView }: { routeView: MobileRouteView }) 
     else navigate("/", { replace: true });
   }
   const tools = <>
-    <button className="studio-language" onClick={() => { const next = zh ? "en" : "zh"; save("lang", next); void i18n.changeLanguage(next); }}
-      aria-label={zh ? "切换到英文" : "Switch to Chinese"}><span key={language}>{zh ? "EN" : "中"}</span></button>
+    <button className="studio-language" onClick={() => switchInk(() => {
+      const next = zh ? "en" : "zh";
+      save("lang", next);
+      void i18n.changeLanguage(next);
+    })}
+      aria-label={zh ? "切换到英文" : "Switch to Chinese"}><span>{zh ? "EN" : "中"}</span></button>
     <button className="studio-theme" aria-label={zh ? "深色模式" : "Dark mode"} aria-pressed={dark}
       onClick={event => {
         const box = event.currentTarget.getBoundingClientRect();
@@ -65,7 +71,9 @@ export function MobileExperience({ routeView }: { routeView: MobileRouteView }) 
       </svg>
     </button>
   </>;
-  return <div ref={root} className="mobile-studio" data-theme={dark ? "dark" : "light"} data-page={kind} lang={language}>
+  return <div ref={root} className="mobile-studio" data-theme={dark ? "dark" : "light"} data-page={kind} lang={language}
+    onPointerDownCapture={event => { event.currentTarget.dataset.input = event.pointerType; }}
+    onKeyDownCapture={event => { if (event.key === "Tab") delete event.currentTarget.dataset.input; }}>
     {visible && <Studio visible={visible} directory={kind === "works"} language={language} dark={dark} tools={tools} onBack={back}
       work={work} archive={archive} anchor={"anchor" in routeView ? routeView.anchor : undefined} />}
     {!visible && <>
@@ -78,8 +86,8 @@ export function MobileExperience({ routeView }: { routeView: MobileRouteView }) 
         <div className="studio-page">
           <h1>{heading}</h1>
           <div className="studio-links" data-route-not-found>
-            <Link to="/works">{t("route.browseWorks")}<Icon name="arrow"/></Link>
-            <Link to="/profile">{t("route.viewProfile")}<Icon name="arrow"/></Link>
+            <Link to="/works"><span>{t("route.browseWorks")}</span><Icon name="arrow"/></Link>
+            <Link to="/profile"><span>{t("route.viewProfile")}</span><Icon name="arrow"/></Link>
           </div>
         </div>
       </main>

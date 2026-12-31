@@ -110,7 +110,9 @@ export function Studio({ visible, directory, language, dark, tools, work, archiv
       if (mode === "open") setMode(work ? "peek" : "closed");
       else if (opened) back();
     };
-    const pop = () => { if (opened) exit(); };
+    const pop = (e: PopStateEvent) => {
+      if (opened && !location.state?.mediaLayer && !e.state?.usr?.mediaLayer) exit();
+    };
     window.addEventListener("popstate", pop, true);
     window.addEventListener("keydown", escape);
     return () => {
@@ -209,7 +211,7 @@ export function Studio({ visible, directory, language, dark, tools, work, archiv
     {opened && <div key={archive ? "archive" : selection} className="studio-projection" data-archive={!!archive}>
       <Suspense fallback={null}>
         <ProjectionReader bookmarks={bookmarks} work={work} archive={archive} anchor={anchor} language={language}
-          dark={dark} sound={sound !== false} onArchive={select} />
+          dark={dark} sound={sound !== false} onSelect={select} />
       </Suspense>
     </div>}
     <canvas ref={ink} className="studio-projection-flight" aria-hidden="true" />

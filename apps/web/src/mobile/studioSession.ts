@@ -20,6 +20,7 @@ type Machine = {
 };
 type Desk = {
   canvas: HTMLCanvasElement;
+  languageInk?: { value: Float32Array };
   setReading(open: boolean): void;
   openWork(id: string): Promise<void>;
   drawerHeight?: number;
@@ -198,6 +199,14 @@ export function attach(desk: Desk, rig: Machine, press: (event: PointerEvent, ho
       desk.invalidate();
     }
     if (data.type === "sound" && data.enabled !== audio) sound.click();
+    if (data.type === "ink" && desk.languageInk) {
+      const [cell, high, low] = data.frame;
+      const mask = desk.languageInk.value;
+      mask[0] = cell * canvas.width / Math.max(1, desk.size[0]);
+      mask[1] = high;
+      mask[2] = low;
+      if (!projection()) desk.invalidate();
+    }
     if (data.type === "screening") {
       screening = data.open;
       window.dispatchEvent(new CustomEvent("studio-active", {detail:active && !screening}));

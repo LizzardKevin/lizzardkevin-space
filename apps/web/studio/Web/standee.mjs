@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {bindLanguageInk} from './language-ink.mjs'
 
 // The tab stays in its socket. The acrylic above it can flex like a thin leaf spring.
 export function bindStandee(a,spec,fx,voices){
@@ -163,6 +164,7 @@ function subtitles(a,spec,fx){
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  const mat=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,depthTest:false,toneMapped:false,side:T.DoubleSide})
  const mesh=new T.Mesh(new T.PlaneGeometry(1,360/1536).translate(.5,0,0),mat)
+ bindLanguageInk(a,mat)
  mesh.name='MS_Speech';mesh.visible=false;mesh.renderOrder=92
  mesh.rotation.y=T.MathUtils.degToRad(spec.azimuthDeg)
  a.scene.add(mesh)

@@ -57,8 +57,11 @@ export function bindCarry(a,dock,journal,shadow){
     journal.position.copy(position).addScaledVector(arm,1-reach).sub(dock.position).applyAxisAngle(axis,-startYaw).divideScalar(scale)
     journal.rotation.set(tilt,yaw,bank,'YXZ')
     journal.updateMatrixWorld()
-    const lift=Math.max(0,position.y-floor)/scale
-    const opacity=(1-clamp(progress/.37,0,1))/(1+lift*70)
+    contactShadow()
+ }
+ function contactShadow(){
+    const lift=Math.max(0,journal.position.y+(dock.position.y-floor)/scale)
+    const opacity=(1-clamp(lastProgress/.37,0,1))/(1+lift*70)
     shadow.visible=opacity>0
     shadow.material.opacity=opacity
     shadow.scale.setScalar(1+Math.min(.9,lift*3.1))
@@ -275,7 +278,7 @@ export function bindCarry(a,dock,journal,shadow){
        tilt=x;bank=z
        placed=true
     }
-    fall={start:position.clone(),yaw:moved?yaw:g.oldYaw,age:0,vy:0,
+    fall={returning:!moved,start:position.clone(),yaw:moved?yaw:g.oldYaw,age:0,vy:0,
        duration:Math.max(.14,Math.sqrt(2*Math.max(0,position.y-floor)/9.81))}
     if(a.reduced||cancel){settle();display(lastProgress)}
     else{
@@ -341,6 +344,7 @@ export function bindCarry(a,dock,journal,shadow){
  }
  initial()
  display(0)
- return {hit,press,move,release,tick,get held(){return !!handle?.held},get placed(){return placed},
+ return {hit,press,move,release,tick,contactShadow,get held(){return !!handle?.held},get placed(){return placed},get falling(){return !!fall},
+   get lifting(){return !!(handle?.held&&!handle.act.drag||fall?.returning)},
    dispose(){handle=null;fall=null}}
 }

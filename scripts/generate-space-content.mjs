@@ -399,13 +399,16 @@ function buildOutputs(rows) {
     }];
   }));
 
+  const exhibitTitleOverrides = {};
   const exhibitLabels = Object.fromEntries(exhibitRows.map((row) => {
     const shortTitle = localized(row, "short_title", false);
-    const title = localized(row, "title", true);
-    return [row.id, {
+    const { title } = contentByExhibit[row.id];
+    const label = {
       en: shortTitle.en || title.en,
       zh: shortTitle.zh || title.zh,
-    }];
+    };
+    if (label.en !== title.en || label.zh !== title.zh) exhibitTitleOverrides[row.id] = title;
+    return [row.id, label];
   }));
   const startLobbyExhibitText = {
     en: exhibitRows.flatMap((row) => [
@@ -457,6 +460,7 @@ function buildOutputs(rows) {
     contentByExhibit,
     devStoriesByLanguage,
     exhibitLabels,
+    exhibitTitleOverrides,
     i18nResources: {
       en: { translation: i18nCopy.en },
       zh: { translation: i18nCopy.zh },
@@ -507,6 +511,7 @@ function materializeOutputs(outputs) {
   }
   files.set(path.join(generatedRoot, "exhibitLabels.generated.ts"), writeTsModule([
     `export const generatedExhibitLabels = ${literal(outputs.exhibitLabels)};`,
+    `export const exhibitTitleOverrides: Partial<typeof generatedExhibitLabels> = ${literal(outputs.exhibitTitleOverrides)};`,
     `export const exhibitIndexLabels = ${literal(outputs.indexLabels)};`,
   ]));
   files.set(path.join(generatedRoot, "startLobbyExhibitText.generated.ts"), writeTsModule([
