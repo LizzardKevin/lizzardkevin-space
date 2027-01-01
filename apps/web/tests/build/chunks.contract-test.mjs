@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { webPath } from "../helpers/projectPaths.mjs";
 import { previousWorkIds } from "../../src/app/previousWorks.ts";
 import { pagePath, siteSections } from "../../src/app/sitePreview.ts";
@@ -173,8 +174,44 @@ for (const [id, { images, film }] of Object.entries(collection)) {
     }
   }
 }
-for(const file of ["studio/index.html","studio/touch.html","studio/desk.bin",soundPath("foley"),soundPath("objects")]) {
+for(const file of ["studio/index.html","studio/touch.html","studio/desk.bin","studio/touch.bin",soundPath("foley"),soundPath("objects")]) {
   assert(existsSync(join(distDir,file)), "The public STUDIO needs "+file);
+}
+for (const [entry, file] of [["index","desk"],["touch","touch"]]) {
+  const html=readText(join(distDir,"studio",entry+".html"));
+  const models = [...html.matchAll(/href="[^"]*\/studio\/(\w+)\.bin"/g)].map(m=>m[1]);
+  assert.deepEqual(models,[file],"Preload only the "+file+" assembly in studio/"+entry+".html");
+}
+// Loading a phone must not pull in either desktop-size instrument finish.
+const mobileEntry = assetFiles.find(file => /^touch-[\w-]+\.js$/.test(file));
+assert(mobileEntry);
+for (const [name, target] of [["STR","Bass/coat.mjs"], ["Sugi","Sugi/grain.mjs"]]) {
+  const original=(await import("../../studio/"+target)).default;
+  const files=assetFiles.filter(file=>readText(join(assetsDir,file)).includes(original));
+  assert.equal(files.length,1,"Include one intact desktop finish for "+name);
+  assert(!findStaticImportPath(mobileEntry,{test:f=>f===files[0]}), "Do not bundle the desktop "+name+" skin on phones");
+}
+// The phone build may repack geometry and artwork, not omit any physical target.
+function cabinet(name) {
+  const bytes = gunzipSync(readFileSync(join(distDir, "studio", name)));
+  const end = bytes.readUInt32LE(12) + 20;
+  assert.equal(bytes.readUInt32LE(8), bytes.length, "Incomplete STUDIO assembly: "+name);
+  return { gltf: JSON.parse(bytes.subarray(20, end)), data: bytes.subarray(end + 8) };
+}
+const { gltf: desk } = cabinet("desk.bin");
+const { gltf: hand, data: artwork } = cabinet("touch.bin");
+assert.equal(hand.nodes.length, desk.nodes.length);
+hand.nodes.forEach((node,i) => assert.deepEqual(node, desk.nodes[i], "Keep the same physical transform for "+node.name));
+assert.equal(hand.meshes.length, desk.meshes.length);
+const indexCount = (model, i) => model.accessors[model.meshes[i].primitives[0].indices].count;
+hand.meshes.forEach((mesh,i) => assert.equal(indexCount(hand,i),indexCount(desk,i),"Missing triangles in "+mesh.name));
+assert.ok(hand.images.length);
+for (const image of hand.images) {
+  const { byteOffset = 0, byteLength } = hand.bufferViews[image.bufferView];
+  const bytes = artwork.subarray(byteOffset,byteOffset+byteLength);
+  assert.equal(bytes.toString("ascii",0,4),"RIFF");
+  assert.equal(bytes.toString("ascii",8,12),"WEBP");
+  assert.equal(bytes.readUInt32LE(4)+8,byteLength,"Emit one complete frame with image2pipe for "+image.name);
 }
 const previews = [...music.map(([id])=>id), "cabin", "knightMusic"].map(soundPath);
 assert(!indexHtml.includes("studio/samples/"), "The lobby should never preload the record collection");

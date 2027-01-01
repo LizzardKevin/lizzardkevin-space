@@ -3,10 +3,30 @@ import {machine} from './machine.mjs'
 import {pointerInput} from './input.mjs'
 import {spec} from './catalogue.mjs'
 import {primeContacts} from './audio.mjs'
-export async function start(bridge,ink){
+import {createAlpha} from '../Camera/alpha.mjs'
+import {buildPad} from '../Loose/gamepad.mjs'
+import {createSTR} from '../Bass/str.mjs'
+import {createSugi} from '../Sugi/sugi.mjs'
+import {yieldInput} from './assemble.mjs'
+
+// These props need neither the downloaded chassis nor its renderer. Build
+// them in reading order while the full assembly is still in flight.
+async function buildProps(art){
+ await yieldInput()
+ const camera=await createAlpha(yieldInput)
+ const bass=await createSTR(art.str,yieldInput)
+ const sugi=await createSugi(art.sugi,yieldInput)
+ const pad=await buildPad(yieldInput)
+ return {camera,bass,sugi,pad}
+}
+export async function start(art,bridge,ink){
  const touch=typeof bridge?.attach==='function'
- const [a]=await Promise.all([create(spec,touch),ink??document.fonts.load('400 48px "SPACE Ink"'),touch?null:primeContacts()])
- const rig=machine(a,spec)
+ const [a,models]=await Promise.all([create(spec,touch),touch?buildProps(art):undefined,
+   ink??document.fonts.load('400 48px "SPACE Ink"'),touch?null:primeContacts()])
+ const rig=await machine(a,spec,models??{
+   bass:createSTR(art.str),sugi:createSugi(art.sugi)
+ })
+ if(touch)await a.prepare()
  // On narrow links let the model finish transferring before starting Foley.
  if(touch)void primeContacts().then(rig.fx.contactsReady)
  let browsing=false,light=1,active=true

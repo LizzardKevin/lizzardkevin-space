@@ -106,3 +106,52 @@ test("the headphone cord follows the physical controller and camera as they move
     obj.root.position.x -= .25;
   }
 });
+
+test("phone batching leaves the camera LCD independent when the live view replaces its material", async () => {
+  const { ShaderMaterial } = await import("three");
+  const { createAlpha, alphaNodes } = await import("../../studio/Camera/alpha.mjs");
+  const { phoneBatches } = await import("../../studio/Web/phone-batch.mjs");
+  const pause = async () => {};
+  const camera = await createAlpha(pause);
+  const { Screen: lcd } = alphaNodes(camera);
+  const geometry = lcd.geometry;
+  const batches = await phoneBatches(camera, new ShaderMaterial(), pause);
+  batches.apply();
+  assert.ok(lcd.visible, "Do not hide the live LCD under an opaque camera batch");
+  assert.equal(lcd.geometry, geometry, "The screen shader belongs to the LCD plane alone");
+  const live = new ShaderMaterial();
+  lcd.material = live;
+  batches.restore();
+  assert.equal(lcd.material, live, "Batch cleanup must not replace the live view with the glass material");
+});
+
+test("phone draws only the latest requested pose when the GPU catches up", async () => {
+  const { phoneFrames } = await import("../../studio/Web/phone-frames.mjs");
+  let blocked = true, issued = 0, deleted = 0, dirty = false;
+  const gl = {
+    SYNC_GPU_COMMANDS_COMPLETE: 1, TIMEOUT_EXPIRED: 2, ALREADY_SIGNALED: 3,
+    fenceSync: () => ++issued,
+    clientWaitSync(_fence, flags, timeout) {
+      assert.equal(flags, 0);
+      assert.equal(timeout, 0, "Never block the preview's input thread");
+      return blocked ? this.TIMEOUT_EXPIRED : this.ALREADY_SIGNALED;
+    },
+    deleteSync() { deleted++; }
+  };
+  const frames = phoneFrames(gl, () => { dirty = true; });
+  const completed = [];
+  frames.submitted();
+  frames.afterDraw(() => completed.push("outdated"));
+  frames.afterDraw(() => completed.push("current"));
+  for (let i = 0; i < 24; i++) assert.equal(frames.available(), false);
+  assert.ok(dirty && frames.requested);
+  assert.equal(issued, 1);
+  blocked = false;
+  assert.ok(frames.available());
+  assert.deepEqual(completed, [], "A previous frame cannot reveal a resized player");
+  frames.submitted();
+  assert.deepEqual(completed, ["current"]);
+  assert.equal(frames.requested, false);
+  frames.stop();
+  assert.equal(deleted, issued, "Dispose the last outstanding GPU fence when the scene stops");
+});

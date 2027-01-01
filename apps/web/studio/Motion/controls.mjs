@@ -62,7 +62,7 @@ export function bindControls(root,{desk,invalidate=()=>{},onPrint,onMedia,text='
     return {ctx,tex,face}
   }
   const q=plane('Q',56.192,36.876,640,420),k=plane('K',10.8,49.932,144,640)
-  const t=bindEmitters(find('T_Display'),find('T_MachinedPlate'))
+  const t=bindEmitters(find('T_Display'),find('T_MachinedPlate'),desk?.touch)
   disposers.push(t.dispose)
   function setSkin(v){
     state.skin=Number(v?.skin??v)===1?1:2

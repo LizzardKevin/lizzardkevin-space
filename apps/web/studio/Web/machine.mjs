@@ -31,12 +31,15 @@ const V=T.Vector3,clip=T.MathUtils.clamp,PI=Math.PI
 const LP=0,USB=1,SD=2
 const local=i=>i-base[kind(i)]
 const wrap=(i,n)=>(i%n+n)%n
-export function machine(a,spec){
+export async function machine(a,spec,models){
  const fx=sound(a,spec),project=hologram(a,fx)
  const lead=bindLead(a.root,spec.headphones,(gain,id='cans')=>fx.medium(id,'land',{gain,pan:id==='jack'?-.4:-.55}))
  const stand=bindStandee(a,spec.standee,fx,spec.voices)
- const props=desk(a,fx,project,spec.archive),archive=props.archive
- const finder=bindFinder(a,fx,alphaPlacement)
+ if(a.touch)await a.yieldInput()
+ const props=await desk(a,fx,project,spec.archive,models),archive=props.archive
+ if(a.touch)await a.yieldInput()
+ const finder=bindFinder(a,fx,alphaPlacement,models?.camera)
+ if(a.touch)await a.yieldInput()
  const shadows=contacts(a,lead,spec.cards)
  const pan=pt=>clip(a.project(pt)[0]*2/a.size[0]-1,-.93,.93)
  const loose=bindLoose(a.root,spec.cards,(v,i,part)=>{
@@ -45,9 +48,11 @@ export function machine(a,spec){
     fx.medium(spec.cards[i].slot,slot?'insert':'land',{gain:slot?.96:Math.min(1.25,.17+v*.91),pan:pan(loose.node(i).position)})
  })
  const paper=printTable(a,spec.controls.paper,fx,shadows)
+ if(a.touch)await a.yieldInput()
  const hand=bindControls(a.root,{desk:a,invalidate:a.invalidate,onPrint:paper.put})
  const motionUI=bindMotion(a,hand,spec)
  const idSticker=bindIDSticker(a,fx)
+ if(a.touch)await a.yieldInput()
  const vinyl=bindVinyl(a.root,spec.vinyl,a.touch)
  vinyl.levels(0,0)
  const slides=vinyl.slots
@@ -121,7 +126,8 @@ export function machine(a,spec){
  // The pad captures pointer events before the scene handler. Its normal
  // chassis intersection excludes the loose models attached directly to scene.
  a.deskInFront=(ray,d)=>paper.at(ray)?.d<d||floor.hit(ray.ray)?.d<d||project.hit(ray)?.d<d||archive.pageHit(ray)?.d<d||archive.journalHit(ray)?.d<d||finder.hit(ray)?.d<d||props.instruments.some(b=>b.hit(ray)?.d<d)
- const pad=bindGamepad(a,fx,closeCaptions)
+ if(a.touch)await a.yieldInput()
+ const pad=bindGamepad(a,fx,closeCaptions,models?.pad)
  function closeCaptions(keep){
     if(keep!=='station')props.subway.close()
     if(keep!=='musicLabel')hand.closeMusic()

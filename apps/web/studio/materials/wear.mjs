@@ -157,7 +157,11 @@ function mouldMap(){
 let cut,oil,mould
 export function makeWear(){
  const u={
-  marksMould:{value:mould??=mouldMap()},marksCut:{value:cut??=cutMap()},marksOil:{value:oil??=oilMap()},
+  // The phone coating only samples the separate fingerprint film.
+  // Build each shared mask on first shader use, never for discarded materials.
+  marksMould:{get value(){return mould??=mouldMap()}},
+  marksCut:{get value(){return cut??=cutMap()}},
+  marksOil:{get value(){return oil??=oilMap()}},
   marksGain:{value:new T.Vector4()},marksForm:{value:new T.Vector4()},
   touchCenter:{value:new T.Vector3()},touchNormal:{value:new T.Vector3()}
  }

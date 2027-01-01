@@ -2,7 +2,7 @@ import { draggedView, pinchedView, settledView, fullFrame, type Framing, type Vi
 
 type Actions = {
   enabled(): boolean;
-  start?(): void;
+  start?(event: PointerEvent): void;
   read(): View;
   framing?(): Framing;
   change(next: View): void;
@@ -98,7 +98,7 @@ export function cabinetGesture(canvas: HTMLCanvasElement, actions: Actions) {
       moved = true;
       return;
     }
-    actions.start?.();
+    actions.start?.(e);
     timer = window.setTimeout(() => {
       if (!moved && start && actions.enabled()) holding = actions.hold(start);
     }, 500);

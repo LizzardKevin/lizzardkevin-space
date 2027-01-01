@@ -104,14 +104,16 @@ test("STUDIO shares only its desk and renderer, never gallery physics, old rende
     const touch = base + "/studio/touch.html";
     const core = base + "/assets/three-core-vendor-A5.js";
     const models = ["desk.glb.gz?v=42", "desk.bin", "desk.glb.bin#v"].map(name => base + "/studio/" + name);
-    for (const url of [desktop, touch, ...models]) {
+    const handheld = base + "/studio/touch.bin?v=2";
+    for (const url of [desktop, touch, handheld, ...models]) {
       assert.deepEqual(classifyRequestUrl(url), {
         threeDimensional: true, preEnterForbidden: true, persistentCore: false,
       }, url);
     }
     const legal = [core, ...models];
+    assert.deepEqual(run([handheld], [models[1]]).violations, [models[1],handheld]);
     for (const path of ["/#studio", "/works", "/works/arch_treehabitat", "/profile", "/devstories"]) {
-      assert.equal(run([desktop, ...legal], [touch, ...legal], path).pass, true, path);
+      assert.equal(run([desktop, ...legal], [touch, core, handheld], path).pass, true, path);
     }
     const wrong = ["/particles/profile/scene.bin", "/particles/arch_sky_village.particles.bin",
       "/assets/ParticlePointsRenderer-abc.js", "/assets/WorkParticleHost-ab.js",

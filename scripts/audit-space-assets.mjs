@@ -111,7 +111,7 @@ function inferPhase(path) {
   const lower = path.toLowerCase();
   if (isSemanticSourceOnly(path)) return "source-only";
   if (lower.includes("/studio/samples/")) return "studio/on-demand";
-  if (lower.includes("/studio/desk.bin")) return "studio/interactive";
+  if (lower.includes("/studio/desk.bin") || lower.includes("/studio/touch.bin")) return "studio/interactive";
   if (lower.includes("/projector-selection/")) return "projector/on-demand";
   if (lower.includes("rapier-vendor")) return "rapier/build-chunk";
   if (lower.includes("three-vendor") || lower.includes("spacehost")) return "boot/world";

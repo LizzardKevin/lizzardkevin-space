@@ -1,6 +1,5 @@
 import * as T from 'three'
 import {BASE,DESK,DISPLAY,YAW} from './placement.mjs'
-import {createSTR} from './str.mjs'
 import {createStand} from './stand.mjs'
 import {measure} from './profile.mjs'
 import {shadows} from './shadow.mjs'
@@ -32,11 +31,10 @@ function projected(a,stand,x,y,z) {
 
 // One input owner for both instruments. The mixer drives pluck() when the
 // corresponding sample starts. This module never schedules or plays a note.
-export function bindBass(a,fx,options={}) {
-  const {id='bass',position=BASE,yaw=YAW,create=createSTR}=options
+export function bindBass(a,fx,model,options={}) {
+  const {id='bass',position=BASE,yaw=YAW}=options
   const root=new T.Group()
   root.name=id+'_Set'
-  const model=create()
   const {instrument}=model
   const profile=measure(instrument)
   const {stand,hinge}=createStand(id,(position.y??position[1])>DESK)

@@ -7,6 +7,27 @@ import { centre, combineView, createView, draggedView, fullFrame, orientationAxe
 import { frameFor, homeFrame, pickTurntable } from "../../src/mobile/turntableFrames.ts";
 import targets from "../../src/mobile/turntable-points.json" with {type:"json"};
 import { watchStudioConnection } from "../../src/studioSource.ts";
+import { unpackStudio } from "../../src/studioTransfer.ts";
+
+test("report real progress on compressed studio data even without a content length", async () => {
+  const { gzipSync } = await import("node:zlib");
+  const data = Buffer.from("A tiny studio assembly");
+  const packed = gzipSync(data);
+  for (const size of [0, packed.length]) {
+    const stream = new ReadableStream({start(controller) {
+      controller.enqueue(packed.subarray(0,10));
+      controller.enqueue(packed.subarray(10));
+      controller.close();
+    }});
+    const events = [];
+    const headers = size ? { "Content-Length": String(size) } : {};
+    const result = await unpackStudio(new Response(stream,{headers}),(n, total)=>events.push([n,total]));
+    assert.deepEqual(Buffer.from(result),data);
+    assert.deepEqual(events,[[10,size],[packed.length,size]]);
+  }
+  await assert.rejects(unpackStudio(new Response(null,{status:204})),/unavailable/);
+  await assert.rejects(unpackStudio(new Response(packed.subarray(0,12))), "Reject an interrupted transfer");
+});
 
 test("the STUDIO port can arrive before or after iframe load on either platform", t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
@@ -303,24 +324,80 @@ test("the lightweight turntable keeps real actions and stays within its angle sh
     }
   }
   assert.equal(views.size, 51);
+  // Finger overshoot springs back after release, while the sheet ends at +/-64 degrees.
+  for (const yaw of [-80,80]) for (const pitch of [-24,0,24]) {
+    assert.equal(frameFor({yaw,pitch}), frameFor({yaw:Math.sign(yaw)*64,pitch}));
+  }
   assert.equal(targets.length, views.size);
   for (const view of views) {
-    const [tx, ty, bx, by, sx, sy, lx, ly, rx, ry, mx, my] = targets[view];
-    assert.equal(pickTurntable(view,tx,ty),"profile");
-    assert.equal(pickTurntable(view,bx,by),"journal");
-    assert.equal(pickTurntable(view,sx,sy),"arch_treehabitat");
-    for (const id of ["arch_storyline_studio", "game_twin_gallery", "photo_nyc_storybook", "tool_voxnip"]) {
-      assert.equal(pickTurntable(view, sx, sy, id), id, "Confirm the raised card at every camera angle");
-      assert.equal(pickTurntable(view, tx, ty, id), "profile");
-      assert.equal(pickTurntable(view, bx, by, id), "journal");
-    }
-    assert.equal(pickTurntable(view,lx,ly),"arch_treehabitat");
-    assert.equal(pickTurntable(view,rx,ry),"arch_sky_village");
-    assert.equal(pickTurntable(view,mx,my),"tool_voxnip");
+    assert.ok(targets[view].some(([slot]) => slot === 12), "The journal is in every shot");
+    assert.equal(pickTurntable(view, 0, 0), undefined);
+    assert.equal(pickTurntable(view, 500, 600, "tool_voxnip"), undefined, "The lower cabinet never opens a work");
   }
   for (const theme of ["light","dark"]) {
     const bytes = readFileSync(sourcePath("mobile", "turntable-" + theme + ".webp"));
     assert.equal(bytes.toString("ascii",8,12),"WEBP");
     assert.ok(bytes.length < 640 * 1024, "Keep each optional angle sheet under 640 KiB");
   }
+});
+
+const physical = [
+  "arch_treehabitat", "arch_uabb_exhibit", "arch_3d_printing_architecture", "arch_sovereignty_of_voices",
+  "arch_mongolia_new_city", "arch_sky_village", "photo_nyc_storybook", "game_shenzhen_waters", "tool_voxnip",
+  "game_detective_study", "profile", "journal",
+];
+
+test("the photo and angle sheets pick the visible spines, individual drives and front display only", () => {
+  const tap = (x, y, view = homeFrame, id = "") => pickTurntable(view, x*1000/376, y*1000/390, id);
+  // Pixel samples from the actual sheet, independent of its contour table.
+  const centres = [[129,73],[136,74],[143,76],[149,77],[156,78],[162,79],
+    [252,116],[259,106],[272,117],[276,106],[233,94],[294,337]];
+  assert.deepEqual(centres.map(([x,y]) => tap(x,y)), physical);
+  assert.equal(tap(162,79,homeFrame,"game_twin_gallery"), "game_twin_gallery");
+  assert.equal(tap(167,151,homeFrame,"tool_voxnip"), "tool_voxnip");
+  assert.equal(tap(190,50,33), "arch_sky_village", "The outermost sleeve hides the others");
+  for (const [x,y,view] of [[197,236,25],[212,84,25],[264,172,25],[79,151,25],[157,99,33],[183,159,33]]) {
+    assert.equal(tap(x,y,view,"game_twin_gallery"), undefined, "A speaker, figure, control, headset, guitar or side panel must not launch a work");
+  }
+});
+
+test("the rotating mesh uses the painted camera, depth and current spring height", async () => {
+  const { gunzipSync } = await import("node:zlib");
+  const { MeshoptDecoder } = await import("meshoptimizer/decoder");
+  const { makeCabinetPick } = await import("../../src/mobile/cabinetPick.ts");
+  const data = gunzipSync(readFileSync(sourcePath("mobile", "cabinet.bin")));
+  const [count, solid, clear, size, outline] = new Uint32Array(data.buffer, data.byteOffset, 5);
+  assert.ok((solid+clear)/3 <= 190000, "Rebake the first orbit with the mobile geometry budget");
+  assert.ok(readFileSync(sourcePath("mobile", "cabinet.bin")).length < 1000000, "Keep the first mesh below 1 MB");
+  const slots = data.subarray(20+4*outline, 20+4*outline+count);
+  const start = 20+4*outline+count;
+  const vertices = new Uint8Array(16*count), indices = new Uint8Array(4*(solid+clear));
+  await MeshoptDecoder.ready;
+  MeshoptDecoder.decodeVertexBuffer(vertices,count,16,data.subarray(start,start+size));
+  MeshoptDecoder.decodeIndexBuffer(indices,solid+clear,4,data.subarray(start+size));
+  const pick = makeCabinetPick(vertices,indices,slots,solid);
+  const raised = new Float32Array(11);
+  const portrait = {
+    right:[.8660254,0,-.5], up:[-.2385794,.8788171,-.4132316], axis:[.4394086,.4771588,.7610779],
+    distance:2.69106, frame:[6.8636564,3.1715948,-.0892641,-.0017262],
+  };
+  const landscape = { ...portrait, distance:1.248123, frame:[1.4655474,3.1715948,-.0778957,-.0021762] };
+  const upright = [[138,326],[145,328],[151,329],[158,331],[165,333],[171,334],
+    [262,373],[268,362],[279,372],[284,363],[244,349],[307,593]];
+  const wide = [[348,95],[355,96],[361,97],[368,99],[375,100],[383,102],
+    [480,141],[485,131],[499,140],[503,132],[459,118],[524,373]];
+  assert.deepEqual(upright.map(([x,y]) => pick(portrait,raised,x/390,y/844)), physical);
+  assert.deepEqual(wide.map(([x,y]) => pick(landscape,raised,x/844,y/390)), physical);
+  assert.equal(pick(portrait,raised,169/390,407/844,"game_twin_gallery"), "game_twin_gallery");
+  assert.equal(pick(portrait,raised,155/390,300/844), physical[2]);
+  raised[4]=1;
+  assert.equal(pick(portrait,raised,155/390,300/844), physical[3]);
+  const side = {
+    right:[-.0697565,0,-.9975641], up:[-.4759964,.8788171,.0332849], axis:[.8766764,.4771588,-.0613032],
+    distance:2.863038, frame:[6.8636564,3.1715948,-.0874566,.0365773],
+  };
+  raised[4]=0;
+  assert.equal(pick(side,raised,163/390,302/844), physical[5]);
+  assert.equal(pick(side,raised,154/390,382/844,"game_twin_gallery"), undefined, "Hidden screen");
+  assert.equal(pick(side,raised,193.5/390,383.4/844), undefined, "USB behind guitar");
 });

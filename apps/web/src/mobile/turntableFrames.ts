@@ -2,33 +2,36 @@ import targets from "./turntable-points.json" with { type: "json" };
 import { catalogue } from "./studioCatalogue.ts";
 import type { View } from "./studioView.ts";
 
-// The two sheets are renders of the actual desk at 17 yaw angles and three
-// elevations. Each row of the map holds projected coordinates in thousandths
-// for the tree, journal, screen, two ends of the LP rack and the card tray.
+// The home poster and the two sheets use the same 376 x 390 composition.
 export const homeFrame = 25;
 export function frameFor(view: View) {
   const row = Math.max(0, Math.min(2, 1 + Math.round(view.pitch / 12)));
-  return 17 * row + 8 + Math.round(view.yaw / 8);
+  return 17 * row + 8 + Math.max(-8, Math.min(8, Math.round(view.yaw / 8)));
 }
 
 const records = catalogue.filter(item => item.medium === "vinyl" && item.number.endsWith("A"));
 const cards = catalogue.filter(item => item.medium !== "vinyl");
+export function cabinetTarget(slot: number, preview = "") {
+  if (slot === 13) return preview || catalogue[0].id;
+  if (slot === 12) return "journal";
+  if (slot === 11) return "profile";
+  if (slot >= 7) return cards[slot - 7]?.id;
+  if (!slot) return;
+  const raised = catalogue.find(item => item.id === preview);
+  if (raised?.medium === "vinyl" && parseInt(raised.number, 10) === slot) return preview;
+  return records[slot - 1]?.id;
+}
+
 export function pickTurntable(index: number, x: number, y: number, preview = "") {
-  const [tx, ty, bx, by, sx, sy, left, top, right, bottom, mx, my] = targets[index];
-  if (Math.abs(x - bx) < 122 && Math.abs(y - by) < 114) return "journal";
-  const dx = right - left, dy = bottom - top;
-  const position = Math.max(0, Math.min(1, ((x - left) * dx + (y - top) * dy) / (dx * dx + dy * dy)));
-  // At oblique angles the tray passes in front of the tree and screen.
-  // Resolve overlapping touch margins by proximity to the projected object.
-  const tree = Math.hypot(tx - x, ty - y);
-  const tray = Math.hypot(mx - x, my - y);
-  const rack = Math.hypot(x - left - position * dx, y - top - position * dy);
-  const screen = Math.hypot(sx - x, sy - y);
-  if (tree < 57 && tree <= Math.min(tray, rack, screen)) return "profile";
-  if (tray < 68 && tray <= Math.min(rack, screen)) {
-    return cards[Math.min(cards.length - 1, Math.floor((x - mx + 68) * cards.length / 136))].id;
+  // Visible contours from tools/bake-turntable-points.mjs, in half pixels.
+  // Toggle each crossing so holes stay empty. Reject ambiguous shared edges.
+  const u = x * .752, v = y * .78;
+  let mask = 0;
+  for (const ring of targets[index]) {
+    for (let i = 1, j = ring.length-2; i < ring.length; j = i, i += 2) {
+      const ax = ring[j], ay = ring[j+1], bx = ring[i], by = ring[i+1];
+      if ((ay > v) !== (by > v) && u < ax + (bx-ax)*(v-ay)/(by-ay)) mask ^= 1 << ring[0];
+    }
   }
-  if (rack < 77 && rack <= screen) return records[Math.round(position * (records.length - 1))].id;
-  if (Math.abs(x - sx) < 190 && Math.abs(y - sy) < 140) return preview || catalogue[0].id;
-  if (x > 250 && x < 775 && y > 210 && y < 800) return preview || catalogue[0].id;
+  if (mask && !(mask & (mask-1))) return cabinetTarget(Math.log2(mask), preview);
 }

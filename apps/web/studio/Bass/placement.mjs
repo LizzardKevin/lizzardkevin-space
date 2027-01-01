@@ -14,7 +14,6 @@ export const BASS_SHOT = [[385,437,-79],[1.45,.31,.083],159,151]
 export const LEAN = -.18
 export const YAW = 1.53
 
-// bindBass(a, fx, { create: createSugi, id: 'sugi', position: [x, y, z], yaw })
 // Hit ids are id and id+'Stand'. A shared scene automatically links free stands.
 // mountedOn identifies the supporting stand by id, occupiedBy its current bass.
 // Short taps retain pose. The sound player calls pluck(0..4) in G D A E B order.

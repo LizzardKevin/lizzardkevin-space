@@ -109,8 +109,9 @@ async function selectCard(id) {
 try {
   await page.goto(url.href);
   await checkFrame();
+  assert.ok(!openingRequests.some(url => url.endsWith("/studio/desk.bin")), "Keep the desktop assembly off the phone");
   const mesh = openingRequests.findIndex(url=>/\/cabinet-[^/]+\.bin$/.test(url) || url.endsWith("/cabinet.bin"));
-  assert.ok(mesh>=0 && mesh<openingRequests.findIndex(url=>url.endsWith("/studio/desk.bin")), "Load the first orbit before the full assembly");
+  assert.ok(mesh>=0 && mesh<openingRequests.findIndex(url=>url.endsWith("/studio/touch.bin")), "Load the first orbit before the full assembly");
   assert.ok(!openingRequests.some(url=>url.endsWith(".mp4") || url.endsWith("/SPACE-Ink.woff2") || url.includes("DesktopApp-")), "Opening the desk must not load movies, desktop entry or the full typeface");
   const poster = page.locator(".studio-poster");
   await poster.waitFor({ state: "hidden" });
@@ -276,6 +277,7 @@ try {
 
   await page.route("**/studio/touch.html", route =>
     route.fulfill({ contentType: "text/html", body: "<body></body>" }));
+  await page.route(/\/cabinet[^/]*\.bin$/, route => route.fulfill({ status: 204 }));
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto(new URL("works/arch_treehabitat", url).href);
   await page.locator('.studio-stage[data-phase="paper"]').waitFor();
@@ -292,6 +294,7 @@ try {
   await page.locator(".projection-copy").waitFor();
   assert.equal(frames, 2);
 
+  await page.unroute(/\/cabinet[^/]*\.bin$/);
   // WebKit may deliver the port in a later task than iframe.onload. A load
   // alone is neither success nor failure. Delay connection deliberately.
   await page.route("**/studio/touch.html", route => route.fulfill({ contentType: "text/html", body:

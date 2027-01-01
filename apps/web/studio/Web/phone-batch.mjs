@@ -6,6 +6,8 @@ function canJoin(o){
  const m=o.material,g=o.geometry
  return o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!o.children.length&&o.matrixAutoUpdate&&
     o.matrix.determinant()>0&&
+    // The finder installs its live LCD material after the desk batch is applied.
+    o.userData.alpha?.kind!=='display'&&
     o.onBeforeRender===T.Object3D.prototype.onBeforeRender&&
     m?.isMeshStandardMaterial&&m.visible&&!m.map&&!m.alphaMap&&!m.alphaTest&&
     !m.transparent&&!m.transmission&&m.name!=='Tactile / LensCrystal'&&
@@ -72,7 +74,8 @@ function intact(part){
    !m.map&&!m.emissive.r&&!m.emissive.g&&!m.emissive.b
 }
 
-export function phoneBatches(scene,material){
+export async function phoneBatches(scene,material,yieldInput){
+ let start=performance.now()
  const lists=[new Map(),new Map()],batches=[]
  const ink=material.clone()
  ink.toneMapped=false
@@ -84,6 +87,10 @@ export function phoneBatches(scene,material){
  })
  for(const map of lists)for(const [parent,list] of map){
     if(list.length<2)continue
+    if(performance.now()-start>8){
+       await yieldInput()
+       start=performance.now()
+    }
     const parts=list.map(capture)
     batches.push({parent,parts,geometry:combine(parts),material:list[0].material.toneMapped?material:ink,active:false})
  }

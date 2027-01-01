@@ -1,18 +1,19 @@
 import {bindArchive} from '../Archive/room.mjs'
 import {bindBass} from '../Bass/bass.mjs'
 import {SUGI_BASE} from '../Bass/placement.mjs'
-import {createSugi} from '../Sugi/sugi.mjs'
 import {bindStation} from './station.mjs'
 import {bindBanyan} from '../Banyan/banyan.mjs'
 
-export function desk(a,fx,project,data){
+export async function desk(a,fx,project,data,props){
  const tree=bindBanyan(a)
+ if(a.touch)await a.yieldInput()
  const archive=bindArchive(a,fx,tree,project,data)
+ if(a.touch)await a.yieldInput()
  const subway=bindStation(a,fx)
- const instruments=[
-    bindBass(a,fx),
-    bindBass(a,fx,{id:'sugi',create:createSugi,position:SUGI_BASE})
- ]
+ if(a.touch)await a.yieldInput()
+ const instruments=[bindBass(a,fx,props.bass)]
+ if(a.touch)await a.yieldInput()
+ instruments.push(bindBass(a,fx,props.sugi,{id:'sugi',position:SUGI_BASE}))
  const inspecting=()=>instruments.find(b=>b.inspecting)
  function close(){
     const current=inspecting()

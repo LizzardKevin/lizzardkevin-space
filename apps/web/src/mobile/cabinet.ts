@@ -1,4 +1,6 @@
 import { MeshoptDecoder } from "meshoptimizer/decoder";
+import { unpackStudio } from "../studioTransfer";
+import { makeCabinetPick } from "./cabinetPick";
 import paintUrl from "./cabinet.webp";
 import { catalogue } from "./studioCatalogue";
 import { combineView, type StudioView, type View } from "./studioView";
@@ -18,9 +20,11 @@ uniform vec4 frame;
 uniform float distanceToDesk;
 out vec4 color;
 out vec2 coords;
+flat out int isPanel;
 void main(){
   vec3 p=position/36000.-vec3(.135,.23,-.057);
-  if(slot>0.)p+=lift[int(slot)]*(slot<7.?vec3(0.,.024,.011):vec3(0.,.016,.002));
+  isPanel=slot==13. ? 1 : 0;
+  if(slot>0.&&slot<11.)p+=lift[int(slot)]*(slot<7.?vec3(0.,.024,.011):vec3(0.,.016,.002));
   float depth=distanceToDesk-dot(axis,p);
   vec2 xy=vec2(dot(right,p),dot(up,p));
   gl_Position=vec4(xy*frame.xy+frame.zw*depth,depth*1.008-.14,depth);
@@ -35,17 +39,34 @@ void main(){
   float cards=1.-smoothstep(.07,.37,abs(abs(r.x)-.79));
   color.rgb=base.rgb*mix(light,.62+.35*cards,metal)+vec3(.07*edge+.046*cards);
   color.a=alpha<.90?min(.94,alpha+.24*edge+.05*cards):1.;
-  coords=uv;
+  // ActiveMatrix uses the same physical face as the full player.
+  coords=isPanel==1 ? (position.xy/36000.-vec2(.00566667,.36425))/vec2(.276,-.145) : uv;
 }`;
 const fragment = `#version 300 es
 precision highp float;
 in vec2 coords;
 uniform sampler2D atlas;
+uniform sampler2D titleInk;
+uniform vec2 transport;
+flat in int isPanel;
 in vec4 color;
 out vec4 pixel;
 void main(){
   pixel=color;
-  if(coords.x>0.){
+  if(isPanel==1) {
+    vec2 xy=coords*vec2(64.,32.);
+    vec2 centre=floor(xy)+.5;
+    float dots=texture(titleInk,centre/vec2(64.,32.)).a;
+    if(int(xy.y)==28&&centre.x>6.&&centre.x<58.){
+      float progress=(centre.x-6.)/52.;
+      float beam=smoothstep(.78,1.,cos((progress-transport.y)*6.283));
+      dots=transport.x<0.?0.:max(progress<=transport.x?.70:.07,beam);
+    }
+    float radius=length(xy-centre);
+    float lit=1.-smoothstep(.34,.58,radius);
+    vec3 face=vec3(.751,.75,.74)-.045*lit;
+    pixel=vec4(mix(face,vec3(1.),dots*(.50+.5*lit)),1.);
+  }else if(coords.x>0.){
     vec4 ink=texture(atlas,coords);
     pixel*=ink;
     if(ink.a<.01)discard;
@@ -94,27 +115,28 @@ export async function cabinet(canvas: HTMLCanvasElement, view: StudioView, signa
   const image = new Image();
   image.src = paintUrl;
   const [data] = await Promise.all([
-    fetch(meshUrl, {signal, priority:"high"}).then(response => {
-      if(!response.ok || !response.body) throw Error("STUDIO mesh unavailable");
-      return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-    }), image.decode(), MeshoptDecoder.ready,
+    fetch(meshUrl, {signal, priority:"high"}).then(response => unpackStudio(response, () => {
+      canvas.dispatchEvent(new Event("studio-progress"));
+    })), image.decode(), MeshoptDecoder.ready,
   ]);
   signal.throwIfAborted();
   const [count,opaque,glass,bytes,length] = new Uint32Array(data,0,5);
   const outline = new Float32Array(data,20,length).slice();
-  const slots = new Uint8Array(data,20+outline.byteLength,count);
+  const slots = new Uint8Array(data,20+outline.byteLength,count).slice();
   const offset = 20+outline.byteLength+slots.byteLength;
   const vertices = new Uint8Array(16*count), indices = new Uint8Array(4*(opaque+glass));
   MeshoptDecoder.decodeVertexBuffer(vertices,count,16,new Uint8Array(data,offset,bytes));
   MeshoptDecoder.decodeIndexBuffer(indices,opaque+glass,4,new Uint8Array(data,offset+bytes));
+  const pick=makeCabinetPick(vertices,indices,slots,opaque);
   const gl=canvas.getContext("webgl2",{alpha:false,antialias:true});
   if(!gl) throw Error("No preview context");
   const program=gl.createProgram()!;
   const buffers: WebGLBuffer[]=[];
-  const texture=gl.createTexture();
+  const texture=gl.createTexture(), display=gl.createTexture();
   signal.addEventListener("abort",()=>{
     for(const buffer of buffers)gl.deleteBuffer(buffer);
     gl.deleteTexture(texture);
+    gl.deleteTexture(display);
     gl.deleteProgram(program);
     canvas.width=canvas.height=1;
   },{once:true});
@@ -131,6 +153,25 @@ export async function cabinet(canvas: HTMLCanvasElement, view: StudioView, signa
   gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
   gl.generateMipmap(gl.TEXTURE_2D);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D,display);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.uniform1i(gl.getUniformLocation(program,"titleInk"),1);
+  const bar=gl.getUniformLocation(program,"transport");
+  const title=document.createElement("canvas");
+  title.width=64;title.height=32;
+  const pen=title.getContext("2d")!;
+  const letter=(id:string)=>{
+    const work=catalogue.find(item=>item.id===id)??catalogue[0];
+    pen.clearRect(0,0,64,32);
+    pen.textAlign="center";
+    pen.font="bold 8px sans-serif";
+    pen.fillText(work.code,32,10,56);
+    pen.font='10px "SPACE Ink Entry", sans-serif';
+    pen.fillText(work.spine.en.toUpperCase(),32,23,58);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,title);
+  }
   for(const [type,data] of [[gl.ARRAY_BUFFER,vertices],[gl.ELEMENT_ARRAY_BUFFER,indices]] as const){
     const buffer=gl.createBuffer()!;
     buffers.push(buffer);
@@ -154,7 +195,8 @@ export async function cabinet(canvas: HTMLCanvasElement, view: StudioView, signa
   const right=uniform("right"),up=uniform("up"),axis=uniform("axis"),frame=uniform("frame"),dist=uniform("distanceToDesk");
   const heights=uniform("lift[0]");
   const raised=new Float32Array(11), from=new Float32Array(11);
-  let pending=0, selected="", medium=0, start=-Infinity;
+  let pending=0, selected:string|undefined, medium=0, start=-Infinity;
+  let lastPose: ReturnType<typeof camera> | undefined;
   const reduce=matchMedia("(prefers-reduced-motion: reduce)");
   const draw = () => {
     pending=0;
@@ -174,6 +216,7 @@ export async function cabinet(canvas: HTMLCanvasElement, view: StudioView, signa
     const choice=canvas.dataset.highlight || "";
     if(choice!==selected){
       selected=choice;
+      letter(choice);
       const item=catalogue.find(m=>m.id===choice);
       const next=!item?0:item.medium==="sd"?7:parseInt(item.number,10)+(item.medium==="usb"?7:0);
       from.set(raised);
@@ -185,6 +228,8 @@ export async function cabinet(canvas: HTMLCanvasElement, view: StudioView, signa
     const k=t===1?1:1-Math.exp(-6*t)*(Math.cos(10*t)+.6*Math.sin(10*t));
     for(let i=1;i<raised.length;i++)raised[i]=from[i]+(Number(i===medium)-from[i])*k;
     gl.uniform1fv(heights,raised);
+    gl.uniform2f(bar,Number(canvas.dataset.transfer??0),reduce.matches?0:(now%1450)/1450);
+    lastPose=pose;
     if(t<1)schedule();
     gl.depthMask(true);gl.disable(gl.BLEND);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -197,7 +242,13 @@ export async function cabinet(canvas: HTMLCanvasElement, view: StudioView, signa
   const observer=new ResizeObserver(schedule);
   observer.observe(canvas);
   const unsubscribe=view.subscribe(schedule);
+  const timer=window.setInterval(()=>{
+    if (!reduce.matches && !document.hidden && canvas.dataset.active==="true") schedule();
+  },240);
+  signal.addEventListener("abort",()=>clearInterval(timer),{once:true});
   signal.addEventListener("abort",()=>{unsubscribe();observer.disconnect();cancelAnimationFrame(pending);},{once:true});
   await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
   if (gl.isContextLost()) throw Error("Preview context lost");
+  return (x:number,y:number) => lastPose && pick(lastPose,raised,x,y,selected);
+
 }

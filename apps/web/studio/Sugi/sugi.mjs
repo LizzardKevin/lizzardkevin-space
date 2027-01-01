@@ -1,7 +1,7 @@
 import * as T from 'three'
+import {assemble} from '../Web/assemble.mjs'
 import {batch} from '../Bass/form.mjs'
 import {MM} from '../Bass/placement.mjs'
-import atlasURL from './grain.mjs'
 import {makeBody} from './body.mjs'
 import {makeNeck} from './neck.mjs'
 import {bridgeWork,wireSet} from './bridge.mjs'
@@ -9,7 +9,8 @@ import {printTexture,shellLayers} from './marks.mjs'
 
 import {clearFinish} from './finish.mjs'
 
-export function createSugi(){
+export function createSugi(skin,pause){return assemble(buildSugi(skin),pause)}
+function* buildSugi(atlasURL){
   const instrument=new T.Group()
   instrument.name='Sugi_NB5E_DK_Wraith_Fire'
   instrument.userData.pickups='HH'
@@ -41,9 +42,11 @@ export function createSugi(){
       iridescence:.71,iridescenceIOR:1.39,iridescenceThicknessRange:[168,395],iridescenceThicknessMap:shellLayers()})),
     print:make('Marks',{roughness:.41,map:printTexture(),alphaTest:.105,alphaToCoverage:true})
   }
-  makeBody(parts)
-  makeNeck(parts)
-  bridgeWork(parts)
-  for(const b of Object.values(parts))b.finish()
+  yield
+  for(const build of [makeBody,makeNeck,bridgeWork]){
+    build(parts)
+    yield
+  }
+  for(const b of Object.values(parts)){b.finish();yield}
   return {instrument,ready,...wireSet(instrument)}
 }

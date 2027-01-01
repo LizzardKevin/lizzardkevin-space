@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {drawDisplay} from './card.mjs'
+import {drawDisplay,field,fieldFragment} from './card.mjs'
 
 // Millimetres. Keep the existing 74.76 × 37.38 mm active area and paper slot.
 // The same pitch defines every bore, recessed emitter, and optical footprint.
@@ -97,7 +97,12 @@ void main(){
   vec2 d=abs(p)-vec2(.78,.28);
   float sdf=length(max(d,0.))+min(0.,max(d.x,d.y))-.22;
   float rim=1.-smoothstep(-.235,-.006,sdf);
-  vec3 col=texture2D(art,st).rgb;
+  #ifdef DIRECT_FIELD
+    vec3 rgb=clamp(sampleFieldAt(st*size),0.,1.);
+    vec3 col=sRGBTransferEOTF(vec4(rgb,1.)).rgb;
+  #else
+    vec3 col=texture2D(art,st).rgb;
+  #endif
   float wave=1.-smoothstep(0.,.19,abs(length(p)-pulse*1.44));
   col+=wave*vec3(.14,.22,.25)*(1.-smoothstep(.54,.96,pulse));
   #ifdef FOIL
@@ -117,12 +122,20 @@ void main(){
   #endif
   #include <colorspace_fragment>
 }`
-export function bindEmitters(group,plate){
+export function bindEmitters(group,plate,touch=false){
   const c=document.createElement('canvas');c.width=screen.width;c.height=screen.height
   const tex=new T.CanvasTexture(c)
   tex.colorSpace=T.SRGBColorSpace
   tex.anisotropy=4
   const uniforms={art:{value:tex},pulse:{value:1}}
+  // The transparent phone panel spans a few thousand pixels. Shade those
+  // fragments in the scene itself rather than copying a second GL context
+  // through Canvas2D every frame. Printing still renders the full card.
+  let signature
+  if(touch){
+    uniforms.size={value:[screen.width,screen.height]}
+    for(const name of ['mode','elapsed','flow','shape','dark','middle','bright','highlight'])uniforms[name]={value:null}
+  }
   const lens=new T.SphereGeometry(.000146,8,3,0,Math.PI*2,0,Math.PI/2)
   lens.rotateX(Math.PI/2).scale(1,1,.56)
   const led=new T.InstancedMesh(lens,new T.ShaderMaterial({vertexShader:lensVertex,fragmentShader:lensFragment,uniforms,toneMapped:false}),cols*rows)
@@ -132,7 +145,9 @@ export function bindEmitters(group,plate){
     led.setMatrixAt(j*cols+i,m.makeTranslation((i+.5-cols/2)*pitch*.001,(rows/2-j-.5)*pitch*.001,-.000042))
   }
   function face(metal){
-    const mat=new T.ShaderMaterial({vertexShader:planeVertex,fragmentShader:planeFragment,defines:metal?{FOIL:1}:{},
+    const direct=touch&&!metal
+    const mat=new T.ShaderMaterial({vertexShader:planeVertex,fragmentShader:direct?fieldFragment+planeFragment:planeFragment,
+      defines:metal?{FOIL:1}:direct?{DIRECT_FIELD:1}:{},
       uniforms,transparent:true,depthWrite:false,toneMapped:false,blending:T.NormalBlending})
     const surface=new T.Mesh(new T.PlaneGeometry(metal?.07476:.0796,metal?.03738:.0398),mat)
     surface.name=metal?'T_Aura':'T_FloatingScreen'
@@ -160,8 +175,17 @@ export function bindEmitters(group,plate){
     }
   }
   return {screen,setSkin,update(text,time,reduced){
-    drawDisplay(c,{text,time})
-    tex.needsUpdate=true
+    if(touch&&panel.visible){
+      if(signature?.name!==text){
+        signature=field(text)
+        uniforms.mode.value=signature.algorithm
+        for(const name of ['flow','shape','dark','middle','bright','highlight'])uniforms[name].value=signature[name]
+      }
+      uniforms.elapsed.value=time
+    }else{
+      drawDisplay(c,{text,time})
+      tex.needsUpdate=true
+    }
     uniforms.pulse.value=reduced?1:Math.min(1,time/.49)
   },dispose(){
     for(const mesh of [led,aura,panel]){

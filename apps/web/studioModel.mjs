@@ -1,3 +1,6 @@
+import { MeshoptEncoder as E } from 'meshoptimizer/encoder'
+import { execFileSync } from 'node:child_process'
+import ffmpeg from 'ffmpeg-static'
 import { MeshoptSimplifier as S } from 'meshoptimizer/simplifier'
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
@@ -16,7 +19,57 @@ function pack(g,bin) {
  return Buffer.concat([Buffer.from(new Uint32Array([0x46546c67,2,28+json.length+bin.length,json.length,0x4e4f534a]).buffer),json,
    Buffer.from(new Uint32Array([bin.length,0x004e4942]).buffer),bin])
 }
-function lighten(g,data){
+export function phoneImage(source,size,quality) {
+ const data=execFileSync(ffmpeg,['-hide_banner','-loglevel','error','-i','pipe:0','-vf','scale='+size+':-1:flags=lanczos',
+   '-c:v','libwebp','-quality',String(quality),'-compression_level','5','-frames:v','1','-f','image2pipe','pipe:1'],
+   {input:source,maxBuffer:8*1024*1024,windowsHide:true})
+ if(data.toString('ascii',8,12)!=='WEBP'||data.readUInt32LE(4)+8!==data.length)throw Error('Incomplete phone texture')
+ return data
+}
+// Mobile uses its own analytic surface shader. Only the base colour and
+// emissive artwork are sampled. Repack the colour images for handset close-ups.
+function phoneTextures(g){
+ const refs=[]
+ for(const m of g.materials){
+   if(m.name.startsWith('HP_'))delete m.normalTexture
+   for(const group of [m,m.pbrMetallicRoughness,...Object.values(m.extensions??{})]){
+     for(const [key,value] of Object.entries(group??{}))if(key.endsWith('Texture'))refs.push(value)
+   }
+ }
+ const textures=[],images=[],map=new Map()
+ for(const ref of refs){
+   if(!map.has(ref.index)){
+     const t=g.textures[ref.index]
+     map.set(ref.index,textures.length)
+     const {source,...sampler}=t
+     textures.push({...sampler,extensions:{EXT_texture_webp:{source:images.length}}})
+     images.push(g.images[t.source])
+   }
+   ref.index=map.get(ref.index)
+ }
+ g.textures=textures;g.images=images
+ g.extensionsUsed=[...(g.extensionsUsed??[]),'EXT_texture_webp']
+ g.extensionsRequired=[...(g.extensionsRequired??[]),'EXT_texture_webp']
+}
+
+// Keep the original buffer when rounding would distort a narrow fillet.
+// The cross product tests winding, area and face-normal changes together.
+function positionGrid(source,index,bits=18){
+ const scale=2**bits,grid=source.map(x=>Math.round(x*scale)/scale)
+ function cross(p,a,b,c){
+   const x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2]
+   const u=p[c]-p[a],v=p[c+1]-p[a+1],w=p[c+2]-p[a+2]
+   return [y*w-z*v,z*u-x*w,x*v-y*u]
+ }
+ for(let i=0;i<index.length;i+=3){
+   const a=index[i]*3,b=index[i+1]*3,c=index[i+2]*3
+   const [x,y,z]=cross(source,a,b,c),[u,v,w]=cross(grid,a,b,c)
+   if(Math.hypot(x-u,y-v,z-w)>.1*Math.hypot(x,y,z))return bits<22?positionGrid(source,index,bits+2):source
+ }
+ return grid
+}
+function lighten(g,data,touch){
+ if(touch)phoneTextures(g)
  const ranges=[],views=[],accessors=[],meshes=[],cache=new Map()
  let size=0,before=0,after=0
  const addBlock=(b,target)=>{
@@ -48,7 +101,15 @@ function lighten(g,data){
     }
     return accessors.push(a)-1
  }
- for(const image of g.images||[])image.bufferView=addBlock(sub(image.bufferView))
+ for(const image of g.images||[]){
+   const source=sub(image.bufferView)
+   if(touch){
+     const size=image.name==='MS_Artwork'?1024:image.name==='HP_fibre'?320:512
+     const encoded=phoneImage(source,size,image.name==='MS_Artwork'?93:81)
+     image.mimeType='image/webp'
+     image.bufferView=addBlock(encoded)
+   }else image.bufferView=addBlock(source)
+ }
  for(const node of g.nodes){
    if(node.mesh===undefined)continue
    const mesh=g.meshes[node.mesh]
@@ -75,7 +136,8 @@ function lighten(g,data){
         }
      }
      const out={}
-     for(const [name,id] of Object.entries(attrs)){
+     for(const [attribute,id] of Object.entries(attrs)){
+        if(touch&&attribute==='TANGENT'&&name.startsWith('HP_'))continue
         let ar=read(id)
         if(map){
            const re=new Float32Array(count*3)
@@ -85,7 +147,11 @@ function lighten(g,data){
            }
            ar=re
         }
-        out[name]=write(id,ar)
+        if(touch&&name!=='HP_Flex'){
+          if(attribute==='NORMAL')ar=ar.map(x=>Math.round(x*1024)/1024)
+          if(attribute==='POSITION')ar=positionGrid(ar,index)
+        }
+        out[attribute]=write(id,ar)
      }
      cache.set(key,{attributes:out,indices:write(p.indices,index,true)})
    }
@@ -98,10 +164,36 @@ function lighten(g,data){
  return result
 }
 
-export async function studioModel(root) {
+// EXPONENTIAL restores ordinary Float32 triplets in the existing loader.
+async function phonePack(display){
+ await E.ready
+ const [g,bytes]=unpack(display),changed=new Map()
+ for(const mesh of g.meshes){
+   if(mesh.name==='HP_Flex')continue
+   for(const [name,id] of Object.entries(mesh.primitives[0].attributes)){
+     if(name!=='NORMAL')continue
+     const {bufferView:v,count}=g.accessors[id],view=g.bufferViews[v]
+     if(view.byteLength<512||changed.has(v))continue
+     const src=bytes.subarray(view.byteOffset,view.byteOffset+view.byteLength)
+     const data=new Float32Array(src.buffer,src.byteOffset,count*3)
+     const encoded=E.encodeFilterExp(data,count,12,12,'SharedComponent')
+     changed.set(v,Buffer.from(src))
+     src.set(encoded)
+   }
+ }
+ const [model,payload]=unpack(await packScene(display))
+ for(const [index,original] of changed){
+   const view=model.bufferViews[index],compressed=view.extensions?.EXT_meshopt_compression
+   if(compressed)compressed.filter='EXPONENTIAL'
+   else payload.set(original,view.byteOffset)
+ }
+ return pack(model,payload)
+}
+
+export async function studioModel(root,touch=false) {
   await S.ready
   const [json, data] = unpack(readFileSync(join(root,'studio/models/SPACE-B.glb')))
-  const display = lighten(json, data)
-  const packed = await packScene(display)
+  const display = lighten(json, data, touch)
+  const packed = touch?await phonePack(display):await packScene(display)
   return gzipSync(packed, {level:9})
 }

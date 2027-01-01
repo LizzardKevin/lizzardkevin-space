@@ -146,6 +146,7 @@ export function examine(a,instrument,profile,shadow) {
     backing.position.lerpVectors(centre,destination,blend).addScaledVector(forward,(.065+.5*profile.tip*towards)*scale)
     backing.quaternion.copy(camera.quaternion)
     backing.scale.setScalar(max(1,left,height,z)*2)
+    if(a.touch)a.renderer.getClearColor(backing.material.color)
     backing.visible=true
     backing.material.opacity=f*.957
   }

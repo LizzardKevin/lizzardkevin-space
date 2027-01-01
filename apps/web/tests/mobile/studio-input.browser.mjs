@@ -80,12 +80,15 @@ const difference = (a, b) => a.reduce((sum, value, i) => sum + Math.abs(value - 
 
 try {
   for (const mode of ["live","paper"]) {
-    if (mode === "paper") await page.route("**/studio/touch.html", r =>
-      r.fulfill({contentType:"text/html",body:"<body></body>"}));
+    if (mode === "paper") {
+      await page.route("**/studio/touch.html", r => r.fulfill({contentType:"text/html",body:"<body></body>"}));
+      await page.route(/\/cabinet[^/]*\.bin$/, route => route.fulfill({ status: 204 }));
+    }
     await page.goto(base.href);
     page.setDefaultTimeout(7000);
     const ready = page.locator('.studio-stage[data-phase="' + mode + '"]');
     await ready.waitFor({timeout:60000});
+    if (mode === "paper") await page.locator('[data-cabinet="angles"]').waitFor({state:"attached"});
     await page.waitForTimeout(350);
     const centre = await currentImage();
     assert.deepEqual(await page.evaluate(() => window.permissionsAsked), []);
@@ -186,11 +189,13 @@ try {
   // Hold a tap across the real first frame. Replacing the preview under
   // the finger used to drop pointerup, leaving the work unopened.
   await page.unroute("**/studio/touch.html");
+  await page.unroute(/\/cabinet[^/]*\.bin$/);
   let resume;
   const gate = new Promise(resolve => {resume=resolve});
-  await page.route("**/studio/desk.bin",async route=>{await gate;await route.continue()});
+  await page.route("**/studio/touch.bin",async route=>{await gate;await route.continue()});
   await page.goto(base.href,{waitUntil:"domcontentloaded"});
-  await page.locator("canvas.studio-turntable").waitFor();
+  await page.locator('[data-cabinet="mesh"]').waitFor();
+  await page.locator(".studio-intro").waitFor({state:"detached"});
   if (session) await session.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:165,y:400}]});
   else { await page.mouse.move(165,400); await page.mouse.down(); }
   resume();

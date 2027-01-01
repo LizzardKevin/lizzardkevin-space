@@ -1,8 +1,8 @@
 import * as T from 'three'
+import {assemble} from '../Web/assemble.mjs'
 import {batch,contour,rounded,plate,block,lathe,disc,tube} from './form.mjs'
 import {body,guard,knobs,posts,bolts,screws,head,frontUV,backUV,headUV,guardUV,mapleUV,boardUV} from './design.mjs'
 import {MM} from './placement.mjs'
-import artwork from './coat.mjs'
 
 const {PI,cos,sin,exp,sqrt,abs,pow,hypot}=Math
 const {lerp,clamp,smoothstep}=T.MathUtils
@@ -369,7 +369,8 @@ function speakingLength(parent) {
   return {pluck,tick}
 }
 
-export function createSTR() {
+export function createSTR(skin,pause){return assemble(buildSTR(skin),pause)}
+function* buildSTR(artwork) {
   const instrument=new T.Group()
   instrument.name='STR_TE548_499'
   instrument.userData.pickups='JJ'
@@ -394,11 +395,10 @@ export function createSTR() {
     polymer:make('Controls',.425,.069),
     labels:make('HotJazz_5',.43,.06,atlas)
   }
-  shell(parts)
-  neck(parts)
-  machines(parts)
-  pickups(parts)
-  bridge(parts)
-  for(const b of Object.values(parts))b.finish()
+  for(const build of [shell,neck,machines,pickups,bridge]){
+    build(parts)
+    yield
+  }
+  for(const b of Object.values(parts)){b.finish();yield}
   return {instrument,ready,...speakingLength(instrument)}
 }

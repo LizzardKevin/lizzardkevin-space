@@ -8,7 +8,7 @@ import { cpus, freemem, platform, release, totalmem } from "node:os";
 // Match paths, never query strings. The lobby renders its own Three title.
 const RETIRED = /\/(?:local-machine\.html$|particles\/|assets\/(?:ArchiveHub|WorksIndex|WorkDetailPage|WorkParticleHost|ParticlePointsRenderer|ParticleCalibratorPage|ScrollPageShell|ProfileParticles|PocketCloud|lenis|gsap)(?:[-.]))/i;
 const STUDIO_ENTRY = /\/studio\/(?:index|touch)\.html$/i;
-const STUDIO_MODEL = /\/studio\/desk\.(?:glb\.gz|glb\.bin|bin)$/i;
+const STUDIO_MODEL = /\/studio\/(?:desk\.(?:glb\.gz|glb\.bin|bin)|touch\.bin)$/i;
 const STUDIO_CHUNK = /\/assets\/(?:studio|touch)-[\w-]+\.js$/i;
 const THREE_CORE = /\/assets\/three-core-vendor-[\w-]+\.js$/i;
 const GALLERY = /(?:rapier|SpaceHost|draco|\.wasm$|\.glb(?:\.gz)?$|\/volumes\/|\/models\/|\/clouds\/)/i;
@@ -117,7 +117,8 @@ function unrelatedStudioRequests(sample, touch) {
   const bundle = touch ? "/assets/touch-" : "/assets/studio-";
   return urls.filter(url => {
     const path = pathOf(url);
-    if (path.endsWith(entry) || STUDIO_MODEL.test(path) || THREE_CORE.test(path)) return false;
+    if (STUDIO_MODEL.test(path)) return path.endsWith("/studio/touch.bin") !== touch;
+    if (path.endsWith(entry) || THREE_CORE.test(path)) return false;
     return !(STUDIO_CHUNK.test(path) && path.includes(bundle));
   });
 }

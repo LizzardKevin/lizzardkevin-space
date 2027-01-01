@@ -104,11 +104,13 @@ test("asset audit is deterministic, content-addressed, and matches real files", 
     assert(outputs.has(`apps/web/dist/works/${exhibitId}/index.html`), `Missing shared link for ${exhibitId}`);
     assert(outputs.has(`apps/web/dist/volumes/${exhibitId}.bin`), `Missing work volume for ${exhibitId}`);
   }
-  for (const file of ["index.html","touch.html","desk.bin"]) {
+  for (const file of ["index.html","touch.html","desk.bin","touch.bin"]) {
     assert(outputs.has("apps/web/dist/studio/"+file), "Build the complete browser player");
   }
   assert(first.build.files.find(file=>file.path.endsWith("/studio/desk.bin")).bytes < 9_000_000,
     "Keep the optimized STUDIO assembly below 9 MB");
+  assert(first.build.files.find(file=>file.path.endsWith("/studio/touch.bin")).bytes < 4_500_000,
+    "Generate the phone assembly from the same source, with a mobile budget under 4.5 MB");
   for (const asset of [...first.assets, ...first.build.files]) {
     assert(!asset.path.includes("\\"), `${asset.path} must use portable separators`);
     assert(!asset.path.includes(repoRoot), `${asset.path} must be repository-relative`);

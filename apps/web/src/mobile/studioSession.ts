@@ -22,6 +22,7 @@ type Desk = {
   canvas: HTMLCanvasElement;
   languageInk?: { value: Float32Array };
   setReading(open: boolean): void;
+  afterDraw(callback: () => void): void;
   openWork(id: string): Promise<void>;
   drawerHeight?: number;
   turnCabinet?: (hit?: string) => void;
@@ -37,6 +38,10 @@ const { port1: port, port2 } = new MessageChannel();
 connectRecords(port);
 parent.postMessage("space:touch-studio", location.origin, [port2]);
 export const fail = () => port.postMessage({ type: "failed" });
+window.addEventListener("studio-transfer", event => {
+  const { loaded, total } = event as ProgressEvent;
+  port.postMessage({ type: "transfer", loaded, total });
+});
 window.addEventListener("error", fail, { once: true });
 // Context creation can fail before the player's startup label is observable.
 document.addEventListener("webglcontextcreationerror", fail, { capture: true, once: true });
@@ -150,7 +155,7 @@ export function attach(desk: Desk, rig: Machine, press: (event: PointerEvent, ho
     else if (hit === "show" && preview) {
       // Tapping the displayed title confirms the preview, including a different side of the mounted record.
       void desk.openWork(preview).catch(fail);
-    } else if (hit) {
+    } else if (hit === "show") {
       if (rig.loaded >= 0) rig.handleButton("show");
       else {
         const work = rig.content(rig.chosen);
@@ -240,7 +245,7 @@ export function attach(desk: Desk, rig: Machine, press: (event: PointerEvent, ho
     if (pendingPaint && canvas.clientWidth && canvas.clientHeight) {
       const ticket = pendingPaint;
       pendingPaint = 0;
-      queueMicrotask(() => afterDraw(ticket));
+      desk.afterDraw(() => afterDraw(ticket));
     }
     sync();
     const enabled = sound.disabled ? null : sound.getAttribute("aria-pressed") === "true";

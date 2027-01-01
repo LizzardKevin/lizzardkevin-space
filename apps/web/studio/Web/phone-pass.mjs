@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {phoneBatches} from './phone-batch.mjs'
-import {phoneDetail} from './phone-detail.mjs'
+import {phoneDetail,indexWorker} from './phone-detail.mjs'
 
 // One light rig for the whole desk. Reflections are evaluated against the
 // studio cards analytically, without sampling another render of the room.
@@ -121,6 +121,8 @@ function coating(source){
 // The rig animates and sometimes replaces its original materials. Substitute
 // only for drawing, so picking, media, cutaways and moving parts stay intact.
 export function phonePass(scene,invalidate){
+ let worker=indexWorker()
+ if(worker)worker.onerror=event=>{event.preventDefault();worker.terminate();worker=null}
  const coatings=new WeakMap(),parts=[],originals=[]
  const combined=new T.ShaderMaterial({vertexShader,fragmentShader,vertexColors:true,defines:{DESK_BATCH:1}})
  let batches,detail
@@ -167,17 +169,70 @@ export function phonePass(scene,invalidate){
    parts.push(mesh);originals.push(m)
    mesh.material=replacement
  }
+ async function warm(renderer,camera,yieldInput){
+   scene.updateMatrixWorld()
+   batches=await phoneBatches(scene,combined,yieldInput)
+   batches.apply()
+   try{
+     detail=phoneDetail(scene,invalidate,worker)
+     // A compile of the whole scene also builds invisible desktop materials.
+     // Share only the visible surface/geometry pairs with the warm-up pass.
+     const visible=new T.Group(),textures=new Set()
+     scene.traverseVisible(o=>{
+       if(!o.isMesh||Array.isArray(o.material)||!o.material.visible||o.isInstancedMesh)return
+       const m=finish(o.material)
+       visible.add(new T.Mesh(o.geometry,m))
+       if(m.map?.image?.width&&!m.map.isRenderTargetTexture)textures.add(m.map)
+     })
+     const compiled=renderer.compileAsync(visible,camera,scene)
+     await yieldInput()
+     let start=performance.now()
+     for(const texture of textures){
+       renderer.initTexture(texture)
+       if(performance.now()-start>8){
+         await yieldInput()
+         start=performance.now()
+       }
+     }
+     await compiled
+     // First-use uploads and driver pipeline creation can still be synchronous
+     // after compileAsync. Warm small groups behind the entry model.
+     renderer.setScissorTest(true)
+     renderer.setScissor(0,0,1,1)
+     const group=new T.Group()
+     const meshes=[...visible.children],ranges=new Map()
+     for(let i=0;i<meshes.length;i++){
+       const mesh=meshes[i]
+       mesh.frustumCulled=false
+       group.add(mesh)
+       if(i>0&&group.children.length<30&&i+1<meshes.length)continue
+       try{
+         // One triangle triggers the same buffer upload and shader variant.
+         // Do not draw the full-resolution assemblies while their LODs load.
+         for(const {geometry:g} of group.children){
+           if(ranges.has(g))continue
+           ranges.set(g,g.drawRange.count)
+           g.drawRange.count=Math.min(3,g.drawRange.count)
+         }
+         renderer.render(group,camera)
+       }finally{
+         for(const [g,count] of ranges)g.drawRange.count=count
+         ranges.clear()
+         group.clear()
+       }
+       await new Promise(requestAnimationFrame)
+     }
+   }finally{renderer.setScissorTest(false);batches.restore()}
+ }
  function draw(renderer,camera,beforeRender){
    frame++
    // Evaluate transforms once, before picking a detail level. The finder
    // and the main camera use the same pose, including all original hit meshes.
    const auto=scene.matrixWorldAutoUpdate
    if(auto)scene.updateMatrixWorld()
-   batches??=phoneBatches(scene,combined)
    try{
       scene.matrixWorldAutoUpdate=false
       batches.apply()
-      detail??=phoneDetail(scene,invalidate)
       scene.traverseVisible(prepare)
       beforeRender()
       detail.apply(renderer,camera)
@@ -190,5 +245,5 @@ export function phonePass(scene,invalidate){
       batches.restore()
    }
  }
- return {draw,stop(){detail?.stop()}}
+ return {prepare:warm,draw,stop(){detail?.stop()}}
 }

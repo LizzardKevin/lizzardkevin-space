@@ -6,113 +6,177 @@ import lightSheet from "./turntable-light.webp";
 import darkSheet from "./turntable-dark.webp";
 
 const width = 376, height = 390;
+type Pick = (x: number, y: number) => string | undefined;
 
-// The poster remains underneath until a requested angle has decoded. No
-// sheet is fetched for a normal visit that proceeds directly into 3D.
-export function Turntable({ view, dark, highlight, onSelect, onHold, loading, onFirstFrame, language }: {
+export function Turntable({ view, dark, highlight, onSelect, onHold, onFirstFrame, onVisible, active, transfer, language }: {
   view: StudioView; dark: boolean; highlight: string; onSelect: (id: string) => void;
   onHold: (pressed: boolean) => void;
   onFirstFrame: (ready: boolean) => void;
-  loading: boolean; language: "en" | "zh";
+  onVisible: (ready: boolean) => void;
+  active: boolean; transfer: number; language: "en" | "zh";
 }) {
   const surface = useRef<HTMLCanvasElement>(null);
   const sheetCanvas = useRef<HTMLCanvasElement>(null);
   const preview = useRef<HTMLCanvasElement>(null);
+  const picker = useRef<Pick | null>(null);
+  const shown = useRef<number | null>(null);
+  const [angles, setAngles] = useState<string>();
   const [ready, setPainted] = useState(false);
-  useEffect(() => { preview.current?.dispatchEvent(new Event("studio-paint")); }, [dark, highlight]);
-  const shown = useRef(homeFrame);
-  const select = useEffectEvent((index: number, x: number, y: number) => {
-    const id = pickTurntable(index, x, y, highlight);
+  const [unavailable,setUnavailable] = useState(false);
+  const pick = useEffectEvent((start: PointerEvent) => {
+    if (document.querySelector(".studio-intro")) return null;
+    const canvas = surface.current!;
+    const bounds = canvas.getBoundingClientRect();
+    const x = start.clientX - bounds.left, y = start.clientY - bounds.top;
+    if (ready && picker.current) {
+      return picker.current(x/bounds.width, y/bounds.height);
+    } else if (shown.current !== null) {
+      // The rendered sheet can be one or more frames behind the requested
+      // angle while the network is slow. Use the visible frame and CSS pose.
+      const pad = parseFloat(getComputedStyle(canvas).paddingTop);
+      const scale = Math.min(bounds.width / width, (bounds.height - pad) / height);
+      const { zoom = 1, panX = 0, panY = 0 } = view.pose;
+      const u = (x - bounds.width * (.5 + panX)) / (scale * width * zoom);
+      const v = (y - (bounds.height + pad * zoom) / 2 - bounds.height * panY) / (scale * height * zoom);
+      return pickTurntable(shown.current, (u + .5) * 1000, (v + .5) * 1000, highlight);
+    }
+    return null;
+  });
+  const select = useEffectEvent((id: string | undefined) => {
     if (id) onSelect(id);
     else view.setHand(centre);
   });
   useEffect(() => {
+    preview.current?.dispatchEvent(new Event("studio-paint"));
+  }, [dark, highlight, active, transfer]);
+
+  useEffect(() => {
     const canvas = preview.current!;
     const control = new AbortController();
-    const lost = () => { control.abort(); setPainted(false); onFirstFrame(true); };
+    const lost = () => {
+      control.abort();
+      picker.current=null;
+      setPainted(false);
+      setUnavailable(true);
+      onFirstFrame(true);
+    };
     canvas.addEventListener("webglcontextlost", lost);
-    if (loading) {
-      void import("./cabinet").then(({ cabinet }) => cabinet(canvas, view, control.signal))
-        .then(() => { if (!control.signal.aborted) setPainted(true); })
-        .catch(() => { if (!control.signal.aborted) setPainted(false); })
-        .finally(() => { if (!control.signal.aborted) onFirstFrame(true); });
-    }
+    void import("./cabinet").then(({ cabinet }) => cabinet(canvas, view, control.signal))
+      .then(pick => {
+        if (control.signal.aborted) return;
+        picker.current=pick;
+        setPainted(true);
+        onVisible(true);
+        onFirstFrame(true);
+      })
+      .catch(() => { if (!control.signal.aborted) lost(); });
     return () => {
       canvas.removeEventListener("webglcontextlost", lost);
+      picker.current=null;
       control.abort();
     };
-  }, [view, loading, onFirstFrame]);
-  const zh = language === "zh";
-  useEffect(() => () => onHold(false), [onHold]);
+  }, [view, onFirstFrame, onVisible]);
+
   useEffect(() => {
     const canvas = sheetCanvas.current!;
-    if (ready && loading) return;
-    const poster = canvas.parentElement!.querySelector<HTMLElement>(".studio-poster");
+    if (ready) return;
+    const stage = canvas.parentElement!;
+    const poster = () => stage.querySelector<HTMLImageElement>(".studio-poster");
     const context = canvas.getContext("2d")!;
-    const sheet = new Image();
+    let sheet: HTMLImageElement | undefined;
     let wanted = homeFrame;
     function paint() {
-      if (wanted === shown.current) return;
-      if (wanted === homeFrame) context.clearRect(0, 0, width, height);
-      else {
-        if (!sheet.naturalWidth) return;
+      if (!sheet?.naturalWidth || !sheet.complete) return;
+      const still = poster();
+      if (wanted === homeFrame && still?.complete && still.naturalWidth) {
+        context.clearRect(0, 0, width, height);
+      } else {
         context.drawImage(sheet, (wanted % 9) * width, Math.floor(wanted / 9) * height,
           width, height, 0, 0, width, height);
       }
       shown.current = wanted;
     }
-    sheet.onload = paint;
+    const warm = () => {
+      if (sheet) return;
+      sheet = new Image();
+      sheet.fetchPriority = "high";
+      sheet.onload = () => {
+        paint();
+        setAngles(dark ? darkSheet : lightSheet);
+        onVisible(true);
+      };
+      sheet.onerror = () => onFirstFrame(true);
+      sheet.src = dark ? darkSheet : lightSheet;
+    };
+    // The atlas is a substitute for a stalled or unavailable mesh. Fetching
+    // both at once on a working slow link delays the first usable view.
+    const mesh = preview.current!;
+    let timeout: number;
+    const postpone = () => {
+      clearTimeout(timeout);
+      timeout = window.setTimeout(warm, unavailable ? 0 : 1600);
+    };
+    postpone();
+    mesh.addEventListener("studio-progress", postpone);
+    stage.addEventListener("load",paint,true);
     const unsubscribe = view.subscribe((hand, tilt) => {
       const { zoom = 1, panX = 0, panY = 0 } = view.pose;
       const matrix = `translate3d(${panX*100}%,${panY*100}%,0) scale(${zoom})`;
       canvas.style.transform = matrix;
-      if (poster) poster.style.transform = matrix;
+      const still = poster();
+      if (still) still.style.transform = matrix;
       wanted = frameFor(combineView(hand, tilt));
-      if (wanted !== homeFrame && !sheet.src) sheet.src = dark ? darkSheet : lightSheet;
-      paint();
+      if (wanted !== shown.current) paint();
     });
     return () => {
+      clearTimeout(timeout);
       unsubscribe();
-      sheet.onload = null;
+      mesh.removeEventListener("studio-progress", postpone);
+      stage.removeEventListener("load",paint,true);
+      if (sheet) sheet.onload = sheet.onerror = null;
       context.clearRect(0, 0, width, height);
       canvas.style.transform = "";
-      if (poster) poster.style.transform = "";
-      shown.current = homeFrame;
+      const still = poster();
+      if (still) still.style.transform = "";
+      shown.current = null;
     };
-  }, [dark, view, ready, loading]);
+  }, [dark, view, ready, unavailable, onFirstFrame, onVisible]);
 
   useEffect(() => {
     const canvas = surface.current!;
-    return cabinetGesture(canvas, {
+    // The sheet and mesh have different camera projections. Keep the
+    // visible target for this press, but only act after a confirmed tap.
+    let target: string | undefined | null = null;
+    const dispose=cabinetGesture(canvas, {
       enabled: () => true,
-      start: () => onHold(true),
+      start(event) {
+        target = pick(event);
+        onHold(true);
+      },
       read: () => view.hand,
       framing: () => view.frame,
       change: view.setHand,
       hold: () => false,
-      finish: () => onHold(false),
-      tap(start) {
-        const bounds = canvas.getBoundingClientRect();
-        const pad = parseFloat(getComputedStyle(canvas).paddingTop);
-        const scale = Math.min(bounds.width / width, (bounds.height - pad) / height);
-        const { zoom = 1, panX = 0, panY = 0 } = view.pose;
-        const x = (start.clientX - bounds.left - bounds.width * (.5 + panX)) / (scale * width * zoom);
-        const y = (start.clientY - bounds.top - (bounds.height + pad * zoom) / 2 - bounds.height * panY) / (scale * height * zoom);
-        select(frameFor(combineView(view.hand, view.tilt)), (x + .5) * 1000, (y + .5) * 1000);
+      finish() {
+        target = null;
+        onHold(false);
+      },
+      tap() {
+        if (target !== null) select(target);
+        target = null;
         onHold(false);
       },
     });
+    return () => { dispose(); onHold(false); };
   }, [view, onHold]);
 
   return <>
-    <canvas ref={preview} data-night={dark} data-highlight={highlight} aria-hidden="true" data-cabinet={ready && loading ? "mesh" : "pending"}
+    <canvas ref={preview} data-night={dark} data-active={active} data-transfer={transfer}
+      data-highlight={highlight} aria-hidden="true" data-cabinet={ready ? "mesh" : angles === (dark ? darkSheet : lightSheet) ? "angles" : "pending"}
       style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: 2,
-        pointerEvents: "none", visibility: ready && loading ? "visible" : "hidden" }} />
+        pointerEvents: "none", visibility: ready ? "visible" : "hidden" }} />
     <canvas ref={sheetCanvas} className="studio-angle" aria-hidden="true" width={width} height={height} />
     <canvas className="studio-turntable" ref={surface} width={width} height={height}
-      aria-label={zh ? "拖动机身转动视角，点屏幕看作品，点小树看简介，点手记看日志" : "Drag to rotate. Tap the screen, tree or journal to open it."} />
-    {!(ready && loading) && <span className="studio-view-mode" role="status">
-      {loading ? (zh ? "正在载入 3D" : "Loading 3D") : (zh ? "轻量模式" : "Lightweight view")}
-    </span>}
+      aria-label={language === "zh" ? "拖动机身转动视角，点屏幕看作品，点小树看简介，点手记看日志" : "Drag to rotate. Tap the screen, tree or journal to open it."} />
   </>;
 }

@@ -3,7 +3,7 @@ import workerPath from './phone-index-worker.mjs?worker&url'
 
 // A module worker cannot load a blob:null URL inside the sandbox. Use a
 // self-contained module entry and let its import follow the frame's CORS.
-function indexWorker(){
+export function indexWorker(){
  const url=new URL(workerPath,location.href)
  const entry=encodeURIComponent('import '+JSON.stringify(url.href))
  // A sandbox can reject the constructor itself. The source meshes are
@@ -13,7 +13,7 @@ function indexWorker(){
 }
 
 // Presses and fittings share one index, just as they share their vertices.
-export function phoneDetail(scene,invalidate){
+export function phoneDetail(scene,invalidate,worker){
  const unique=new Map(),parts=[],point=new Vector3()
  scene.traverseVisible(o=>{
     if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.material.visible||o.material.alphaTest)return
@@ -32,7 +32,7 @@ export function phoneDetail(scene,invalidate){
  })
  const queue=[...unique.values()].sort((a,b)=>b.weight-a.weight)
  const active=[]
- let worker=queue.length?indexWorker():null,sent=0,received=0
+ let sent=0,received=0
  function stop(){
     worker?.terminate()
     worker=null
@@ -47,6 +47,7 @@ export function phoneDetail(scene,invalidate){
           [index.buffer,position.buffer,normal.buffer])
     }
  }
+ if(!queue.length)stop()
  if(worker){
     worker.onmessage=({data})=>{
        const current=queue[received++]

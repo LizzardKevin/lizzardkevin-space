@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {assemble} from '../Web/assemble.mjs'
 import {stroke,viewport} from '../Web/throw.mjs'
 import {bindKnight} from './knight.mjs'
 import {deskShadow} from '../Web/desk-tone.mjs'
@@ -320,11 +321,13 @@ function shoulders(casing,control) {
   }
 }
 
-function buildPad() {
+export function buildPad(pause){return assemble(buildParts(),pause)}
+function* buildParts() {
   const root=new T.Group();root.name='Pad_Assembly'
   root.scale.setScalar(mm)
   const casing=group(root,'Body'),parts=[]
   housing(casing)
+  yield
   const recess=material(0x090a0d,.82),rim=material(0x1a1c20,.37,.12)
   const black=material(0x27292e,.41),rubber=material(0x292c30,.79),edge=material(0x15161a,.48)
   const metal=material(0x56595b,.3,.65),ivory=material(0xc7c8c8,.51)
@@ -354,6 +357,7 @@ function buildPad() {
     return pivot
   }
   for(const side of [-1,1]){
+    yield
     const left=side===-1,x=left?-42:20,z=left?-21:0
     lathe(casing,recess,[[0,10],[14.6,10],[14.15,12.4],[13,13.1],[0,13.1]],x,0,z)
     ring(casing,rim,x,12.8,z,13.2,.82)
@@ -409,7 +413,9 @@ function buildPad() {
     const arrow=mesh(cross,new T.CylinderGeometry(1.13,1.13,.126,3),ivory,Math.sin(t)*8.14,2.6,Math.cos(t)*8.14)
     arrow.rotation.y=t
   }
+  yield
   shoulders(casing,control)
+  yield
   for(let i=0;i<4;i++)box(casing,edge,(i-1.5)*4,-2,21.55,2,1.3,.55,.25)
   for(const part of parts)batchParts(part.pivot)
   batchParts(casing)
@@ -462,8 +468,8 @@ function approach(part,dt,reduced){
   return moving
 }
 
-export function bindGamepad(a,fx,closeCaptions) {
-  const {root,parts,casing}=buildPad()
+export function bindGamepad(a,fx,closeCaptions,model=buildPad()) {
+  const {root,parts,casing}=model
   const sticker=bindKnight(a)
   const {scene,canvas,camera,controls}=a
   const shadow=shade(scene),home=new V(-.337,0,-.014)

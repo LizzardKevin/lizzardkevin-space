@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {loadModel} from './model.mjs'
 import {phonePass} from './phone-pass.mjs'
+import {phoneFrames} from './phone-frames.mjs'
 import {studio} from '../materials/studio.mjs'
 import {batch} from './batching.mjs'
 import {style} from './optical.mjs'
@@ -9,10 +10,12 @@ import {$,ui} from './params.mjs'
 import {rigCamera} from './camera.mjs'
 import {finish,projectLens} from './lens.mjs'
 import {bindVelour} from '../Velour/velour.mjs'
+import {yieldInput} from './assemble.mjs'
 const V=T.Vector3
 export async function create(spec,touch=false){
  const canvas=$('scene'),stage=$('view')
- const asset=await loadModel()
+ const asset=await loadModel(touch)
+ if(touch)await yieldInput()
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(35,1,.025,18)
  if(!touch)studio(scene,renderer).visible=false
@@ -20,6 +23,7 @@ export async function create(spec,touch=false){
  renderer.autoClear=false;renderer.transmissionResolutionScale=.96
  const root=asset.getObjectByName('SPACE_Tree')
  scene.add(root)
+ if(touch)await yieldInput()
  const appearance=style(root,spec)
  // Phone batches include the props that are attached later by the rig.
  if(!touch)batch(root,appearance.adjustable)
@@ -98,28 +102,39 @@ export async function create(spec,touch=false){
     }
  }
  if(touch)window.addEventListener('studio-active',activity)
+ // While a slow phone finishes the last draw, keep pointer handlers live
+ // but do not queue obsolete poses. The frame callback also owns paint
+ // tickets, so advance it only when this tick can actually submit its draw.
+ const frames=touch?phoneFrames(renderer.getContext(),invalidate):null
  function tick(now){
+    if(stopping)return
     if(!active){sleeping=true;return}
+    if(frames&&!frames.available()){
+       requestAnimationFrame(tick)
+       return
+    }
     const dt=T.MathUtils.clamp((now-lastTime)/1000,0,.09);lastTime=now
     const moved=cam.tick(now,dt)
     if(frame(now,dt)||moved)dirty=true
     // The pointer must see the transforms that will be rendered this frame.
     if(moved)afterCamera(now)
-    if(dirty&&width>0&&height>0&&now<holdAt){
+    if(dirty&&width>0&&height>0&&(frames?.requested||now<holdAt)){
        dirty=false
        renderer.setScissorTest(false);renderer.setViewport(0,0,width,height);renderer.clear()
        paint(settings.active)
        post?.(settings.lens)
        if(!$('busy').hidden)$('busy').hidden=true
+       frames?.submitted()
     }
     if(!stopping)requestAnimationFrame(tick)
  }
- return {touch,setReading,scene,root,camera,controls,canvas,renderer,local,chosen,display,settings,project,pointer,focus,invalidate,reduced,cam,
+ return {touch,afterDraw:frames?.afterDraw,yieldInput,prepare:()=>mobile.prepare(renderer,camera,yieldInput),setReading,scene,root,camera,controls,canvas,renderer,local,chosen,display,settings,project,pointer,focus,invalidate,reduced,cam,
    get pose(){return cam.pose},get moving(){return cam.moving},get size(){return [width,height]},
    onCameraFrame(fn){afterCamera=fn},
    run(fn,apply,capture){if(capture)beforeRender=capture;if(fn)frame=fn;if(apply)styleForView=apply;requestAnimationFrame(tick)},
    stop(){
      stopping=true
+     frames?.stop()
      if(touch)window.removeEventListener('studio-active',activity)
      mobile?.stop()
    }}

@@ -83,6 +83,9 @@ async function capture(){
       if(node.name==='Carry_SD1'){slot=7;break}
       const usb=/^Carry_USB(\d+)$/.exec(node.name)
       if(usb){slot=7+Number(usb[1]);break}
+      if(node.name==='Banyan'){slot=11;break}
+      if(node.name==='Archive_book'){slot=12;break}
+      if(node.name==='ActiveMatrix'){slot=13;break}
    }
    parts[dest===faces?0:1].push({name:o.name,slot,base,vertices:position.count,offset:dest.length,length:limit-(group?.start??0)})
    for(let i=group?.start??0;i<limit;i++)dest.push(base+(index?index.getX(i):i))
@@ -104,9 +107,17 @@ async function capture(){
  return [...[packed,faces,clear].map(encode),atlas.toDataURL('image/webp',.93).split(',')[1],parts]
 }
 
-// This mesh lasts only for the first orbit. Decimate within an individual
-// material and rigid part so no edge can weld a sleeve to its neighbour.
-// Keep type, thin cables and speaker perforations on their original indices.
+// Preserve the original simplification of moving targets and their nearby
+// occluders. Grille openings depend on small bevels. The large, nearly flat
+// coloured records need far fewer faces to carry the same printed texture.
+function budget(name,precise){
+ if(precise||/^(A7_Barrel|HP_._Grille|K_(Grip|KnobFace|PolishedEdge)|T_Confirm|A_(Polished|Glass))/.test(name))return [.16,.00048]
+ if(/^S_(OpenGrille|Porcelain)/.test(name))return [.2,.00024]
+ if(/^VD_/.test(name))return [.023,.00048]
+ if(/^(A7_|HP_)/.test(name))return [.073,.00092]
+ return [.055,.001]
+}
+
 function trim(vertices,indices,parts){
  const result=new Uint32Array(indices.length)
  let end=0
@@ -114,7 +125,26 @@ function trim(vertices,indices,parts){
  const bytes=new Uint8Array(vertices.buffer,vertices.byteOffset,vertices.byteLength)
  for(const {name,base,vertices:count,offset,length} of parts){
     const full=indices.subarray(offset,offset+length)
-    if(length<504||/^(VR_(Stamp|Face|Title|Paper)|VD_(Arc|Stamp)|S_(OpenGrille|Porcelain)|A_(PolishedEdge|GlassCarrier)|HP_Flex|MS_Print|K_Tape)/.test(name)){
+    // The print is extruded just 0.05 mm. Keep its entire outward face,
+    // including holes in the lettering. Neither its back nor its edge is
+    // visible on the sleeve paper or on either side of the disc.
+    const text=/^(VR_(Stamp|Title|Face)|VD_(Arc|Stamp))/.test(name)
+    if(text){
+       const axis=name.startsWith('VR_')?2:0
+       const sign=name.includes('_B_')&&axis===0?-1:1
+       const previous=end
+       let face=-Infinity
+       for(let i=base;i<base+count;i++)face=Math.max(face,sign*xyz[i*8+axis])
+       for(let j=0;j<full.length;j+=3){
+          if(sign*xyz[full[j]*8+axis]===face&&sign*xyz[full[j+1]*8+axis]===face&&sign*xyz[full[j+2]*8+axis]===face){
+            result[end++]=full[j];result[end++]=full[j+1];result[end++]=full[j+2]
+          }
+       }
+       if(end===previous)throw Error('Missing printed face '+name)
+       continue
+    }
+    const precise=/^(Banyan|Carry|Archive|VR_|MS_|Rods)/.test(name)
+    if(length<(precise?504:192)||/^(VR_Paper|MS_Print|K_Tape|VD_(Label|Eyelet|Border|Mark)|T_IDSticker)/.test(name)){
        result.set(full,end);end+=length;continue
     }
     const position=new Float32Array(count*3),channels=new Float32Array(count*7)
@@ -127,10 +157,11 @@ function trim(vertices,indices,parts){
        channels[i*7+6]=(vertices[k*4+3]>>>16)/65535
     }
     const local=full.map(x=>x-base)
+    const [fraction,err]=budget(name,precise)
     const [simple]=S.simplifyWithAttributes(local,position,3,channels,7,
        [.00012,.00012,.00038,.00038,.00038,.001,.001],null,
-       Math.max(72,Math.round(length*.16/3)*3),.00048,['ErrorAbsolute','Permissive'])
-    if(simple.length<36){result.set(full,end);end+=length;continue}
+       Math.max(precise?72:24,Math.round(length*fraction/3)*3),err,['ErrorAbsolute','Permissive'])
+    if(simple.length<(precise?36:12)){result.set(full,end);end+=length;continue}
     for(const x of simple)result[end++]=base+x
  }
  return result.subarray(0,end)
@@ -141,7 +172,7 @@ try{
  const page=await browser.newPage({...devices['iPhone 13'],viewport:{width:390,height:844},deviceScaleFactor:1,colorScheme:'light',reducedMotion:'reduce',locale:'zh-CN'})
  await page.route('**/studio/Web/main.mjs*',async route=>{
     const response=await route.fetch()
-    const body=(await response.text()).replace(/const rig\s*=\s*machine\(/,'window.phoneExport=a;const rig=machine(')
+    const body=(await response.text()).replace(/const rig\s*=\s*(?:await\s+)?machine\(/,'window.phoneExport=a;$&')
     await route.fulfill({response,body})
  })
  page.on('pageerror',error=>console.error(error.message))
@@ -160,7 +191,7 @@ try{
  for(const {base,vertices,slot} of data[4].flat()){
     if(slot)for(let i=base;i<base+vertices;i++)if(remap[i]<count)slots[remap[i]]=slot
  }
- for(let i=1;i<=10;i++)if(!slots.includes(i))throw Error('Missing physical medium '+i)
+ for(let i=1;i<=13;i++)if(!slots.includes(i))throw Error('Missing touch target '+i)
  const vertices=new Uint32Array(count*4)
  for(let i=0;i<verts.length/4;i++)if(remap[i]<count)for(let j=0;j<4;j++)vertices[4*remap[i]+j]=verts[4*i+j]
  const vertexData=E.encodeVertexBufferLevel(new Uint8Array(vertices.buffer),count,16,3,1),idx=E.encodeIndexBuffer(new Uint8Array(indices.buffer),indices.length,4)

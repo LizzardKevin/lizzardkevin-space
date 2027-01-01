@@ -32,30 +32,7 @@ export function field(text){
     highlight:hsv(1+hue+2*drift,.06+random(18)*.24,1)}
 }
 
-function paint(canvas,card,seconds,recipe,mode='card'){
-  if(!paint.renderer){
-    const screen=document.createElement('canvas')
-    screen.width=1440;screen.height=720
-    const gl=screen.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false})
-    const program=gl.createProgram()
-    function shader(type,source){
-      const part=gl.createShader(type)
-      gl.shaderSource(part,source)
-      gl.compileShader(part)
-      if(!gl.getShaderParameter(part,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(part))
-      gl.attachShader(program,part)
-      gl.deleteShader(part)
-    }
-    shader(gl.VERTEX_SHADER,`#version 300 es
-      void main(){
-        vec2 corner=vec2(gl_VertexID==1?3.0:-1.0,gl_VertexID==2?3.0:-1.0);
-        gl_Position=vec4(corner,0.,1.);
-      }`)
-    shader(gl.FRAGMENT_SHADER,`#version 300 es
-precision highp float;
-precision highp int;
-out vec4 pixel;
-uniform vec2 size;
+export const fieldFragment=`uniform vec2 size;
 uniform vec4 flow, shape;
 uniform vec3 dark, middle, bright, highlight;
 uniform int mode;
@@ -128,16 +105,16 @@ float bayer(vec2 pos){
   }
   return (float(k)+.5)/64.;
 }
-void main(){
+vec3 sampleFieldAt(vec2 coord){
   T=flow.x+elapsed*flow.y;
-  vec2 uv=gl_FragCoord.xy/size;
+  vec2 uv=coord/size;
   vec2 p=(uv-.5)*vec2(2.,1.);
   vec3 c;
   if(mode==0){
     c=pigment(silk(p));
   }else if(mode==1){
     float f=tide(p);
-    float dust=hash(gl_FragCoord.xy+floor(T*13.));
+    float dust=hash(coord+floor(T*13.));
     float fine=hash(floor(uv*vec2(810.,405.))+floor(T*7.));
     c=pigment(f+.26*(dust+fine-1.))+.17*(dust-.5);
   }else if(mode==2){
@@ -210,8 +187,34 @@ void main(){
     c*=(1.-exp(-1.54*peak))/max(.001,peak);
   }
   float edge=1.-smoothstep(.39,1.33,length(p*vec2(.92,1.18)));
-  pixel=vec4(c*(.68+.32*edge),1.);
-}`)
+  return c*(.68+.32*edge);
+}`
+
+function paint(canvas,card,seconds,recipe,mode='card',fragment=fieldFragment){
+  if(!paint.renderer){
+    const screen=document.createElement('canvas')
+    screen.width=1440;screen.height=720
+    const gl=screen.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false})
+    const program=gl.createProgram()
+    function shader(type,source){
+      const part=gl.createShader(type)
+      gl.shaderSource(part,source)
+      gl.compileShader(part)
+      if(!gl.getShaderParameter(part,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(part))
+      gl.attachShader(program,part)
+      gl.deleteShader(part)
+    }
+    shader(gl.VERTEX_SHADER,`#version 300 es
+      void main(){
+        vec2 corner=vec2(gl_VertexID==1?3.0:-1.0,gl_VertexID==2?3.0:-1.0);
+        gl_Position=vec4(corner,0.,1.);
+      }`)
+    shader(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;
+precision highp int;
+out vec4 pixel;
+${fragment}
+void main(){pixel=vec4(sampleFieldAt(gl_FragCoord.xy),1.);}`)
     gl.linkProgram(program)
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     gl.useProgram(program)
@@ -301,12 +304,13 @@ canvas{width:min(92vw,176vh,1440px);height:auto;box-shadow:0 14px 40px #03040933
 const card = ${data}
 const field = ${field.toString()}
 const paint = ${paint.toString()}
+const fieldFragment = ${JSON.stringify(fieldFragment)}
 const canvas = document.querySelector('canvas')
 const start = performance.now()
 let last = -Infinity
 function frame(now) {
   if (now - last >= 1000/30 - 1) {
-    paint(canvas, card, Math.max(0, now - start) / 1000, field)
+    paint(canvas, card, Math.max(0, now - start) / 1000, field, 'card', fieldFragment)
     last = now
   }
   requestAnimationFrame(frame)

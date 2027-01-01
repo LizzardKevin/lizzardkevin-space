@@ -17,7 +17,10 @@ export function StudioPlayer({ view, visible, language, dark, selection, highlig
 }) {
   const iframe = useRef<HTMLIFrameElement>(null);
   const ticket = useRef(0);
-  const [painting, setPainting] = useState(true);
+  const [attempt, setAttempt] = useState(0);
+  const [transfer, setTransfer] = useState({ loaded: 0, total: 0 });
+  const [delayed, setDelayed] = useState(false);
+  const [seenPreview, setSeenPreview] = useState(false);
   const [holdingPreview, setHoldingPreview] = useState(false);
   // On a cold visit the full assembly otherwise competes with the first
   // interactive model for the same connection. Deep links go straight in.
@@ -25,13 +28,22 @@ export function StudioPlayer({ view, visible, language, dark, selection, highlig
   const channel = useRef<MessagePort | null>(null);
   const [phase, setPhase] = useState<"loading" | "live" | "paper">("loading");
   const active = visible;
+  const live = phase === "live";
+  if (selection && !firstFrame) setFirstFrame(true);
+  const mounted = phase !== "paper" && firstFrame;
+  const preview = visible && (!live || holdingPreview) && (!selection || seenPreview);
+  const fail = useEffectEvent(() => {
+    ++ticket.current;
+    setPhase("paper");
+  });
   const handleMessage = useEffectEvent(({ data }: MessageEvent) => {
-    if (data.type === "failed") {
-      ++ticket.current;
-      setPhase("paper");
+    if (data.type === "failed") fail();
+    if (data.type === "transfer" && data.loaded > 0) {
+      setTransfer({ loaded: data.loaded, total: data.total });
+      setDelayed(false);
     }
     if (data.type === "ready" && data.ticket === ticket.current) {
-      setPainting(false);
+      setDelayed(false);
       setPhase("live");
     }
     if (data.type === "hand") view.setHand(data.hand);
@@ -39,8 +51,7 @@ export function StudioPlayer({ view, visible, language, dark, selection, highlig
     if (data.type === "source") onSource(data.id, data.point);
     if (active && data.type === "display" && data.id !== selection) onDisplay(data.id);
   });
-  const loading = phase !== "paper";
-  const mounted = loading && (firstFrame || Boolean(selection));
+  const needsPaint = useEffectEvent(() => !live);
   const initialView = useEffectEvent(() => {
     channel.current?.postMessage({ type: "view", active, zh: language === "zh", dark });
   });
@@ -48,12 +59,13 @@ export function StudioPlayer({ view, visible, language, dark, selection, highlig
     if (!mounted) return;
     const frame = iframe.current!;
     const paint = () => {
-      if (!frame.clientWidth || !frame.clientHeight || !channel.current) return;
+      // After the first draw the renderer owns resizes, including Safari's
+      // moving toolbars. Never place an inert poster over a running scene.
+      if (!needsPaint() || !frame.clientWidth || !frame.clientHeight || !channel.current) return;
       ++ticket.current;
-      setPainting(true);
       channel.current.postMessage({ type: "paint", ticket: ticket.current });
     };
-    const connected = watchStudioConnection(frame, () => setPhase("paper"));
+    const connected = watchStudioConnection(frame, () => fail());
     const size = new ResizeObserver(paint);
     size.observe(frame);
     const connect = (event: MessageEvent) => {
@@ -64,7 +76,10 @@ export function StudioPlayer({ view, visible, language, dark, selection, highlig
       channel.current = event.ports[0];
       rememberRecords(channel.current);
       channel.current.postMessage({ type: "angles", hand: view.hand, tilt: view.tilt, frame: view.frame });
-      channel.current.onmessage = handleMessage;
+      const port = channel.current;
+      port.onmessage = event => {
+        if (port === channel.current) handleMessage(event);
+      };
       initialView();
       paint();
     };
@@ -82,18 +97,33 @@ export function StudioPlayer({ view, visible, language, dark, selection, highlig
       channel.current?.close();
       channel.current = null;
     };
-  }, [mounted, view]);
+  }, [mounted, view, attempt]);
 
-  const live = phase === "live";
-  // A stalled download or GPU fence must still leave the shelf usable.
+  // An older build discarded even a healthy transfer at 45 s. Only offer
+  // a retry on a stall, keeping the current request and controls alive.
   useEffect(() => {
-    if (!active || !loading || (live && !painting)) return;
-    const deadline = window.setTimeout(() => setPhase("paper"), 45000);
+    if (!active || phase !== "loading") return;
+    const deadline = window.setTimeout(() => setDelayed(true), 45000);
     return () => window.clearTimeout(deadline);
-  }, [active, loading, live, painting]);
+  }, [active, phase, transfer, attempt]);
+  function retry() {
+    ++ticket.current;
+    setAttempt(n => n + 1);
+    setDelayed(false);
+    setTransfer({loaded: 0, total: 0});
+    setFirstFrame(true);
+    setPhase("loading");
+  }
   useEffect(() => {
-    if (firstFrame || live || phase === "paper") onReady(true);
-  }, [firstFrame, live, phase, onReady]);
+    if (seenPreview || live) onReady(true);
+  }, [seenPreview, live, onReady]);
+  useEffect(() => {
+    // If the preview mesh stalls independently, the angle sheet can keep
+    // responding while we let the main player start without that mesh.
+    if (firstFrame || !seenPreview) return;
+    const timer = setTimeout(() => setFirstFrame(true), 4000);
+    return () => clearTimeout(timer);
+  }, [firstFrame, seenPreview]);
   useEffect(() => {
     if (!mounted || !active) return;
     return view.subscribe((hand, tilt, framingOnly) => {
@@ -113,14 +143,19 @@ export function StudioPlayer({ view, visible, language, dark, selection, highlig
 
   // Replacing the canvas during a touch loses the captured finger. Keep
   // forwarding its angles to the ready machine until release or cancellation.
-  const preview = visible && !selection && (!live || holdingPreview);
-  return <div className="studio-stage" data-phase={live && (painting || preview) ? "painting" : phase} inert={!!selection}>
+  return <div className="studio-stage" data-phase={live && preview ? "painting" : phase} inert={!!selection}>
     {preview && <Turntable view={view} highlight={highlight} dark={dark} onSelect={onDisplay} onHold={setHoldingPreview}
-      loading={loading} onFirstFrame={setFirstFrame} language={language} />}
-    {(!selection || live) && <img className="studio-poster" src={dark ? darkDesk : lightDesk}
+      active={!selection && !live && phase === "loading"}
+      transfer={phase === "paper" ? -1 : transfer.total ? Math.min(1, transfer.loaded / transfer.total) : 0}
+      onVisible={setSeenPreview} onFirstFrame={setFirstFrame} language={language} />}
+    {preview && !selection && (phase === "paper" || delayed) &&
+      <button type="button" className="studio-view-mode" onClick={retry}>
+        {language === "zh" ? "重新载入 3D" : "Retry 3D"}
+      </button>}
+    {preview && phase === "paper" && seenPreview && <img className="studio-poster" src={dark ? darkDesk : lightDesk}
       alt={language === "zh" ? "STUDIO 机箱与唱片架" : "STUDIO player and record rack"}
-      aria-hidden="true" fetchPriority="high" draggable={false} />}
-    {mounted && <iframe ref={iframe} title="STUDIO" src={source} allow="autoplay" sandbox="allow-scripts allow-downloads"
-      inert={!live || painting || preview || !active || !!selection} />}
+      aria-hidden="true" decoding="async" draggable={false} />}
+    {mounted && <iframe key={attempt} ref={iframe} title="STUDIO" src={source} allow="autoplay" sandbox="allow-scripts allow-downloads"
+      inert={!live || preview || !active || !!selection} />}
   </div>;
 }

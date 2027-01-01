@@ -2,6 +2,8 @@ import './shell.mjs'
 import entryInk from '../src/mobile/entry-ink.woff2?url'
 import * as touch from '../src/mobile/studioSession.ts'
 import { start } from './Web/main.mjs'
+import str from './Bass/coat.mjs?phone'
+import sugi from './Sugi/grain.mjs?phone'
 // WebKit fetches both sources when two overlapping faces are registered
 // during startup. The free-text printer is the first place that needs
 // characters outside the fixed labels. Keep the existing font family so
@@ -22,7 +24,7 @@ function focusLabel(e){
   void allGlyphs().catch(()=>{}) // Native font fallback still accepts input offline.
 }
 document.addEventListener('focusin',focusLabel)
-start(touch,ink).catch(error=>{
+start({str,sugi},touch,ink).catch(error=>{
   touch.fail()
   console.error(error)
 })

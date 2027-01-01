@@ -22,17 +22,22 @@ function transfer(){
  for(let j=0;j<h;j++)for(let i=0;i<w;i++)colors[4*((h-j-1)*w+i)+3]=a[j*w+i]
  return map(colors,w,h,'Print',true)
 }
-function relief(id,N,pixel){
- const n=new Uint8ClampedArray(N*N*4),s=new Uint8ClampedArray(n.length)
+function* relief(id,N,pixel,flat=false){
+ const s=new Uint8ClampedArray(N*N*4),n=flat?null:new Uint8ClampedArray(s.length)
  let seed=59337
  const random=()=>((seed=Math.imul(1664525,seed)+1013904223|0)>>>0)/4294967296
- for(let j=0,t=0;j<N;j++)for(let i=0;i<N;i++,t+=4){
-  const [value,dx,dy]=pixel((i+.5)/N,(j+.5)/N,random)
-  const len=127.4/Math.hypot(dx,dy,1)
-  n[t]=128+dx*len;n[t+1]=128+dy*len;n[t+2]=128+len;n[t+3]=255
-  s[t]=s[t+1]=s[t+2]=value;s[t+3]=255
+ for(let j=0,t=0;j<N;j++){
+  if(j%32===0)yield
+  for(let i=0;i<N;i++,t+=4){
+   const [value,dx,dy]=pixel((i+.5)/N,(j+.5)/N,random)
+   if(n){
+    const len=127.4/Math.hypot(dx,dy,1)
+    n[t]=128+dx*len;n[t+1]=128+dy*len;n[t+2]=128+len;n[t+3]=255
+   }
+   s[t]=s[t+1]=s[t+2]=value;s[t+3]=255
+  }
  }
- return {normalMap:map(new Uint8Array(n.buffer),N,N,id+'_relief'),map:map(new Uint8Array(s.buffer),N,N,id+'_grain',true)}
+ return {normalMap:n&&map(new Uint8Array(n.buffer),N,N,id+'_relief'),map:map(new Uint8Array(s.buffer),N,N,id+'_grain',true)}
 }
 // Interlocking equilateral panels of the grey vinyl. The two line directions
 // at a chevron share phase. The facets are shallow scored film, not separate blocks.
@@ -75,13 +80,24 @@ function twill(x,y,r){
  let a=tau*(u+.19*sin(v*PI)),b=tau*v
  return [184+27*cos(a)+13*cos(b)+53*(r()-.5),sin(a)*.44,sin(b)*.41]
 }
-let maps
-function textures(){
- if(!maps)maps={metal:relief('Turned aluminium',320,turning),foil:relief('Slate',640,skin),cuts:relief('Graphite film',1280,etch(1280)),leather:relief('Grip',256,pebble),weave:relief('Ash',256,twill),ink:transfer()}
- return maps
+const maps=new Map()
+function* textures(touch){
+ // The touch shader reads the coloured grain only. Sample the film at
+ // handset close-up density and retain the full legend atlas for every dial.
+ if(!maps.has(touch)){
+  const cuts=touch?512:1280
+  maps.set(touch,{
+   metal:yield* relief('Turned aluminium',320,turning,touch),
+   foil:yield* relief('Slate',touch?256:640,skin,touch),
+   cuts:yield* relief('Graphite film',cuts,etch(cuts),touch),
+   leather:yield* relief('Grip',256,pebble,touch),
+   weave:yield* relief('Ash',256,twill,touch),ink:transfer()
+  })
+ }
+ return maps.get(touch)
 }
-export function finishes(){
- const {metal,foil,cuts,leather,weave,ink}=textures()
+export function* finishes(touch=false){
+ const {metal,foil,cuts,leather,weave,ink}=yield* textures(touch)
  const m={}
  function surface(name,metalness,roughness,opt={}){
   const a=new T.MeshStandardMaterial({name,vertexColors:true,metalness,roughness,...opt})
@@ -164,9 +180,9 @@ function project(g,scale,panel,film) {
  }
  return geometry(v,ix,uv,n)
 }
-export function finish(root){
+export function* finish(root){
  // Batch painted parts only inside their own actuator, never across a physical joint.
- function visit(base){
+ function* visit(base){
   const batches=new Map(),children=[]
   function collect(o,mat){
    o.updateMatrix()
@@ -176,7 +192,6 @@ export function finish(root){
     o.position.multiplyScalar(.001)
     children.push(o)
     if(o.isMesh)o.geometry.scale(.001,.001,.001)
-    else visit(o)
     return
    }
    if(o.isMesh){
@@ -189,9 +204,12 @@ export function finish(root){
    }
    for(const child of o.children)collect(child,mx)
   }
-  for(const o of base.children)collect(o,new T.Matrix4())
+  for(const o of base.children){collect(o,new T.Matrix4());yield}
   base.clear()
-  for(const c of children)base.add(c)
+  for(const c of children){
+   if(!c.isMesh)yield* visit(c)
+   base.add(c)
+  }
   for(const [material,items] of batches){
    const size=items.reduce((n,[g])=>n+g.attributes.position.count,0)
    const count=items.reduce((n,[g])=>n+(g.index?g.index.count:g.attributes.position.count),0)
@@ -227,9 +245,10 @@ export function finish(root){
    o.name=base.name+'_'+material.name.replaceAll(' ','')
    o.castShadow=o.receiveShadow=true
    base.add(o)
+   yield
   }
  }
- visit(root)
+ yield* visit(root)
  root.updateMatrixWorld(true)
  return root
 }

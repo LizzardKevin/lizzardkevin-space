@@ -1,11 +1,12 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'meshoptimizer/decoder'
+import { unpackStudio } from '../../src/studioTransfer.ts'
 
-export async function loadModel() {
-  const response = await fetch(import.meta.env.BASE_URL + 'studio/desk.bin')
-  if (!response.ok || !response.body) throw new Error('Unable to load the STUDIO assembly')
-  const stream = response.body.pipeThrough(new DecompressionStream('gzip'))
-  const bytes = await new Response(stream).arrayBuffer()
+export async function loadModel(touch=false) {
+  const response = await fetch(import.meta.env.BASE_URL + (touch ? 'studio/touch.bin' : 'studio/desk.bin'))
+  const bytes = await unpackStudio(response, touch ? (loaded,total) => {
+    window.dispatchEvent(new ProgressEvent('studio-transfer', {loaded,total}))
+  } : undefined)
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   return (await loader.parseAsync(bytes, '')).scene
 }

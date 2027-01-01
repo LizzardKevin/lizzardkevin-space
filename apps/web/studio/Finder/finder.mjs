@@ -11,8 +11,8 @@ const bodyPart=id=>id==='Body'||id==='Screen'
 const onLens=id=>['Focus','Aperture','AdapterLock','LensRelease'].includes(id)
 
 
-export function bindFinder(a,fx,options={}){
- const root=createAlpha(),nodes=alphaNodes(root)
+export function bindFinder(a,fx,options={},root=createAlpha()){
+ const nodes=alphaNodes(root)
  const mech=actuators(a,nodes,fx),{parts}=mech
  const pose=positioning(a,root,nodes,options,fx),view=sensor(a,root,nodes,pose.shadow)
  a.scene.add(root,pose.shadow)

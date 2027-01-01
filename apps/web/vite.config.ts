@@ -3,7 +3,7 @@ import { realpathSync, readFileSync, readdirSync, rmSync, writeFileSync } from '
 import { relative, resolve, sep } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
-import { studioModel } from './studioModel.mjs'
+import { studioModel, phoneImage } from './studioModel.mjs'
 import { routeDocuments } from './vite.route-documents.ts'
 import { isRuntimePublicAsset } from './vite.public-assets.ts'
 
@@ -45,25 +45,38 @@ function pruneAuthoringAssets(): Plugin {
 // Serve the same production mesh in development and in the Pages artifact.
 // The editable assembly is outside public/ and never copied into dist.
 function studioAssets(): Plugin {
-  const fileName = 'studio/desk.bin'
+  const models = [
+    { fileName: "studio/desk.bin", touch: false },
+    { fileName: "studio/touch.bin", touch: true },
+  ]
   return {
     name: 'space-studio-model',
+    transform(code, id) {
+      if (!/\/studio\/(?:Sugi\/grain|Bass\/coat)\.mjs\?phone$/.test(id)) return
+      const image = /data:image\/webp;base64,([\w+/=]+)/.exec(code)
+      if (!image) throw Error('Missing instrument finish in ' + id)
+      const skin = phoneImage(Buffer.from(image[1], 'base64'), 1024, 90)
+      return 'export default "data:image/webp;base64,' + skin.toString('base64') + '"'
+    },
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         if (req.headers.origin === 'null' && req.headers['sec-fetch-dest'] !== 'document' &&
           /^\/(?:@fs\/[^?]+\/node_modules\/vite\/dist\/client\/env\.mjs(?:$|[?])|@vite\/client(?:$|[?])|@react-refresh(?:$|[?])|studio\/|audio\/|fonts\/|exhibits\/|volumes\/|covers\/|src\/|node_modules\/)/.test(req.url ?? '')) {
           res.setHeader('Access-Control-Allow-Origin', 'null')
         }
-        if (req.url !== server.config.base + fileName) return next()
+        const target = models.find(({fileName}) => req.url === server.config.base + fileName)
+        if (!target) return next()
         try {
-          const model = await studioModel(webRoot)
+          const model = await studioModel(webRoot, target.touch)
           res.setHeader('Content-Type','application/octet-stream')
           res.end(model)
         } catch(error) { next(error) }
       })
     },
     async generateBundle() {
-      this.emitFile({type:'asset', fileName, source:await studioModel(webRoot)})
+      for (const {fileName,touch} of models) {
+        this.emitFile({type:'asset', fileName, source:await studioModel(webRoot,touch)})
+      }
     },
   }
 }
